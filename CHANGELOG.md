@@ -1,5 +1,51 @@
 # Changelog
 
+## [v3.12.1] - 2026-11-19
+
+###  Bug Fixes
+- fix(cli): An interrupted command exits 130 (Ctrl+C) or 143 (SIGTERM); a stopped server still exits 0
+
+## [v3.12.0] - 2026-11-19
+
+###  Features
+- feat(agent): Add --full-access/--yes: tools run without asking for that run (enabling an MCP server still asks)
+- feat(agent): One-shot agent runs exit 1 on error
+
+###  Bug Fixes
+- fix(cli): -i works with every engine, including jarvis clients; a missing image is an error
+- fix(cli): A missing -s/-sf system prompt is an error instead of being ignored
+- fix(cli): An unknown -t task is reported without a Python traceback
+- fix(cli): --session-id outside ai agent warns that it is ignored
+- fix(models): models generate has templates for every type and keeps an existing config unless --force
+
+###  Maintenance
+- test(cli): CLI integration tests run against a stub Brain Server instead of a model (no GPU)
+- test(cli): Agent mode tests with scripted agent turns
+- test(cli): Tests for models generate, tools create and config reset
+
+## [v3.11.0] - 2026-11-18
+
+###  Features
+- feat(server): Unload the model after SERVER_IDLE_UNLOAD_MINUTES without use
+
+## [v3.10.1] - 2026-11-16
+
+###  Bug Fixes
+- fix(tools): User tools load again on every agent run of the server
+
+## [v3.10.0] - 2026-11-16
+
+###  Features
+- feat(knowledge): Document every text file when no extensions are given
+
+###  Bug Fixes
+- fix(models): Qwen 3.5 sampling and no thinking in the qwen3 chat config
+
+###  Maintenance
+- chore(models): Recommended sampling and sane output limits in model templates
+- chore(models): Add the qwen3 chat model
+- docs(tools): Point to my own user tools in jarvis-user-tools
+
 ## [v3.9.1] - 2026-11-15
 
 ###  Bug Fixes
