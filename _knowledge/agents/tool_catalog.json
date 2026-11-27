@@ -1,0 +1,69 @@
+{
+  "component": {
+    "name": "ToolCatalog",
+    "source_path": "/agents/tool_catalog.py",
+    "doc_path": "/agents/tool_catalog.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ToolCatalog service manages the presentation and state of available tools for an AI agent. It groups tools by category, allowing the agent to only see categories that have been explicitly unlocked via the open_tools mechanism. It translates raw tool registry metadata into structured, readable output blocks, handling both closed and open category descriptions. The component is central to the agent's perception of its available capabilities."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/tool_catalog.py#requested_categories",
+      "label": "Function",
+      "name": "requested_categories",
+      "signature": "requested_categories(params: Dict[str, Any]) -> List[str]"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog",
+      "label": "Class",
+      "name": "ToolCatalog",
+      "signature": "class ToolCatalog"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "ToolCatalog.__init__(self, registry: Any)"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog.group",
+      "label": "Method",
+      "name": "group",
+      "signature": "ToolCatalog.group(self, tool_names: Iterable[str]) -> Tuple[Dict[str, List[str]], List[str]]"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog.category_for",
+      "label": "Method",
+      "name": "category_for",
+      "signature": "ToolCatalog.category_for(self, tool_name: str) -> Optional[str]"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog.describe",
+      "label": "Method",
+      "name": "describe",
+      "signature": "ToolCatalog.describe(self, tool_names: Iterable[str], open_categories: Iterable[str]) -> str"
+    },
+    {
+      "id": "/agents/tool_catalog.py#ToolCatalog.open",
+      "label": "Method",
+      "name": "open",
+      "signature": "ToolCatalog.open(self, params: Dict[str, Any], tool_names: Iterable[str], open_categories: List[str]) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/tool_catalog.py",
+      "target": "/agents/tool_catalog.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

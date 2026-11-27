@@ -1,0 +1,96 @@
+{
+  "component": {
+    "name": "VectorMemoryModule",
+    "source_path": "/modules/vector_memory/vector_memory_module.py",
+    "doc_path": "/modules/vector_memory/vector_memory_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "VectorMemoryModule acts as a robust service wrapper for the core VectorMemory system, managing its lifecycle via the BaseModule pattern. It handles initialization, re-targeting, and cleanup, ensuring thread-safe operations using an internal lock. It encapsulates configuration (db_path, kwargs) and coordinates the instantiation of VectorMemory, integrating session context (session_id, scope_key) and LLM dependencies."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#VectorMemoryModule",
+      "label": "Class",
+      "name": "VectorMemoryModule",
+      "signature": "class VectorMemoryModule(BaseModule):"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, db_path: str, **kwargs):"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, session_id: str, llm: Optional[BaseModel], scope_key: Optional[str] = None):"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#get_instance",
+      "label": "Method",
+      "name": "get_instance",
+      "signature": "def get_instance(self) -> Optional[VectorMemory]:"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown(self):"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#self._lock",
+      "label": "Variable",
+      "name": "_lock",
+      "signature": "threading.Lock"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#self._instance",
+      "label": "Variable",
+      "name": "_instance",
+      "signature": "Optional[VectorMemory]"
+    },
+    {
+      "id": "/modules/vector_memory/vector_memory_module.py#self._is_initialized",
+      "label": "Variable",
+      "name": "_is_initialized",
+      "signature": "bool"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/vector_memory/vector_memory_module.py",
+      "target": "/modules/vector_memory/vector_memory_module.py",
+      "relation": "inherits"
+    },
+    {
+      "source": "/modules/vector_memory/vector_memory_module.py",
+      "target": "/ai/modules/base_module.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/modules/vector_memory/vector_memory_module.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/modules/vector_memory/vector_memory_module.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/modules/vector_memory/vector_memory_module.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

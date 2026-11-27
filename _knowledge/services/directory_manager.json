@@ -1,0 +1,161 @@
+{
+  "component": {
+    "name": "DirectoryManager",
+    "source_path": "/services/directory_manager.py",
+    "doc_path": "/services/directory_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "DirectoryManager is a core utility service responsible for abstracting and managing the creation and retrieval of all necessary directories for the AI application. It ensures critical paths like user data, system logs, and configuration files exist before use. It implements complex path resolution logic, such as preferring active root directories over legacy ones, and handles system-specific paths like PID directories using environment variables or temporary files."
+  },
+  "graph_nodes": [
+    {
+      "id": "/services/directory_manager.py#DirectoryManager",
+      "label": "Class",
+      "name": "DirectoryManager",
+      "signature": ""
+    },
+    {
+      "id": "/services/directory_manager.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": ""
+    },
+    {
+      "id": "/services/directory_manager.py#get_user_directory",
+      "label": "Method",
+      "name": "get_user_directory",
+      "signature": "get_user_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_user_tools_directory",
+      "label": "Method",
+      "name": "get_user_tools_directory",
+      "signature": "get_user_tools_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_user_pipelines_directory",
+      "label": "Method",
+      "name": "get_user_pipelines_directory",
+      "signature": "get_user_pipelines_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_user_models_directory",
+      "label": "Method",
+      "name": "get_user_models_directory",
+      "signature": "get_user_models_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_user_config_directory",
+      "label": "Method",
+      "name": "get_user_config_directory",
+      "signature": "get_user_config_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#resolve_prompt_file",
+      "label": "Method",
+      "name": "resolve_prompt_file",
+      "signature": "resolve_prompt_file(prompt_file: str) -> None"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_temp_directory",
+      "label": "Method",
+      "name": "get_system_temp_directory",
+      "signature": "get_system_temp_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_logs_directory",
+      "label": "Method",
+      "name": "get_system_logs_directory",
+      "signature": "get_system_logs_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_agent_sessions_directory",
+      "label": "Method",
+      "name": "get_agent_sessions_directory",
+      "signature": "get_agent_sessions_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_agents_directory",
+      "label": "Method",
+      "name": "get_system_agents_directory",
+      "signature": "get_system_agents_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_templates_directory",
+      "label": "Method",
+      "name": "get_system_templates_directory",
+      "signature": "get_system_templates_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_models_directory",
+      "label": "Method",
+      "name": "get_system_models_directory",
+      "signature": "get_system_models_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_dir",
+      "label": "Method",
+      "name": "get_system_dir",
+      "signature": "get_system_dir() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_root_dir",
+      "label": "Method",
+      "name": "get_root_dir",
+      "signature": "get_root_dir() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_config_dir",
+      "label": "Method",
+      "name": "get_system_config_dir",
+      "signature": "get_system_config_dir() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_pid_directory",
+      "label": "Method",
+      "name": "get_pid_directory",
+      "signature": "get_pid_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#get_system_pipelines_directory",
+      "label": "Method",
+      "name": "get_system_pipelines_directory",
+      "signature": "get_system_pipelines_directory() -> str"
+    },
+    {
+      "id": "/services/directory_manager.py#_create_user_directory",
+      "label": "Method",
+      "name": "_create_user_directory",
+      "signature": "_create_user_directory() -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/services/directory_manager.py",
+      "target": "/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/services/directory_manager.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/services/directory_manager.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "XDG_RUNTIME_DIR"
+    ],
+    "external_dependencies": [
+      "os",
+      "shutil",
+      "tempfile"
+    ],
+    "has_side_effects": true
+  }
+}

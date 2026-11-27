@@ -1,0 +1,118 @@
+{
+  "component": {
+    "name": "GeminiAPIModel",
+    "source_path": "/core/llms/gemini.py",
+    "doc_path": "/core/llms/gemini.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "GeminiAPIModel serves as the primary service layer for interacting with Google's Gemini models via both the standard API key and Google Vertex AI. It abstracts complex API communication, handling message serialization, configuration parsing, and execution of chat/generation requests. The class manages initialization based on environment variables or explicit configuration, ensuring robust network operations through integrated retry policies. It supports multimodal input via image loading and handles system prompt injection for controlled generation behavior."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/llms/gemini.py#GeminiAPIModel",
+      "label": "Class",
+      "name": "GeminiAPIModel",
+      "signature": "def __init__(self, model_name=\"gemini-2.5-flash\", system_prompt=\"\", api_key=None, use_vertex=False, project_id=None, location=\"global\", **kargs)"
+    },
+    {
+      "id": "/core/llms/gemini.py#_convert_messages_to_api",
+      "label": "Method",
+      "name": "_convert_messages_to_api",
+      "signature": "def _convert_messages_to_api(self, messages: list) -> list"
+    },
+    {
+      "id": "/core/llms/gemini.py#chat",
+      "label": "Method",
+      "name": "chat",
+      "signature": "def chat(self, messages: list, images: list = [], stream: bool = True, options: dict = None)"
+    },
+    {
+      "id": "/core/llms/gemini.py#_stream_generator",
+      "label": "Method",
+      "name": "_stream_generator",
+      "signature": "def _stream_generator(self, contents, config)"
+    },
+    {
+      "id": "/core/llms/gemini.py#_generate_response_sync",
+      "label": "Method",
+      "name": "_generate_response_sync",
+      "signature": "def _generate_response_sync(self, contents, config)"
+    },
+    {
+      "id": "/core/llms/gemini.py#_check_gcp_auth",
+      "label": "Method",
+      "name": "_check_gcp_auth",
+      "signature": "def _check_gcp_auth(self) -> bool"
+    },
+    {
+      "id": "/core/llms/gemini.py#load_images",
+      "label": "Method",
+      "name": "load_images",
+      "signature": "def load_images(self, images: list) -> list"
+    },
+    {
+      "id": "/core/llms/gemini.py#_append_images_to_history",
+      "label": "Method",
+      "name": "_append_images_to_history",
+      "signature": "def _append_images_to_history(self, contents, images)"
+    },
+    {
+      "id": "/core/llms/gemini.py#is_gpu_available",
+      "label": "Method",
+      "name": "is_gpu_available",
+      "signature": "def is_gpu_available(self) -> bool"
+    },
+    {
+      "id": "/core/llms/gemini.py#clean_cache",
+      "label": "Method",
+      "name": "clean_cache",
+      "signature": "def clean_cache(self)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/core/llms/gemini.py",
+      "target": "/ai/core/llms/base_llm.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/core/llms/gemini.py",
+      "target": "/ai/core/llms/api_retry.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/core/llms/gemini.py",
+      "target": "/ai/tools/tool_registry.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/core/llms/gemini.py",
+      "target": "/ai/color.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/core/llms/gemini.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "GEMINI_API_KEY",
+      "GOOGLE_CLOUD_PROJECT"
+    ],
+    "external_dependencies": [
+      "google.genai",
+      "google.genai.types",
+      "PIL.Image",
+      "os",
+      "io",
+      "gc",
+      "subprocess",
+      "warnings",
+      "json"
+    ],
+    "has_side_effects": true
+  }
+}

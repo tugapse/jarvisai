@@ -1,0 +1,59 @@
+{
+  "component": {
+    "name": "tool_loader.py",
+    "source_path": "/tools/tool_loader.py",
+    "doc_path": "/tools/tool_loader.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service component is responsible for dynamically discovering, loading, and registering user-defined tools from a specified directory. It scans the filesystem, imports Python modules, and introspects them to find classes inheriting from ToolCategory or functions decorated as @tool. It integrates these discovered tools into the central ToolRegistry, ensuring all functions adhere to the defined contract, and handles filesystem and path modifications as side effects."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tools/tool_loader.py#_categories_in",
+      "label": "Function",
+      "name": "_categories_in",
+      "signature": "def _categories_in(module) -> List[type]"
+    },
+    {
+      "id": "/tools/tool_loader.py#_loose_tools",
+      "label": "Function",
+      "name": "_loose_tools",
+      "signature": "def _loose_tools(module, categorized: set) -> List[str]"
+    },
+    {
+      "id": "/tools/tool_loader.py#load_and_register_user_tools",
+      "label": "Function",
+      "name": "load_and_register_user_tools",
+      "signature": "def load_and_register_user_tools(registry: \"ToolRegistry\", user_tools_dir: str)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tools/tool_loader.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/tools/tool_loader.py",
+      "target": "/ai/tools/category.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/tools/tool_loader.py",
+      "target": "/ai/tools/tool_registry.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "importlib.util",
+      "inspect",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

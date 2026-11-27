@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "HFPipelineMixin",
+    "source_path": "/core/llms/hf/hf_pipeline.py",
+    "doc_path": "/core/llms/hf/hf_pipeline.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "HFPipelineMixin is a utility class designed to standardize the input preparation for Hugging Face (HF) LLM pipelines. Its core functions involve cleaning raw conversational history by ensuring message roles alternate sequentially via _ensure_alternating_roles. It then formats this history into tokenizer-ready tensors using _prepare_input, prioritizing the use of tokenizer.apply_chat_template or falling back to manual string construction."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/llms/hf/hf_pipeline.py#HFPipelineMixin",
+      "label": "Class",
+      "name": "HFPipelineMixin",
+      "signature": ""
+    },
+    {
+      "id": "/core/llms/hf/hf_pipeline.py#_ensure_alternating_roles",
+      "label": "Method",
+      "name": "_ensure_alternating_roles",
+      "signature": "def _ensure_alternating_roles(self, messages: list) -> list"
+    },
+    {
+      "id": "/core/llms/hf/hf_pipeline.py#_prepare_input",
+      "label": "Method",
+      "name": "_prepare_input",
+      "signature": "def _prepare_input(self, messages: list)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/core/llms/hf/hf_pipeline.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/hf/hf_pipeline.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ai.functions",
+      "ai.core.llms.base_llm"
+    ],
+    "has_side_effects": true
+  }
+}

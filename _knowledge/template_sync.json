@@ -1,0 +1,94 @@
+{
+  "component": {
+    "name": "template_sync.py",
+    "source_path": "/template_sync.py",
+    "doc_path": "/template_sync.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script manages the synchronization of system templates, ensuring the local system directory matches the authoritative shipped templates. It compares file hashes (SHA256) between the source and destination to detect changes. A critical feature is backing up files that are modified locally before they are overwritten by the shipped version, maintaining user edits while enforcing template integrity."
+  },
+  "graph_nodes": [
+    {
+      "id": "/template_sync.py#MANIFEST_NAME",
+      "label": "Variable",
+      "name": "MANIFEST_NAME",
+      "signature": "str"
+    },
+    {
+      "id": "/template_sync.py#BACKUP_DIR",
+      "label": "Variable",
+      "name": "BACKUP_DIR",
+      "signature": "str"
+    },
+    {
+      "id": "/template_sync.py#_sha256",
+      "label": "Function",
+      "name": "_sha256",
+      "signature": "def _sha256(path: str) -> str"
+    },
+    {
+      "id": "/template_sync.py#_template_files",
+      "label": "Function",
+      "name": "_template_files",
+      "signature": "def _template_files(src_root: str, skip: Callable[[str], bool]) -> Iterable[str]"
+    },
+    {
+      "id": "/template_sync.py#_load_manifest",
+      "label": "Function",
+      "name": "_load_manifest",
+      "signature": "def _load_manifest(path: str) -> Dict[str, str]"
+    },
+    {
+      "id": "/template_sync.py#sync_system_templates",
+      "label": "Function",
+      "name": "sync_system_templates",
+      "signature": "def sync_system_templates(src_root: str, dst_root: str, skip: Optional[Callable[[str], bool]] = None) -> List[str]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/template_sync.py",
+      "target": "/template_sync.py#_sha256",
+      "relation": "calls"
+    },
+    {
+      "source": "/template_sync.py",
+      "target": "/template_sync.py#_template_files",
+      "relation": "calls"
+    },
+    {
+      "source": "/template_sync.py",
+      "target": "/template_sync.py#_load_manifest",
+      "relation": "calls"
+    },
+    {
+      "source": "/template_sync.py#sync_system_templates",
+      "target": "/template_sync.py#_sha256",
+      "relation": "calls"
+    },
+    {
+      "source": "/template_sync.py#sync_system_templates",
+      "target": "/template_sync.py#_template_files",
+      "relation": "calls"
+    },
+    {
+      "source": "/template_sync.py#sync_system_templates",
+      "target": "/template_sync.py#_load_manifest",
+      "relation": "calls"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "hashlib",
+      "json",
+      "logging",
+      "os",
+      "shutil",
+      "time",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

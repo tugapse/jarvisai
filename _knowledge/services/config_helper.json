@@ -1,0 +1,47 @@
+{
+  "component": {
+    "name": "CliConfig",
+    "source_path": "/services/config_helper.py",
+    "doc_path": "/services/config_helper.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The CliConfig class serves as the configuration application layer, responsible for translating command-line arguments into runtime settings for the application. It specifically parses arguments like --model, --system, and --print-log, applying overrides to an existing ProgramConfig instance. The method validates file paths for system prompts, ensuring necessary files exist before mutating the configuration state and logging debug information."
+  },
+  "graph_nodes": [
+    {
+      "id": "/services/config_helper.py#CliConfig",
+      "label": "Class",
+      "name": "CliConfig",
+      "signature": ""
+    },
+    {
+      "id": "/services/config_helper.py#apply_cli_args_to_config",
+      "label": "Method",
+      "name": "apply_cli_args_to_config",
+      "signature": "apply_cli_args_to_config(config: ProgramConfig, args: Optional[argparse.Namespace])"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/services/config_helper.py",
+      "target": "/ai/config.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/services/config_helper.py",
+      "target": "/ai/functions.md",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "argparse",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

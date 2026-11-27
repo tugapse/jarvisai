@@ -1,0 +1,117 @@
+{
+  "component": {
+    "name": "server",
+    "source_path": "/cli/server.py",
+    "doc_path": "/cli/server.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script defines the command-line interface (CLI) for the Brain Server, acting as the central control hub for server operations. It manages core functionalities including starting the server, relaying inference requests, and handling administrative tasks like TOTP setup and frontend version pinning. It orchestrates interactions with services for authentication, configuration management, and UI version control."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli/server.py#NAME",
+      "label": "Variable",
+      "name": "NAME",
+      "signature": "str"
+    },
+    {
+      "id": "/cli/server.py#HELP",
+      "label": "Variable",
+      "name": "HELP",
+      "signature": "str"
+    },
+    {
+      "id": "/cli/server.py#DESCRIPTION",
+      "label": "Variable",
+      "name": "DESCRIPTION",
+      "signature": "str"
+    },
+    {
+      "id": "/cli/server.py#DEFAULTS",
+      "label": "Variable",
+      "name": "DEFAULTS",
+      "signature": "dict"
+    },
+    {
+      "id": "/cli/server.py#LEGACY",
+      "label": "Variable",
+      "name": "LEGACY",
+      "signature": "dict"
+    },
+    {
+      "id": "/cli/server.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "register(subparsers, parent)"
+    },
+    {
+      "id": "/cli/server.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "add_legacy(parser)"
+    },
+    {
+      "id": "/cli/server.py#totp_setup",
+      "label": "Function",
+      "name": "totp_setup",
+      "signature": "totp_setup(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/cli/server.py#frontend",
+      "label": "Function",
+      "name": "frontend",
+      "signature": "frontend(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/cli/server.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "signature": "tuple"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/modules/server/services/auth.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/modules/server/services/totp.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/server.py",
+      "target": "/ai/modules/server/services/frontend.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "qrcode"
+    ],
+    "has_side_effects": true
+  }
+}
