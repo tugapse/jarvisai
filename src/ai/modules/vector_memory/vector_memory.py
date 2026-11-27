@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 
 import ai.functions as func
 from ai.chat.chat import ChatRoles
+from ai.core.hf_cache import load_pretrained
 from ai.core.llms.base_llm import BaseModel
 from ai.modules.vector_memory.memory_tools import MemoryTools
 
@@ -28,30 +29,6 @@ DEFAULT_IMPORTANCE: Dict[str, int] = {
 }
 
 LTM_SCOPES = ("project", "session", "global")
-
-
-def _resolve_local_model_path(model_name: str) -> str:
-    direct_path = Path(model_name)
-    if direct_path.exists():
-        return str(direct_path.resolve())
-
-    hf_home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
-    repo_dir_name = "models--" + model_name.strip("/").replace("/", "--")
-    if "--" not in repo_dir_name:
-        repo_dir_name = f"models--sentence-transformers--{model_name}"
-
-    snapshots_dir = hf_home / "hub" / repo_dir_name / "snapshots"
-    if snapshots_dir.is_dir():
-        snapshots = sorted(
-            [p for p in snapshots_dir.iterdir() if p.is_dir()],
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
-        for snap in snapshots:
-            if (snap / "config.json").exists() or (snap / "modules.json").exists():
-                return str(snap.resolve())
-
-    return model_name
 
 
 class EmbeddingProvider(ABC):
@@ -143,13 +120,9 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
         except ImportError as e:
             raise ImportError("sentence-transformers is not installed. Run: ai install (Long Term Memory).") from e
 
-        os.environ.setdefault("HF_HUB_OFFLINE", "1")
-        os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-
-        resolved_path = _resolve_local_model_path(model_name)
-        func.log(f"Loading embedding model (local): {resolved_path}")
+        func.log(f"Loading embedding model: {model_name}")
         self.model_name = model_name
-        self.model = SentenceTransformer(resolved_path, local_files_only=True)
+        self.model = load_pretrained(SentenceTransformer, model_name, default_org="sentence-transformers")
 
     def embed(self, text: str) -> List[float]:
         """
