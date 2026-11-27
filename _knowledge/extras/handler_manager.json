@@ -1,0 +1,62 @@
+{
+  "component": {
+    "name": "HandlerManager",
+    "source_path": "/extras/handler_manager.py",
+    "doc_path": "/extras/handler_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "HandlerManager orchestrates the token processing pipeline, specifically managing state transitions between user output and internal model thinking. It acts as a service layer, utilizing ThinkingAnimationHandler to manage the thinking state and ThinkingLogManager for persistence. Its core function, process_token_chain, determines if an incoming token is final output or part of an internal thought process, returning appropriate state flags accordingly."
+  },
+  "graph_nodes": [
+    {
+      "id": "/extras/handler_manager.py#HandlerManager",
+      "label": "Class",
+      "name": "HandlerManager",
+      "signature": "class HandlerManager"
+    },
+    {
+      "id": "/extras/handler_manager.py#HandlerManager.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, log_manager: ThinkingLogManager, thinking_mode: str = \"progressbar\", enable_thinking_display: bool = True, show_thinking_animation: bool = False)"
+    },
+    {
+      "id": "/extras/handler_manager.py#HandlerManager.process_token_chain",
+      "label": "Method",
+      "name": "process_token_chain",
+      "signature": "def process_token_chain(self, initial_token: str) -> Tuple[bool, str, Optional[str]]"
+    },
+    {
+      "id": "/extras/handler_manager.py#ThinkingAnimationHandler",
+      "label": "Type",
+      "name": "ThinkingAnimationHandler",
+      "signature": "from ai.extras.think_parser import ThinkingAnimationHandler"
+    },
+    {
+      "id": "/extras/handler_manager.py#ThinkingLogManager",
+      "label": "Type",
+      "name": "ThinkingLogManager",
+      "signature": "from ai.extras.thinking_log_manager import ThinkingLogManager"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/extras/handler_manager.py",
+      "target": "/extras/think_parser.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/extras/handler_manager.py",
+      "target": "/extras/thinking_log_manager.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

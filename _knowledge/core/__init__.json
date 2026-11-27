@@ -1,0 +1,18 @@
+{
+  "component": {
+    "name": "__init__",
+    "source_path": "/core/__init__.py",
+    "doc_path": "/core/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the package initialization file for the AI core. Its primary role is to establish the package context and define the namespace for core AI functionalities. It acts as the architectural entry point, dictating the structure under which other core services are accessed. It contains no complex logic, focusing purely on structural definition and context setting."
+  },
+  "graph_nodes": [],
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}
