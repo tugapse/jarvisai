@@ -1,0 +1,57 @@
+{
+  "component": {
+    "name": "PromptLoader",
+    "source_path": "/services/prompt_loader.py",
+    "doc_path": "/services/prompt_loader.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The PromptLoader service is responsible for the entire lifecycle of system prompt management within the AI application. It implements a cascading search pattern to locate prompt files, checking explicit paths, user-specific directories, global system templates, and finally a hardcoded repository default. After loading, it utilizes TemplateInjection to process and finalize the prompt content before returning it to the pipeline."
+  },
+  "graph_nodes": [
+    {
+      "id": "/services/prompt_loader.py#PromptLoader",
+      "label": "Class",
+      "name": "PromptLoader",
+      "signature": ""
+    },
+    {
+      "id": "/services/prompt_loader.py#load_system_prompt",
+      "label": "Method",
+      "name": "load_system_prompt",
+      "signature": "load_system_prompt(config: ProgramConfig, system_file_setting: str) -> str"
+    },
+    {
+      "id": "/services/prompt_loader.py#DEFAULT_SYSTEM_PROMPT",
+      "label": "Variable",
+      "name": "DEFAULT_SYSTEM_PROMPT",
+      "signature": ""
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/services/prompt_loader.py",
+      "target": "/ai/config.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/services/prompt_loader.py",
+      "target": "/ai/core/template_injection.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/services/prompt_loader.py",
+      "target": "/ai/functions.md",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

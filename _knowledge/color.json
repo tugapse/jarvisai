@@ -1,0 +1,349 @@
+{
+  "component": {
+    "name": "Color",
+    "source_path": "/color.py",
+    "doc_path": "/color.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility component centralizes ANSI escape codes within the Color class to standardize terminal formatting. It provides constants for foreground, background, and various text styling attributes like bold and underline. The functions format_text and pformat_text utilize these codes to apply consistent visual styling to strings. It serves as a core formatting service, abstracting raw escape sequences from presentation logic."
+  },
+  "graph_nodes": [
+    {
+      "id": "/color.py#Color",
+      "label": "Class",
+      "name": "Color",
+      "signature": "class Color:"
+    },
+    {
+      "id": "/color.py#Color.RESET",
+      "label": "Variable",
+      "name": "RESET",
+      "signature": "RESET = '\\033[0m'"
+    },
+    {
+      "id": "/color.py#Color.RED",
+      "label": "Variable",
+      "name": "RED",
+      "signature": "RED = '\\033[91m'"
+    },
+    {
+      "id": "/color.py#Color.GREEN",
+      "label": "Variable",
+      "name": "GREEN",
+      "signature": "GREEN = '\\033[92m'"
+    },
+    {
+      "id": "/color.py#Color.YELLOW",
+      "label": "Variable",
+      "name": "YELLOW",
+      "signature": "YELLOW = '\\033[93m'"
+    },
+    {
+      "id": "/color.py#Color.BLUE",
+      "label": "Variable",
+      "name": "BLUE",
+      "signature": "BLUE = '\\033[94m'"
+    },
+    {
+      "id": "/color.py#Color.PURPLE",
+      "label": "Variable",
+      "name": "PURPLE",
+      "signature": "PURPLE = '\\033[95m'"
+    },
+    {
+      "id": "/color.py#Color.CYAN",
+      "label": "Variable",
+      "name": "CYAN",
+      "signature": "CYAN = '\\033[36m'"
+    },
+    {
+      "id": "/color.py#Color.WHITE",
+      "label": "Variable",
+      "name": "WHITE",
+      "signature": "WHITE = '\\033[37m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_BLACK",
+      "label": "Variable",
+      "name": "NORMAL_BLACK",
+      "signature": "NORMAL_BLACK = '\\033[30m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_RED",
+      "label": "Variable",
+      "name": "NORMAL_RED",
+      "signature": "NORMAL_RED = '\\033[31m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_GREEN",
+      "label": "Variable",
+      "name": "NORMAL_GREEN",
+      "signature": "NORMAL_GREEN = '\\033[32m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_YELLOW",
+      "label": "Variable",
+      "name": "NORMAL_YELLOW",
+      "signature": "NORMAL_YELLOW = '\\033[33m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_BLUE",
+      "label": "Variable",
+      "name": "NORMAL_BLUE",
+      "signature": "NORMAL_BLUE = '\\033[34m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_MAGENTA",
+      "label": "Variable",
+      "name": "NORMAL_MAGENTA",
+      "signature": "NORMAL_MAGENTA = '\\033[35m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_CYAN",
+      "label": "Variable",
+      "name": "NORMAL_CYAN",
+      "signature": "NORMAL_CYAN = '\\033[36m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_WHITE",
+      "label": "Variable",
+      "name": "NORMAL_WHITE",
+      "signature": "NORMAL_WHITE = '\\033[37m'"
+    },
+    {
+      "id": "/color.py#Color.NORMAL_LIGHT_GRAY",
+      "label": "Variable",
+      "name": "NORMAL_LIGHT_GRAY",
+      "signature": "NORMAL_LIGHT_GRAY = '\\033[37m'"
+    },
+    {
+      "id": "/color.py#Color.BRIGHT_BLACK",
+      "label": "Variable",
+      "name": "BRIGHT_BLACK",
+      "signature": "BRIGHT_BLACK = '\\033[90m'"
+    },
+    {
+      "id": "/color.py#Color.BRIGHT_CYAN",
+      "label": "Variable",
+      "name": "BRIGHT_CYAN",
+      "signature": "BRIGHT_CYAN = '\\033[96m'"
+    },
+    {
+      "id": "/color.py#Color.BRIGHT_WHITE",
+      "label": "Variable",
+      "name": "BRIGHT_WHITE",
+      "signature": "BRIGHT_WHITE = '\\033[97m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BLACK",
+      "label": "Variable",
+      "name": "BG_BLACK",
+      "signature": "BG_BLACK = '\\033[40m'"
+    },
+    {
+      "id": "/color.py#Color.BG_RED",
+      "label": "Variable",
+      "name": "BG_RED",
+      "signature": "BG_RED = '\\033[41m'"
+    },
+    {
+      "id": "/color.py#Color.BG_GREEN",
+      "label": "Variable",
+      "name": "BG_GREEN",
+      "signature": "BG_GREEN = '\\033[42m'"
+    },
+    {
+      "id": "/color.py#Color.BG_YELLOW",
+      "label": "Variable",
+      "name": "BG_YELLOW",
+      "signature": "BG_YELLOW = '\\033[43m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BLUE",
+      "label": "Variable",
+      "name": "BG_BLUE",
+      "signature": "BG_BLUE = '\\033[44m'"
+    },
+    {
+      "id": "/color.py#Color.BG_MAGENTA",
+      "label": "Variable",
+      "name": "BG_MAGENTA",
+      "signature": "BG_MAGENTA = '\\033[45m'"
+    },
+    {
+      "id": "/color.py#Color.BG_CYAN",
+      "label": "Variable",
+      "name": "BG_CYAN",
+      "signature": "BG_CYAN = '\\033[46m'"
+    },
+    {
+      "id": "/color.py#Color.BG_WHITE",
+      "label": "Variable",
+      "name": "BG_WHITE",
+      "signature": "BG_WHITE = '\\033[47m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_BLACK",
+      "label": "Variable",
+      "name": "BG_BRIGHT_BLACK",
+      "signature": "BG_BRIGHT_BLACK = '\\033[100m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_RED",
+      "label": "Variable",
+      "name": "BG_BRIGHT_RED",
+      "signature": "BG_BRIGHT_RED = '\\033[101m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_GREEN",
+      "label": "Variable",
+      "name": "BG_BRIGHT_GREEN",
+      "signature": "BG_BRIGHT_GREEN = '\\033[102m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_YELLOW",
+      "label": "Variable",
+      "name": "BG_BRIGHT_YELLOW",
+      "signature": "BG_BRIGHT_YELLOW = '\\033[103m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_BLUE",
+      "label": "Variable",
+      "name": "BG_BRIGHT_BLUE",
+      "signature": "BG_BRIGHT_BLUE = '\\033[104m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_MAGENTA",
+      "label": "Variable",
+      "name": "BG_BRIGHT_MAGENTA",
+      "signature": "BG_BRIGHT_MAGENTA = '\\033[105m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_CYAN",
+      "label": "Variable",
+      "name": "BG_BRIGHT_CYAN",
+      "signature": "BG_BRIGHT_CYAN = '\\033[106m'"
+    },
+    {
+      "id": "/color.py#Color.BG_BRIGHT_WHITE",
+      "label": "Variable",
+      "name": "BG_BRIGHT_WHITE",
+      "signature": "BG_BRIGHT_WHITE = '\\033[107m'"
+    },
+    {
+      "id": "/color.py#Color.BOLD",
+      "label": "Variable",
+      "name": "BOLD",
+      "signature": "BOLD = '\\033[1m'"
+    },
+    {
+      "id": "/color.py#Color.DIM",
+      "label": "Variable",
+      "name": "DIM",
+      "signature": "DIM = '\\033[2m'"
+    },
+    {
+      "id": "/color.py#Color.ITALIC",
+      "label": "Variable",
+      "name": "ITALIC",
+      "signature": "ITALIC = '\\033[3m'"
+    },
+    {
+      "id": "/color.py#Color.UNDERLINE",
+      "label": "Variable",
+      "name": "UNDERLINE",
+      "signature": "UNDERLINE = '\\033[4m'"
+    },
+    {
+      "id": "/color.py#Color.BLINK",
+      "label": "Variable",
+      "name": "BLINK",
+      "signature": "BLINK = '\\033[5m'"
+    },
+    {
+      "id": "/color.py#Color.REVERSE",
+      "label": "Variable",
+      "name": "REVERSE",
+      "signature": "REVERSE = '\\033[7m'"
+    },
+    {
+      "id": "/color.py#Color.HIDDEN",
+      "label": "Variable",
+      "name": "HIDDEN",
+      "signature": "HIDDEN = '\\033[8m'"
+    },
+    {
+      "id": "/color.py#Color.STRIKETHROUGH",
+      "label": "Variable",
+      "name": "STRIKETHROUGH",
+      "signature": "STRIKETHROUGH = '\\033[9m'"
+    },
+    {
+      "id": "/color.py#Color.NO_BOLD_OR_DIM",
+      "label": "Variable",
+      "name": "NO_BOLD_OR_DIM",
+      "signature": "NO_BOLD_OR_DIM = '\\033[22m'"
+    },
+    {
+      "id": "/color.py#Color.NO_ITALIC",
+      "label": "Variable",
+      "name": "NO_ITALIC",
+      "signature": "NO_ITALIC = '\\033[23m'"
+    },
+    {
+      "id": "/color.py#Color.NO_UNDERLINE",
+      "label": "Variable",
+      "name": "NO_UNDERLINE",
+      "signature": "NO_UNDERLINE = '\\033[24m'"
+    },
+    {
+      "id": "/color.py#Color.NO_BLINK",
+      "label": "Variable",
+      "name": "NO_BLINK",
+      "signature": "NO_BLINK = '\\033[25m'"
+    },
+    {
+      "id": "/color.py#Color.NO_REVERSE",
+      "label": "Variable",
+      "name": "NO_REVERSE",
+      "signature": "NO_REVERSE = '\\033[27m'"
+    },
+    {
+      "id": "/color.py#Color.NO_HIDDEN",
+      "label": "Variable",
+      "name": "NO_HIDDEN",
+      "signature": "NO_HIDDEN = '\\033[28m'"
+    },
+    {
+      "id": "/color.py#Color.NO_STRIKETHROUGH",
+      "label": "Variable",
+      "name": "NO_STRIKETHROUGH",
+      "signature": "NO_STRIKETHROUGH = '\\033[29m'"
+    },
+    {
+      "id": "/color.py#format_text",
+      "label": "Function",
+      "name": "format_text",
+      "signature": "def format_text(text, *colors_and_effects):"
+    },
+    {
+      "id": "/color.py#pformat_text",
+      "label": "Function",
+      "name": "pformat_text",
+      "signature": "def pformat_text(text, *colors_and_effects, **kargs):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/color.py",
+      "target": "/color.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

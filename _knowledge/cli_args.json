@@ -1,0 +1,230 @@
+{
+  "component": {
+    "name": "CliArgs",
+    "source_path": "/cli_args.py",
+    "doc_path": "/cli_args.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary CLI argument parser and execution dispatcher for the JARVIS application. It analyzes user input to determine the operational mode—Server (Brain Hub), Client (Body), or Standalone Agent. It orchestrates initialization, manages context loading from files/folders, and routes execution flow to specialized handlers like server startup or agent pipelines."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli_args.py#CliArgs",
+      "label": "Class",
+      "name": "CliArgs",
+      "signature": ""
+    },
+    {
+      "id": "/cli_args.py#CliArgs.parse_args",
+      "label": "Method",
+      "name": "parse_args",
+      "signature": "def parse_args(self, prog, args, args_parser: argparse.ArgumentParser, directory_manager: DirectoryManager) -> None"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._handle_server_mode",
+      "label": "Method",
+      "name": "_handle_server_mode",
+      "signature": "def _handle_server_mode(self, prog:Program, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._handle_local_direct_mode",
+      "label": "Method",
+      "name": "_handle_local_direct_mode",
+      "signature": "def _handle_local_direct_mode(self, prog, args,directory_manager:DirectoryManager)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._handle_agent_mode",
+      "label": "Method",
+      "name": "_handle_agent_mode",
+      "signature": "def _handle_agent_mode(self, prog:Program, args, directory_manager: DirectoryManager)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._is_print_chat",
+      "label": "Method",
+      "name": "_is_print_chat",
+      "signature": "def _is_print_chat(self, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_output_files",
+      "label": "Method",
+      "name": "_has_output_files",
+      "signature": "def _has_output_files(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_folder",
+      "label": "Method",
+      "name": "_has_folder",
+      "signature": "def _has_folder(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_file",
+      "label": "Method",
+      "name": "_has_file",
+      "signature": "def _has_file(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_image",
+      "label": "Method",
+      "name": "_has_image",
+      "signature": "def _has_image(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_task_file",
+      "label": "Method",
+      "name": "_has_task_file",
+      "signature": "def _has_task_file(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_task",
+      "label": "Method",
+      "name": "_has_task",
+      "signature": "def _has_task(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._has_message",
+      "label": "Method",
+      "name": "_has_message",
+      "signature": "def _has_message(self, prog, args)"
+    },
+    {
+      "id": "/cli_args.py#_local_endpoint",
+      "label": "Function",
+      "name": "_local_endpoint",
+      "signature": "def _local_endpoint(host: str, port) -> str"
+    },
+    {
+      "id": "/cli_args.py#CliArgs.agent_exit_code",
+      "label": "Method",
+      "name": "agent_exit_code",
+      "signature": "def agent_exit_code(cls, reason: str) -> int"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._resolve_resume_session",
+      "label": "Method",
+      "name": "_resolve_resume_session",
+      "signature": "def _resolve_resume_session(self, args) -> Optional[str]"
+    },
+    {
+      "id": "/cli_args.py#CliArgs._handle_agent_chat",
+      "label": "Method",
+      "name": "_handle_agent_chat",
+      "signature": "def _handle_agent_chat(self, prog: Program, args, directory_manager: DirectoryManager, pipeline_path: str)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/cli_args.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/agents/session_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/modules/server/brain_hub.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/modules/server/relay.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/chat/chat.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/direct.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/stdin_reader.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/agents/agent.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/program.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/tools/tool_loader.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/cli.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/agents/chat_ui/oneshot.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/agents/chat_ui/session_picker.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli_args.py",
+      "target": "/ai/agents/chat_ui/app.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "os",
+      "sys",
+      "uuid",
+      "traceback",
+      "typing",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

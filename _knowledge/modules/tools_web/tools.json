@@ -1,0 +1,69 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/modules/tools_web/tools.py",
+    "doc_path": "/modules/tools_web/tools.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides web interaction capabilities without launching a full browser. It exposes two primary functions: `web_search`, which queries DuckDuckGo for structured search results, and `web_read`, which downloads and extracts clean, readable text from a URL. It acts as a service layer for external information retrieval, handling HTTP requests and HTML parsing internally. It relies on standard libraries and the internal `ai.tools.base.tool` for its interface."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/tools_web/tools.py#_DuckDuckGoParser",
+      "label": "Class",
+      "name": "_DuckDuckGoParser",
+      "signature": "class _DuckDuckGoParser(HTMLParser):"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#_clean_result_url",
+      "label": "Function",
+      "name": "_clean_result_url",
+      "signature": "def _clean_result_url(href: str) -> str"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#parse_search_results",
+      "label": "Function",
+      "name": "parse_search_results",
+      "signature": "def parse_search_results(html: str, max_results: int) -> List[Dict[str, str]]"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#web_search",
+      "label": "Function",
+      "name": "web_search",
+      "signature": "def web_search(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#_TextExtractor",
+      "label": "Class",
+      "name": "_TextExtractor",
+      "signature": "class _TextExtractor(HTMLParser):"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#html_to_text",
+      "label": "Function",
+      "name": "html_to_text",
+      "signature": "def html_to_text(html: str) -> tuple"
+    },
+    {
+      "id": "/modules/tools_web/tools.py#web_read",
+      "label": "Function",
+      "name": "web_read",
+      "signature": "def web_read(**kwargs) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/tools_web/tools.py",
+      "target": "/ai/tools/base.md",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "requests"
+    ],
+    "has_side_effects": true
+  }
+}

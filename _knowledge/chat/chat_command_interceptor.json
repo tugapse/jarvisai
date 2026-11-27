@@ -1,0 +1,91 @@
+{
+  "component": {
+    "name": "ChatCommandInterceptor",
+    "source_path": "/chat/chat_command_interceptor.py",
+    "doc_path": "/chat/chat_command_interceptor.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "ChatCommandInterceptor acts as a controller layer component responsible for intercepting and processing user commands within a chat session. It listens for the Chat.EVENT_COMMAND_STARTED event to trigger command execution. Its primary functions include routing commands like /save, /load, and /list, managing session persistence via JSON file operations, and handling custom commands. It interacts heavily with the Chat object's state and the filesystem for I/O operations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/chat/chat_command_interceptor.py#ChatCommandInterceptor",
+      "label": "Class",
+      "name": "ChatCommandInterceptor",
+      "signature": ""
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, chat: Chat, root_folder: str) -> None"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#run",
+      "label": "Method",
+      "name": "run",
+      "signature": "def run(self, command_text: str) -> None"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#_session_name",
+      "label": "Method",
+      "name": "_session_name",
+      "signature": "def _session_name(raw: str) -> str"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#handle_extra_command",
+      "label": "Method",
+      "name": "handle_extra_command",
+      "signature": "def handle_extra_command(self, command:str):"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#save_session",
+      "label": "Method",
+      "name": "save_session",
+      "signature": "def save_session(self, filename: str) -> None"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#load_session",
+      "label": "Method",
+      "name": "load_session",
+      "signature": "def load_session(self, filename: str) -> None"
+    },
+    {
+      "id": "/chat/chat_command_interceptor.py#list_sessions",
+      "label": "Method",
+      "name": "list_sessions",
+      "signature": "def list_sessions(self) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/chat/chat_command_interceptor.py",
+      "target": "/ai/chat/chat.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/chat/chat_command_interceptor.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/chat/chat_command_interceptor.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/chat/chat_command_interceptor.py",
+      "target": "/ai/extras/ConsoleChatReader.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os"
+    ],
+    "has_side_effects": true
+  }
+}

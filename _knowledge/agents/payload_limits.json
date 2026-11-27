@@ -1,0 +1,46 @@
+{
+  "component": {
+    "name": "payload_limits",
+    "source_path": "/agents/payload_limits.py",
+    "doc_path": "/agents/payload_limits.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module enforces strict size constraints on data payloads passed to language models, primarily targeting tool results. It prevents context window overflow by truncating large outputs, while ensuring the full data remains accessible via external memory systems like Sentinel. The core logic involves JSON serialization checks and specialized handling for dictionary structures containing file contents."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/payload_limits.py#_truncate_text",
+      "label": "Function",
+      "name": "_truncate_text",
+      "signature": "def _truncate_text(text: str, budget: int, first_line: int = 1)"
+    },
+    {
+      "id": "/agents/payload_limits.py#cap_tool_result",
+      "label": "Function",
+      "name": "cap_tool_result",
+      "signature": "def cap_tool_result(result: Any, max_chars: int = DEFAULT_TOOL_RESULT_MAX_CHARS) -> Any"
+    },
+    {
+      "id": "/agents/payload_limits.py#DEFAULT_TOOL_RESULT_MAX_CHARS",
+      "label": "Variable",
+      "name": "DEFAULT_TOOL_RESULT_MAX_CHARS",
+      "signature": "12000"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/payload_limits.py",
+      "target": "/ai/agents/payload_limits.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

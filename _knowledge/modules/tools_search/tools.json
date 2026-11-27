@@ -1,0 +1,49 @@
+{
+  "component": {
+    "name": "tools_search",
+    "source_path": "/modules/tools_search/tools.py",
+    "doc_path": "/modules/tools_search/tools.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides two core search utilities: smart_search and grep_file. smart_search recursively searches project files and contents using regex or plain text, handling pagination and exclusion lists. grep_file performs precise, context-aware searching within a single specified file. Both tools abstract filesystem I/O, relying on os.walk, subprocess calls to 'grep', or custom Python regex implementations for pattern matching."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/tools_search/tools.py#smart_search",
+      "label": "Function",
+      "name": "smart_search",
+      "signature": "smart_search(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/modules/tools_search/tools.py#_python_grep",
+      "label": "Function",
+      "name": "_python_grep",
+      "signature": "_python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list"
+    },
+    {
+      "id": "/modules/tools_search/tools.py#grep_file",
+      "label": "Function",
+      "name": "grep_file",
+      "signature": "grep_file(**kwargs) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/tools_search/tools.py",
+      "target": "/ai/tools/base.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "shutil",
+      "subprocess",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

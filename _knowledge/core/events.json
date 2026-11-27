@@ -1,0 +1,79 @@
+{
+  "component": {
+    "name": "Events",
+    "source_path": "/core/events.py",
+    "doc_path": "/core/events.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The Events class serves as the central communication bus for the AI system, managing asynchronous event dispatching. It maintains a registry mapping event names to lists of callable listeners. Core functionality includes methods to trigger events, register new listeners, and safely deregister existing ones. This component decouples system modules, allowing them to react to state changes without direct coupling."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/events.py#Events",
+      "label": "Class",
+      "name": "Events",
+      "signature": "class Events"
+    },
+    {
+      "id": "/core/events.py#Events.terminate",
+      "label": "Variable",
+      "name": "terminate",
+      "signature": "terminate: bool"
+    },
+    {
+      "id": "/core/events.py#Events.running_command",
+      "label": "Variable",
+      "name": "running_command",
+      "signature": "running_command: bool"
+    },
+    {
+      "id": "/core/events.py#Events.events",
+      "label": "Variable",
+      "name": "events",
+      "signature": "events: dict"
+    },
+    {
+      "id": "/core/events.py#Events.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self)"
+    },
+    {
+      "id": "/core/events.py#Events._register_event",
+      "label": "Method",
+      "name": "_register_event",
+      "signature": "def _register_event(self, event_name: str)"
+    },
+    {
+      "id": "/core/events.py#Events._unregister_event",
+      "label": "Method",
+      "name": "_unregister_event",
+      "signature": "def _unregister_event(self, event_name: str)"
+    },
+    {
+      "id": "/core/events.py#Events.trigger",
+      "label": "Method",
+      "name": "trigger",
+      "signature": "def trigger(self, event_name: str, data=None)"
+    },
+    {
+      "id": "/core/events.py#Events.add_event",
+      "label": "Method",
+      "name": "add_event",
+      "signature": "def add_event(self, event_name: str, listener)"
+    },
+    {
+      "id": "/core/events.py#Events.remove_event",
+      "label": "Method",
+      "name": "remove_event",
+      "signature": "def remove_event(self, event_name: str, listener)"
+    }
+  ],
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "component": {
+    "name": "sessions",
+    "source_path": "/modules/server/routers/sessions.py",
+    "doc_path": "/modules/server/routers/sessions.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements the API router for managing user sessions, handling CRUD operations via HTTP endpoints. It coordinates session management by delegating core logic to the session_manager service, enforcing access control using client_access. The router translates service-layer exceptions (like SessionNotFoundError) into appropriate HTTP responses for the client.",
+    "description": "Handles session CRUD API endpoints."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/server/routers/sessions.py#router",
+      "label": "Variable",
+      "name": "router",
+      "signature": "APIRouter()"
+    },
+    {
+      "id": "/modules/server/routers/sessions.py#get_sessions",
+      "label": "Function",
+      "name": "get_sessions",
+      "signature": "async def get_sessions(request: Request, session_folder: Optional[str] = None)"
+    },
+    {
+      "id": "/modules/server/routers/sessions.py#get_session_content",
+      "label": "Function",
+      "name": "get_session_content",
+      "signature": "async def get_session_content(request: Request, session_path: str)"
+    },
+    {
+      "id": "/modules/server/routers/sessions.py#update_session_title",
+      "label": "Function",
+      "name": "update_session_title",
+      "signature": "async def update_session_title(request: Request, session_path: str, payload: UpdateSessionRequest)"
+    },
+    {
+      "id": "/modules/server/routers/sessions.py#update_session_content",
+      "label": "Function",
+      "name": "update_session_content",
+      "signature": "async def update_session_content(request: Request, session_path: str, payload: UpdateSessionRequest)"
+    },
+    {
+      "id": "/modules/server/routers/sessions.py#delete_session",
+      "label": "Function",
+      "name": "delete_session",
+      "signature": "async def delete_session(request: Request, session_path: str)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/server/routers/sessions.py",
+      "target": "/modules/server/routers/auth.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/modules/server/routers/sessions.py",
+      "target": "/modules/server/schemas.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/modules/server/routers/sessions.py",
+      "target": "/modules/server/services/session_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/modules/server/routers/sessions.py",
+      "target": "/modules/server/services/client_access.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "component": {
+    "name": "ThinkingAnimationHandler",
+    "source_path": "/extras/think_parser.py",
+    "doc_path": "/extras/think_parser.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, ThinkingAnimationHandler, manages the stateful parsing and display logic for LLM thinking tags (<think>...</think>) within a streaming output pipeline. It intercepts these tags to control visual indicators like spinners or progress bars, while buffering subsequent text. It integrates with ThinkingLogManager to record deliberation events and uses ai.functions for output rendering, acting as a presentation layer utility for internal LLM states."
+  },
+  "graph_nodes": [
+    {
+      "id": "/extras/think_parser.py#ThinkingAnimationHandler",
+      "label": "Class",
+      "name": "ThinkingAnimationHandler",
+      "signature": ""
+    },
+    {
+      "id": "/extras/think_parser.py#process_token_and_thinking_state",
+      "label": "Method",
+      "name": "process_token_and_thinking_state",
+      "signature": "process_token_and_thinking_state(self, raw_token_string: str) -> tuple[bool, str]"
+    },
+    {
+      "id": "/extras/think_parser.py#get_max_thinking_indicator_length",
+      "label": "Method",
+      "name": "get_max_thinking_indicator_length",
+      "signature": "get_max_thinking_indicator_length(self) -> int"
+    },
+    {
+      "id": "/extras/think_parser.py#print_think",
+      "label": "Method",
+      "name": "print_think",
+      "signature": "print_think(self, message, **kargs)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/extras/think_parser.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/extras/think_parser.py",
+      "target": "/ai/extras/thinking_log_manager.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re"
+    ],
+    "has_side_effects": true
+  }
+}

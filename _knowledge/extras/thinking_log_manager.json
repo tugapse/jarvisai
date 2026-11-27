@@ -1,0 +1,77 @@
+{
+  "component": {
+    "name": "ThinkingLogManager",
+    "source_path": "/extras/thinking_log_manager.py",
+    "doc_path": "/extras/thinking_log_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ThinkingLogManager class provides a robust service for managing persistent logs related to the AI's internal thought processes. It guarantees data integrity by utilizing exclusive file locking primitives (os.O_EXCL) when writing to both a specific log file and a designated active session log. It handles path resolution using DirectoryManager and manages locking timeouts and file system errors gracefully during write and read operations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/extras/thinking_log_manager.py#ThinkingLogManager",
+      "label": "Class",
+      "name": "ThinkingLogManager",
+      "signature": "class ThinkingLogManager"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, log_file_name: str = None, max_lock_wait_time: int = 10, lock_poll_interval: float = 0.1)"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#_acquire_write_lock",
+      "label": "Method",
+      "name": "_acquire_write_lock",
+      "signature": "def _acquire_write_lock(self)"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#_release_write_lock",
+      "label": "Method",
+      "name": "_release_write_lock",
+      "signature": "def _release_write_lock(self)"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#write_thinking_log",
+      "label": "Method",
+      "name": "write_thinking_log",
+      "signature": "def write_thinking_log(self, content: str)"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#write_session_header",
+      "label": "Method",
+      "name": "write_session_header",
+      "signature": "def write_session_header(self, tags: str = \"\")"
+    },
+    {
+      "id": "/extras/thinking_log_manager.py#read_thinking_log",
+      "label": "Method",
+      "name": "read_thinking_log",
+      "signature": "def read_thinking_log(self) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/extras/thinking_log_manager.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/extras/thinking_log_manager.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "time",
+      "errno",
+      "datetime"
+    ],
+    "has_side_effects": true
+  }
+}

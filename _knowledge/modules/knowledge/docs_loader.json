@@ -1,0 +1,65 @@
+{
+  "component": {
+    "name": "docs_loader",
+    "source_path": "/modules/knowledge/docs_loader.py",
+    "doc_path": "/modules/knowledge/docs_loader.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module functions as a critical data ingestion layer for knowledge bases, responsible for transforming raw Markdown documentation into structured, searchable data. It segments documents based on Markdown headings (H1-H3) and further breaks sections into overlapping word chunks suitable for semantic indexing. It manages metadata extraction, including source file keys and internal link resolutions, relying on schema definitions for path key generation."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/knowledge/docs_loader.py#DocChunk",
+      "label": "Class",
+      "name": "DocChunk",
+      "signature": "DocChunk(heading: str, level: int, text: str, chunk_index: int = 0)"
+    },
+    {
+      "id": "/modules/knowledge/docs_loader.py#ParsedDoc",
+      "label": "Class",
+      "name": "ParsedDoc",
+      "signature": "ParsedDoc(title: str, chunks: List[DocChunk] = field(default_factory=list), links: List[str] = field(default_factory=list), source_file_key: Optional[str] = None)"
+    },
+    {
+      "id": "/modules/knowledge/docs_loader.py#chunk_text",
+      "label": "Function",
+      "name": "chunk_text",
+      "signature": "chunk_text(text: str, chunk_size: int = SECTION_WORDS, overlap: int = SECTION_OVERLAP) -> List[str]"
+    },
+    {
+      "id": "/modules/knowledge/docs_loader.py#_strip_link_syntax",
+      "label": "Function",
+      "name": "_strip_link_syntax",
+      "signature": "_strip_link_syntax(cell: str) -> str"
+    },
+    {
+      "id": "/modules/knowledge/docs_loader.py#_overview_source",
+      "label": "Function",
+      "name": "_overview_source",
+      "signature": "_overview_source(lines: List[str]) -> Optional[str]"
+    },
+    {
+      "id": "/modules/knowledge/docs_loader.py#parse_markdown",
+      "label": "Function",
+      "name": "parse_markdown",
+      "signature": "parse_markdown(text: str, doc_key: str = \"\") -> ParsedDoc"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/knowledge/docs_loader.py",
+      "target": "/ai/modules/knowledge/schema.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

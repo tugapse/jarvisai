@@ -1,0 +1,60 @@
+{
+  "component": {
+    "name": "sources",
+    "source_path": "/modules/knowledge/sources.py",
+    "doc_path": "/modules/knowledge/sources.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the core data ingestion layer for the AI system, responsible for defining, parsing, and aggregating all potential knowledge sources. It abstracts knowledge acquisition by transforming raw configuration entries—strings or dictionaries—into standardized SourceSpec objects. It manages source uniqueness, path resolution (including @ROOT prefixes), and filters available sources based on agent-specific permissions. It interacts with logging via ai.functions and relies on standard Python libraries for path manipulation and regex."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/knowledge/sources.py#SourceSpec",
+      "label": "Class",
+      "name": "SourceSpec",
+      "signature": "dataclass(frozen=True) class SourceSpec: id: str, path: str, kind: str = \"auto\""
+    },
+    {
+      "id": "/modules/knowledge/sources.py#_slug",
+      "label": "Function",
+      "name": "_slug",
+      "signature": "def _slug(text: str) -> str"
+    },
+    {
+      "id": "/modules/knowledge/sources.py#parse_source_entry",
+      "label": "Function",
+      "name": "parse_source_entry",
+      "signature": "def parse_source_entry(entry: Any, base_dir: Optional[str] = None) -> Optional[SourceSpec]"
+    },
+    {
+      "id": "/modules/knowledge/sources.py#resolve_sources",
+      "label": "Function",
+      "name": "resolve_sources",
+      "signature": "def resolve_sources(*groups: Optional[Iterable[Any]], base_dir: Optional[str] = None) -> List[SourceSpec]"
+    },
+    {
+      "id": "/modules/knowledge/sources.py#agent_allowed_sources",
+      "label": "Function",
+      "name": "agent_allowed_sources",
+      "signature": "def agent_allowed_sources(agent_config: Optional[dict]) -> Optional[List[str]]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/knowledge/sources.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
