@@ -66,7 +66,6 @@ A model config is a JSON file that says which model to load and how:
 | `presence_penalty`, `frequency_penalty` | `1.0` | Discourage repetition. |
 | `n_ctx` | provider default | Context window. Used by the Context Sentinel to know when to compress. |
 | `enable_thinking` | `true` | Let reasoning models think (when the provider supports it). |
-| `use_system_prompt` | `true` | Send a system prompt (turn off for models that don't support one). |
 | `format` | — | Output format hint (e.g. JSON), when the provider supports it. |
 
 **Where configs live:** `user/models/` (yours) and `system/models/` (shipped). A user config wins
