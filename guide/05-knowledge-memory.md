@@ -16,6 +16,7 @@ deeper.
   - [Sources and the per-project registry](#sources-and-the-per-project-registry)
   - [How agents use it](#how-agents-use-it)
   - [Keeping it up to date](#keeping-it-up-to-date)
+  - [Seeing it](#seeing-it)
 - [Long-term memory](#long-term-memory)
 - [Settings](#settings)
 - [Server API](#server-api)
@@ -151,6 +152,19 @@ marked stale. At the end of the turn, if the project's knowledge was built by th
 files are regenerated (`KNOWLEDGE_AUTO_UPDATE`, up to `KNOWLEDGE_AUTO_UPDATE_MAX` files per turn).
 For bigger changes, run `ai knowledge build` again (the default `changed` mode only redoes what
 changed).
+
+### Seeing it
+
+The knowledge is made for agents, but you can look at it too. [Knowledge Graph](https://github.com/tugapse/knowledge-graph) is a
+separate pet project that turns `_knowledge/` and `_docs/` into a 3D graph: files grouped by
+subsystem, dependencies as links, and an inspector with each file's summary, symbols and docs.
+
+```bash
+/path/to/knowledge-graph/run.sh -k _knowledge -d _docs   # serves on http://localhost:8080
+```
+
+In server mode it re-reads the knowledge on every refresh, so you can rebuild and hit F5.
+The simpler viewer in `docs/` still works too (see `docs/README.md`).
 
 ---
 

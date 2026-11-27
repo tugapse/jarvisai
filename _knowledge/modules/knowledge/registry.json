@@ -1,0 +1,110 @@
+{
+  "component": {
+    "name": "KnowledgeRegistry",
+    "source_path": "/modules/knowledge/registry.py",
+    "doc_path": "/modules/knowledge/registry.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements a thread-safe, persistent registry for managing project-specific knowledge metadata stored in a centralized JSON file. It handles loading, saving, and querying configurations, including knowledge sources and build settings, ensuring data integrity via atomic file writes. It acts as the core state management service for the application's knowledge subsystem, relying on filesystem interaction and thread locking for concurrent safety."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/knowledge/registry.py#default_registry_path",
+      "label": "Function",
+      "name": "default_registry_path",
+      "signature": "default_registry_path() -> str"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#project_key",
+      "label": "Function",
+      "name": "project_key",
+      "signature": "project_key(project: str) -> str"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#project_slug",
+      "label": "Function",
+      "name": "project_slug",
+      "signature": "project_slug(project: str) -> str"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry",
+      "label": "Class",
+      "name": "KnowledgeRegistry",
+      "signature": "class KnowledgeRegistry"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "KnowledgeRegistry.__init__(path: Optional[str] = None)"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.projects",
+      "label": "Method",
+      "name": "projects",
+      "signature": "KnowledgeRegistry.projects() -> Dict[str, Any]"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.get",
+      "label": "Method",
+      "name": "get",
+      "signature": "KnowledgeRegistry.get(project: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.sources",
+      "label": "Method",
+      "name": "sources",
+      "signature": "KnowledgeRegistry.sources(project: str) -> List[SourceSpec]"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.build_config",
+      "label": "Method",
+      "name": "build_config",
+      "signature": "KnowledgeRegistry.build_config(project: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.add_sources",
+      "label": "Method",
+      "name": "add_sources",
+      "signature": "KnowledgeRegistry.add_sources(project: str, specs: Iterable[SourceSpec]) -> None"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.remove_source",
+      "label": "Method",
+      "name": "remove_source",
+      "signature": "KnowledgeRegistry.remove_source(project: str, source_id: str) -> bool"
+    },
+    {
+      "id": "/modules/knowledge/registry.py#KnowledgeRegistry.set_build_config",
+      "label": "Method",
+      "name": "set_build_config",
+      "signature": "KnowledgeRegistry.set_build_config(project: str, **values: Any) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/knowledge/registry.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/modules/knowledge/registry.py",
+      "target": "/ai/modules/knowledge/sources.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "hashlib",
+      "json",
+      "os",
+      "re",
+      "threading",
+      "time",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

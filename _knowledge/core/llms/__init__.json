@@ -1,0 +1,31 @@
+{
+  "component": {
+    "name": "__init__",
+    "source_path": "/core/llms/__init__.py",
+    "doc_path": "/core/llms/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the initialization gatekeeper for the LLM subsystem, specifically designed to manage the loading strategy for diverse model types (PyTorch/HuggingFace, T5, GGUF). Its primary architectural role is to prevent critical CUDA context collisions that arise from eager loading of all model frameworks during package initialization. It delegates the actual model instantiation to the ModelManager, enforcing lazy loading behavior to maintain system stability."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/llms/__init__.py#__init__",
+      "label": "Module",
+      "name": "__init__",
+      "signature": "N/A"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/core/llms/__init__.py",
+      "target": "/ai/core/llms/model_manager.md",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

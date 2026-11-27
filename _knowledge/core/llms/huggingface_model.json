@@ -1,0 +1,83 @@
+{
+  "component": {
+    "name": "HuggingFaceModel",
+    "source_path": "/core/llms/huggingface_model.py",
+    "doc_path": "/core/llms/huggingface_model.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "HuggingFaceModel provides a unified interface for integrating Hugging Face models as an LLM, managing the full lifecycle from loading to generation. It supports advanced features like quantization (AWQ/BNB) and streaming responses. The component handles complex generation workflows, including tool-calling detection via sentinel tokens, and manages environment setup for optimized performance using PyTorch and bitsandbytes configurations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/llms/huggingface_model.py#HuggingFaceModel",
+      "label": "Class",
+      "name": "HuggingFaceModel",
+      "signature": "class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseModel):"
+    },
+    {
+      "id": "/core/llms/huggingface_model.py#HuggingFaceModel.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, model_name: str, system_prompt=\"\", quantization_bits: int = 0, use_turboquant: bool = True, model_params=None, **kargs):"
+    },
+    {
+      "id": "/core/llms/huggingface_model.py#HuggingFaceModel.chat",
+      "label": "Method",
+      "name": "chat",
+      "signature": "def chat(self, messages: list, images: list[str] = [], stream: bool = True, options: object = {}):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/ai/core/llms/api_retry.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/ai/core/llms/base_llm.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/ai/core/events.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/ai/tools/tool_registry.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/core/llms/huggingface_model.py",
+      "target": "/core/llms/hf.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "BITSANDBYTES_NOWELCOME",
+      "PYTORCH_CUDA_ALLOC_CONF",
+      "TRANSFORMERS_VERBOSITY"
+    ],
+    "external_dependencies": [
+      "logging",
+      "threading",
+      "sys",
+      "queue",
+      "gc",
+      "warnings",
+      "torch",
+      "transformers",
+      "huggingface_hub",
+      "requests.exceptions"
+    ],
+    "has_side_effects": true
+  }
+}

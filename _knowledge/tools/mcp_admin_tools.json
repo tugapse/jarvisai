@@ -1,0 +1,67 @@
+{
+  "component": {
+    "name": "MCPAdminTools",
+    "source_path": "/tools/mcp_admin_tools.py",
+    "doc_path": "/tools/mcp_admin_tools.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "MCPAdminTools provides administrative functionality for managing Multi-Cloud Platform (MCP) servers. It allows users to list all configured servers, detailing their status, and to explicitly enable a specific server for the current execution context. The class interacts with a 'bridge' object to manage server state and uses 'ai.tools.mcp_config' for persistence, ensuring state changes are saved if requested."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tools/mcp_admin_tools.py#MCPAdminTools",
+      "label": "Class",
+      "name": "MCPAdminTools",
+      "signature": "class MCPAdminTools(ToolCategory):"
+    },
+    {
+      "id": "/tools/mcp_admin_tools.py#list_mcp_servers",
+      "label": "Method",
+      "name": "list_mcp_servers",
+      "signature": "def list_mcp_servers(self, **kwargs) -> Dict[str, Any]:"
+    },
+    {
+      "id": "/tools/mcp_admin_tools.py#enable_mcp_server",
+      "label": "Method",
+      "name": "enable_mcp_server",
+      "signature": "def enable_mcp_server(self, **kwargs) -> Dict[str, Any]:"
+    },
+    {
+      "id": "/tools/mcp_admin_tools.py#CATEGORY",
+      "label": "Variable",
+      "name": "CATEGORY",
+      "signature": "CATEGORY = \"mcp_servers\""
+    },
+    {
+      "id": "/tools/mcp_admin_tools.py#ALWAYS_GATED",
+      "label": "Variable",
+      "name": "ALWAYS_GATED",
+      "signature": "ALWAYS_GATED = (\"enable_mcp_server\",)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tools/mcp_admin_tools.py",
+      "target": "/ai/tools/category.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/tools/mcp_admin_tools.py",
+      "target": "/ai/tools/base.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/tools/mcp_admin_tools.py",
+      "target": "/ai/tools/mcp_config.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

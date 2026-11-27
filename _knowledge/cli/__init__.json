@@ -1,0 +1,118 @@
+{
+  "component": {
+    "name": "cli",
+    "source_path": "/cli/__init__.py",
+    "doc_path": "/cli/__init__.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the central configuration and entry point for the JARVIS command-line interface. It aggregates command definitions from various internal modules, such as agent, knowledge, and server, by iterating over COMMAND_MODULES. It provides core functions to build the argparse.ArgumentParser, manage global default arguments, and orchestrate pre-model (MAINTENANCE) and post-model (AFTER_MODEL) execution hooks across all registered command groups."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli/__init__.py#all_defaults",
+      "label": "Function",
+      "name": "all_defaults",
+      "signature": "def all_defaults() -> dict"
+    },
+    {
+      "id": "/cli/__init__.py#legacy_flags",
+      "label": "Function",
+      "name": "legacy_flags",
+      "signature": "def legacy_flags() -> dict"
+    },
+    {
+      "id": "/cli/__init__.py#build_parser",
+      "label": "Function",
+      "name": "build_parser",
+      "signature": "def build_parser(version: str = \"\", description: str = \"\") -> argparse.ArgumentParser"
+    },
+    {
+      "id": "/cli/__init__.py#_legacy_used",
+      "label": "Function",
+      "name": "_legacy_used",
+      "signature": "def _legacy_used(argv: Sequence[str], command: Optional[str]) -> List[str]"
+    },
+    {
+      "id": "/cli/__init__.py#warn_legacy",
+      "label": "Function",
+      "name": "warn_legacy",
+      "signature": "def warn_legacy(used: List[str], stream=None) -> None"
+    },
+    {
+      "id": "/cli/__init__.py#parse_args",
+      "label": "Function",
+      "name": "parse_args",
+      "signature": "def parse_args(argv: Optional[Sequence[str]] = None, version: str = \"\", description: str = \"\", warn: bool = True) -> Tuple[argparse.ArgumentParser, argparse.Namespace]"
+    },
+    {
+      "id": "/cli/__init__.py#run_maintenance",
+      "label": "Function",
+      "name": "run_maintenance",
+      "signature": "def run_maintenance(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/cli/__init__.py#run_after_model",
+      "label": "Function",
+      "name": "run_after_model",
+      "signature": "def run_after_model(prog, args, directory_manager) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/agent.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/knowledge.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/mcp.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/models.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/server.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/sessions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/setup.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/__init__.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "copy",
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

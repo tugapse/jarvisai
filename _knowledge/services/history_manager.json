@@ -1,0 +1,87 @@
+{
+  "component": {
+    "name": "HistoryManager",
+    "source_path": "/services/history_manager.py",
+    "doc_path": "/services/history_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "HistoryManager is a core service responsible for managing the lifecycle and persistence of chat history. It mediates between the in-memory Chat object and persistent storage, handling session initialization, state saving, and history loading. It ensures data integrity by preventing message duplication during loading and enforcing content uniqueness during message addition. The component interacts heavily with the filesystem and logging utilities to manage session state across restarts."
+  },
+  "graph_nodes": [
+    {
+      "id": "/services/history_manager.py#HistoryManager",
+      "label": "Class",
+      "name": "HistoryManager",
+      "signature": ""
+    },
+    {
+      "id": "/services/history_manager.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, chat: Chat)"
+    },
+    {
+      "id": "/services/history_manager.py#initialize_session",
+      "label": "Method",
+      "name": "initialize_session",
+      "signature": "def initialize_session(self, session_paths: Dict[str, str])"
+    },
+    {
+      "id": "/services/history_manager.py#switch_active_session",
+      "label": "Method",
+      "name": "switch_active_session",
+      "signature": "def switch_active_session(self, new_chat_filepath: str)"
+    },
+    {
+      "id": "/services/history_manager.py#load_history",
+      "label": "Method",
+      "name": "load_history",
+      "signature": "def load_history(self)"
+    },
+    {
+      "id": "/services/history_manager.py#add_message",
+      "label": "Method",
+      "name": "add_message",
+      "signature": "def add_message(self, role: str, content: str)"
+    },
+    {
+      "id": "/services/history_manager.py#save",
+      "label": "Method",
+      "name": "save",
+      "signature": "def save(self)"
+    },
+    {
+      "id": "/services/history_manager.py#get_log_path",
+      "label": "Method",
+      "name": "get_log_path",
+      "signature": "def get_log_path(self) ->str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/services/history_manager.py",
+      "target": "/ai/chat/chat.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/services/history_manager.py",
+      "target": "/ai/core/llms/base_llm.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/services/history_manager.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "json",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
