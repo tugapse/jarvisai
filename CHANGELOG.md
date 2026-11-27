@@ -1,5 +1,16 @@
 # Changelog
 
+## [v3.13.0] - 2026-11-27
+
+###  Features
+- feat(hf): Local-first resolution for Hugging Face model loading: cached models load without contacting the Hub, and HF_HUB_OFFLINE / TRANSFORMERS_OFFLINE are respected
+- feat(vector_memory): Embedding models load from a local path when available
+- feat(knowledge): Knowledge Graph, a 3D viewer for the knowledge base (docs/)
+
+###  Maintenance
+- docs(knowledge): Document the Knowledge Graph viewer in the README and guide
+- chore: Remove old files
+
 ## [v3.12.1] - 2026-11-19
 
 ###  Bug Fixes

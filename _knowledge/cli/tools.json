@@ -1,0 +1,79 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/cli/tools.py",
+    "doc_path": "/cli/tools.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the CLI controller for managing custom agent tools, providing functionality to define and generate tool skeletons. It orchestrates the tool creation process by validating input names, determining file paths via directory management, and generating boilerplate Python code. Its primary role is to interface with the CLI parser to allow users to create loadable tools for the AI agent pipeline."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli/tools.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/cli/tools.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/cli/tools.py#tool_base_name",
+      "label": "Function",
+      "name": "tool_base_name",
+      "signature": "def tool_base_name(raw: str) -> str"
+    },
+    {
+      "id": "/cli/tools.py#build_tool_skeleton",
+      "label": "Function",
+      "name": "build_tool_skeleton",
+      "signature": "def build_tool_skeleton(function_name: str) -> str"
+    },
+    {
+      "id": "/cli/tools.py#create_tool",
+      "label": "Function",
+      "name": "create_tool",
+      "signature": "def create_tool(prog, args, directory_manager) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli/tools.py",
+      "target": "/ai/cli/base.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/tools.py",
+      "target": "/ai/tools.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/tools.py",
+      "target": "/ai/tools/base.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/tools.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/tools.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "os",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

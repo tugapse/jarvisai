@@ -3,11 +3,13 @@ import time
 import re
 import hashlib
 import threading
+from pathlib import Path
 from typing import Any, List, Optional, Dict, Iterable
 from abc import ABC, abstractmethod
 
 import ai.functions as func
 from ai.chat.chat import ChatRoles
+from ai.core.hf_cache import load_pretrained
 from ai.core.llms.base_llm import BaseModel
 from ai.modules.vector_memory.memory_tools import MemoryTools
 
@@ -117,9 +119,10 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
             from sentence_transformers import SentenceTransformer
         except ImportError as e:
             raise ImportError("sentence-transformers is not installed. Run: ai install (Long Term Memory).") from e
+
         func.log(f"Loading embedding model: {model_name}")
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name)
+        self.model = load_pretrained(SentenceTransformer, model_name, default_org="sentence-transformers")
 
     def embed(self, text: str) -> List[float]:
         """
@@ -375,9 +378,9 @@ def resolve_ltm_scope(scope: Optional[str], session_id: str, workspace: Optional
     """
     Maps the LTM_SCOPE setting to the key that names the memory collection.
 
-    - ``project`` (default): one memory per workspace folder, shared by all its sessions.
-    - ``session``: one memory per session (the old behaviour).
-    - ``global``: one memory for everything.
+- ``project`` (default): one memory per workspace folder, shared by all its sessions.
+- ``session``: one memory per session (the old behaviour).
+- ``global``: one memory for everything.
     """
     scope = (scope or "project").strip().lower()
     if scope == "session":

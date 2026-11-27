@@ -1,0 +1,66 @@
+{
+  "component": {
+    "name": "schema",
+    "source_path": "/modules/knowledge/schema.py",
+    "doc_path": "/modules/knowledge/schema.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines the strict data contracts using Pydantic models for the knowledge graph system. It structures information extracted from source code, including component metadata, vector embeddings, graph nodes, and relationships. Its primary role is to validate and enforce the structure of knowledge JSON documents before downstream processing."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/knowledge/schema.py#ComponentInfo",
+      "label": "Class",
+      "name": "ComponentInfo",
+      "signature": "N/A"
+    },
+    {
+      "id": "/modules/knowledge/schema.py#VectorInfo",
+      "label": "Class",
+      "name": "VectorInfo",
+      "signature": "N/A"
+    },
+    {
+      "id": "/modules/knowledge/schema.py#GraphNode",
+      "label": "Class",
+      "name": "GraphNode",
+      "signature": "N/A"
+    },
+    {
+      "id": "/modules/knowledge/schema.py#GraphEdge",
+      "label": "Class",
+      "name": "GraphEdge",
+      "signature": "N/A"
+    },
+    {
+      "id": "/modules/knowledge/schema.py#ComponentMeta",
+      "label": "Class",
+      "name": "ComponentMeta",
+      "signature": "N/A"
+    },
+    {
+      "id": "/modules/knowledge/schema.py#ComponentDoc",
+      "label": "Class",
+      "name": "ComponentDoc",
+      "signature": "N/A"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/knowledge/schema.py",
+      "target": "/modules/knowledge/schema.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "typing",
+      "pydantic"
+    ],
+    "has_side_effects": false
+  }
+}

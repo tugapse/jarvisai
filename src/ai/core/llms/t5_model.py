@@ -70,13 +70,11 @@ class T5Model(BaseModel):
         self.init_pytorch_cuda() # Check for GPU availability via torch
         import torch
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer, BitsAndBytesConfig
+        from ai.core.hf_cache import load_pretrained
 
         func.log(f"Attempting to load model: {self.model_name}...")
 
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            self.model_name,
-            trust_remote_code=True,
-        )
+        self.tokenizer = load_pretrained(AutoTokenizer.from_pretrained, self.model_name, trust_remote_code=True)
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
@@ -117,10 +115,7 @@ class T5Model(BaseModel):
                 load_kwargs["torch_dtype"] = torch.bfloat16
                 load_kwargs["device_map"] = "auto"
 
-        self.model = AutoModelForSeq2SeqLM.from_pretrained(
-            self.model_name,
-            **load_kwargs,
-        )
+        self.model = load_pretrained(AutoModelForSeq2SeqLM.from_pretrained, self.model_name, **load_kwargs)
         func.log(f"Successfully loaded model: {self.model_name}")
 
     def chat(self, messages: list, images:list[str] = None, stream: bool = True, options: object = {}):
@@ -242,8 +237,9 @@ class T5Model(BaseModel):
         func.log(f"Attempting to 'pull' (download/load) Hugging Face model: {model_name}")
         try:
             from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-            _ = AutoTokenizer.from_pretrained(model_name)
-            _ = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+            from ai.core.hf_cache import load_pretrained
+            _ = load_pretrained(AutoTokenizer.from_pretrained, model_name)
+            _ = load_pretrained(AutoModelForSeq2SeqLM.from_pretrained, model_name)
             message = f"Model {model_name} 'pulled' (downloaded/loaded) successfully."
             func.log(message)
             if stream:

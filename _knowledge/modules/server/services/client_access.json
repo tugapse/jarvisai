@@ -1,0 +1,58 @@
+{
+  "component": {
+    "name": "client_access",
+    "source_path": "/modules/server/services/client_access.py",
+    "doc_path": "/modules/server/services/client_access.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service layer component manages client authorization for viewing and writing to chat sessions. It determines access rights by analyzing client context, specifically checking if the client is a paired device or an unpaired browser identified by a cookie. The Viewer class encapsulates this logic, allowing checks against session owners. It relies on the auth service to establish device pairing status and client identity."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/server/services/client_access.py#Viewer",
+      "label": "Class",
+      "name": "Viewer",
+      "signature": "class Viewer"
+    },
+    {
+      "id": "/modules/server/services/client_access.py#can_see",
+      "label": "Method",
+      "name": "can_see",
+      "signature": "def can_see(self, session_owner: Optional[str]) -> bool"
+    },
+    {
+      "id": "/modules/server/services/client_access.py#can_write",
+      "label": "Method",
+      "name": "can_write",
+      "signature": "def can_write(self, session_owner: Optional[str], exists: bool) -> bool"
+    },
+    {
+      "id": "/modules/server/services/client_access.py#client_id",
+      "label": "Function",
+      "name": "client_id",
+      "signature": "def client_id(request) -> Optional[str]"
+    },
+    {
+      "id": "/modules/server/services/client_access.py#viewer",
+      "label": "Function",
+      "name": "viewer",
+      "signature": "def viewer(request) -> Viewer"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/server/services/client_access.py",
+      "target": "/modules/server/services/auth.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

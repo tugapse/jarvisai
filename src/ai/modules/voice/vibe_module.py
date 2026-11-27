@@ -4,6 +4,7 @@ import copy
 import numpy as np
 from ai.modules.voice.base_module import BaseVoiceModule
 import ai.functions as func
+from ai.core.hf_cache import find_local_snapshot, load_pretrained, offline_forced, resolve_model
 
 class VibeVoiceModule(BaseVoiceModule):
     """
@@ -101,13 +102,18 @@ class VibeVoiceModule(BaseVoiceModule):
             self.voice_embeddings = self._recursive_cast(raw_embeddings)
         
         # 4. Load Processor
-        self.processor = VibeVoiceStreamingProcessor.from_pretrained(self.model_id)
+        source = resolve_model(self.model_id)
+        self.processor = VibeVoiceStreamingProcessor.from_pretrained(
+            source.name_or_path,
+            local_files_only=source.local_files_only and (offline_forced() or self._text_tokenizer_cached(source)),
+        )
         
         func.log("VibeVoice: Loading model weights (this may take a moment)...")
         
         # 5. Load Model
-        self.model = VibeVoiceStreamingForConditionalGenerationInference.from_pretrained(
-            self.model_id, 
+        self.model = load_pretrained(
+            VibeVoiceStreamingForConditionalGenerationInference.from_pretrained,
+            self.model_id,
             torch_dtype=self.model_dtype
         ).to(self.device)
         
@@ -116,6 +122,25 @@ class VibeVoiceModule(BaseVoiceModule):
             
         func.log("VibeVoice: Model ready.")
 
+
+    @staticmethod
+    def _text_tokenizer_cached(source):
+        """
+        The processor also loads a text tokenizer from a separate repo (named in
+        preprocessor_config.json); it may only run offline if that repo is cached too.
+        """
+        import json
+        from pathlib import Path
+
+        config_path = Path(source.name_or_path) / "preprocessor_config.json"
+        try:
+            config = json.loads(config_path.read_text())
+        except (OSError, ValueError):
+            config = {}
+        tokenizer_repo = config.get("language_model_pretrained_name") or "Qwen/Qwen2.5-1.5B"
+        if Path(tokenizer_repo).expanduser().is_dir():
+            return True
+        return find_local_snapshot(tokenizer_repo, required_files=("tokenizer_config.json",)) is not None
 
     def _recursive_cast(self, obj):
         """

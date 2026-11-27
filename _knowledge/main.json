@@ -1,0 +1,187 @@
+{
+  "component": {
+    "name": "main",
+    "source_path": "/main.py",
+    "doc_path": "/main.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script serves as the primary entry point and orchestrator for the JARVIS system. It bootstraps the application by performing dependency checks, loading configuration via ProgramConfig, and initializing core services like DirectoryManager and ProcessManager. It manages the application lifecycle, handling graceful shutdowns via signal interception and dispatching execution flow based on command-line arguments."
+  },
+  "graph_nodes": [
+    {
+      "id": "/main.py#get_project_version",
+      "label": "Function",
+      "name": "get_project_version",
+      "signature": "def get_project_version() -> str"
+    },
+    {
+      "id": "/main.py#check_dependencies",
+      "label": "Function",
+      "name": "check_dependencies",
+      "signature": "def check_dependencies()"
+    },
+    {
+      "id": "/main.py#hack_warnings",
+      "label": "Function",
+      "name": "hack_warnings",
+      "signature": "def hack_warnings()"
+    },
+    {
+      "id": "/main.py#load_args",
+      "label": "Function",
+      "name": "load_args",
+      "signature": "def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]"
+    },
+    {
+      "id": "/main.py#_instance_mode",
+      "label": "Function",
+      "name": "_instance_mode",
+      "signature": "def _instance_mode(args, maintenance_keys) -> str"
+    },
+    {
+      "id": "/main.py#signal_exit_code",
+      "label": "Function",
+      "name": "signal_exit_code",
+      "signature": "def signal_exit_code(signum: int, serving: bool = False) -> int"
+    },
+    {
+      "id": "/main.py#run",
+      "label": "Function",
+      "name": "run",
+      "signature": "def run()"
+    },
+    {
+      "id": "/main.py#_TorchPytreeEnumNoise",
+      "label": "Class",
+      "name": "_TorchPytreeEnumNoise",
+      "signature": "class _TorchPytreeEnumNoise(logging.Filter):"
+    },
+    {
+      "id": "/main.py#DirectoryManager",
+      "label": "Class",
+      "name": "DirectoryManager",
+      "signature": "from ai.services.directory_manager import DirectoryManager"
+    },
+    {
+      "id": "/main.py#ProcessManager",
+      "label": "Class",
+      "name": "ProcessManager",
+      "signature": "from ai.services.process_manager import ProcessManager"
+    },
+    {
+      "id": "/main.py#ProgramConfig",
+      "label": "Class",
+      "name": "ProgramConfig",
+      "signature": "from ai.config import ProgramConfig, ProgramSetting"
+    },
+    {
+      "id": "/main.py#ProgramSetting",
+      "label": "Class",
+      "name": "ProgramSetting",
+      "signature": "from ai.config import ProgramConfig, ProgramSetting"
+    },
+    {
+      "id": "/main.py#ModelType",
+      "label": "Class",
+      "name": "ModelType",
+      "signature": "from ai.entities.model_enums import ModelType"
+    },
+    {
+      "id": "/main.py#func",
+      "label": "Module",
+      "name": "func",
+      "signature": "import ai.functions as func"
+    },
+    {
+      "id": "/main.py#Color",
+      "label": "Module",
+      "name": "Color",
+      "signature": "from ai.color import Color"
+    },
+    {
+      "id": "/main.py#Program",
+      "label": "Class",
+      "name": "Program",
+      "signature": "from ai.program import Program"
+    },
+    {
+      "id": "/main.py#CliArgs",
+      "label": "Class",
+      "name": "CliArgs",
+      "signature": "from ai.cli_args import CliArgs"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/main.py",
+      "target": "/ai/services/directory_manager.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/services/process_manager.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/config.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/entities/model_enums.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/cli.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/program.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.py",
+      "target": "/ai/cli_args.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TQDM_DISABLE",
+      "BITSANDBYTES_NOWELCOME",
+      "TRANSFORMERS_VERBOSITY"
+    ],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "importlib.util",
+      "argparse",
+      "warnings",
+      "logging",
+      "traceback",
+      "time",
+      "signal",
+      "gc",
+      "re",
+      "pathlib",
+      "colorama",
+      "prompt_toolkit",
+      "requests"
+    ],
+    "has_side_effects": true
+  }
+}

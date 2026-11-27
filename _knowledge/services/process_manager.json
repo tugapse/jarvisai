@@ -1,0 +1,133 @@
+{
+  "component": {
+    "name": "ProcessManager",
+    "source_path": "/services/process_manager.py",
+    "doc_path": "/services/process_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "ProcessManager provides core lifecycle management for JARVIS application instances by utilizing PID files as persistent state registries. It handles instance registration, status updates, and graceful shutdown by acquiring exclusive file locks. The component supports cross-platform process liveness checks and serializes complex state dictionaries into a fixed-format, line-delimited string for file storage."
+  },
+  "graph_nodes": [
+    {
+      "id": "/services/process_manager.py#ProcessManager",
+      "label": "Class",
+      "name": "ProcessManager",
+      "signature": ""
+    },
+    {
+      "id": "/services/process_manager.py#_try_lock",
+      "label": "Function",
+      "name": "_try_lock",
+      "signature": "def _try_lock(handle, exclusive: bool) -> bool"
+    },
+    {
+      "id": "/services/process_manager.py#_unlock",
+      "label": "Function",
+      "name": "_unlock",
+      "signature": "def _unlock(handle) -> None"
+    },
+    {
+      "id": "/services/process_manager.py#_windows_process_running",
+      "label": "Function",
+      "name": "_windows_process_running",
+      "signature": "def _windows_process_running(pid: int) -> bool"
+    },
+    {
+      "id": "/services/process_manager.py#is_process_running",
+      "label": "Method",
+      "name": "is_process_running",
+      "signature": "def is_process_running(pid)"
+    },
+    {
+      "id": "/services/process_manager.py#get_current_process_id",
+      "label": "Method",
+      "name": "get_current_process_id",
+      "signature": "def get_current_process_id()"
+    },
+    {
+      "id": "/services/process_manager.py#_clean_value",
+      "label": "Function",
+      "name": "_clean_value",
+      "signature": "def _clean_value(value) -> str"
+    },
+    {
+      "id": "/services/process_manager.py#serialize",
+      "label": "Method",
+      "name": "serialize",
+      "signature": "def serialize(state: Dict[str, str]) -> str"
+    },
+    {
+      "id": "/services/process_manager.py#parse",
+      "label": "Method",
+      "name": "parse",
+      "signature": "def parse(text: str) -> Dict[str, str]"
+    },
+    {
+      "id": "/services/process_manager.py#set_state",
+      "label": "Method",
+      "name": "set_state",
+      "signature": "def set_state(key, value)"
+    },
+    {
+      "id": "/services/process_manager.py#save",
+      "label": "Method",
+      "name": "save",
+      "signature": "def save()"
+    },
+    {
+      "id": "/services/process_manager.py#list_instances",
+      "label": "Method",
+      "name": "list_instances",
+      "signature": "def list_instances(pid_directory: str) -> List[Dict[str, str]]"
+    },
+    {
+      "id": "/services/process_manager.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, directory_manager: DirectoryManager)"
+    },
+    {
+      "id": "/services/process_manager.py#write",
+      "label": "Method",
+      "name": "write",
+      "signature": "def write(self, content)"
+    },
+    {
+      "id": "/services/process_manager.py#start",
+      "label": "Method",
+      "name": "start",
+      "signature": "def start()"
+    },
+    {
+      "id": "/services/process_manager.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown()"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/services/process_manager.py",
+      "target": "/ai/services/directory_manager.md",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/services/process_manager.py",
+      "target": "/ai/functions.md",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "datetime",
+      "pathlib",
+      "typing",
+      "fcntl",
+      "ctypes"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "component": {
+    "name": "knowledge",
+    "source_path": "/modules/server/routers/knowledge.py",
+    "doc_path": "/modules/server/routers/knowledge.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the RESTful router for managing the agents' collective knowledge base, handling both structured JSON components and unstructured Markdown documentation. It exposes endpoints for listing, adding, removing sources, executing hybrid searches, and managing knowledge build jobs. It enforces device context via dependency injection and delegates core logic to the knowledge module instance."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/server/routers/knowledge.py#BuildRequest",
+      "label": "Class",
+      "name": "BuildRequest",
+      "signature": "class BuildRequest(BaseModel):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#SourceRequest",
+      "label": "Class",
+      "name": "SourceRequest",
+      "signature": "class SourceRequest(BaseModel):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#_module",
+      "label": "Function",
+      "name": "_module",
+      "signature": "def _module(request: Request):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#_base_dir",
+      "label": "Function",
+      "name": "_base_dir",
+      "signature": "def _base_dir(request: Request) -> str:"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#list_sources",
+      "label": "Function",
+      "name": "list_sources",
+      "signature": "def list_sources(request: Request):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#add_source",
+      "label": "Function",
+      "name": "add_source",
+      "signature": "def add_source(request: Request, body: SourceRequest):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#remove_source",
+      "label": "Function",
+      "name": "remove_source",
+      "signature": "def remove_source(request: Request, source_id: str):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#search",
+      "label": "Function",
+      "name": "search",
+      "signature": "def search(request: Request, q: str, top_k: int = 5, source: Optional[List[str]] = None):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#component",
+      "label": "Function",
+      "name": "component",
+      "signature": "def component(request: Request, path: str):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#build_status",
+      "label": "Function",
+      "name": "build_status",
+      "signature": "def build_status(request: Request, cwd: Optional[str] = None):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#start_build",
+      "label": "Function",
+      "name": "start_build",
+      "signature": "def start_build(request: Request, body: BuildRequest):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#get_build",
+      "label": "Function",
+      "name": "get_build",
+      "signature": "def get_build(request: Request, job_id: str):"
+    },
+    {
+      "id": "/modules/server/routers/knowledge.py#cancel_build",
+      "label": "Function",
+      "name": "cancel_build",
+      "signature": "def cancel_build(request: Request, job_id: str):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/routers/auth.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/knowledge/sources.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/services/knowledge_builds.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/services/agent_runs.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "SERVER_AGENT_WORKDIR"
+    ],
+    "external_dependencies": [
+      "os",
+      "typing",
+      "fastapi",
+      "pydantic"
+    ],
+    "has_side_effects": true
+  }
+}

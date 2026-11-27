@@ -1,0 +1,60 @@
+{
+  "component": {
+    "name": "mcp",
+    "source_path": "/cli/mcp.py",
+    "doc_path": "/cli/mcp.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements the command-line interface for managing Machine Control Protocol (MCP) servers, acting as a controller layer for the main 'ai' CLI. It exposes subcommands like 'list', 'enable', and 'disable' to allow users to configure external agent tools. The core logic reads and writes server states to a configuration file via mcp_config, handling persistence and user feedback."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli/mcp.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/cli/mcp.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/cli/mcp.py#mcp_command",
+      "label": "Function",
+      "name": "mcp_command",
+      "signature": "def mcp_command(prog, args, directory_manager) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli/mcp.py",
+      "target": "/ai/cli/base.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/mcp.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/mcp.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/mcp.py",
+      "target": "/ai/tools/mcp_config.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

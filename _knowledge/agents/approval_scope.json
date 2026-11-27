@@ -1,0 +1,84 @@
+{
+  "component": {
+    "name": "approval_scope",
+    "source_path": "/agents/approval_scope.py",
+    "doc_path": "/agents/approval_scope.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module governs the policy enforcement for 'always' permission grants within an agent session. It translates high-level approvals into concrete, savable scope rules for tools like shell commands and file operations. It utilizes regular expressions and path normalization to accurately determine command prefixes and directory contexts for rule generation. The component provides functions to generate these scope strings and validate subsequent tool calls against the established rule set."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/approval_scope.py#_path",
+      "label": "Function",
+      "name": "_path",
+      "signature": "def _path(params: Dict[str, Any]) -> Optional[str]"
+    },
+    {
+      "id": "/agents/approval_scope.py#command_prefix",
+      "label": "Function",
+      "name": "command_prefix",
+      "signature": "def command_prefix(command: Any) -> Optional[str]"
+    },
+    {
+      "id": "/agents/approval_scope.py#rule_for",
+      "label": "Function",
+      "name": "rule_for",
+      "signature": "def rule_for(tool: str, params: Dict[str, Any], never_remember: Iterable[str] = ()) -> Optional[str]"
+    },
+    {
+      "id": "/agents/approval_scope.py#is_allowed",
+      "label": "Function",
+      "name": "is_allowed",
+      "signature": "def is_allowed(tool: str, params: Dict[str, Any], rules: Iterable[str]) -> bool"
+    },
+    {
+      "id": "/agents/approval_scope.py#describe",
+      "label": "Function",
+      "name": "describe",
+      "signature": "def describe(rule: Optional[str]) -> str"
+    },
+    {
+      "id": "/agents/approval_scope.py#SHELL_TOOLS",
+      "label": "Variable",
+      "name": "SHELL_TOOLS",
+      "signature": "SHELL_TOOLS = (\"execute_command\",)"
+    },
+    {
+      "id": "/agents/approval_scope.py#FILE_TOOLS",
+      "label": "Variable",
+      "name": "FILE_TOOLS",
+      "signature": "FILE_TOOLS = (\"write_file\", \"patch_file\", \"delete_file\")"
+    },
+    {
+      "id": "/agents/approval_scope.py#_SHELL_OPERATORS",
+      "label": "Variable",
+      "name": "_SHELL_OPERATORS",
+      "signature": "_SHELL_OPERATORS = re.compile(r\"[;&|<>`\n]|\\$\\(\")"
+    },
+    {
+      "id": "/agents/approval_scope.py#_SUBCOMMAND",
+      "label": "Variable",
+      "name": "_SUBCOMMAND",
+      "signature": "_SUBCOMMAND = re.compile(r\"^[A-Za-z][\\w.:-]*$\")"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/approval_scope.py",
+      "target": "/agents/approval_scope.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "shlex",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

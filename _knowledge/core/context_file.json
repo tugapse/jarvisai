@@ -1,0 +1,86 @@
+{
+  "component": {
+    "name": "ContextFile",
+    "source_path": "/core/context_file.py",
+    "doc_path": "/core/context_file.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "ContextFile is a core data model component responsible for abstracting file I/O operations within the application's context management layer. It encapsulates the logic to load content from a specified file path into memory, managing state via the 'loaded' flag. The component enforces error handling based on the 'throw_error_on_load' policy, raising FileNotFoundError if strict loading is enabled and the file is absent."
+  },
+  "graph_nodes": [
+    {
+      "id": "/core/context_file.py#ContextFile",
+      "label": "Class",
+      "name": "ContextFile",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#ContextFile.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self,filename:Optional[str]= None, throw_error_on_load=THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST) -> None"
+    },
+    {
+      "id": "/core/context_file.py#ContextFile.load",
+      "label": "Method",
+      "name": "load",
+      "signature": "def load(self)"
+    },
+    {
+      "id": "/core/context_file.py#THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST",
+      "label": "Variable",
+      "name": "THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#self.filename",
+      "label": "Variable",
+      "name": "filename",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#self.content",
+      "label": "Variable",
+      "name": "content",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#self.loaded",
+      "label": "Variable",
+      "name": "loaded",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#self.throw_error_on_load",
+      "label": "Variable",
+      "name": "throw_error_on_load",
+      "signature": ""
+    },
+    {
+      "id": "/core/context_file.py#self._logger",
+      "label": "Variable",
+      "name": "_logger",
+      "signature": ""
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/core/context_file.py",
+      "target": "/core/context_file.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST"
+    ],
+    "external_dependencies": [
+      "logging",
+      "os.path",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

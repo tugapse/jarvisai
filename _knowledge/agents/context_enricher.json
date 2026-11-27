@@ -1,0 +1,100 @@
+{
+  "component": {
+    "name": "ContextEnricher",
+    "source_path": "/agents/context_enricher.py",
+    "doc_path": "/agents/context_enricher.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "ContextEnricher is a service layer component designed to augment an agent's operational payload by injecting pre-computed knowledge and long-term memory snippets. It consumes task and tool execution results to query knowledge stores and vector memory, building context blocks. Its primary role is to ensure the agent starts tasks from an informed state, while its enrichment process is cached based on a composite key to maintain performance."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/context_enricher.py#paths_from_params",
+      "label": "Function",
+      "name": "paths_from_params",
+      "signature": "paths_from_params(params: Dict[str, Any]) -> List[str]"
+    },
+    {
+      "id": "/agents/context_enricher.py#touched_files",
+      "label": "Function",
+      "name": "touched_files",
+      "signature": "touched_files(tool_results: Iterable[Dict[str, Any]], limit: int = 3) -> List[str]"
+    },
+    {
+      "id": "/agents/context_enricher.py#ContextEnricher",
+      "label": "Class",
+      "name": "ContextEnricher",
+      "signature": "class ContextEnricher(knowledge: Any = None, ltm: Any = None, knowledge_top_k: int = 4, max_chars: int = 1500, ltm_top_k: int = 4, ltm_min_relevance: float = 0.3)"
+    },
+    {
+      "id": "/agents/context_enricher.py#ContextEnricher.active",
+      "label": "Property",
+      "name": "active",
+      "signature": "active() -> bool"
+    },
+    {
+      "id": "/agents/context_enricher.py#ContextEnricher.enrich",
+      "label": "Method",
+      "name": "enrich",
+      "signature": "enrich(payload: Dict[str, Any], agent: str, task: str, tool_results: Iterable[Dict[str, Any]] = (), allowed_sources: Optional[List[str]] = None) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/context_enricher.py#ContextEnricher.invalidate",
+      "label": "Method",
+      "name": "invalidate",
+      "signature": "invalidate() -> None"
+    },
+    {
+      "id": "/agents/context_enricher.py#_short",
+      "label": "Function",
+      "name": "_short",
+      "signature": "_short(text: str, size: int) -> str"
+    },
+    {
+      "id": "/agents/context_enricher.py#_first_sentence",
+      "label": "Function",
+      "name": "_first_sentence",
+      "signature": "_first_sentence(text: str, size: int = 180) -> str"
+    },
+    {
+      "id": "/agents/context_enricher.py#_is_stale",
+      "label": "Method",
+      "name": "_is_stale",
+      "signature": "_is_stale(self, path: str) -> bool"
+    },
+    {
+      "id": "/agents/context_enricher.py#_knowledge_blocks",
+      "label": "Method",
+      "name": "_knowledge_blocks",
+      "signature": "_knowledge_blocks(self, task: str, files: List[str], allowed: Optional[List[str]]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/context_enricher.py#_memory_block",
+      "label": "Method",
+      "name": "_memory_block",
+      "signature": "_memory_block(self, task: str) -> List[str]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/context_enricher.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/agents/context_enricher.py",
+      "target": "/ai/modules/knowledge/project_paths.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "threading",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

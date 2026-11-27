@@ -206,10 +206,11 @@ class HFEngineMixin:
             A status message string if stream is False.
         """
         from transformers import AutoModelForCausalLM, AutoTokenizer
+        from ai.core.hf_cache import load_pretrained
         func.log(f"Attempting to 'pull' (download/load) Hugging Face model: {model_name}")
         try:
-            _ = AutoTokenizer.from_pretrained(model_name, local_files_only=False)
-            _ = AutoModelForCausalLM.from_pretrained(model_name, local_files_only=False)
+            _ = load_pretrained(AutoTokenizer.from_pretrained, model_name)
+            _ = load_pretrained(AutoModelForCausalLM.from_pretrained, model_name)
             message = f"Model {model_name} 'pulled' (downloaded/loaded) successfully."
             func.log(message)
             if stream:

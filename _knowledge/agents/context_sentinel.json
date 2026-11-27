@@ -1,0 +1,63 @@
+{
+  "component": {
+    "name": "ContextSentinel",
+    "source_path": "/agents/context_sentinel.py",
+    "doc_path": "/agents/context_sentinel.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "ContextSentinel is a critical service layer designed to monitor and manage the operational context pressure of an AI agent. It calculates context pressure based on payload size against LLM-reported limits, triggering memory surgery when thresholds are breached. This surgery involves distilling verbose tool outputs into concise facts via an LLM connector and pruning the conversation history to maintain efficient context window usage."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/context_sentinel.py#ContextSentinel",
+      "label": "Class",
+      "name": "ContextSentinel",
+      "signature": ""
+    },
+    {
+      "id": "/agents/context_sentinel.py#ContextSentinel.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, connector: Any, threshold: float = 0.8, max_tokens: int = 20000, buffer: int = 1024)"
+    },
+    {
+      "id": "/agents/context_sentinel.py#ContextSentinel.current_limits",
+      "label": "Method",
+      "name": "current_limits",
+      "signature": "def current_limits(self) -> Tuple[int, int]"
+    },
+    {
+      "id": "/agents/context_sentinel.py#ContextSentinel.enforce_limits",
+      "label": "Method",
+      "name": "enforce_limits",
+      "signature": "def enforce_limits(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any] = None, overhead_chars: int = 0, keep_recent_results: int = 2) -> Tuple[Dict[str, Any], bool]"
+    },
+    {
+      "id": "/agents/context_sentinel.py#ContextSentinel._summarize_data",
+      "label": "Method",
+      "name": "_summarize_data",
+      "signature": "def _summarize_data(self, raw_result: Any) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/context_sentinel.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/agents/context_sentinel.py",
+      "target": "/ai/color.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

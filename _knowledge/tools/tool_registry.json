@@ -1,0 +1,153 @@
+{
+  "component": {
+    "name": "ToolRegistry",
+    "source_path": "/tools/tool_registry.py",
+    "doc_path": "/tools/tool_registry.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "ToolRegistry is the central Singleton service responsible for managing all callable functions (tools) available to the AI agent. It provides APIs for registering, retrieving, and executing tools, handling complex logic like parameter coercion from string inputs to native types. It enforces structured tool usage via categories and provides utilities to format tool definitions for LLM prompts and streaming communication."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tools/tool_registry.py#ToolRegistry",
+      "label": "Class",
+      "name": "ToolRegistry",
+      "signature": "class ToolRegistry"
+    },
+    {
+      "id": "/tools/tool_registry.py#register_tool",
+      "label": "Method",
+      "name": "register_tool",
+      "signature": "register_tool(name: str, func_ref: Callable)"
+    },
+    {
+      "id": "/tools/tool_registry.py#register_category",
+      "label": "Method",
+      "name": "register_category",
+      "signature": "register_category(category: ToolCategory) -> Dict[str, Callable]"
+    },
+    {
+      "id": "/tools/tool_registry.py#unregister_category",
+      "label": "Method",
+      "name": "unregister_category",
+      "signature": "unregister_category(name: str) -> None"
+    },
+    {
+      "id": "/tools/tool_registry.py#get_categories",
+      "label": "Method",
+      "name": "get_categories",
+      "signature": "get_categories() -> Dict[str, ToolCategory]"
+    },
+    {
+      "id": "/tools/tool_registry.py#get_category",
+      "label": "Method",
+      "name": "get_category",
+      "signature": "get_category(name: str) -> Optional[ToolCategory]"
+    },
+    {
+      "id": "/tools/tool_registry.py#category_of",
+      "label": "Method",
+      "name": "category_of",
+      "signature": "category_of(tool_name: str) -> Optional[str]"
+    },
+    {
+      "id": "/tools/tool_registry.py#category_tools",
+      "label": "Method",
+      "name": "category_tools",
+      "signature": "category_tools(name: str) -> list"
+    },
+    {
+      "id": "/tools/tool_registry.py#get_tool_info",
+      "label": "Method",
+      "name": "get_tool_info",
+      "signature": "get_tool_info(name: str) -> str"
+    },
+    {
+      "id": "/tools/tool_registry.py#execute_tool",
+      "label": "Method",
+      "name": "execute_tool",
+      "signature": "execute_tool(name: str, params: Dict[str, Any]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/tools/tool_registry.py#_coerce_params",
+      "label": "Method",
+      "name": "_coerce_params",
+      "signature": "_coerce_params(name: str, params: Dict[str, Any]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/tools/tool_registry.py#get_all_tools",
+      "label": "Method",
+      "name": "get_all_tools",
+      "signature": "get_all_tools() -> dict"
+    },
+    {
+      "id": "/tools/tool_registry.py#parse_docstring_to_schema",
+      "label": "Method",
+      "name": "parse_docstring_to_schema",
+      "signature": "parse_docstring_to_schema(func_name: str, func_ref: Callable) -> dict"
+    },
+    {
+      "id": "/tools/tool_registry.py#format_tools_for_prompt",
+      "label": "Method",
+      "name": "format_tools_for_prompt",
+      "signature": "format_tools_for_prompt(all_tools: dict) -> str"
+    },
+    {
+      "id": "/tools/tool_registry.py#format_manual_tag",
+      "label": "Method",
+      "name": "format_manual_tag",
+      "signature": "format_manual_tag(action: dict) -> str"
+    },
+    {
+      "id": "/tools/tool_registry.py#as_text",
+      "label": "Method",
+      "name": "as_text",
+      "signature": "as_text(chunk) -> str"
+    },
+    {
+      "id": "/tools/tool_registry.py#parse_manual_tags",
+      "label": "Method",
+      "name": "parse_manual_tags",
+      "signature": "parse_manual_tags(text: str) -> Optional[dict]"
+    },
+    {
+      "id": "/tools/tool_registry.py#get_tool_usage_rule",
+      "label": "Method",
+      "name": "get_tool_usage_rule",
+      "signature": "get_tool_usage_rule() -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tools/tool_registry.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/tools/tool_registry.py",
+      "target": "/ai/tools/category.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/tools/tool_registry.py",
+      "target": "/ai/tools/category.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "inspect",
+      "json",
+      "re",
+      "typing",
+      "ai.functions",
+      "ai.tools.category",
+      "ai.tools.category.ToolCategoryError",
+      "ai.agents.response_parser",
+      "yaml"
+    ],
+    "has_side_effects": true
+  }
+}
