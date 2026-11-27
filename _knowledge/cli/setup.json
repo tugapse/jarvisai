@@ -1,0 +1,71 @@
+{
+  "component": {
+    "name": "setup.py",
+    "source_path": "/cli/setup.py",
+    "doc_path": "/cli/setup.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component controls the CLI structure for the 'ai' application, specifically registering the 'install' and 'config' subcommands. It manages engine installation routines, determining the project root based on execution context (frozen vs. script). It heavily relies on subprocess execution and filesystem checks to manage optional AI engine installations and configuration resets."
+  },
+  "graph_nodes": [
+    {
+      "id": "/cli/setup.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/cli/setup.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/cli/setup.py#install",
+      "label": "Function",
+      "name": "install",
+      "signature": "def install(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/cli/setup.py#DEFAULTS",
+      "label": "Variable",
+      "name": "DEFAULTS",
+      "signature": "{\"install\": False, \"overwrite_config\": False}"
+    },
+    {
+      "id": "/cli/setup.py#LEGACY",
+      "label": "Variable",
+      "name": "LEGACY",
+      "signature": "{\"--install\": \"ai install\", \"--overwrite-config\": \"ai config reset\"}"
+    },
+    {
+      "id": "/cli/setup.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "signature": "(install,)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/cli/setup.py",
+      "target": "/ai/cli/base.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/cli/setup.py",
+      "target": "/ai/functions.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys",
+      "subprocess",
+      "pathlib",
+      "importlib.util"
+    ],
+    "has_side_effects": true
+  }
+}

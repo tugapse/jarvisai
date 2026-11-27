@@ -1,0 +1,138 @@
+{
+  "component": {
+    "name": "ResponseParser",
+    "source_path": "/agents/xml_response_parser.py",
+    "doc_path": "/agents/xml_response_parser.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ResponseParser class is a critical service layer component designed to robustly interpret raw string outputs from AI agents. It handles responses expected to be structured as XML or JSON, primarily wrapped in <response> tags. The parser employs a multi-stage strategy, attempting strict XML parsing first, followed by complex recovery mechanisms like regex field extraction if the structure is malformed. It standardizes the output into a structured Python dictionary for downstream consumption."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/xml_response_parser.py#ResponseParser",
+      "label": "Class",
+      "name": "ResponseParser",
+      "signature": "class ResponseParser(parameter_mode: str = \"xml\")"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_trim_block",
+      "label": "Method",
+      "name": "_trim_block",
+      "signature": "def _trim_block(text: str, keep_indent: bool = True) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_param_value",
+      "label": "Method",
+      "name": "_param_value",
+      "signature": "def _param_value(cls, raw: str, tag: str = \"content\") -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_extract_params",
+      "label": "Method",
+      "name": "_extract_params",
+      "signature": "def _extract_params(self, element: Optional[ET.Element]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_preprocess_xml",
+      "label": "Method",
+      "name": "_preprocess_xml",
+      "signature": "def _preprocess_xml(self, xml_string: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_sanitize_block",
+      "label": "Method",
+      "name": "_sanitize_block",
+      "signature": "def _sanitize_block(self, xml_string: str, tag: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_sanitize_tool_params",
+      "label": "Method",
+      "name": "_sanitize_tool_params",
+      "signature": "def _sanitize_tool_params(self, xml_string: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#parse",
+      "label": "Method",
+      "name": "parse",
+      "signature": "def parse(self, raw_string: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_parse_xml_block",
+      "label": "Method",
+      "name": "_parse_xml_block",
+      "signature": "def _parse_xml_block(self, xml_block: str) -> (Dict[str, Any], str)"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_strip_noise",
+      "label": "Method",
+      "name": "_strip_noise",
+      "signature": "def _strip_noise(text: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_candidate_block",
+      "label": "Method",
+      "name": "_candidate_block",
+      "signature": "def _candidate_block(self, text: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_clean_value",
+      "label": "Method",
+      "name": "_clean_value",
+      "signature": "def _clean_value(value: str) -> str"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_find_tag",
+      "label": "Method",
+      "name": "_find_tag",
+      "signature": "def _find_tag(self, text: str, tag: str, stop_tags=()) -> Optional[re.Match]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_extract_fields",
+      "label": "Method",
+      "name": "_extract_fields",
+      "signature": "def _extract_fields(self, text: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_extract_params_text",
+      "label": "Method",
+      "name": "_extract_params_text",
+      "signature": "def _extract_params_text(self, inner: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_merge",
+      "label": "Method",
+      "name": "_merge",
+      "signature": "def _merge(primary: Dict[str, Any], fallback: Dict[str, Any]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/xml_response_parser.py#_has_instruction",
+      "label": "Method",
+      "name": "_has_instruction",
+      "signature": "def _has_instruction(self, result: Dict[str, Any]) -> bool"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/xml_response_parser.py",
+      "target": "/agents/xml_response_parser.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/agents/xml_response_parser.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "xml.etree.ElementTree",
+      "html",
+      "json",
+      "re",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

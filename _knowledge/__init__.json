@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "__init__",
+    "name": "ai",
     "source_path": "/__init__.py",
     "doc_path": "/__init__.json",
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the primary entry point and central coordination layer for the AI engine package. Its core responsibility is to define the package structure and provide a clean facade to external users. It aggregates and exposes key functionalities from various internal submodules without requiring the user to know the deep internal directory structure."
+    "semantic_summary": "This component serves as the primary entry point and namespace definition for the `ai` package. Its core responsibility is to organize related functionalities and expose the core interfaces of the AI subsystem. It acts as a package initializer, facilitating high-level organization for the AI service layer. It provides a stable point of access for consumers before they interact with specific implementations."
   },
   "graph_nodes": [],
   "graph_edges": [],

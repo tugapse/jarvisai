@@ -1,0 +1,160 @@
+{
+  "component": {
+    "name": "model_enums",
+    "source_path": "/entities/model_enums.py",
+    "doc_path": "/entities/model_enums.json",
+    "type": "model"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component centralizes the definition of enumerated types critical to the AI engine's operation, serving as a core data model layer. It defines `EngineType` for supported LLM engines (e.g., HUGGINGFACE, OLLAMA), `ModelType` for architectural types (e.g., CAUSAL_LM, GEMINI), and `InferenceBackend` for computational hardware (e.g., GPU_CUDA, CPU). Using enums ensures type safety and provides a standardized vocabulary for system components.",
+    "domain_responsibilities": "Data Modeling, Type Definition, Configuration Vocabulary"
+  },
+  "graph_nodes": [
+    {
+      "id": "/entities/model_enums.py#EngineType",
+      "label": "Type",
+      "name": "EngineType",
+      "signature": "Enum"
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType",
+      "label": "Type",
+      "name": "ModelType",
+      "signature": "Enum"
+    },
+    {
+      "id": "/entities/model_enums.py#InferenceBackend",
+      "label": "Type",
+      "name": "InferenceBackend",
+      "signature": "Enum"
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.HUGGINGFACE",
+      "label": "Member",
+      "name": "HUGGINGFACE",
+      "signature": "HUGGINGFACE = \"huggingface\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.OLLAMA",
+      "label": "Member",
+      "name": "OLLAMA",
+      "signature": "OLLAMA = \"ollama\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.GGUF",
+      "label": "Member",
+      "name": "GGUF",
+      "signature": "GGUF = \"gguf\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.VOICE_ENGINE",
+      "label": "Member",
+      "name": "VOICE_ENGINE",
+      "signature": "VOICE_ENGINE = \"voice_engine\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.VECTOR_MEMORY",
+      "label": "Member",
+      "name": "VECTOR_MEMORY",
+      "signature": "VECTOR_MEMORY = \"vector_memory\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.GEMINI_API",
+      "label": "Member",
+      "name": "GEMINI_API",
+      "signature": "GEMINI_API = \"gemini_api\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.GEMINI_VERTEX",
+      "label": "Member",
+      "name": "GEMINI_VERTEX",
+      "signature": "GEMINI_VERTEX = \"gemini_vertex\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.SERVER",
+      "label": "Member",
+      "name": "SERVER",
+      "signature": "SERVER = \"server_hub\""
+    },
+    {
+      "id": "/entities/model_enums.py#EngineType.CLIENT",
+      "label": "Member",
+      "name": "CLIENT",
+      "signature": "CLIENT = \"client_link\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.CAUSAL_LM",
+      "label": "Member",
+      "name": "CAUSAL_LM",
+      "signature": "CAUSAL_LM = \"causal_lm\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.SEQ2SEQ_LM",
+      "label": "Member",
+      "name": "SEQ2SEQ_LM",
+      "signature": "SEQ2SEQ_LM = \"seq2seq_lm\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.OLLAMA",
+      "label": "Member",
+      "name": "OLLAMA",
+      "signature": "OLLAMA = \"ollama\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.GGUF",
+      "label": "Member",
+      "name": "GGUF",
+      "signature": "GGUF = \"gguf\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.GEMINI",
+      "label": "Member",
+      "name": "GEMINI",
+      "signature": "GEMINI = \"gemini\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.OPEN_AI",
+      "label": "Member",
+      "name": "OPEN_AI",
+      "signature": "OPEN_AI = \"openai\""
+    },
+    {
+      "id": "/entities/model_enums.py#ModelType.JARVIS",
+      "label": "Member",
+      "name": "JARVIS",
+      "signature": "JARVIS = \"jarvis\""
+    },
+    {
+      "id": "/entities/model_enums.py#InferenceBackend.GPU_CUDA",
+      "label": "Member",
+      "name": "GPU_CUDA",
+      "signature": "GPU_CUDA = \"cuda\""
+    },
+    {
+      "id": "/entities/model_enums.py#InferenceBackend.GPU_AMD",
+      "label": "Member",
+      "name": "GPU_AMD",
+      "signature": "GPU_AMD = \"amd\""
+    },
+    {
+      "id": "/entities/model_enums.py#InferenceBackend.CPU",
+      "label": "Member",
+      "name": "CPU",
+      "signature": "CPU = \"cpu\""
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/entities/model_enums.py",
+      "target": "/entities/model_enums.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "enum"
+    ],
+    "has_side_effects": false
+  }
+}

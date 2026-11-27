@@ -1,0 +1,69 @@
+{
+  "component": {
+    "name": "exceptions",
+    "source_path": "/modules/server/exceptions.py",
+    "doc_path": "/modules/server/exceptions.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module establishes a structured hierarchy of custom exceptions essential for server infrastructure error handling. It defines distinct error types for session management (e.g., SessionNotFoundError, InvalidPathError) and model operations (e.g., ModelLoadError, ModelBusyError). Its primary role is to provide a predictable, domain-specific error contract, allowing calling services to gracefully manage failures without parsing low-level system errors."
+  },
+  "graph_nodes": [
+    {
+      "id": "/modules/server/exceptions.py#SessionError",
+      "label": "Class",
+      "name": "SessionError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#SessionNotFoundError",
+      "label": "Class",
+      "name": "SessionNotFoundError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#InvalidPathError",
+      "label": "Class",
+      "name": "InvalidPathError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#SessionAccessError",
+      "label": "Class",
+      "name": "SessionAccessError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#ModelError",
+      "label": "Class",
+      "name": "ModelError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#ModelNotFoundError",
+      "label": "Class",
+      "name": "ModelNotFoundError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#ModelLoadError",
+      "label": "Class",
+      "name": "ModelLoadError",
+      "signature": "pass"
+    },
+    {
+      "id": "/modules/server/exceptions.py#ModelBusyError",
+      "label": "Class",
+      "name": "ModelBusyError",
+      "signature": "pass"
+    }
+  ],
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "Exception"
+    ],
+    "has_side_effects": false
+  }
+}

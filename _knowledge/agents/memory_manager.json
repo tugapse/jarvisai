@@ -1,0 +1,112 @@
+{
+  "component": {
+    "name": "MemoryManager",
+    "source_path": "/agents/memory_manager.py",
+    "doc_path": "/agents/memory_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "MemoryManager is the core state management service, responsible for centralizing and persisting the state of all agents and the global orchestration pipeline. It encapsulates AgentMemory and OrchestratorContext, providing methods to serialize, load, and query complex state structures. Key functionalities include recording tool results, updating agent histories, and detecting execution loops via parameter normalization."
+  },
+  "graph_nodes": [
+    {
+      "id": "/agents/memory_manager.py#AgentMemory",
+      "label": "Class",
+      "name": "AgentMemory",
+      "signature": "class AgentMemory"
+    },
+    {
+      "id": "/agents/memory_manager.py#OrchestratorContext",
+      "label": "Class",
+      "name": "OrchestratorContext",
+      "signature": "class OrchestratorContext"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager",
+      "label": "Class",
+      "name": "MemoryManager",
+      "signature": "class MemoryManager"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, agent_names: List[str])"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.serialize",
+      "label": "Method",
+      "name": "serialize",
+      "signature": "def serialize(self) -> Dict[str, Any]"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.load_state",
+      "label": "Method",
+      "name": "load_state",
+      "signature": "def load_state(self, data: Dict[str, Any])"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.get_agent_memory",
+      "label": "Method",
+      "name": "get_agent_memory",
+      "signature": "def get_agent_memory(self, agent_name: str) -> Optional[AgentMemory]"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.add_message_to_agent",
+      "label": "Method",
+      "name": "add_message_to_agent",
+      "signature": "def add_message_to_agent(self, target_agent: str, message_payload: Dict[str, Any])"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.record_tool_result",
+      "label": "Method",
+      "name": "record_tool_result",
+      "signature": "def record_tool_result(self, agent_name: str, tool_name: str, params: Dict[str, Any], result: Dict[str, Any])"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.update_agent_history_and_notes",
+      "label": "Method",
+      "name": "update_agent_history_and_notes",
+      "signature": "def update_agent_history_and_notes(self, agent_name: str, response: Dict[str, Any])"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.check_stagnation",
+      "label": "Method",
+      "name": "check_stagnation",
+      "signature": "def check_stagnation(self, tool_name: Optional[str], params: Dict[str, Any]) -> bool"
+    },
+    {
+      "id": "/agents/memory_manager.py#MemoryManager.clear",
+      "label": "Method",
+      "name": "clear",
+      "signature": "def clear(self, agent: str)"
+    },
+    {
+      "id": "/agents/memory_manager.py#_normalize_params",
+      "label": "Method",
+      "name": "_normalize_params",
+      "signature": "def _normalize_params(params: Any) -> Any"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/agents/memory_manager.py",
+      "target": "/ai/agents/memory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/agents/memory_manager.py",
+      "target": "/ai/agents/memory_manager.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
