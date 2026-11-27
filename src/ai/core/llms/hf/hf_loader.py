@@ -3,6 +3,7 @@ import torch
 import requests.exceptions
 from huggingface_hub.errors import RepositoryNotFoundError, GatedRepoError
 import ai.functions as func
+from ai.core.hf_cache import load_pretrained
 
 class HFModelLoaderMixin:
     """
@@ -83,41 +84,12 @@ class HFModelLoaderMixin:
                 load_kwargs["torch_dtype"] = torch.bfloat16
                 load_kwargs["device_map"] = self.device_map
 
-        try:
-            func.debug(f"Checking local cache for model {self.model_name}...")
-            
-            self.tokenizer = AutoTokenizer.from_pretrained(
-                self.model_name,
-                local_files_only=True,
-                **tokenizer_kwargs
-            )
-            if self.tokenizer.pad_token is None:
-                self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.tokenizer = load_pretrained(AutoTokenizer.from_pretrained, self.model_name, **tokenizer_kwargs)
+        if self.tokenizer.pad_token is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
 
-            if self.is_gpu_available():
-                torch.cuda.empty_cache()
+        if self.is_gpu_available():
+            torch.cuda.empty_cache()
 
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_name,
-                local_files_only=True,
-                **load_kwargs
-            )
-            func.log(f"Found model in local cache. Loaded: {self.model_name}")
-
-        except Exception:
-            func.log(f"Model not found locally (or cache is incomplete). Downloading from HuggingFace...")
-            
-            self.tokenizer = AutoTokenizer.from_pretrained(
-                self.model_name,
-                local_files_only=False,
-                **tokenizer_kwargs
-            )
-            if self.tokenizer.pad_token is None:
-                self.tokenizer.pad_token = self.tokenizer.eos_token
-
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_name,
-                local_files_only=False,
-                **load_kwargs
-            )
-            func.log(f"Successfully downloaded and loaded model: {self.model_name}")
+        self.model = load_pretrained(AutoModelForCausalLM.from_pretrained, self.model_name, **load_kwargs)
+        func.log(f"Loaded model: {self.model_name}")
