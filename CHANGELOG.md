@@ -1,5 +1,16 @@
 # Changelog
 
+## [v3.14.0] - 2026-11-30
+
+###  Features
+- feat(service): Run the Brain Server as a background service (ai service): install / status / start / stop / restart / enable / disable / logs / uninstall, always with no model loaded. Linux uses a systemd user service; Windows uses a Task Scheduler task with a supervisor that restarts the server after a crash
+
+###  Bug Fixes
+- fix(cli): python src/ai/main.py runs without PYTHONPATH
+
+###  Maintenance
+- docs(service): Document ai service in the server and development guides
+
 ## [v3.13.0] - 2026-11-27
 
 ###  Features
