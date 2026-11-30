@@ -11,10 +11,11 @@ import gc
 import re
 from pathlib import Path
 
+# Before any 'ai.' import: lets 'python <src>/ai/main.py' run without PYTHONPATH (the service does).
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from ai.services.directory_manager import DirectoryManager
 from ai.services.process_manager import ProcessManager
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Core imports
 from ai.config import ProgramConfig, ProgramSetting
@@ -163,6 +164,11 @@ def run():
     and manages the main program loop or maintenance tasks.
     """
     parser, args = load_args()
+    if getattr(args, "service_run", False):
+        # Started by the service definition: set its environment before the config loads. On
+        # Windows this supervises 'ai server' and exits; on Linux the run carries on as the server.
+        from ai.system_service.runner import prepare
+        prepare(args)
 
 
     # debugging flags for development purposes
@@ -208,7 +214,7 @@ def run():
     directory_manager = DirectoryManager()
     process_manager = ProcessManager(directory_manager)
     
-    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'knowledge_list', 'knowledge_forget', 'list_sessions', 'mcp_action']
+    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'knowledge_list', 'knowledge_forget', 'list_sessions', 'mcp_action', 'service_action']
     ProcessManager.set_state("mode", _instance_mode(args, maintenance_keys))
     ProcessManager.set_state("activity", "starting")
 
