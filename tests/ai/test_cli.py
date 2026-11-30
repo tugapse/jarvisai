@@ -79,3 +79,33 @@ def test_mcp_command():
     assert (parse("mcp", "list").mcp_action, parse("mcp", "list").mcp_server) == ("list", None)
     args = parse("mcp", "enable", "playwright")
     assert (args.mcp_action, args.mcp_server) == ("enable", "playwright")
+
+
+@pytest.mark.parametrize("argv,action", [
+    (["service", "install"], "install"), (["service", "status"], "status"), (["service", "start"], "start"),
+    (["service", "stop"], "stop"), (["service", "restart"], "restart"), (["service", "enable"], "enable"),
+    (["service", "disable"], "disable"), (["service", "uninstall"], "uninstall"), (["service", "logs"], "logs"),
+])
+def test_service_actions(argv, action):
+    args = parse(*argv)
+    assert args.service_action == action and not args.server and not args.service_run
+
+
+def test_service_install_options():
+    args = parse("service", "install", "--boot", "--no-start", "--force", "--print")
+    assert (args.service_boot, args.service_no_start, args.service_force, args.service_print) == (True,) * 4
+    args = parse("service", "logs", "-f", "-n", "20")
+    assert (args.service_follow, args.service_lines) == (True, 20)
+
+
+def test_service_run_is_a_server_run_without_a_model():
+    args = parse("service", "run", "--root", "/srv/ai")
+    assert (args.server, args.service_run, args.service_root, args.model) == (True, True, "/srv/ai", None)
+    assert args.service_action is None
+
+
+def test_service_run_is_hidden_from_the_help(capsys):
+    with pytest.raises(SystemExit):
+        parse("service", "--help")
+    out = capsys.readouterr().out
+    assert "install" in out and "\n    run " not in out
