@@ -171,16 +171,54 @@ offer to use the running server instead (see [Models](06-models.md#when-the-mode
 
 ## Keeping it running
 
-`scripts/server/jarvis.sh` is a small watchdog: it runs `$AI_ENGINE server` and restarts it
-after a crash (exit code ≠ 0) or a clean stop; `Ctrl+C` ends it.
+`ai service` runs the Brain Server in the background: started with your session (or at boot),
+restarted after a crash. It always starts in **standby, with no model loaded**; the first request
+that needs a model loads it, and `SERVER_IDLE_UNLOAD_MINUTES` without use unloads it again.
+
+```bash
+./run.sh service install          # install, turn on autostart, start it now
+./run.sh service status           # installed? running? and what the server answers
+./run.sh service logs -f          # its output
+./run.sh service restart          # after changing config.json (host, port, relay...)
+./run.sh service disable          # stop it and turn autostart off (stays installed)
+./run.sh service enable           # turn autostart back on and start it
+./run.sh service uninstall        # stop it and remove it
+```
+
+| | Linux | Windows |
+|---|---|---|
+| What | A systemd **user** service, `~/.config/systemd/user/jarvis.service` | A Task Scheduler task, `JARVIS`, that runs as you |
+| Admin / root | No | No (only `--boot`) |
+| Starts | At login. `--boot`: at boot (turns on lingering, `loginctl enable-linger`) | At logon. `--boot`: at startup, from an elevated terminal |
+| After a crash | systemd restarts it (`Restart=on-failure`) | `ai service run` (the task) is a supervisor that restarts it, and gives up after 5 crashes in 2 minutes |
+| Output | The journal (`journalctl --user -u jarvis`) | `<AI>/system/logs/service.log` (one old copy kept as `.log.1`) |
+
+Other options:
+- `install --no-start` installs without starting it.
+- `install --force` reinstalls. Run it after moving JARVIS, its venv or the AI folder.
+- `install --print` shows the unit or task and changes nothing.
+
+`status` exits 0 when the service is running and 3 when it isn't.
+
+What the service runs:
+- `ai service run`, with the Python of the install, or `ai.exe` itself for the Windows build.
+  It sets up the service environment, then runs `ai server`.
+- If `AI_ASSISTANT_DIRECTORY` is set when you install, the service uses that AI folder
+  (`--root`). Otherwise it uses `~/Ai`.
+- Paths such as `PATH`, `LD_LIBRARY_PATH` and `HF_HOME` are copied into the unit. Credentials
+  are not: put `GEMINI_API_KEY`, `HF_TOKEN` and the like in `<AI>/user/config/service.env`
+  (`KEY=VALUE` lines). `install` warns about the ones it sees in your shell.
+
+`install` won't start the service if something already answers on `SERVER_PORT`, for example
+an `ai server` you started by hand. Stop that one first.
+
+Without a service manager (a Linux without systemd), `scripts/server/jarvis.sh` is a small
+watchdog: it runs `$AI_ENGINE server` and restarts it after a crash or a clean stop. `Ctrl+C` ends it.
 
 ```bash
 export AI_ENGINE="$HOME/Code/ai/run.sh"
 scripts/server/jarvis.sh
 ```
-
-For a permanent setup, a systemd user service that runs `run.sh server` with
-`Restart=on-failure` does the same job.
 
 ## API overview
 
@@ -233,4 +271,5 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `services/pipelines.py` | Pipeline validation for the editor. |
 | `services/knowledge_builds.py` | Background knowledge builds. |
 | `services/session_manager.py`, `prompt_manager.py` | Chat sessions and prompt files. |
-| `scripts/server/jarvis.sh` (repo) | Watchdog. |
+| `src/ai/system_service/` | `ai service`: systemd and Task Scheduler backends, the launch command, the Windows supervisor. |
+| `scripts/server/jarvis.sh` (repo) | Watchdog without a service manager. |
