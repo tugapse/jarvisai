@@ -279,6 +279,11 @@ def get_chroma_client(path: str):
         return _CHROMA_CLIENTS[path]
 
 
+def scope_collection_name(scope_key: str) -> str:
+    """Name of the ChromaDB collection holding the memories of an LTM scope (see resolve_ltm_scope)."""
+    return f"s_{hashlib.md5(scope_key.encode()).hexdigest()}"
+
+
 class ChromaDBProvider(VectorDBProvider):
     """
     Implements VectorDBProvider using ChromaDB for persistent vector storage.
@@ -293,11 +298,13 @@ class ChromaDBProvider(VectorDBProvider):
         :raises ImportError: If chromadb is not installed.
         """
         self.client = get_chroma_client(path)
+        metadata = {"hnsw:space": "cosine"}
         if not collection_name:
-            collection_name = f"s_{hashlib.md5(session_id.encode()).hexdigest()}"
+            collection_name = scope_collection_name(session_id)
+            metadata["scope_key"] = session_id  # tells which project a memory collection belongs to
         self.collection_name = collection_name
         func.log(f"Initializing ChromaDB: {collection_name}")
-        self.collection = self.client.get_or_create_collection(name=collection_name, metadata={"hnsw:space": "cosine"})
+        self.collection = self.client.get_or_create_collection(name=collection_name, metadata=metadata)
 
     def upsert(self, memory_id: str, vector: List[float], metadata: Dict[str, Any]):
         """
@@ -405,6 +412,7 @@ class VectorMemory:
         relevance_weight: float = 1.0,
         scope_key: Optional[str] = None,
         llm_importance: bool = False,
+        collection_name: Optional[str] = None,
     ):
         """
         Initializes the VectorMemory system components.
@@ -417,10 +425,11 @@ class VectorMemory:
         :param relevance_weight: Weight applied to the similarity score during retrieval.
         :param scope_key: Key naming the collection (see resolve_ltm_scope). Defaults to the session id.
         :param llm_importance: Ask the LLM to rate each memory instead of using DEFAULT_IMPORTANCE.
+        :param collection_name: Open this existing collection instead of the scope's (whose key is unknown).
         """
         self.session_id = session_id
         self.scope_key = scope_key or session_id
-        self.db = ChromaDBProvider(path=db_path, session_id=self.scope_key)
+        self.db = ChromaDBProvider(path=db_path, session_id=self.scope_key, collection_name=collection_name)
         self.embedder = get_embedder()
         self.llm = LLMProvider(llm=llm) if llm else None
         self.llm_importance = llm_importance

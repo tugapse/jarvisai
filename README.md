@@ -127,6 +127,8 @@ servers (shipped disabled: `ai mcp enable NAME`) and your own Python tools in
 **Knowledge & memory.** `ai knowledge build` has the model document a project once (a summary,
 symbols and dependencies per file), so agents start from that instead of exploring from scratch.
 Long-term memory keeps decisions, preferences and a summary of each finished turn.
+`ai knowledge query` asks about all of it at once, from any folder: an agent with only the
+knowledge and memory tools, over every project you documented.
 → [Knowledge & memory](guide/05-knowledge-memory.md)
 
 **Brain Server.** `ai server` serves the models, agents and a web UI from the machine with the GPU.
@@ -137,7 +139,7 @@ as a model (`"model_type": "jarvis"`), or run its own agents and send only infer
 **Commands.** `ai --help` lists them, `ai COMMAND --help` explains one:
 
 ```
-ai agent · ai sessions list · ai knowledge build|list|forget · ai models list|generate
+ai agent · ai sessions list · ai knowledge build|list|forget|query · ai models list|generate
 ai tools create · ai mcp list|enable|disable · ai server [totp-setup|frontend]
 ai install · ai config reset
 ```

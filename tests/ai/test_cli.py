@@ -109,3 +109,11 @@ def test_service_run_is_hidden_from_the_help(capsys):
         parse("service", "--help")
     out = capsys.readouterr().out
     assert "install" in out and "\n    run " not in out
+
+
+def test_knowledge_query_runs_the_knowledge_agent():
+    args = parse("knowledge", "query")
+    assert (args.agent, args.pipeline, args.msg) == (True, "knowledge.json", None)
+    args = parse("knowledge", "query", "how", "are", "sessions", "saved?", "-md", "agents/lite")
+    assert (args.agent, args.pipeline, args.msg, args.model) == (True, "knowledge.json", "how are sessions saved?", "agents/lite")
+    assert "query_words" not in vars(args) or not args.query_words
