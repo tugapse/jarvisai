@@ -35,6 +35,7 @@ src/ai/
 │   ├── llms/                model providers                              → 6. Models
 │   └── events.py, template_injection.py, context_file.py
 ├── services/                model/stream/UI orchestration, registry...   → 2
+├── system_service/          ai service: systemd / Task Scheduler         → 7. Server
 ├── extras/                  console output, thinking parser
 └── entities/                enums
 
@@ -60,6 +61,7 @@ The command line lives in `src/ai/cli/`, one file per command group:
 | `tools.py` | `ai tools create` |
 | `mcp.py` | `ai mcp list / enable / disable` |
 | `server.py` | `ai server`, `ai server totp-setup`, `ai server frontend` |
+| `service.py` | `ai service install / status / start / stop / restart / enable / disable / logs / uninstall` (backends in `src/ai/system_service/`) |
 | `setup.py` | `ai install`, `ai config reset` |
 | `__init__.py` | Builds the parser, fills defaults, prints the notice for old flags, runs the handlers |
 
@@ -180,7 +182,7 @@ http://localhost:8000; see `docs/README.md`). For the 3D version, use
 |--------|--------------|
 | `scripts/bin/clear_pycache.sh` | Removes `__pycache__` folders. |
 | `scripts/bin/rs-temp_x` | Shows CPU/GPU temperatures (wrapper around Linux sensors and `nvidia-smi`); handy to watch the GPU during long inference. |
-| `scripts/server/jarvis.sh` | Server watchdog (see [Server](07-server.md#keeping-it-running)). |
+| `scripts/server/jarvis.sh` | Server watchdog without a service manager (see [Server](07-server.md#keeping-it-running)). |
 | `scripts/install_engines.py` | The engine menu (`ai install`). |
 | `scripts/dependency_installer.py` | Base requirements (`build.sh`). |
 
