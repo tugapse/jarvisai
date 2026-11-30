@@ -145,6 +145,13 @@ def _prompt_preview(prompt: str) -> str:
     return "\n".join(lines[:MAX_PROMPT_LINES] + [f"… (+{len(lines) - MAX_PROMPT_LINES} lines)"])
 
 
+def _pipeline_option(pipeline: str) -> str:
+    """' --pipeline NAME' for the resume hint, unless it is the default pipeline."""
+    import os
+    name = os.path.basename(str(pipeline or "")).rsplit(".json", 1)[0]
+    return f" --pipeline {name}" if name and name != "default" else ""
+
+
 def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: Optional[str] = None,
                  directory_manager=None, io: Optional[OneShotIO] = None, full_access: bool = False):
     """
@@ -178,12 +185,13 @@ def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: 
         reason = getattr(result, "reason", "error")
         io.flush()
         io.write(R.render_turn_summary("done" if reason == "awaiting_user" else reason, io.state))
+        resume = f"ai agent --resume {session_id}{_pipeline_option(pipeline)}"
         if getattr(orchestrator, "_approval_stop", None):
             # Stopped before a tool listed in oneshot_hil_tools: approve it in the interactive chat.
-            io.write(f"{R.GREY}  approve and continue: ai agent --resume {session_id}{R.RESET}")
+            io.write(f"{R.GREY}  approve and continue: {resume}{R.RESET}")
         elif reason in ("awaiting_user", "api_error"):
             # The session is saved: the same conversation continues with --resume.
-            io.write(f"{R.GREY}  continue: ai agent --resume {session_id} --msg \"...\"{R.RESET}")
+            io.write(f"{R.GREY}  continue: {resume} --msg \"...\"{R.RESET}")
         return result
     finally:
         io.state.busy = False

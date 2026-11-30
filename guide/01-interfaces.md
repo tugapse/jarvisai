@@ -154,6 +154,7 @@ ai COMMAND --help            help for one command
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-md MODEL`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
+| `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |
 | `ai models list` | Available model configs (user and system). |
 | `ai models generate NAME --type TYPE` | New model config in `user/models/`. Types: `ollama`, `causal_lm`, `seq2seq_lm`, `gguf`, `gemini`, `openai`, `jarvis`. An existing config is kept unless you add `--force`. |
 | `ai tools create NAME` | Skeleton for your own tool in `user/tools/`. |

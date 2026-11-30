@@ -1,0 +1,25 @@
+{
+  "name": "Knowledge agent",
+  "description": "Answers questions from the knowledge and long-term memory of all your projects (ai knowledge query). No file, shell or MCP tools.",
+  "entry_point": "LIBRARIAN",
+  "max_iterations": 60,
+  "scope": "all",
+  "mcp": false,
+  "agents": {
+    "LIBRARIAN": {
+      "role": "management",
+      "prompt_file": "agents/knowledge.md",
+      "tools": [
+        "list_projects",
+        "search_knowledge",
+        "get_component",
+        "knowledge_neighbors",
+        "find_symbol",
+        "read_doc",
+        "query_memory",
+        "remember"
+      ],
+      "allowed_targets": ["LIBRARIAN", "USER"]
+    }
+  }
+}

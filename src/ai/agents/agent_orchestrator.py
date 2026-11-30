@@ -131,18 +131,9 @@ class AgentOrchestrator(Events):
             buffer=self.llm_connector.get_max_tokens()
         )
 
-        self.mcp_bridge = MCPBridge(self.tool_registry)
-        # Load external servers from config
-        directory = DirectoryManager()
-        # system config first, then the user's: user servers are added or override by name
-        from ai.tools.mcp_config import config_paths
-        self.mcp_bridge.load_from_configs(config_paths(directory))
-        # list_mcp_servers / enable_mcp_server: every agent gets them (enabling always asks the user)
-        from ai.tools.mcp_admin_tools import MCPAdminTools
-        try:
-            self.tool_registry.register_category(MCPAdminTools(self.mcp_bridge))
-        except Exception as e:
-            func.log(f"[MCP] admin tools unavailable: {e}", level="WARN")
+        # A pipeline with "mcp": false (the knowledge agent) gets no MCP servers or MCP admin tools.
+        if self.pipeline_config.get("mcp", True) is not False:
+            self._initialize_mcp()
         
         # Memory State
         self.memory = MemoryManager(list(self.agents.keys()))
@@ -176,6 +167,26 @@ class AgentOrchestrator(Events):
         stop_event = getattr(llm, "stop_generation_event", None)
         if stop_event is not None:
             stop_event.set()
+
+    def _initialize_mcp(self) -> None:
+        """Loads the configured MCP servers and registers the MCP admin tools."""
+        self.mcp_bridge = MCPBridge(self.tool_registry)
+        # Load external servers from config
+        directory = DirectoryManager()
+        # system config first, then the user's: user servers are added or override by name
+        from ai.tools.mcp_config import config_paths
+        self.mcp_bridge.load_from_configs(config_paths(directory))
+        # list_mcp_servers / enable_mcp_server: every agent gets them (enabling always asks the user)
+        from ai.tools.mcp_admin_tools import MCPAdminTools
+        try:
+            self.tool_registry.register_category(MCPAdminTools(self.mcp_bridge))
+        except Exception as e:
+            func.log(f"[MCP] admin tools unavailable: {e}", level="WARN")
+
+    @property
+    def all_projects(self) -> bool:
+        """True for a pipeline with "scope": "all": knowledge and memory of every project, not this folder's."""
+        return str(self.pipeline_config.get("scope") or "").strip().lower() == "all"
 
     def close(self):
         """Shuts down external resources (MCP server processes, e.g. Playwright's browser)."""
@@ -858,7 +869,10 @@ class AgentOrchestrator(Events):
             return default
 
     def _initialize_ltm(self, mod: Any, config: Any) -> None:
-        """Opens long-term memory for this session's scope (see resolve_ltm_scope)."""
+        """Opens long-term memory for this session's scope (see resolve_ltm_scope), or every scope."""
+        if self.all_projects:
+            self._initialize_all_ltm(mod)
+            return
         try:
             from ai.modules.vector_memory.vector_memory import resolve_ltm_scope
             from ai.tools.base import get_project_root
@@ -871,11 +885,41 @@ class AgentOrchestrator(Events):
             self.vector_memory = None
         func.log(f"VectorMemory: {'CONNECTED' if self.vector_memory else 'DISABLED'}")
 
+    def _initialize_all_ltm(self, mod: Any) -> None:
+        """Opens the memory of every project and the global one (opened once, reused every turn)."""
+        if getattr(self, "_all_ltm", None) is None:
+            try:
+                from ai.modules.vector_memory.multi_scope import MultiScopeMemory
+                self._all_ltm = MultiScopeMemory(db_path=mod.db_path, session_id=self.session_id or "default",
+                                                 llm=getattr(self.llm_connector, "llm", None), **mod.kwargs)
+            except Exception as e:
+                func.error(f"VectorMemory initialization failed: {e}")
+                self._all_ltm = None
+        self.vector_memory = self._all_ltm
+        func.log(f"VectorMemory (all projects): {'CONNECTED' if self.vector_memory else 'DISABLED'}")
+
+    def _initialize_all_knowledge(self, mod: Any) -> None:
+        """Loads the knowledge of every registered project (once, reused every turn)."""
+        if getattr(self, "_all_knowledge", None) is None:
+            try:
+                from ai.modules.knowledge.multi import MultiProjectKnowledge
+                self._all_knowledge = MultiProjectKnowledge.from_registry(
+                    registry=getattr(mod, "registry", None), db_path=getattr(mod, "db_path", None),
+                    use_vectors=getattr(mod, "use_vectors", False))
+            except Exception as e:
+                func.error(f"Knowledge initialization failed: {e}")
+                return
+        self.knowledge = self._all_knowledge
+        self._register_knowledge_query_tools()
+
     def _initialize_knowledge(self, mod: Any) -> None:
         """
         Loads the knowledge registered for this project and the pipeline's sources, and registers
         the knowledge tools: build tools always, query tools when at least one source is loaded.
         """
+        if self.all_projects:
+            self._initialize_all_knowledge(mod)
+            return
         try:
             from ai.tools.base import get_project_root
             root = get_project_root()
