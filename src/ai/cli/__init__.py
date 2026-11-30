@@ -22,12 +22,12 @@ import copy
 import sys
 from typing import List, Optional, Sequence, Tuple
 
-from ai.cli import agent, knowledge, mcp, models, server, sessions, setup, tools
+from ai.cli import agent, knowledge, mcp, models, server, service, sessions, setup, tools
 from ai.cli.base import DEFAULTS, JarvisHelpFormatter, SUPPRESS, add_common_options, common_parent, title
 from ai.color import Color
 
 # Order = order in the help.
-COMMAND_MODULES = [agent, sessions, knowledge, models, tools, mcp, server, setup]
+COMMAND_MODULES = [agent, sessions, knowledge, models, tools, mcp, server, service, setup]
 
 
 def all_defaults() -> dict:
