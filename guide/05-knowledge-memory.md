@@ -207,6 +207,34 @@ turns the recent ones into a few higher-level insights (`reflection`). Agents ca
 
 ---
 
+## Asking about all your projects
+
+`ai knowledge query` opens the agent chat with the **knowledge agent**: one agent that can only
+use the knowledge and memory tools, over **every project in the registry**, from any folder.
+It answers questions such as "how does project X save sessions?", "what did we decide about the
+database?" or "which of my projects send email?". Each answer says which project and file it
+comes from.
+
+```bash
+ai knowledge query                                   # chat
+ai knowledge query "where is the audio backend chosen?"   # one question, then exit
+ai knowledge query -md agents/lite "..."             # another model
+```
+
+- **Knowledge:** every project registered in `projects.json` gets its own store, so the same path
+  in two projects (`src/main.py`) stays apart. Tools: `list_projects`, `search_knowledge`,
+  `get_component`, `knowledge_neighbors`, `find_symbol` and `read_doc`. They all take an optional
+  `project`, and paths come back as `project:path` plus the absolute `file`.
+- **Memory:** `query_memory` searches the memory of every project folder (registered projects and
+  folders with agent sessions) plus the global one. Session-scoped memories are left out.
+  `remember` writes to the named project's memory, which agents working in that folder then
+  recall, or to the global memory when no project is named. The agent's own episodes are not stored.
+- **Nothing else:** no file, shell, web or MCP tools, and no knowledge building. It is the
+  `knowledge` pipeline (`"scope": "all"`, `"mcp": false`), so `/pipeline knowledge` inside a normal
+  agent chat switches to it too.
+
+---
+
 ## Settings
 
 | Setting | Default | Description |
@@ -255,7 +283,9 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `modules/knowledge/registry.py` | Per-project registry (`projects.json`). |
 | `modules/knowledge/builder.py` | `ai knowledge build` / `update_knowledge`. |
 | `modules/knowledge/tools.py` | The `knowledge` tool category. |
+| `modules/knowledge/multi.py` | All projects at once, for `ai knowledge query`. |
 | `modules/vector_memory/vector_memory.py` | LTM: embeddings, ChromaDB, ranking, reflection. |
 | `modules/vector_memory/memory_tools.py` | The `memory` tool category. |
+| `modules/vector_memory/multi_scope.py` | Memory of every project at once, for `ai knowledge query`. |
 | `agents/context_enricher.py` | Injects knowledge and memories into each step. |
 | `modules/server/routers/knowledge.py` | Server endpoints. |

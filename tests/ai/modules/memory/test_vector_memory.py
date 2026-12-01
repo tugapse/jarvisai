@@ -39,7 +39,7 @@ class TestScope:
         import ai.modules.vector_memory.vector_memory as vm
         provider = mocker.patch.object(vm, 'ChromaDBProvider')
         vm.VectorMemory(session_id="s1", scope_key="project:/repo")
-        provider.assert_called_once_with(path="./agent_ltm_db", session_id="project:/repo")
+        provider.assert_called_once_with(path="./agent_ltm_db", session_id="project:/repo", collection_name=None)
 
 
 class TestVectorMemory:

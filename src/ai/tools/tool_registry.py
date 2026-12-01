@@ -82,10 +82,12 @@ class ToolRegistry:
         """
         True when both come from the same class definition. User tool files are imported again
         for every agent run, which creates a new class object each time; the registry is a
-        singleton, so module + qualified name is what identifies the class.
+        singleton, so module + qualified name is what identifies the class. A subclass counts as
+        the same category (the knowledge agent's all-projects MemoryTools replace the per-project ones).
         """
         ta, tb = type(a), type(b)
-        return ta is tb or (ta.__module__, ta.__qualname__) == (tb.__module__, tb.__qualname__)
+        return ta is tb or (ta.__module__, ta.__qualname__) == (tb.__module__, tb.__qualname__) or \
+            issubclass(ta, tb) or issubclass(tb, ta)
 
     def unregister_category(self, name: str) -> None:
         """Removes a category and its tools."""
