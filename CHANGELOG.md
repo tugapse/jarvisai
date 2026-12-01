@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.15.0] - 2026-12-01
+
+###  Features
+- feat(knowledge): ai knowledge query, a knowledge agent over all projects: only the knowledge and memory tools, over every project in the knowledge registry and every project's long-term memory, from any folder (chat, or one question)
+
 ## [v3.14.0] - 2026-11-30
 
 ###  Features
