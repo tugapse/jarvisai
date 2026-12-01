@@ -175,4 +175,5 @@ class ContextEnricher:
             return []
         hits = self.ltm.search(task, top_k=self.ltm_top_k * 2, min_relevance=self.ltm_min_relevance)
         hits.sort(key=lambda h: (h.get("type") in PRIORITY_MEMORY_TYPES, h.get("score", 0)), reverse=True)
-        return [f"[{h.get('type', 'memory')}] {_short(h.get('content', ''), 300)}" for h in hits[:self.ltm_top_k]]
+        return [(f"[{h['project']}]" if h.get("project") else "") +
+                f"[{h.get('type', 'memory')}] {_short(h.get('content', ''), 300)}" for h in hits[:self.ltm_top_k]]
