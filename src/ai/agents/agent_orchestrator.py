@@ -92,8 +92,7 @@ class AgentOrchestrator(Events):
     Orchestrates multi-agent execution, routing, and state management.
     Integrates short-term context protection and long-term session persistence.
     """
-    EVENT_BEFORE_LLM_REQUEST = "before_llm_request"
-    EVENT_AFTER_LLM_REQUEST = "after_llm_request"
+
     # Set when a one-shot run stops before a tool that needs approval (see oneshot_hil_tools).
     _approval_stop: Optional[tuple] = None
     # --full-access / --yes: gated tools run without asking, except ALWAYS_GATED_TOOLS.
@@ -292,10 +291,8 @@ class AgentOrchestrator(Events):
             if was_compressed:
                 self.emit(AgentEventType.INFO, current_agent, f"Sentinel: Context distilled for {current_agent}", status="INFO")
 
-            self.trigger("before_llm_request", {"agent": current_agent, "payload_preview": {k: v for k, v in payload.items() if k not in ['messages_received', 'conversation_history']}})
             self.emit(AgentEventType.LLM_REQUEST, current_agent)
             response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config)
-            self.trigger("after_llm_request", {"agent": current_agent, "response": response})
             executed += 1
 
             # A cancelled generation yields a truncated (unusable) response: drop it.
