@@ -6,9 +6,16 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the primary entry point and namespace definition for the `ai` package. Its core responsibility is to organize related functionalities and expose the core interfaces of the AI subsystem. It acts as a package initializer, facilitating high-level organization for the AI service layer. It provides a stable point of access for consumers before they interact with specific implementations."
+    "semantic_summary": "This module acts as the primary entry point and namespace aggregator for the entire AI subsystem. Its core architectural role is to provide a clean, unified facade by consolidating and exposing key functionalities from various internal submodules. It abstracts the complexity of the underlying AI components, allowing consumers to interact with the AI features through a single, high-level interface."
   },
-  "graph_nodes": [],
+  "graph_nodes": [
+    {
+      "id": "/__init__.py#ai",
+      "label": "Module",
+      "name": "ai",
+      "signature": "N/A"
+    }
+  ],
   "graph_edges": [],
   "metadata": {
     "environment_variables": [],

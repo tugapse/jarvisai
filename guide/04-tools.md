@@ -157,7 +157,7 @@ These are covered in [Knowledge & memory](05-knowledge-memory.md). In short:
 | Protection | How |
 |------------|-----|
 | Project boundary | File tools resolve every path inside `@ROOT`, after following symlinks. Anything outside is refused. |
-| Approvals | Tools in `HIL_TOOLS` ask you first (default: `execute_command`, `write_file`, `patch_file`, `delete_file`). See [Approvals](03-agents.md#approvals-human-in-the-loop). |
+| Approvals | Tools in `HIL_TOOLS` ask you first (default: `execute_command`, `write_file`, `patch_file`, `delete_file`), and so do tools that declare it in code (`@tool(hil=True)`, or a category's `hil` / `hil_tools`). See [Approvals](03-agents.md#approvals-human-in-the-loop). |
 | Per-agent lists | An agent can only call the tools its pipeline gives it. |
 | Result size | Each result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (12000 characters). |
 | Web agents | Runs started from the web UI are kept inside their workdir; tools in `SERVER_TOTP_TOOLS` can require an authenticator code. |
@@ -301,6 +301,7 @@ Rules, checked when the file loads (a broken file stops the run with a clear err
 | Category `name` | 2–40 characters: lowercase letters, digits, `_`, starting with a letter. Unique (not `filesystem`, `search`, `shell`, `web`, `notify`, `knowledge`, `memory` or an MCP server name). |
 | Category `description` | One line, at most 120 characters. |
 | Each tool | Marked with `@tool`, has a docstring, and an `Args:` section if it takes parameters (`name (type): description`). |
+| Category `hil` / `hil_tools` | Optional. `hil = True`: every tool of the category asks for approval. `hil_tools = ("delete_task",)`: these tools do (they must be tools of the category). |
 | Ownership | A tool belongs to one category only; every `@tool` function in the file must be in a category. |
 | Files | Files starting with `_` are skipped. Files in the folder can import each other. |
 
@@ -309,7 +310,9 @@ Tips:
   result.
 - Use `resolve_path` for any path parameter so the project boundary applies.
 - Return `{"status": "SUCCESS", ...}` or `{"status": "FAILED", "error": "..."}`.
-- Add your tool to `HIL_TOOLS` if it changes things.
+- A tool that deletes or changes data should ask first: `@tool(hil=True)` (or list it in the
+  category's `hil_tools`). It then asks in the agents, the chat and the web, whatever `HIL_TOOLS`
+  says; "always" and `--full-access` still work. `HIL_TOOLS` adds tools, it can't remove these.
 
 ### Examples: my own tools
 

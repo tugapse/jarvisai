@@ -169,6 +169,21 @@ def test_non_interactive_uses_a_server_with_the_same_model(loads, printed):
     assert adv.resolve(error()) == "llm:jarvis"
 
 
+def test_non_interactive_with_local_flag_loads_here(loads, printed):
+    # USE_LOCAL_SERVER never / --local: no terminal to ask, so load here partly on the GPU.
+    adv, _ = advisor(loads, servers=[SERVER], interactive=False)
+    adv.auto_server = False
+    loads.fit_layers = 10
+    assert adv.resolve(error()) == "llm:gguf"
+
+
+def test_jarvis_client_from_the_advisor_keeps_its_own_session(loads, printed):
+    adv, _ = advisor(loads, servers=[SERVER], interactive=False)
+    adv.resolve(error())
+    props = loads[-1]["model_properties"]
+    assert props["session_folder"] == "cli" and props["base_url"] == SERVER["endpoint"]
+
+
 def test_non_interactive_never_switches_a_server_model(loads, printed):
     adv, _ = advisor(loads, servers=[dict(SERVER, model="qwen")], interactive=False)
     loads.fit_layers = 10

@@ -18,6 +18,7 @@ from typing import Callable, List, Optional
 import ai.functions as func
 from ai.color import Color
 from ai.core.llms.load_errors import GpuMemoryError
+from ai.services.local_server import client_config, model_key, same_model
 from ai.services.process_manager import ProcessManager
 
 
@@ -41,12 +42,6 @@ class GpuSnapshot:
 class Choice:
     label: str
     run: Callable[[], object]
-
-
-def model_key(name: Optional[str]) -> str:
-    """A model config's identity: its path under the models folder, lowercased, without .json."""
-    key = (name or "default").strip().replace("\\", "/").lower()
-    return (key[:-len(".json")] if key.endswith(".json") else key) or "default"
 
 
 def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]:
@@ -83,7 +78,8 @@ class GpuAdvisor:
     def __init__(self, config_name: str, model_config: dict, system_prompt: str, tool_registry=None,
                  loader: Optional[Callable] = None, snapshot: Optional[Callable[[], Optional[GpuSnapshot]]] = None,
                  instances: Optional[Callable[[], List[dict]]] = None, interactive: Optional[bool] = None,
-                 ask: Callable[[str], str] = input, find_config: Optional[Callable[[str], Optional[dict]]] = None):
+                 ask: Callable[[str], str] = input, find_config: Optional[Callable[[str], Optional[dict]]] = None,
+                 auto_server: bool = True):
         """
         Args:
             config_name: The model config that failed ("default", "agents/lite").
@@ -95,6 +91,8 @@ class GpuAdvisor:
             interactive: Whether the user can answer (default: stdin and stdout are terminals).
             ask: Reads the user's answer.
             find_config: Loads another config by key, to tell when a server holds the same model.
+            auto_server: Without a terminal, a server that already has this model may be used
+                (False with USE_LOCAL_SERVER never / --local: load here partly on the GPU).
         """
         self.config_name = config_name
         self.key = model_key(config_name)
@@ -110,6 +108,7 @@ class GpuAdvisor:
         self.interactive = (sys.stdin.isatty() and sys.stdout.isatty()) if interactive is None else interactive
         self.ask = ask
         self.find_config = find_config or self._find_config
+        self.auto_server = auto_server
 
     # --- discovery -------------------------------------------------------------------------
 
@@ -135,26 +134,13 @@ class GpuAdvisor:
 
     def _same_model(self, server_key: str) -> bool:
         """The server's model is this one: same key, or a config for the same model file."""
-        if not server_key:
-            return False
-        if model_key(server_key) == self.key:
-            return True
-        other = self.find_config(server_key) or {}
-        mine, theirs = self.model_config.get("model_properties", {}), other.get("model_properties", {})
-        return (other.get("model_type") == self.model_config.get("model_type")
-                and bool(mine.get("gguf_filename")) and mine.get("gguf_filename") == theirs.get("gguf_filename")
-                and mine.get("model_repo_id") == theirs.get("model_repo_id"))
+        return same_model(self.key, self.model_config, server_key, self.find_config)
 
     # --- actions ---------------------------------------------------------------------------
 
     def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None):
         """A jarvis client model that sends this conversation to ``server``."""
-        properties = copy.deepcopy(self.model_config.get("model_properties", {}))
-        properties.update(base_url=server["endpoint"], server_model=server_model)
-        if on_busy:
-            properties["on_busy"] = on_busy
-        config = {"model_name": self.model_config.get("model_name", self.key),
-                  "model_type": "jarvis", "model_properties": properties}
+        config = client_config(server, server_model, self.model_config, on_busy=on_busy)
         func.out(f"{Color.CYAN}[ * ] Using the JARVIS server at {server['endpoint']} ({server_model})."
                  f"{Color.RESET}")
         if on_busy == "wait" and not str(server.get("activity", "")).startswith("idle"):
@@ -329,7 +315,7 @@ class GpuAdvisor:
         choices = self._choices(error, snapshot, servers)
 
         if not self.interactive:
-            same = [s for s in servers if s.get("model") and self._same_model(s["model"])]
+            same = [s for s in servers if self.auto_server and s.get("model") and self._same_model(s["model"])]
             pick = next((c for c in choices if c.label.startswith("Use the running server: it already has")),
                         choices[-1]) if same else choices[-1]
             func.out(f"      No terminal to ask: {pick.label[0].lower() + pick.label[1:]}.")

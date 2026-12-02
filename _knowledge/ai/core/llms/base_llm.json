@@ -1,0 +1,174 @@
+{
+  "component": {
+    "name": "BaseModel",
+    "source_path": "/ai/core/llms/base_llm.py",
+    "doc_path": "/ai/core/llms/base_llm.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "BaseModel is the abstract foundation for all language model implementations, managing the core lifecycle of LLM interactions. It standardizes interfaces like chat and generate_structured, handling state tracking, context preparation, and tool interception. It coordinates configuration, manages conversation history, and provides methods for hardware resource management, such as CUDA initialization and cache clearing."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/core/llms/base_llm.py#TokenCountInfo",
+      "label": "Class",
+      "name": "TokenCountInfo",
+      "signature": "def __init__(self) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#TokenCountInfo",
+      "label": "Method",
+      "name": "get_log_string",
+      "signature": "def get_log_string(self) -> str"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#ModelParams",
+      "label": "Class",
+      "name": "ModelParams",
+      "signature": "def __init__(self, **kargs) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#ModelParams",
+      "label": "Method",
+      "name": "to_dict",
+      "signature": "def to_dict(self) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Class",
+      "name": "BaseModel",
+      "signature": "def __init__(self, model_name: str, system_prompt: str = \"\", **kargs) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "handle_sentinel",
+      "signature": "def handle_sentinel(self, content: str, is_intercepting: bool, sentinel_buffer: str)"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "init_pytorch_cuda",
+      "signature": "def init_pytorch_cuda(self) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "_prepare_input",
+      "signature": "def _prepare_input(self, messages: List[Dict[str, Any]])"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "add_event",
+      "signature": "def add_event(self, event_name: str, listener: Callable) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "trigger",
+      "signature": "def trigger(self, event_name: str, data: Any = None) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "create_message",
+      "signature": "def create_message(role: str, content: str) -> Dict[str, str]"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "get_system_info",
+      "signature": "def get_system_info(self) -> str"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "check_system_prompt",
+      "signature": "def check_system_prompt(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "clean_cache",
+      "signature": "def clean_cache(self) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "is_gpu_available",
+      "signature": "def is_gpu_available(self) -> bool"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "request_shutdown",
+      "signature": "def request_shutdown(self) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "join_generation_thread",
+      "signature": "def join_generation_thread(self, timeout: float = 0.0) -> None"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "image_to_data_url",
+      "signature": "def image_to_data_url(image)"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "chat",
+      "signature": "def chat(self, messages: list, images: list = [], stream: bool = True, options: object = {})"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "generate_structured",
+      "signature": "def generate_structured(self, messages: list, schema: object, images: list = [], options: object = {})"
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Method",
+      "name": "unload",
+      "signature": "def unload(self) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/config.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/functions.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "HIL_TOOLS"
+    ],
+    "external_dependencies": [
+      "torch",
+      "PIL",
+      "base64",
+      "io",
+      "mimetypes"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -191,6 +191,12 @@ Neither is set by default.
 Defaults marked *auto* are written to `config.json` on first run. "Installed" means "on when the
 matching engine is installed with `ai install`".
 
+Every module switch (`*_ENABLED`: the `TOOLS_*` modules, `KNOWLEDGE`, `VECTOR_MEMORY`, `VOICE`) is
+also written to `config.json` when the modules are checked at start, so you can see and flip them
+there. A missing key is added with the value it had in effect (for `VECTOR_MEMORY_ENABLED`: `true`
+if the engine is installed then, else `false`; after installing it later, set it to `true`); a key
+that is already there keeps its value.
+
 ### General
 
 | Setting | Default | Description |
@@ -221,19 +227,20 @@ matching engine is installed with `ai install`".
 |---------|---------|-------------|
 | `HIL_TOOLS` | `execute_command`, `write_file`, `patch_file`, `delete_file` *auto* | Tools that need your approval. |
 | `AGENT_THOUGHT` | `false` *auto* | Show the agents' reasoning (`/thoughts` toggles it). |
+| `AGENT_RESPONSE_FORMAT` | `plain` | How agents write their answers: `plain` (`____@` sections) or `xml`. A pipeline's or agent's `response_format` wins. See [Agents](03-agents.md#the-plain-format). |
 | `AGENT_TOOL_CATEGORIES` | `true` | Agents see tool categories and open them with `open_tools`; `false` lists every tool. |
 | `AGENT_TOOL_RESULT_MAX_CHARS` | `12000` | Longest tool result put in an agent's context (0 = no limit). |
-| `TOOLS_FILESYSTEM_ENABLED` | `true` | Built-in file tools. |
-| `TOOLS_SEARCH_ENABLED` | `true` | Built-in search tools. |
-| `TOOLS_SHELL_ENABLED` | `true` | Built-in shell tool. |
-| `TOOLS_WEB_ENABLED` | `true` | Built-in web search/read tools. |
-| `TOOLS_NOTIFY_ENABLED` | `true` | Desktop notifications. |
+| `TOOLS_FILESYSTEM_ENABLED` | `true` *auto* | Built-in file tools. |
+| `TOOLS_SEARCH_ENABLED` | `true` *auto* | Built-in search tools. |
+| `TOOLS_SHELL_ENABLED` | `true` *auto* | Built-in shell tool. |
+| `TOOLS_WEB_ENABLED` | `true` *auto* | Built-in web search/read tools. |
+| `TOOLS_NOTIFY_ENABLED` | `true` *auto* | Desktop notifications. |
 
 ### Knowledge
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `KNOWLEDGE_ENABLED` | `true` | Knowledge module. |
+| `KNOWLEDGE_ENABLED` | `true` *auto* | Knowledge module. |
 | `KNOWLEDGE_SOURCES` | `[]` | Extra sources for every project: paths or `{"id", "path", "kind": "auto\|knowledge\|docs"}`. |
 | `KNOWLEDGE_OUTPUT_DIR` | `<root>/knowledge` | Where `ai knowledge build` writes. |
 | `KNOWLEDGE_EXTENSIONS` | every text file | Source extensions to document; `["all"]` = every text file. |
@@ -247,7 +254,7 @@ matching engine is installed with `ai install`".
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `VECTOR_MEMORY_ENABLED` | installed | Long-term memory. |
+| `VECTOR_MEMORY_ENABLED` | installed *auto* | Long-term memory. |
 | `VECTOR_DB_PATH` | `<root>/databases` *auto* | Memory database folder. |
 | `LTM_SCOPE` | `project` | `project`, `session` or `global`. |
 | `LTM_INJECT_TOP_K` | `4` | Memories added to each agent step (0 = off). |
@@ -275,6 +282,7 @@ matching engine is installed with `ai install`".
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `15` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
+| `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |
 | `SERVER_FRONTEND_VERSION` | bundled | Cached web UI version to serve (`ai server frontend use`). |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes (run `ai server totp-setup` first). |
 | `SERVER_TOTP_TOOLS` | `execute_command`, `delete_file` | Tools whose approval needs an authenticator code. |

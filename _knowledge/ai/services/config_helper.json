@@ -1,0 +1,45 @@
+{
+  "component": {
+    "name": "CliConfig",
+    "source_path": "/ai/services/config_helper.py",
+    "doc_path": "/ai/services/config_helper.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The CliConfig class serves as a configuration application service, responsible for consuming command-line arguments parsed into an argparse.Namespace object. It systematically overrides or updates the central ProgramConfig instance by calling config.set() for various settings like model name, local server status, and system prompt paths. It performs filesystem checks using os.path.exists and interacts with global state via ai.functions to manage logging and debugging flags, ensuring configuration integrity based on CLI input."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/config_helper.py#CliConfig",
+      "label": "Class",
+      "name": "CliConfig",
+      "signature": ""
+    },
+    {
+      "id": "/ai/services/config_helper.py#apply_cli_args_to_config",
+      "label": "Method",
+      "name": "apply_cli_args_to_config",
+      "signature": "apply_cli_args_to_config(config: ProgramConfig, args: Optional[argparse.Namespace])"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/config_helper.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/config_helper.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

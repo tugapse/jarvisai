@@ -340,13 +340,13 @@ class TestConnectorAndOrchestrator:
     def test_partial_stream_failure_reruns_the_call(self, tmp_path, monkeypatch):
         connector, prompt, calls = self._connector(tmp_path, monkeypatch, [
             LLMAPIError("peer closed", transient=True, partial=True), BODY])
-        result = connector.send_request({}, prompt, agent_config={"tools": [], "allowed_targets": ["STOP"]})
+        result = connector.send_request({}, prompt, agent_config={"tools": [], "allowed_targets": ["STOP"]}, response_format="xml")
         assert result["status"] == "SUCCESS" and len(calls) == 2
 
     def test_api_failure_is_not_a_parse_failure(self, tmp_path, monkeypatch):
         connector, prompt, _ = self._connector(tmp_path, monkeypatch, [
             LLMAPIError("credits are depleted", provider="Gemini", transient=False, status=402)])
-        result = connector.send_request({}, prompt, agent_config={"tools": [], "allowed_targets": ["STOP"]})
+        result = connector.send_request({}, prompt, agent_config={"tools": [], "allowed_targets": ["STOP"]}, response_format="xml")
         assert result["status"] == "FAILED" and result["api_error"] is True
         assert "Gemini API error" in result["error"]
 

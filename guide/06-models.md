@@ -101,8 +101,10 @@ Some practical rules:
 - **Agents want low temperature** (0.1–0.3): they must follow the XML format and copy text exactly
   for `patch_file`.
 - **Vision**: images (`-i`) need a vision-capable model; for GGUF, also its `mmproj_filename`.
-- **One GPU, several uses**: if a Brain Server already has the model loaded, use it through a
-  `jarvis` config instead of loading a second copy.
+- **One GPU, several uses**: when a Brain Server runs on the same machine, the CLI uses it
+  automatically instead of loading a second copy (see
+  [Server](07-server.md#the-cli-uses-a-running-server-automatically)); for a server on another
+  machine, use a `jarvis` config.
 
 ## Which model for what
 
@@ -128,6 +130,8 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `n_gpu_layers` | Layers on the GPU. `-1` = all, `0` = CPU only. |
 | `n_ctx` | Context window (default 2048 if not set; set it). |
 | `verbose` | llama.cpp logging. |
+| `enable_thinking` | Passed to the model's chat template on every request (e.g. Qwen 3.x). Only when set: without it the template decides (Qwen 3.5 doesn't think, Qwen 3 does). |
+| `chat_template_kwargs` | Any other chat template variables, e.g. `{"enable_thinking": false}`. Wins over `enable_thinking`. |
 
 GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
 build and detects the CUDA version from `nvidia-smi`; see [Installation](09-installation.md#gpu-builds) for other GPUs.

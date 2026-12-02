@@ -17,7 +17,7 @@ SUPPRESS = argparse.SUPPRESS
 DEFAULTS = {
     "command": None,
     # chat / one-shot
-    "msg": None, "model": None, "system": None, "system_file": None,
+    "msg": None, "model": None, "local": False, "system": None, "system_file": None,
     "file": None, "image": None, "load_folder": None, "ext": None,
     "task": None, "task_file": None, "output_file": None,
     # output and debugging
@@ -42,6 +42,8 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
     basics = parser.add_argument_group(title("MESSAGE & MODEL"))
     basics.add_argument("--msg", "-m", type=str, help="Send one message and print the answer")
     basics.add_argument("--model", "-md", type=str, help="Model config to use (e.g. agents/lite)")
+    basics.add_argument("--local", action="store_true",
+                        help="Load the model here even if a JARVIS server on this machine could run it")
     basics.add_argument("--system", "-s", type=str, help="System prompt by name (inside system/system-prompt/)")
     basics.add_argument("--system-file", "-sf", type=str, help="System prompt from a file")
     basics.add_argument("--task", "-t", type=str, help="Run a task (prompt template from user/task/)")

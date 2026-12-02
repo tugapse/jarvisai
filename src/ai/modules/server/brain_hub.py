@@ -435,6 +435,9 @@ class BrainHub:
                 raise ModelLoadError(f"Failed to load model '{key}': {e}") from e
 
             self.current_model_id = key
+            # Inference only: the chat's tool interception would cut answers at '____' / '<|'.
+            if self.orchestrator.llm is not None:
+                self.orchestrator.llm.intercept_tools = False
             # The config key, not the display name: what a client sends to use this model.
             ProcessManager.set_state("model", key)
             self._idle.notify_all()

@@ -1,0 +1,43 @@
+{
+  "component": {
+    "name": "LLMParamsConfigurator",
+    "source_path": "/ai/core/llms/llm_params_configurator.py",
+    "doc_path": "/ai/core/llms/llm_params_configurator.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, LLMParamsConfigurator, functions as a crucial configuration utility layer responsible for standardizing LLM generation parameters. It translates generic, internally defined parameter names into the specific naming conventions required by various external model ecosystems, such as Hugging Face or GGUF loaders. Its primary role is to ensure parameter compatibility before downstream model execution, while also providing warnings for unsupported inputs."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator",
+      "label": "Class",
+      "name": "LLMParamsConfigurator",
+      "signature": "class LLMParamsConfigurator"
+    },
+    {
+      "id": "/ai/core/llms/llm_params_configurator.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self)"
+    },
+    {
+      "id": "/ai/core/llms/llm_params_configurator.py#prepare_llm_params",
+      "label": "Method",
+      "name": "prepare_llm_params",
+      "signature": "def prepare_llm_params(self, model_type: str, user_params: dict = {}) -> dict"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/llm_params_configurator.py",
+      "target": "/ai/core/llms/llm_params_configurator.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}
