@@ -1,0 +1,110 @@
+{
+  "component": {
+    "name": "service",
+    "source_path": "/ai/cli/service.py",
+    "doc_path": "/ai/cli/service.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component functions as the primary command-line interface controller for managing the Brain Server as a persistent background service across different operating systems. It handles the full lifecycle management, including installation, starting, stopping, enabling/disabling autostart, and logging. It abstracts OS-specific service mechanisms by interacting with backend logic to ensure the server runs reliably in the background.",
+    "semantic_summary": "This component functions as the primary command-line interface controller for managing the Brain Server as a persistent background service across different operating systems. It handles the full lifecycle management, including installation, starting, stopping, enabling/disabling autostart, and logging. It abstracts OS-specific service mechanisms by interacting with backend logic to ensure the server runs reliably in the background."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/cli/service.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/ai/cli/service.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/ai/cli/service.py#server_endpoint",
+      "label": "Function",
+      "name": "server_endpoint",
+      "signature": "def server_endpoint(root: str)"
+    },
+    {
+      "id": "/ai/cli/service.py#probe",
+      "label": "Function",
+      "name": "probe",
+      "signature": "def probe(url: str, timeout: float = 2.0)"
+    },
+    {
+      "id": "/ai/cli/service.py#describe_health",
+      "label": "Function",
+      "name": "describe_health",
+      "signature": "def describe_health(health)"
+    },
+    {
+      "id": "/ai/cli/service.py#server_engine_missing",
+      "label": "Function",
+      "name": "server_engine_missing",
+      "signature": "def server_engine_missing() -> bool"
+    },
+    {
+      "id": "/ai/cli/service.py#service_command",
+      "label": "Function",
+      "name": "service_command",
+      "signature": "def service_command(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/ai/cli/service.py#_install",
+      "label": "Function",
+      "name": "_install",
+      "signature": "def _install(func, Color, backend, status, args, root, url, port, missing_env_vars, service_launch, runner)"
+    },
+    {
+      "id": "/ai/cli/service.py#_print_status",
+      "label": "Function",
+      "name": "_print_status",
+      "signature": "def _print_status(func, Color, backend, status, url)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/__init__.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/launcher.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/runner.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "sys",
+      "urllib.request"
+    ],
+    "has_side_effects": true
+  }
+}

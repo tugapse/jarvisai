@@ -1,0 +1,95 @@
+{
+  "component": {
+    "name": "KnowledgeModule",
+    "source_path": "/ai/modules/knowledge/knowledge_module.py",
+    "doc_path": "/ai/modules/knowledge/knowledge_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "KnowledgeModule serves as the high-level service layer for managing the application's knowledge base. It orchestrates the loading, resolution, and maintenance of data sources by wrapping the KnowledgeStore. Its primary function is to initialize the knowledge infrastructure, allowing agents to retrieve context by loading sources from configurations or a persistent registry. It handles lifecycle management, including initialization and graceful shutdown."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#KnowledgeModule",
+      "label": "Class",
+      "name": "KnowledgeModule",
+      "signature": "class KnowledgeModule(BaseModule):"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False, config_sources: Optional[Iterable[Any]] = None, registry: Optional[KnowledgeRegistry] = None, config: Any = None, **kwargs):"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, *args, **kwargs):"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#get_instance",
+      "label": "Method",
+      "name": "get_instance",
+      "signature": "def get_instance(self) -> KnowledgeStore:"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#add_sources",
+      "label": "Method",
+      "name": "add_sources",
+      "signature": "def add_sources(self, entries: Iterable[Any], base_dir: Optional[str] = None, project: Optional[str] = None, remember: bool = True) -> List[SourceSpec]:"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#ensure_project",
+      "label": "Method",
+      "name": "ensure_project",
+      "signature": "def ensure_project(self, project: str) -> List[SourceSpec]:"
+    },
+    {
+      "id": "/ai/modules/knowledge/knowledge_module.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown(self):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/modules/base_module.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/modules/knowledge/registry.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/modules/knowledge/sources.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/modules/knowledge/store.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/modules/knowledge/builder.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/functions.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "ai",
+    "source_path": "/ai/__init__.py",
+    "doc_path": "/ai/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the primary entry point and namespace aggregator for the entire AI subsystem. Its core architectural role is to provide a unified, high-level facade by centralizing imports from various internal AI modules. It ensures that consumers interact with AI capabilities through a single, predictable namespace, promoting system modularity and decoupling."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/__init__.py#ai",
+      "label": "Module",
+      "name": "ai",
+      "signature": "module"
+    }
+  ],
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

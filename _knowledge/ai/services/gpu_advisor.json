@@ -1,0 +1,193 @@
+{
+  "component": {
+    "name": "gpu_advisor.py",
+    "source_path": "/ai/services/gpu_advisor.py",
+    "doc_path": "/ai/services/gpu_advisor.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "GpuAdvisor is a critical service responsible for resolving GpuMemoryError exceptions encountered during local language model loading. It diagnoses GPU memory bottlenecks by querying system state via nvidia-smi and checking running JARVIS instances. It then presents the user with actionable choices, such as utilizing a remote server or attempting to load the model partially onto the GPU via binary search to find the maximum fit."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/gpu_advisor.py#GpuHolder",
+      "label": "Class",
+      "name": "GpuHolder",
+      "signature": "def __init__(self, pid: int, name: str, used_mb: int, instance: Optional[dict] = None)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#GpuSnapshot",
+      "label": "Class",
+      "name": "GpuSnapshot",
+      "signature": "def __init__(self, free_mb: int, total_mb: int, holders: List[GpuHolder] = field(default_factory=list))"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#Choice",
+      "label": "Class",
+      "name": "Choice",
+      "signature": "def __init__(self, label: str, run: Callable[[], object])"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#nvidia_snapshot",
+      "label": "Function",
+      "name": "nvidia_snapshot",
+      "signature": "def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_gb",
+      "label": "Function",
+      "name": "_gb",
+      "signature": "def _gb(mb: int) -> str"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#GpuAdvisor",
+      "label": "Class",
+      "name": "GpuAdvisor",
+      "signature": "def __init__(self, config_name: str, model_config: dict, system_prompt: str, tool_registry=None, loader: Optional[Callable] = None, snapshot: Optional[Callable[[], Optional[GpuSnapshot]]] = None, instances: Optional[Callable[[], List[dict]]] = None, interactive: Optional[bool] = None, ask: Callable[[str], str] = input, find_config: Optional[Callable[[str], Optional[dict]]] = None, auto_server: bool = True)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_registry_instances",
+      "label": "Method",
+      "name": "_registry_instances",
+      "signature": "def _registry_instances() -> List[dict]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_find_config",
+      "label": "Method",
+      "name": "_find_config",
+      "signature": "def _find_config(key: str) -> Optional[dict]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_servers",
+      "label": "Method",
+      "name": "_servers",
+      "signature": "def _servers(self) -> List[dict]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_same_model",
+      "label": "Method",
+      "name": "_same_model",
+      "signature": "def _same_model(self, server_key: str) -> bool"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_via_server",
+      "label": "Method",
+      "name": "_via_server",
+      "signature": "def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_upper_bound",
+      "label": "Method",
+      "name": "_upper_bound",
+      "signature": "def _upper_bound(self, error: GpuMemoryError, free_mb: Optional[int]) -> int"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_block_count",
+      "label": "Method",
+      "name": "_block_count",
+      "signature": "def _block_count(model_path: str) -> Optional[int]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#load_partial",
+      "label": "Method",
+      "name": "load_partial",
+      "signature": "def load_partial(self, error: GpuMemoryError)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_try_layers",
+      "label": "Method",
+      "name": "_try_layers",
+      "signature": "def _try_layers(self, layers: int)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_unload",
+      "label": "Method",
+      "name": "_unload",
+      "signature": "def _unload(llm) -> None"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_partial",
+      "label": "Method",
+      "name": "_partial",
+      "signature": "def _partial(self, error: GpuMemoryError, free_mb: Optional[int])"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_describe",
+      "label": "Method",
+      "name": "_describe",
+      "signature": "def _describe(self, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[str]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_choices",
+      "label": "Method",
+      "name": "_choices",
+      "signature": "def _choices(self, error: GpuMemoryError, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[Choice]"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#resolve",
+      "label": "Method",
+      "name": "resolve",
+      "signature": "def resolve(self, error: GpuMemoryError)"
+    },
+    {
+      "id": "/ai/services/gpu_advisor.py#_run",
+      "label": "Method",
+      "name": "_run",
+      "signature": "def _run(choice: Choice)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/engine_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/local_server.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/model_orchestrator.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/core/llms/load_errors.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "subprocess",
+      "os",
+      "sys",
+      "copy",
+      "gc",
+      "llama_cpp"
+    ],
+    "has_side_effects": true
+  }
+}

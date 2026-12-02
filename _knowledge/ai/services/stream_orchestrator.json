@@ -1,0 +1,96 @@
+{
+  "component": {
+    "name": "StreamOrchestrator",
+    "source_path": "/ai/services/stream_orchestrator.py",
+    "doc_path": "/ai/services/stream_orchestrator.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The StreamOrchestrator serves as the central service layer for managing the lifecycle of streaming AI model responses. It ingests raw tokens, sanitizes them, and orchestrates routing through handlers to determine if content should be displayed or treated as a tool call. It maintains conversational state by accumulating text and tracking executed tool calls, interfacing with output and voice modules throughout the process."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamResult",
+      "label": "Class",
+      "name": "StreamResult",
+      "signature": "class StreamResult(accumulated_text: str, interrupted: bool = False, tool_calls: List[Any] = field(default_factory=list))"
+    },
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamOrchestrator",
+      "label": "Class",
+      "name": "StreamOrchestrator",
+      "signature": "class StreamOrchestrator(voice_module: Any, output_printer: OutputPrinter, handler_manager: Any, token_processor: Any, debug_voice: bool = False, on_tool_call: Optional[Callable[[Any], None]] = None)"
+    },
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamOrchestrator.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, voice_module: Any, output_printer: OutputPrinter, handler_manager: Any, token_processor: Any, debug_voice: bool = False, on_tool_call: Optional[Callable[[Any], None]] = None)"
+    },
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamOrchestrator._sanitize",
+      "label": "Method",
+      "name": "_sanitize",
+      "signature": "def _sanitize(self, token: str) -> str"
+    },
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamOrchestrator.run",
+      "label": "Method",
+      "name": "run",
+      "signature": "def run(self, stream_generator) -> StreamResult"
+    },
+    {
+      "id": "/ai/services/stream_orchestrator.py#StreamOrchestrator._display_and_relay",
+      "label": "Method",
+      "name": "_display_and_relay",
+      "signature": "def _display_and_relay(self, content: str)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/extras/output_printer.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/modules/voice/speech_bridge.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/extras/output_printer.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/modules/voice/speech_bridge.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/functions.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "unicodedata",
+      "typing",
+      "dataclasses"
+    ],
+    "has_side_effects": true
+  }
+}

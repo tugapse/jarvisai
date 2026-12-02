@@ -1,0 +1,44 @@
+{
+  "component": {
+    "name": "tools_shell",
+    "source_path": "/ai/modules/tools_shell/__init__.py",
+    "doc_path": "/ai/modules/tools_shell/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the entry point for exposing shell execution capabilities as a system tool. It aggregates the core command execution logic from 'tools.py' and wraps it within a 'ToolModule' instance. Its primary role is to register this shell tool, allowing other parts of the application to discover and utilize non-interactive command execution functionality."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/tools_shell/__init__.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "signature": "def create_module() -> ToolModule"
+    },
+    {
+      "id": "/ai/modules/tools_shell/__init__.py#TOOLS",
+      "label": "Variable",
+      "name": "TOOLS",
+      "signature": "TOOLS = [execute_command]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_shell/__init__.py",
+      "target": "/ai/modules/base_module.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/tools_shell/__init__.py",
+      "target": "/ai/modules/tools_shell/tools.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_SHELL_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

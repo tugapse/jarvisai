@@ -1,0 +1,48 @@
+{
+  "component": {
+    "name": "ai/tools/__init__.py",
+    "source_path": "/ai/tools/__init__.py",
+    "doc_path": "/ai/tools/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary namespace aggregator for the Agent tools subsystem. It consolidates core abstractions, including the `@tool` decorator and the `ToolCategory` contract, making them directly accessible under the `ai.tools` namespace. Its role is to expose the necessary entry points for defining and managing callable tools within the AI agent framework."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/tools/__init__.py#tool",
+      "label": "Function",
+      "name": "tool",
+      "signature": "from ai.tools.base import tool"
+    },
+    {
+      "id": "/ai/tools/__init__.py#ToolCategory",
+      "label": "Class",
+      "name": "ToolCategory",
+      "signature": "from ai.tools.category import ToolCategory, ToolCategoryError"
+    },
+    {
+      "id": "/ai/tools/__init__.py#ToolCategoryError",
+      "label": "Class",
+      "name": "ToolCategoryError",
+      "signature": "from ai.tools.category import ToolCategory, ToolCategoryError"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/tools/__init__.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/__init__.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

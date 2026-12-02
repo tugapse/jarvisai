@@ -1,0 +1,106 @@
+{
+  "component": {
+    "name": "ModelConfigManager",
+    "source_path": "/ai/model_config_manager.py",
+    "doc_path": "/ai/model_config_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "ModelConfigManager serves as a centralized configuration service responsible for managing the lifecycle of model configurations. It provides static methods to generate default configuration dictionaries for various model types (Ollama, Gemini, Causal LM, etc.) and handles persistence by loading or saving these configurations to JSON files. It relies on ModelType enums to dispatch the correct configuration template and uses functions for logging during file I/O operations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager",
+      "label": "Class",
+      "name": "ModelConfigManager",
+      "signature": "class ModelConfigManager:"
+    },
+    {
+      "id": "/ai/model_config_manager.py#generate_default_config",
+      "label": "Method",
+      "name": "generate_default_config",
+      "signature": "generate_default_config(model_name: str, model_type: ModelType) -> dict"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_seq2seq_lm_config",
+      "label": "Method",
+      "name": "_generate_seq2seq_lm_config",
+      "signature": "_generate_seq2seq_lm_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_gemini_config",
+      "label": "Method",
+      "name": "_generate_gemini_config",
+      "signature": "_generate_gemini_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_openai_config",
+      "label": "Method",
+      "name": "_generate_openai_config",
+      "signature": "_generate_openai_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_jarvis_config",
+      "label": "Method",
+      "name": "_generate_jarvis_config",
+      "signature": "_generate_jarvis_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#load_config",
+      "label": "Method",
+      "name": "load_config",
+      "signature": "load_config(filepath: str) -> dict"
+    },
+    {
+      "id": "/ai/model_config_manager.py#save_config",
+      "label": "Method",
+      "name": "save_config",
+      "signature": "save_config(config: dict, filepath: str)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_gguf_config",
+      "label": "Method",
+      "name": "_generate_gguf_config",
+      "signature": "_generate_gguf_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_causal_lm_config",
+      "label": "Method",
+      "name": "_generate_causal_lm_config",
+      "signature": "_generate_causal_lm_config(model_name)"
+    },
+    {
+      "id": "/ai/model_config_manager.py#_generate_ollama_config",
+      "label": "Method",
+      "name": "_generate_ollama_config",
+      "signature": "_generate_ollama_config(model_name)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "sys",
+      "argparse"
+    ],
+    "has_side_effects": true
+  }
+}

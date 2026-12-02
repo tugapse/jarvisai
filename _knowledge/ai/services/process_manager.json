@@ -1,0 +1,115 @@
+{
+  "component": {
+    "name": "ProcessManager",
+    "source_path": "/ai/services/process_manager.py",
+    "doc_path": "/ai/services/process_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ProcessManager class serves as a central service layer for managing the lifecycle and state persistence of running Jarvis instances. It achieves process registration and state tracking by creating and maintaining exclusive lock files (PID files) in a designated directory. It provides static methods for checking process liveness, serializing/parsing state, and listing all active instances by scanning the PID directory. The instance methods handle the atomic locking, starting, and graceful shutdown of the process registration."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/process_manager.py#ProcessManager",
+      "label": "Class",
+      "name": "ProcessManager",
+      "signature": ""
+    },
+    {
+      "id": "/ai/services/process_manager.py#is_process_running",
+      "label": "Static Method",
+      "name": "is_process_running",
+      "signature": "is_process_running(pid)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#get_current_process_id",
+      "label": "Static Method",
+      "name": "get_current_process_id",
+      "signature": "get_current_process_id()"
+    },
+    {
+      "id": "/ai/services/process_manager.py#_clean_value",
+      "label": "Static Method",
+      "name": "_clean_value",
+      "signature": "_clean_value(value)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#serialize",
+      "label": "Static Method",
+      "name": "serialize",
+      "signature": "serialize(state: Dict[str, str]) -> str"
+    },
+    {
+      "id": "/ai/services/process_manager.py#parse",
+      "label": "Static Method",
+      "name": "parse",
+      "signature": "parse(text: str) -> Dict[str, str]"
+    },
+    {
+      "id": "/ai/services/process_manager.py#set_state",
+      "label": "Static Method",
+      "name": "set_state",
+      "signature": "set_state(key, value)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#save",
+      "label": "Static Method",
+      "name": "save",
+      "signature": "save()"
+    },
+    {
+      "id": "/ai/services/process_manager.py#list_instances",
+      "label": "Static Method",
+      "name": "list_instances",
+      "signature": "list_instances(pid_directory: str) -> List[Dict[str, str]]"
+    },
+    {
+      "id": "/ai/services/process_manager.py#__init__",
+      "label": "Constructor",
+      "name": "__init__",
+      "signature": "__init__(self, directory_manager: DirectoryManager)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#write",
+      "label": "Method",
+      "name": "write",
+      "signature": "write(self, content)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#start",
+      "label": "Method",
+      "name": "start",
+      "signature": "start(self)"
+    },
+    {
+      "id": "/ai/services/process_manager.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "shutdown(self)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/process_manager.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/process_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "datetime",
+      "pathlib",
+      "typing",
+      "fcntl",
+      "ctypes"
+    ],
+    "has_side_effects": true
+  }
+}
