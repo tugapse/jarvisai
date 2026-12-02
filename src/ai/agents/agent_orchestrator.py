@@ -1085,7 +1085,7 @@ class AgentOrchestrator(Events):
         return response_format.resolve(agent_config, getattr(self, "pipeline_config", None),
                                        response_format.setting_value())
 
-    def _handle_format_error(self, agent: str, error: str, fmt: str = response_format.XML) -> bool:
+    def _handle_format_error(self, agent: str, error: str, fmt: str = response_format.DEFAULT_FORMAT) -> bool:
         """
         Handles repeated parsing failures, enforcing a limit to prevent infinite loops.
 

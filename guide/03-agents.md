@@ -71,9 +71,10 @@ When the turn ends, JARVIS also:
 
 ## The response format
 
-By default the model answers in XML. The rules and examples are in `system/inject/agent-out.md`,
-which is added to every agent's system prompt in place of `{{AGENT_OUTPUT_RULES}}`. Small models
-can use the [plain format](#the-plain-format) instead.
+Agents answer in one of two formats: the [plain format](#the-plain-format) (the default) or XML.
+The XML rules and examples are in `system/inject/agent-out.md`, the plain ones in
+`agent-out-plain.md`; the format's file is added to every agent's system prompt in place of
+`{{AGENT_OUTPUT_RULES}}`.
 
 ```xml
 <response>
@@ -121,8 +122,9 @@ It only fails when it can't find a tool call, a target or a message at all.
 
 ### The plain format
 
-For small models (~8B) that struggle to keep XML well formed, agents can answer with a stream of
-`____@` sections instead. The rules are in `system/inject/agent-out-plain.md`:
+The default. Agents answer with a stream of `____@` sections, which small models (~8B) keep
+well formed more easily than XML and which costs fewer tokens. The rules are in
+`system/inject/agent-out-plain.md`:
 
 ```text
 ____@thought
@@ -150,14 +152,14 @@ Choose it with the most specific of:
 
 | Where | Key |
 |-------|-----|
-| One agent of a pipeline | `"response_format": "plain"` in the agent |
-| A whole pipeline | `"response_format": "plain"` at the pipeline's top level |
-| Every agent | `"AGENT_RESPONSE_FORMAT": "plain"` in `config.json` (default `xml`) |
+| One agent of a pipeline | `"response_format": "xml"` or `"plain"` in the agent |
+| A whole pipeline | `"response_format"` at the pipeline's top level |
+| Every agent | `"AGENT_RESPONSE_FORMAT"` in `config.json` (default `plain`) |
 
 The plain rules work with prompts that leave the format to `{{AGENT_OUTPUT_RULES}}`: the `default`
-and `knowledge` pipelines. The `multi` and `small` pipelines pin `"response_format": "xml"`, because
-some of their prompts (`agents/small/*`, `agents/jarvis.md`) describe the XML schema themselves; a
-plain agent with such a prompt logs a warning.
+and `knowledge` pipelines use plain. The `multi` and `small` pipelines pin `"response_format": "xml"`,
+because some of their prompts (`agents/small/*`, `agents/jarvis.md`) describe the XML schema
+themselves; a plain agent with such a prompt logs a warning.
 
 ## Pipelines
 

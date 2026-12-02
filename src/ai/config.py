@@ -43,7 +43,7 @@ class ProgramSetting(Enum):
     AGENT_THOUGHT = "AGENT_THOUGHT"
     HIL_TOOLS="HIL_TOOLS"
     AGENT_TOOL_RESULT_MAX_CHARS = "AGENT_TOOL_RESULT_MAX_CHARS"  # Longest tool result put in an agent payload (0 = no limit)
-    AGENT_RESPONSE_FORMAT = "AGENT_RESPONSE_FORMAT"  # xml (default) | plain: how agents write their answers (pipeline/agent "response_format" wins)
+    AGENT_RESPONSE_FORMAT = "AGENT_RESPONSE_FORMAT"  # plain (default) | xml: how agents write their answers (pipeline/agent "response_format" wins)
     AGENT_TOOL_CATEGORIES = "AGENT_TOOL_CATEGORIES"  # Agents see tool categories and open them with open_tools (false = all tools always listed)
 
     VOICE_ENABLED = "VOICE_ENABLED"

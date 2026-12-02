@@ -28,8 +28,8 @@ ARGS:
 
 # --- resolve --------------------------------------------------------------------------------
 
-def test_default_is_xml():
-    assert response_format.resolve({}, {}, None) == "xml"
+def test_default_is_plain():
+    assert response_format.resolve({}, {}, None) == "plain"
 
 
 def test_most_specific_wins():
@@ -124,12 +124,13 @@ def test_connector_plain_injects_plain_rules_and_parses_tokens(system_dir, monke
     assert result["status"] == "SUCCESS" and result["action"]["tool_name"] == "read_file"
 
 
-def test_connector_xml_is_the_default(system_dir, monkeypatch):
+def test_connector_xml_on_request(system_dir, monkeypatch):
     connector = LLMConnector(SimpleNamespace(system_prompt=""))
     sent = []
     monkeypatch.setattr(connector, "_execute_llm_call", lambda messages: sent.append(messages) or "<response></response>")
-    connector.send_request({}, str(system_dir), agent_config={"tools": [], "allowed_targets": ["STOP"]})
-    assert "XML RULES" in sent[0][0]["content"]
+    connector.send_request({}, str(system_dir), agent_config={"tools": [], "allowed_targets": ["STOP"]},
+                           response_format="xml")
+    assert "XML RULES" in sent[0][0]["content"] and "PLAIN RULES" not in sent[0][0]["content"]
 
 
 def test_agent_calls_never_use_the_chat_tool_interception(monkeypatch, tmp_path):

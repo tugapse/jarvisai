@@ -21,7 +21,7 @@ def test_system_message_and_attribute_carry_the_injected_rules(tmp_path, monkeyp
 
     connector.send_request({"task": "x"}, str(prompt), agent_config={
         "tools": ["read_file"], "tool_descriptions": "- read_file", "allowed_targets": ["SELF", "USER"],
-    })
+    }, response_format="xml")
 
     system_message = sent[0][0]["content"]
     for text in (system_message, llm.system_prompt):
