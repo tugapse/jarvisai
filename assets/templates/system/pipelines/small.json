@@ -3,6 +3,7 @@
   "description": "An optimized pipeline for small models.",
   "entry_point": "MASTER",
   "max_iterations": 300,
+  "response_format": "xml",
   "agents": {
     
     "MASTER": {

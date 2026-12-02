@@ -221,6 +221,7 @@ matching engine is installed with `ai install`".
 |---------|---------|-------------|
 | `HIL_TOOLS` | `execute_command`, `write_file`, `patch_file`, `delete_file` *auto* | Tools that need your approval. |
 | `AGENT_THOUGHT` | `false` *auto* | Show the agents' reasoning (`/thoughts` toggles it). |
+| `AGENT_RESPONSE_FORMAT` | `xml` | How agents write their answers: `xml` or `plain` (`____@` sections, for small models). A pipeline's or agent's `response_format` wins. See [Agents](03-agents.md#the-plain-format). |
 | `AGENT_TOOL_CATEGORIES` | `true` | Agents see tool categories and open them with `open_tools`; `false` lists every tool. |
 | `AGENT_TOOL_RESULT_MAX_CHARS` | `12000` | Longest tool result put in an agent's context (0 = no limit). |
 | `TOOLS_FILESYSTEM_ENABLED` | `true` | Built-in file tools. |

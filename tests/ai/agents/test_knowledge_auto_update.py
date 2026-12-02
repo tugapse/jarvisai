@@ -31,7 +31,7 @@ class Connector:
         self.responses = list(responses)
         self.llm = MagicMock(name="llm")
 
-    def send_request(self, payload, prompt_file_path, agent_config):
+    def send_request(self, payload, prompt_file_path, agent_config, response_format="xml"):
         return self.responses.pop(0) if self.responses else {"action": {"agent_target": "STOP"}}
 
     def get_context_limit(self):

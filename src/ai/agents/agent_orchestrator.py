@@ -29,7 +29,10 @@ from ai.agents import approval_scope
 # MCP admin tools given to every agent; enabling a server always needs the user's approval.
 MCP_ADMIN_TOOLS = ("list_mcp_servers", "enable_mcp_server")
 ALWAYS_GATED_TOOLS = tuple(MCP_ALWAYS_GATED)
+# What models write in tool_name when they call no tool.
+NO_TOOL_NAMES = ("", "NULL", "NONE", "N/A", "-")
 from ai.tools.tool_registry import ToolRegistry
+from ai.agents import response_format
 from ai.tools.category import ToolCategory, ToolCategoryError
 
 MAX_ITERATIONS = 300  # same as the shipped pipelines
@@ -292,7 +295,9 @@ class AgentOrchestrator(Events):
                 self.emit(AgentEventType.INFO, current_agent, f"Sentinel: Context distilled for {current_agent}", status="INFO")
 
             self.emit(AgentEventType.LLM_REQUEST, current_agent)
-            response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config)
+            fmt = self._response_format(agent_config)
+            response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config,
+                                                       response_format=fmt)
             executed += 1
 
             # A cancelled generation yields a truncated (unusable) response: drop it.
@@ -306,7 +311,7 @@ class AgentOrchestrator(Events):
                 return self._finish("api_error", current_agent, executed, message=response.get("error", ""))
 
             if response.get("status") == "FAILED":
-                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error."):
+                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error.", fmt):
                     return self._finish("error", current_agent, executed)
                 continue
 
@@ -627,6 +632,8 @@ class AgentOrchestrator(Events):
         """
         action = response.get("action", {})
         tool_name, params = action.get("tool_name"), action.get("tool_parameters", {})
+        if str(tool_name or "").strip().upper() in NO_TOOL_NAMES:
+            tool_name = None  # "null" (the XML rules), "none" and the like: no tool call
         target = self._resolve_target_alias(str(action.get("agent_target", "")).strip().upper(), agent)
 
         # Status first: the agent's current priority from THIS response, shown before its
@@ -1073,7 +1080,12 @@ class AgentOrchestrator(Events):
         return formatted
 
 
-    def _handle_format_error(self, agent: str, error: str) -> bool:
+    def _response_format(self, agent_config: Dict[str, Any]) -> str:
+        """xml or plain for this agent: the agent's response_format, the pipeline's, AGENT_RESPONSE_FORMAT."""
+        return response_format.resolve(agent_config, getattr(self, "pipeline_config", None),
+                                       response_format.setting_value())
+
+    def _handle_format_error(self, agent: str, error: str, fmt: str = response_format.XML) -> bool:
         """
         Handles repeated parsing failures, enforcing a limit to prevent infinite loops.
 
@@ -1099,6 +1111,7 @@ class AgentOrchestrator(Events):
             f"PARSING FAILURE: {error}. "
             "Your previous output contained invalid structure. "
             "You must discard that attempt and rewrite your response. "
+            + response_format.FORMAT_REMINDERS.get(fmt, "")
         )
         self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": error_msg})
         return True
