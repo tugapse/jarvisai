@@ -84,7 +84,7 @@ class LLMConnector:
             return {"status": "FAILED", "error": f"Prompt error: {e}"}
 
         if agent_config:
-            system_content = system_content.replace("{{TOOLS}}", self.load_tools_descriptions(agent_config))
+            system_content = system_content.replace("{{TOOLS}}", self.load_tools_descriptions(agent_config, response_format))
 
         # The same final prompt goes to llm.system_prompt and to the system message: some
         # backends (e.g. Jarvis) send the message, others (e.g. Gemini) read the attribute.
@@ -126,7 +126,7 @@ class LLMConnector:
                 func.out(raw_Content)
         return parsed
 
-    def load_tools_descriptions(self, agent_config):
+    def load_tools_descriptions(self, agent_config, fmt: str = response_format_module.DEFAULT_FORMAT):
         allowed_tools = agent_config.get("tools", [])
         tool_descriptions = agent_config.get("tool_descriptions", "")
         allowed_targets = agent_config.get("allowed_targets", ["STOP"])
@@ -134,12 +134,12 @@ class LLMConnector:
         injection = [
                 "\n\n--- DYNAMIC CONSTRAINTS ---",
                 f"AVAILABLE TOOLS:\n{tool_descriptions}" if allowed_tools else "AVAILABLE TOOLS: None.",
-                "ALLOWED AGENT TARGETS:\n" + self.describe_targets(allowed_targets, agent_config.get("name")),
+                "ALLOWED AGENT TARGETS:\n" + self.describe_targets(allowed_targets, agent_config.get("name"), fmt),
             ]
         return "\n".join(injection)
 
     @staticmethod
-    def describe_targets(allowed_targets, agent_name=None) -> str:
+    def describe_targets(allowed_targets, agent_name=None, fmt: str = response_format_module.DEFAULT_FORMAT) -> str:
         """
         One line per allowed target with what choosing it does. The agent's own name is shown
         as SELF, the only target that takes another turn (and only together with a tool call).
@@ -157,9 +157,11 @@ class LLMConnector:
             if t == "USER":
                 lines.append("- USER: deliver your answer or question to the user and end your turn.")
             elif t == "STOP":
-                lines.append("- STOP: the whole task is finished; end the run (put the final report in response_to_user).")
+                lines.append("- STOP: the whole task is finished; end the run (put the final report in "
+                             f"{response_format_module.field(fmt, 'response')}).")
             else:
-                lines.append(f"- {t}: hand the work to the {t} agent (describe it in message_to_target).")
+                lines.append(f"- {t}: hand the work to the {t} agent (describe it in "
+                             f"{response_format_module.field(fmt, 'message')}).")
         return "\n".join(lines) if lines else "- STOP"
     
     def _parser_for(self, fmt: str):
@@ -168,17 +170,12 @@ class LLMConnector:
             parsers[fmt] = response_format_module.make_parser(fmt)
         return parsers[fmt]
 
-    def load_system_prompt_agent_output_rules(self, system_content, fmt: str = "xml"):
-        directory_manager = DirectoryManager()
-        rules_file = response_format_module.RULES_FILES.get(fmt, response_format_module.RULES_FILES["xml"])
-        agent_output_rules_path = os.path.join(directory_manager.get_system_dir(), "inject", rules_file)
-        if os.path.exists(agent_output_rules_path):
-            with open(agent_output_rules_path, "r", encoding="utf-8") as f:
-                agent_output_rules = f.read()
-            return system_content.replace("{{AGENT_OUTPUT_RULES}}", agent_output_rules)
-        
-        func.debug("Agent output rules file not found. Proceeding without injecting rules.")
-        return system_content.replace("{{AGENT_OUTPUT_RULES}}", "")
+    def load_system_prompt_agent_output_rules(self, system_content, fmt: str = response_format_module.DEFAULT_FORMAT):
+        """Puts the common rules and the format's syntax in place of {{AGENT_OUTPUT_RULES}}."""
+        rules = response_format_module.rules_text(DirectoryManager().get_system_dir(), fmt)
+        if not rules:
+            func.debug("Agent output rules file not found. Proceeding without injecting rules.")
+        return system_content.replace("{{AGENT_OUTPUT_RULES}}", rules)
 
     
     def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = "") -> str:

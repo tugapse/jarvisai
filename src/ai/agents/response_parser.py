@@ -112,7 +112,9 @@ class ResponseParser:
             try:
                 args_text = args_match.group(1).strip()
                 sanitized_args = self._sanitize_yaml(args_text)
-                tool_data["tool_parameters"] = yaml.safe_load(sanitized_args) or {}
+                # Every value as text, like the XML format (yes, no, 10, 1.10 stay as written); the
+                # tool registry converts them to the types the tools declare (_coerce_params).
+                tool_data["tool_parameters"] = yaml.load(sanitized_args, Loader=yaml.BaseLoader) or {}
             except Exception as e:
                 func.log(f"[Parser] Failed to parse ARGS block: {e}")
                 tool_data["tool_parameters"] = {"error": f"Malformed ARGS: {str(e)}"}

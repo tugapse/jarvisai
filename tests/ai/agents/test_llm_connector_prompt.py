@@ -36,8 +36,15 @@ def test_describe_targets_explains_each_target():
     text = LLMConnector.describe_targets(["SELF", "MASTER", "STOP", "USER"], "SECRETARY")
     lines = text.splitlines()
     assert lines[0] == "- SELF (you, SECRETARY): take another turn. Only together with a tool call."
-    assert "- MASTER: hand the work to the MASTER agent (describe it in message_to_target)." in lines
+    assert "- MASTER: hand the work to the MASTER agent (describe it in ____@message)." in lines
     assert any(l.startswith("- STOP: the whole task is finished") for l in lines)
     assert any(l.startswith("- USER: deliver your answer") for l in lines)
     # the agent's own name is not offered as a separate target
     assert LLMConnector.describe_targets(["MASTER", "USER"], "MASTER").count("MASTER") == 1
+
+
+def test_describe_targets_names_the_fields_of_the_format():
+    xml = LLMConnector.describe_targets(["MASTER", "STOP"], "SECRETARY", "xml")
+    assert "<message_to_target>" in xml and "<response_to_user>" in xml
+    plain = LLMConnector.describe_targets(["MASTER", "STOP"], "SECRETARY", "plain")
+    assert "____@message" in plain and "____@response" in plain and "_to_" not in plain

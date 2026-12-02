@@ -590,7 +590,7 @@ class AgentOrchestrator(Events):
         size = len(agent_config.get("tool_descriptions") or "")
         paths = [agent_config.get("prompt_file_path")]
         try:
-            paths.append(os.path.join(DirectoryManager().get_system_dir(), "inject", "agent-out.md"))
+            paths += response_format.rules_paths(DirectoryManager().get_system_dir(), self._response_format(agent_config))
         except Exception:
             pass
         for path in paths:
@@ -745,10 +745,11 @@ class AgentOrchestrator(Events):
             func.log(f"{agent} ended {count} turns without a tool and targeting itself; handing control to the user.")
             return self._hand_to_user(agent, {}, msg or self._last_message, config)
 
+        fmt = self._response_format(config or {})
         if msg:
-            hint = ("You answered in response_to_user but called no tool and targeted yourself, so the turn did not end. "
-                    "If the task is done, end with agent_target USER (or STOP, or the agent that gave you the task). "
-                    "Otherwise call a tool. Do not repeat the answer.")
+            hint = (f"You answered in {response_format.field(fmt, 'response')} but called no tool and targeted yourself, "
+                    f"so the turn did not end. If the task is done, end with {response_format.field(fmt, 'target')} "
+                    "USER (or STOP, or the agent that gave you the task). Otherwise call a tool. Do not repeat the answer.")
         else:
             hint = "You called no tool and targeted yourself. Call a tool, or target USER, STOP or another agent to end your turn."
         self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": hint})

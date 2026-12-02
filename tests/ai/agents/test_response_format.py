@@ -108,6 +108,7 @@ def system_dir(tmp_path, monkeypatch):
     inject.mkdir(parents=True)
     (inject / "agent-out.md").write_text("XML RULES", encoding="utf-8")
     (inject / "agent-out-plain.md").write_text("PLAIN RULES", encoding="utf-8")
+    (inject / "agent-rules.md").write_text("COMMON: end with {{F_TARGET}}", encoding="utf-8")
     monkeypatch.setattr("ai.agents.llm_connector.DirectoryManager.get_system_dir", lambda self: str(tmp_path / "system"))
     prompt = tmp_path / "agent.md"
     prompt.write_text("ROLE\n{{AGENT_OUTPUT_RULES}}", encoding="utf-8")
@@ -121,6 +122,7 @@ def test_connector_plain_injects_plain_rules_and_parses_tokens(system_dir, monke
     result = connector.send_request({}, str(system_dir), agent_config={"tools": [], "allowed_targets": ["SELF"]},
                                     response_format="plain")
     assert "PLAIN RULES" in sent[0][0]["content"] and "XML RULES" not in sent[0][0]["content"]
+    assert "COMMON: end with `____@TARGET`\n\nPLAIN RULES" in sent[0][0]["content"]
     assert result["status"] == "SUCCESS" and result["action"]["tool_name"] == "read_file"
 
 
@@ -131,6 +133,7 @@ def test_connector_xml_on_request(system_dir, monkeypatch):
     connector.send_request({}, str(system_dir), agent_config={"tools": [], "allowed_targets": ["STOP"]},
                            response_format="xml")
     assert "XML RULES" in sent[0][0]["content"] and "PLAIN RULES" not in sent[0][0]["content"]
+    assert "COMMON: end with `<agent_target>`" in sent[0][0]["content"]
 
 
 def test_agent_calls_never_use_the_chat_tool_interception(monkeypatch, tmp_path):
@@ -179,3 +182,41 @@ def test_no_tool_spellings_end_the_turn_without_a_tool(name):
     ])
     result = orch.run_loop("hi", f"s-none-{name.replace('/', '')}")
     assert reg.executed == [] and result.reason in ("done", "awaiting_user")
+
+
+def test_plain_args_are_text_like_xml():
+    r = PlainAgentParser().parse("____@TARGET\nSELF\n____@tool: x\nARGS:\n  start_line: 10\n  recursive: yes\n"
+                                 "  name: no\n  version: 1.10\n  files:\n    - a.py\n")
+    assert r["action"]["tool_parameters"] == {"start_line": "10", "recursive": "yes", "name": "no",
+                                              "version": "1.10", "files": ["a.py"]}
+
+
+SHIPPED = __import__("pathlib").Path(__file__).resolve().parents[3] / "assets" / "templates" / "system"
+
+
+@pytest.mark.parametrize("fmt", ["xml", "plain"])
+def test_shipped_rules_are_complete_and_their_examples_parse(fmt):
+    text = response_format.rules_text(str(SHIPPED), fmt)
+    assert "{{" not in text and "DEDUCTION" in text and "ACTION PLAN" in text
+    assert response_format.field(fmt, "target") in text
+    parser = response_format.make_parser(fmt)
+    if fmt == "xml":
+        import re
+        examples = re.findall(r"<response>.*?</response>", text.split("## Example A")[1], re.S)
+    else:
+        parts = text.split("## Example ")[1:4]
+        examples = [p.split("\n", 1)[1] for p in parts]
+    assert len(examples) == 3
+    targets = [parser.parse(e)["action"]["agent_target"] for e in examples]
+    assert targets == ["SELF", "USER", "SECRETARY"]
+    for e in examples:
+        assert all(k in parser.parse(e)["thought"] for k in ("DEDUCTION", "STATE", "ACTION PLAN"))
+
+
+def test_shipped_plain_example_d_parses():
+    text = response_format.rules_text(str(SHIPPED), "plain").split("## Example D")[1]
+    write, open_tools = text.split("Opening tool categories:")
+    w = PlainAgentParser().parse("____@TARGET\nSELF\n" + write.split("Writing a file:")[1])
+    assert w["action"]["tool_parameters"]["content"].rstrip() == "def parse(text):\n    return text.split()"
+    o = PlainAgentParser().parse("____@TARGET\nSELF\n" + open_tools)
+    assert o["action"]["tool_parameters"] == {"category": ["filesystem", "knowledge"]}
