@@ -219,6 +219,37 @@ class ProgramConfig(Generic[T]):
         if self.get(ProgramSetting.HIL_TOOLS) is None:
             self.set(ProgramSetting.HIL_TOOLS, ["execute_command", "write_file", "patch_file", "delete_file"])
 
+    def add_missing_to_file(self, values: dict) -> list:
+        """
+        Writes the keys of ``values`` that ``<root>/config.json`` does not have yet, with their
+        value, and leaves every other key of the file as it is. Only the file's own content is
+        rewritten, never this in-memory config (it may hold CLI overrides such as --model).
+
+        Returns:
+            The keys that were added (empty when the file had them all or cannot be written).
+        """
+        root = self.get(ProgramSetting.ROOT_DIRECTORY)
+        filename = os.path.join(root, "config.json") if root else None
+        if not filename or not os.path.isfile(filename):
+            return []
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return []
+            values = {str(k): v for k, v in values.items()}
+            added = [k for k in values if k not in data]
+            if not added:
+                return []
+            for key in added:
+                data[key] = values[key]
+            with open(filename, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+            return added
+        except Exception as e:
+            self.logger.error(f"Could not add {', '.join(map(str, values))} to {filename}: {e}")
+            return []
+
     def save(self, filename: str) -> None:
         """
         Saves the current configuration dictionary to the specified JSON file.
