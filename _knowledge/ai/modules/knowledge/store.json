@@ -1,0 +1,364 @@
+{
+  "component": {
+    "name": "store.py",
+    "source_path": "/ai/modules/knowledge/store.py",
+    "doc_path": "/ai/modules/knowledge/store.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "KnowledgeStore functions as the central, in-memory knowledge base, aggregating structural data from component JSONs and semantic data from Markdown documents. It manages multiple SourceState objects, orchestrating the construction of a KnowledgeGraph and maintaining both lexical (BM25) and vector indexes for unified retrieval. It supports hybrid search, allowing agents to query knowledge using both precise keyword matching and conceptual semantic similarity.",
+    "vector_summary_end": "The store handles source ingestion, indexing, and querying, acting as the core service layer for knowledge access."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore",
+      "label": "Class",
+      "name": "KnowledgeStore",
+      "signature": "def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False, background: bool = True)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_hash",
+      "label": "Function",
+      "name": "_hash",
+      "signature": "def _hash(text: str) -> str"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#tokenize",
+      "label": "Function",
+      "name": "tokenize",
+      "signature": "def tokenize(text: str) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_stem",
+      "label": "Function",
+      "name": "_stem",
+      "signature": "def _stem(word: str) -> str"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#LexicalIndex",
+      "label": "Class",
+      "name": "LexicalIndex",
+      "signature": "def __init__(self, k1: float = 1.4, b: float = 0.75)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#build",
+      "label": "Method",
+      "name": "build",
+      "signature": "def build(self, items: List[Item]) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#search",
+      "label": "Method",
+      "name": "search",
+      "signature": "def search(self, query: str, allowed: Optional[Set[str]] = None, limit: int = 50) -> List[Tuple[int, float]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VectorIndex",
+      "label": "Class",
+      "name": "VectorIndex",
+      "signature": "def __init__(self, db_path: str, spec: SourceSpec)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#sync",
+      "label": "Method",
+      "name": "sync",
+      "signature": "def sync(self, items: List[Item]) -> Tuple[int, int]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#query",
+      "label": "Method",
+      "name": "query",
+      "signature": "def query(self, vector: List[float], top_k: int) -> List[Tuple[str, float]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#SourceState",
+      "label": "Class",
+      "name": "SourceState",
+      "signature": "def __init__(self, spec: SourceSpec)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#items",
+      "label": "Method",
+      "name": "items",
+      "signature": "def items(self) -> List[Item]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#Component",
+      "label": "Class",
+      "name": "Component",
+      "signature": "def __init__(self, key: str, source_id: str, source_path: str, doc_path: str, name: str, type: str, summary: str, nodes: List[GraphNode], edges: List[GraphEdge], env_vars: List[str], ext_deps: List[str], side_effects: bool, content_hash: str)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#DocRecord",
+      "label": "Class",
+      "name": "DocRecord",
+      "signature": "def __init__(self, key: str, source_id: str, rel_path: str, title: str, chunks: List[DocChunk], links: List[str], source_file_key: Optional[str], content_hash: str)"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#Item",
+      "label": "Class",
+      "name": "Item",
+      "signature": "def __init__(self, id: str, source_id: str, kind: str, key: str, text: str, heading: str = \"\", content_hash: str = \"\")"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.has_sources",
+      "label": "Method",
+      "name": "has_sources",
+      "signature": "def has_sources(self) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.source_ids",
+      "label": "Method",
+      "name": "source_ids",
+      "signature": "def source_ids(self) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.list_sources",
+      "label": "Method",
+      "name": "list_sources",
+      "signature": "def list_sources(self) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.has_source_path",
+      "label": "Method",
+      "name": "has_source_path",
+      "signature": "def has_source_path(self, path: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.add_source",
+      "label": "Method",
+      "name": "add_source",
+      "signature": "def add_source(self, spec: SourceSpec, reload: bool = False) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.ingest_documents",
+      "label": "Method",
+      "name": "ingest_documents",
+      "signature": "def ingest_documents(self, source_id: str, documents: Iterable[Dict[str, Any]]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.remove_source",
+      "label": "Method",
+      "name": "remove_source",
+      "signature": "def remove_source(self, source_id: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._source_summary",
+      "label": "Method",
+      "name": "_source_summary",
+      "signature": "def _source_summary(state: SourceState) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._walk",
+      "label": "Method",
+      "name": "_walk",
+      "signature": "def _walk(root: str) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._load_file",
+      "label": "Method",
+      "name": "_load_file",
+      "signature": "def _load_file(self, state: SourceState, file_path: str, root: str) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._add_component",
+      "label": "Method",
+      "name": "_add_component",
+      "signature": "def _add_component(self, state: SourceState, data: Dict[str, Any], origin: str) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._add_doc",
+      "label": "Method",
+      "name": "_add_doc",
+      "signature": "def _add_doc(self, state: SourceState, text: str, key: str, rel_path: str) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._rebuild",
+      "label": "Method",
+      "name": "_rebuild",
+      "signature": "def _rebuild(self) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._match_component",
+      "label": "Method",
+      "name": "_match_component",
+      "signature": "def _match_component(key: Optional[str], components: Dict[str, Component]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._schedule_vector_sync",
+      "label": "Method",
+      "name": "_schedule_vector_sync",
+      "signature": "def _schedule_vector_sync(self, source_id: str) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._vector_sync",
+      "label": "Method",
+      "name": "_vector_sync",
+      "signature": "def _vector_sync(self, source_id: str) -> None"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.has_sources",
+      "label": "Method",
+      "name": "has_sources",
+      "signature": "def has_sources(self) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.source_ids",
+      "label": "Method",
+      "name": "source_ids",
+      "signature": "def source_ids(self) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.list_sources",
+      "label": "Method",
+      "name": "list_sources",
+      "signature": "def list_sources(self) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.has_source_path",
+      "label": "Method",
+      "name": "has_source_path",
+      "signature": "def has_source_path(self, path: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.add_source",
+      "label": "Method",
+      "name": "add_source",
+      "signature": "def add_source(self, spec: SourceSpec, reload: bool = False) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.ingest_documents",
+      "label": "Method",
+      "name": "ingest_documents",
+      "signature": "def ingest_documents(self, source_id: str, documents: Iterable[Dict[str, Any]]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.remove_source",
+      "label": "Method",
+      "name": "remove_source",
+      "signature": "def remove_source(self, source_id: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.resolve_key",
+      "label": "Method",
+      "name": "resolve_key",
+      "signature": "def resolve_key(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._component_view",
+      "label": "Method",
+      "name": "_component_view",
+      "signature": "def _component_view(self, comp: Component) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore._display",
+      "label": "Method",
+      "name": "_display",
+      "signature": "def _display(self, key: str) -> str"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.get_component",
+      "label": "Method",
+      "name": "get_component",
+      "signature": "def get_component(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.find_symbol",
+      "label": "Method",
+      "name": "find_symbol",
+      "signature": "def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.neighbors",
+      "label": "Method",
+      "name": "neighbors",
+      "signature": "def neighbors(self, path: str, direction: str = \"both\", relation: Optional[str] = None, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.read_doc",
+      "label": "Method",
+      "name": "read_doc",
+      "signature": "def read_doc(self, path: str, section: Optional[str] = None, sources: Optional[Iterable[str]] = None, max_chars: int = 4000) -> Optional[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.mark_stale",
+      "label": "Method",
+      "name": "mark_stale",
+      "signature": "def mark_stale(self, path: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.clear_stale",
+      "label": "Method",
+      "name": "clear_stale",
+      "signature": "def clear_stale(self, path: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.stale_keys",
+      "label": "Method",
+      "name": "stale_keys",
+      "signature": "def stale_keys(self) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.is_stale",
+      "label": "Method",
+      "name": "is_stale",
+      "signature": "def is_stale(self, key: str) -> bool"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.search",
+      "label": "Method",
+      "name": "search",
+      "signature": "def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.stats",
+      "label": "Method",
+      "name": "stats",
+      "signature": "def stats(self) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/schema.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/docs_loader.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/graph.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/sources.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/tools.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "chromadb"
+    ],
+    "has_side_effects": true
+  }
+}

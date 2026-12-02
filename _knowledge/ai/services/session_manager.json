@@ -1,0 +1,152 @@
+{
+  "component": {
+    "name": "SessionManager",
+    "source_path": "/ai/services/session_manager.py",
+    "doc_path": "/ai/services/session_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The SessionManager class is a core service responsible for managing the lifecycle and identification of application sessions. It generates unique, time-stamped session identifiers and ensures necessary directory structures for logging and data storage are present. A key feature is its persistence logic, which checks a 'last_session.id' file to resume a session if it is deemed 'warm' (modified within 300 seconds), thereby enabling state continuity across rapid calls."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/session_manager.py#SessionManager",
+      "label": "Class",
+      "name": "SessionManager",
+      "signature": "class SessionManager"
+    },
+    {
+      "id": "/ai/services/session_manager.py#initialize_session_paths",
+      "label": "Method",
+      "name": "initialize_session_paths",
+      "signature": "def initialize_session_paths(config: ProgramConfig) -> Dict[str, str]"
+    },
+    {
+      "id": "/ai/services/session_manager.py#directory_manager",
+      "label": "Variable",
+      "name": "directory_manager",
+      "signature": "directory_manager = DirectoryManager()"
+    },
+    {
+      "id": "/ai/services/session_manager.py#logs_dir",
+      "label": "Variable",
+      "name": "logs_dir",
+      "signature": "logs_dir = directory_manager.get_system_logs_directory()"
+    },
+    {
+      "id": "/ai/services/session_manager.py#session_id_pointer",
+      "label": "Variable",
+      "name": "session_id_pointer",
+      "signature": "session_id_pointer = os.path.join(logs_dir, \"last_session.id\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#session_timestamp",
+      "label": "Variable",
+      "name": "session_timestamp",
+      "signature": "session_timestamp = None"
+    },
+    {
+      "id": "/ai/services/session_manager.py#last_id",
+      "label": "Variable",
+      "name": "last_id",
+      "signature": "last_id = func.read_file(session_id_pointer).strip()"
+    },
+    {
+      "id": "/ai/services/session_manager.py#file_mod_time",
+      "label": "Variable",
+      "name": "file_mod_time",
+      "signature": "file_mod_time = os.path.getmtime(session_id_pointer)"
+    },
+    {
+      "id": "/ai/services/session_manager.py#session_paths",
+      "label": "Variable",
+      "name": "session_paths",
+      "signature": "session_paths = { \"session_timestamp\": session_timestamp, \"session_chat_filepath\": None, \"session_thinking_log_filepath\": None, \"session_workspace_path\": None }"
+    },
+    {
+      "id": "/ai/services/session_manager.py#chat_log_folder",
+      "label": "Variable",
+      "name": "chat_log_folder",
+      "signature": "chat_log_folder = os.path.join(directory_manager.get_system_logs_directory(), \"chat\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#session_chat_filepath",
+      "label": "Variable",
+      "name": "session_chat_filepath",
+      "signature": "session_paths[\"session_chat_filepath\"] = os.path.join(chat_log_folder, f\"chat_history_{session_timestamp}.json\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#think_logs_base_dir",
+      "label": "Variable",
+      "name": "think_logs_base_dir",
+      "signature": "think_logs_base_dir = os.path.join(logs_dir, \"thinking\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#session_thinking_log_filepath",
+      "label": "Variable",
+      "name": "session_thinking_log_filepath",
+      "signature": "session_paths[\"session_thinking_log_filepath\"] = os.path.join(think_logs_base_dir, f\"llm_thinking_{session_timestamp}.log\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#func.ACTIVE_ERROR_FILENAME",
+      "label": "Variable",
+      "name": "func.ACTIVE_ERROR_FILENAME",
+      "signature": "func.ACTIVE_ERROR_FILENAME = os.path.join(logs_dir, \"active_error_filename.log\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#func.SESSION_ERROR_FILENAME",
+      "label": "Variable",
+      "name": "func.SESSION_ERROR_FILENAME",
+      "signature": "func.SESSION_ERROR_FILENAME = os.path.join(logs_dir, \"logs\", f\"{session_timestamp}_error_filename.log\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#func.ACTIVE_LOG_FILENAME",
+      "label": "Variable",
+      "name": "func.ACTIVE_LOG_FILENAME",
+      "signature": "func.ACTIVE_LOG_FILENAME = os.path.join(logs_dir, \"active_log_filename.log\")"
+    },
+    {
+      "id": "/ai/services/session_manager.py#func.SESSION_LOG_FILENAME",
+      "label": "Variable",
+      "name": "func.SESSION_LOG_FILENAME",
+      "signature": "func.SESSION_LOG_FILENAME = os.path.join(logs_dir, \"logs\", f\"{session_timestamp}_log_filename.log\")"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/functions.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "time",
+      "datetime",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

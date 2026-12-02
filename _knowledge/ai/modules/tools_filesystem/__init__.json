@@ -1,0 +1,44 @@
+{
+  "component": {
+    "name": "tools_filesystem",
+    "source_path": "/ai/modules/tools_filesystem/__init__.py",
+    "doc_path": "/ai/modules/tools_filesystem/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the entry point for the filesystem toolset, aggregating specific I/O operations like reading, writing, patching, and deleting files. It abstracts filesystem interactions by bundling functions into a list and instantiating a ToolModule instance. Its primary role is to provide a standardized, callable interface for filesystem management within the application architecture."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/tools_filesystem/__init__.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "signature": "def create_module() -> ToolModule"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/__init__.py#TOOLS",
+      "label": "Variable",
+      "name": "TOOLS",
+      "signature": "TOOLS = [read_dir, read_file, read_files, write_file, patch_file, delete_file]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_filesystem/__init__.py",
+      "target": "/ai/modules/base_module.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/tools_filesystem/__init__.py",
+      "target": "/ai/modules/tools_filesystem/tools.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_FILESYSTEM_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

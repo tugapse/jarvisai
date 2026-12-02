@@ -1,0 +1,121 @@
+{
+  "component": {
+    "name": "base_module",
+    "source_path": "/ai/modules/base_module.py",
+    "doc_path": "/ai/modules/base_module.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module establishes the core architectural pattern for all pluggable JARVIS components, defining the lifecycle management via BaseModule. It provides foundational classes like ModuleTools for tool registration and BaseModule for state tracking (initialization, activation, shutdown). ToolModule extends this to specifically manage and expose sets of agent tools, ensuring consistent integration across the system."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/base_module.py#ModuleTools",
+      "label": "Class",
+      "name": "ModuleTools",
+      "signature": "def __init__(self)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#register_tool",
+      "label": "Method",
+      "name": "register_tool",
+      "signature": "def register_tool(self, name: str, func: Any)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#get_tools",
+      "label": "Method",
+      "name": "get_tools",
+      "signature": "def get_tools(self) -> dict"
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule",
+      "label": "Class",
+      "name": "BaseModule",
+      "signature": "def __init__(self, module_name: str, **kwargs)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, *args, **kwargs)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#get_instance",
+      "label": "Method",
+      "name": "get_instance",
+      "signature": "def get_instance(self) -> Any"
+    },
+    {
+      "id": "/ai/modules/base_module.py#is_active",
+      "label": "Property",
+      "name": "is_active",
+      "signature": "def is_active(self) -> bool"
+    },
+    {
+      "id": "/ai/modules/base_module.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown(self)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule",
+      "label": "Class",
+      "name": "ToolModule",
+      "signature": "def __init__(self, module_name: str, tool_functions, description: str = \"\", category: str = \"\", **kwargs)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#get_category_tools",
+      "label": "Method",
+      "name": "get_category_tools",
+      "signature": "def get_category_tools(self)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#tool_names",
+      "label": "Property",
+      "name": "tool_names",
+      "signature": "def tool_names(self)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, *args, **kwargs)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#get_instance",
+      "label": "Method",
+      "name": "get_instance",
+      "signature": "def get_instance(self)"
+    },
+    {
+      "id": "/ai/modules/base_module.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown(self)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/base_module.py",
+      "target": "/ai/modules/base_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/base_module.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/base_module.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

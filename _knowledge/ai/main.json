@@ -1,0 +1,130 @@
+{
+  "component": {
+    "name": "main",
+    "source_path": "/ai/main.py",
+    "doc_path": "/ai/main.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script serves as the primary entry point and orchestrator for the JARVIS system. It bootstraps the application by handling command-line argument parsing, performing critical system diagnostics, and managing the application lifecycle. It initializes core sub-systems like DirectoryManager and ProcessManager, coordinating configuration loading and the main operational loop for chat, server, or maintenance tasks."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/main.py#get_project_version",
+      "label": "Function",
+      "name": "get_project_version",
+      "signature": "get_project_version() -> str"
+    },
+    {
+      "id": "/ai/main.py#check_dependencies",
+      "label": "Function",
+      "name": "check_dependencies",
+      "signature": "check_dependencies()"
+    },
+    {
+      "id": "/ai/main.py#hack_warnings",
+      "label": "Function",
+      "name": "hack_warnings",
+      "signature": "hack_warnings()"
+    },
+    {
+      "id": "/ai/main.py#load_args",
+      "label": "Function",
+      "name": "load_args",
+      "signature": "load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]"
+    },
+    {
+      "id": "/ai/main.py#_instance_mode",
+      "label": "Function",
+      "name": "_instance_mode",
+      "signature": "_instance_mode(args, maintenance_keys) -> str"
+    },
+    {
+      "id": "/ai/main.py#signal_exit_code",
+      "label": "Function",
+      "name": "signal_exit_code",
+      "signature": "signal_exit_code(signum: int, serving: bool = False) -> int"
+    },
+    {
+      "id": "/ai/main.py#run",
+      "label": "Function",
+      "name": "run",
+      "signature": "run()"
+    },
+    {
+      "id": "/ai/main.py#_TorchPytreeEnumNoise",
+      "label": "Class",
+      "name": "_TorchPytreeEnumNoise",
+      "signature": "class _TorchPytreeEnumNoise(logging.Filter)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/entities/model_enums.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/program.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/cli_args.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/system_service/runner.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TQDM_DISABLE",
+      "BITSANDBYTES_NOWELCOME",
+      "TRANSFORMERS_VERBOSITY"
+    ],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "importlib.util",
+      "argparse",
+      "warnings",
+      "logging",
+      "traceback",
+      "time",
+      "signal",
+      "gc",
+      "re",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

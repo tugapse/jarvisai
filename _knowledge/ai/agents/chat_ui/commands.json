@@ -1,0 +1,111 @@
+{
+  "component": {
+    "name": "commands",
+    "source_path": "/ai/agents/chat_ui/commands.py",
+    "doc_path": "/ai/agents/chat_ui/commands.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the command dispatcher for the Agent Chat User Interface, defining various slash commands that allow users to interact with the application state. It provides handlers for session management, pipeline switching, viewing system status, and toggling agent thought visibility. It acts as the primary interface layer between the UI input and the core application logic.",
+    "description": "Defines slash commands and handlers for the Agent Chat User Interface."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/chat_ui/commands.py#Command",
+      "label": "Class",
+      "name": "Command",
+      "signature": "def __init__(self, name: str, help: str, handler: Callable[[\"AgentChatApp\", str], None], allowed_while_busy: bool = False)"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_help",
+      "label": "Function",
+      "name": "_help",
+      "signature": "def _help(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_clear",
+      "label": "Function",
+      "name": "_clear",
+      "signature": "def _clear(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_session",
+      "label": "Function",
+      "name": "_session",
+      "signature": "def _session(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_resume",
+      "label": "Function",
+      "name": "_resume",
+      "signature": "def _resume(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_pipeline",
+      "label": "Function",
+      "name": "_pipeline",
+      "signature": "def _pipeline(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_tools",
+      "label": "Function",
+      "name": "_tools",
+      "signature": "def _tools(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_thoughts",
+      "label": "Function",
+      "name": "_thoughts",
+      "signature": "def _thoughts(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_exit",
+      "label": "Function",
+      "name": "_exit",
+      "signature": "def _exit(app: \"AgentChatApp\", arg: str) -> None"
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#COMMANDS",
+      "label": "Variable",
+      "name": "COMMANDS",
+      "signature": "Dict[str, Command]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/app.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/renderer.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/session_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/session_picker.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "uuid",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
