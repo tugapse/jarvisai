@@ -16,7 +16,6 @@ from ai.core.llms.api_retry import LLMAPIError
 from ai.agents.agent import build_orchestrator
 from ai.modules.vector_memory.vector_memory_module import VectorMemoryModule
 from ai.modules.vector_memory.vector_memory import VectorMemory
-from ai.modules.voice.base_module import BaseVoiceModule
 from ai.tools.tool_registry import ToolRegistry
 from ai.services.directory_manager import DirectoryManager
 from ai.tools.tool_loader import load_and_register_user_tools
@@ -346,6 +345,7 @@ class Program:
         """
         self.ui.reset_turn()
         try:
+            from ai.modules.voice.base_module import BaseVoiceModule
             if self.modules and isinstance(voice := self.modules["voice"], BaseVoiceModule):
                     voice.collect_audio()
         except: pass

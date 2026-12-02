@@ -1,11 +1,14 @@
+"""
+Microphone recording for the voice module. PyAudio is imported only when a recording starts,
+so nothing outside the voice module needs it (it comes with the voice engine: ai install).
+"""
 import threading
-import pyaudio
 import wave
 import time
 from ai.chat.command_executor import AsyncExecutor, ExecutorResult
 from ai.color import Color
 
-FORMAT = pyaudio.paInt16  # Audio format (16-bit integer)
+FORMAT_NAME = "paInt16"  # PyAudio sample format (16-bit integer), resolved when recording
 CHANNELS = 2  # Number of channels (stereo)
 RATE = 44100  # Sample rate (44.1 kHz)
 CHUNK = 1024  # Chunk size for reading audio data
@@ -63,10 +66,11 @@ class Microphone(AsyncExecutor):
         Internal method to start recording audio.
         """
         # Start recording
+        import pyaudio
         self.audio = pyaudio.PyAudio()
         start_time = time.time()
         self._is_running = True
-        self._stream = self.audio.open(format=FORMAT, channels=CHANNELS, rate=RATE, input=True, frames_per_buffer=CHUNK)
+        self._stream = self.audio.open(format=getattr(pyaudio, FORMAT_NAME), channels=CHANNELS, rate=RATE, input=True, frames_per_buffer=CHUNK)
         self.frames = []
 
         for i in range(0, int(RATE / CHUNK * self.max_record_seconds)):
