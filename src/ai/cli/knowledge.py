@@ -44,6 +44,8 @@ def register(subparsers, parent):
     build = add_command(actions, "build", "Generate docs and component knowledge with the model",
                         usage="%(prog)s [SRC] [OPTIONS]")
     build.add_argument("--model", "-md", type=str, help="Model config to generate with (default: MODEL_CONFIG_NAME)")
+    build.add_argument("--local", action="store_true",
+                       help="Load the model here even if a JARVIS server on this machine could run it")
     build.add_argument("build_knowledge", nargs="?", metavar="SRC", help="Source root (default: src/ if it exists, else .)")
     build.add_argument("--mode", dest="kb_mode", metavar="MODE",
                        help="missing | changed (default) | all | diff[:branch]")

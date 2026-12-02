@@ -82,7 +82,7 @@ class ModelOrchestrator:
                         configs[key] = path
         return dict(sorted(configs.items()))
 
-    def load(self, model_config_name: str, system_prompt: str, tool_registry:Optional[ToolRegistry] = None, model_config_data: Optional[dict] = None, raise_errors: bool = False, gpu_fallback: bool = False) -> BaseModel:
+    def load(self, model_config_name: str, system_prompt: str, tool_registry:Optional[ToolRegistry] = None, model_config_data: Optional[dict] = None, raise_errors: bool = False, gpu_fallback: bool = False, use_server: bool = False) -> BaseModel:
         """
         Loads a specific language model instance based on configuration.
 
@@ -99,6 +99,8 @@ class ModelOrchestrator:
             raise_errors: Raise the error instead of exiting (the server must keep running).
             gpu_fallback: With ``raise_errors``, a model that does not fit in the free GPU memory is
                           loaded partly on the GPU (down to CPU only) instead of raising.
+            use_server: A local model (gguf, causal_lm, seq2seq_lm) runs on a JARVIS server already
+                        running on this machine when one can serve it (see LocalServerFinder).
 
         Returns:
             The initialized BaseModel instance of the loaded LLM.
@@ -130,6 +132,15 @@ class ModelOrchestrator:
         if model_config_name != self.active_model_name:
             if self.llm: self.llm.request_shutdown()
 
+        if use_server:
+            llm = self._load_via_server(model_config_name, model_config_data, system_prompt, tool_registry)
+            if llm is not None:
+                self.model_chat_name = model_config_data.get("model_name", "No name Found")
+                self.llm = llm
+                self.active_model_name = model_config_name
+                self._init_model_params()
+                return self.llm
+
         try:
             self.model_chat_name = model_config_data.get("model_name", "No name Found")
 
@@ -153,7 +164,7 @@ class ModelOrchestrator:
                 raise
             from ai.services.gpu_advisor import GpuAdvisor
             advisor = GpuAdvisor(model_config_name, model_config_data, system_prompt, tool_registry,
-                                 interactive=False if raise_errors else None)
+                                 interactive=False if raise_errors else None, auto_server=use_server)
             if raise_errors:
                 # Unattended (the server): no one to ask, so load what fits; raises if nothing does.
                 llm = advisor.load_partial(e)
@@ -174,6 +185,30 @@ class ModelOrchestrator:
                 raise
             func.error(f"ModelOrchestrator: Failed to load model {model_config_name}: {e}", level="CRITICAL")
             sys.exit(1)
+
+    @staticmethod
+    def _load_via_server(model_config_name: str, model_config_data: dict, system_prompt: str,
+                         tool_registry: Optional[ToolRegistry], finder=None) -> Optional[BaseModel]:
+        """
+        A ``jarvis`` client to a running JARVIS server that can run this model, or None to load
+        it here (no server, it cannot serve it now, or anything goes wrong while asking).
+        """
+        from ai.services.local_server import LocalServerFinder, client_config
+        try:
+            finder = finder or LocalServerFinder()
+            route = finder.route(model_config_name, model_config_data)
+            if route is None:
+                return None
+            config = client_config(route.server, route.server_model, model_config_data,
+                                   on_busy=route.on_busy, entry=route.entry)
+            llm = EngineManager.load_model_instance(model_config=config, system_prompt=system_prompt,
+                                                    tool_registry=tool_registry)
+        except Exception as e:
+            func.log(f"ModelOrchestrator: not using the local server ({e}); loading here.", level="WARN")
+            return None
+        from ai.color import Color
+        func.out(f"{Color.CYAN}[ * ] {finder.describe(route)} (--local loads it here){Color.RESET}")
+        return llm
 
     def _init_model_params(self):
         """

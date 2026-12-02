@@ -369,9 +369,11 @@ class Program:
             if self.models is None:
                 self.models = ModelOrchestrator(self.config)
 
+            from ai.services.local_server import AUTO, server_mode
             self.models.load(
                 self.config.get(ProgramSetting.MODEL_CONFIG_NAME), system_prompt,
-                self.tool_registry
+                self.tool_registry,
+                use_server=server_mode(self.config) == AUTO,
             )
             self.llm_initialized = True
 

@@ -37,6 +37,10 @@ class CliConfig:
             config.set(ProgramSetting.MODEL_CONFIG_NAME, args.model)
             func.debug(f"CLI override: Model config set to '{args.model}'") 
 
+        if getattr(args, "local", False):
+            config.set(ProgramSetting.USE_LOCAL_SERVER, "never")
+            func.debug("CLI override: USE_LOCAL_SERVER set to 'never' (--local)")
+
         if args.system:
             system_templates_dir = config.get(ProgramSetting.PATHS_SYSTEM_TEMPLATES) or os.path.join(func.get_root_directory(), "system", "system-prompt")
             filepath: str = os.path.join( system_templates_dir, args.system.replace(".md", "") + ".md")

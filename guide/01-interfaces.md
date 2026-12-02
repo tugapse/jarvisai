@@ -171,6 +171,7 @@ ai COMMAND --help            help for one command
 | :--- | :--- | :--- |
 | `--msg` | `-m` | Send one message and print the answer. |
 | `--model` | `-md` | Model config to use. |
+| `--local` | | Load the model here even if a JARVIS server on this machine could run it (see [Server](07-server.md#the-cli-uses-a-running-server-automatically)). |
 | `--system` | `-s` | System prompt by name (inside `system/system-prompt/`). |
 | `--system-file` | `-sf` | System prompt from a file. |
 | `--task` | `-t` | Run a task (prompt template from `user/task/`). |
