@@ -275,6 +275,7 @@ matching engine is installed with `ai install`".
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `15` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
+| `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |
 | `SERVER_FRONTEND_VERSION` | bundled | Cached web UI version to serve (`ai server frontend use`). |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes (run `ai server totp-setup` first). |
 | `SERVER_TOTP_TOOLS` | `execute_command`, `delete_file` | Tools whose approval needs an authenticator code. |

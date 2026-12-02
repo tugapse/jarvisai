@@ -101,8 +101,10 @@ Some practical rules:
 - **Agents want low temperature** (0.1–0.3): they must follow the XML format and copy text exactly
   for `patch_file`.
 - **Vision**: images (`-i`) need a vision-capable model; for GGUF, also its `mmproj_filename`.
-- **One GPU, several uses**: if a Brain Server already has the model loaded, use it through a
-  `jarvis` config instead of loading a second copy.
+- **One GPU, several uses**: when a Brain Server runs on the same machine, the CLI uses it
+  automatically instead of loading a second copy (see
+  [Server](07-server.md#the-cli-uses-a-running-server-automatically)); for a server on another
+  machine, use a `jarvis` config.
 
 ## Which model for what
 
