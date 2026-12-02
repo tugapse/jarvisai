@@ -130,6 +130,8 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `n_gpu_layers` | Layers on the GPU. `-1` = all, `0` = CPU only. |
 | `n_ctx` | Context window (default 2048 if not set; set it). |
 | `verbose` | llama.cpp logging. |
+| `enable_thinking` | Passed to the model's chat template on every request (e.g. Qwen 3.x). Only when set: without it the template decides (Qwen 3.5 doesn't think, Qwen 3 does). |
+| `chat_template_kwargs` | Any other chat template variables, e.g. `{"enable_thinking": false}`. Wins over `enable_thinking`. |
 
 GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
 build and detects the CUDA version from `nvidia-smi`; see [Installation](09-installation.md#gpu-builds) for other GPUs.
