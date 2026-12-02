@@ -1122,6 +1122,7 @@ class AgentOrchestrator(Events):
         oneshot_tools = self._oneshot_hil_tools()
         gated = oneshot_tools if oneshot_tools is not None else get_hil_tools()
         needs_approval = (tool in gated or tool in ALWAYS_GATED_TOOLS
+                          or self._declared_hil(tool)
                           or bool(bridge is not None and bridge.requires_approval(tool)))
         always_asks = tool in ALWAYS_GATED_TOOLS
         if needs_approval and not always_asks and self.full_access:
@@ -1147,6 +1148,14 @@ class AgentOrchestrator(Events):
             self.emit(AgentEventType.TOOL_CALL, agent, tool=tool, params=params, gated=True)
             return True
         return False
+
+    def _declared_hil(self, tool: str) -> bool:
+        """The tool says in code that it needs approval (@tool(hil=True), category hil/hil_tools)."""
+        registry = getattr(self, "tool_registry", None)
+        try:
+            return bool(registry is not None and registry.requires_approval(tool))
+        except Exception:
+            return False
 
     def _oneshot_hil_tools(self) -> Optional[List[str]]:
         """The pipeline's ``oneshot_hil_tools`` during a one-shot run, else None (use HIL_TOOLS)."""

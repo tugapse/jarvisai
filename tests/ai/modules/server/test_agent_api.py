@@ -679,3 +679,39 @@ class TestPipelineEditor:
         tools = {t["name"]: t for t in client.get("/api/v1/agent/tools").json()}
         assert tools["read_file"]["needs_permission"] is False and "Reads a file" in tools["read_file"]["description"]
         assert tools["execute_command"]["needs_permission"] is True and tools["execute_command"]["needs_totp"] is False
+
+    def test_tools_declared_hil(self, client, monkeypatch):
+        from ai.tools import ToolCategory, tool
+
+        @tool(hil=True)
+        def wipe_board(**kwargs):
+            """Deletes a board.
+
+            Args:
+                board (str): the board
+            """
+
+        @tool
+        def list_boards(**kwargs):
+            """Lists boards."""
+
+        @tool
+        def archive_board(**kwargs):
+            """Archives a board.
+
+            Args:
+                board (str): the board
+            """
+
+        class Boards(ToolCategory):
+            name, description, hil_tools = "boards", "Boards.", ("archive_board",)
+
+            def get_category_tools(self):
+                return [wipe_board, list_boards, archive_board]
+
+        modules = SimpleNamespace(tool_categories=lambda: [Boards()])
+        monkeypatch.setattr(client.app.state.agent_service, "modules", modules)
+        tools = {t["name"]: t for t in client.get("/api/v1/agent/tools").json()}
+        assert tools["wipe_board"]["needs_permission"] is True
+        assert tools["archive_board"]["needs_permission"] is True
+        assert tools["list_boards"]["needs_permission"] is False
