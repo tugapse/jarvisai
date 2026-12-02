@@ -55,7 +55,7 @@ class LLMConnector:
         return self.llm.token_info_count.max_output_tokens
 
     def send_request(self, json_input: Dict[str, Any], system_prompt_path: str, agent_config: Optional[Dict[str, Any]] = None,
-                     response_format: str = response_format_module.XML) -> Dict[str, Any]:
+                     response_format: str = response_format_module.DEFAULT_FORMAT) -> Dict[str, Any]:
         """
         Sends a structured request to the LLM, typically expecting an XML response.
 

@@ -198,6 +198,6 @@ class TestConnectorUsesRecovery:
         llm = MagicMock()
         connector = LLMConnector(llm)
         monkeypatch.setattr(connector, "_execute_llm_call", lambda messages: BODY)
-        result = connector.send_request({"objective": "x"}, str(prompt), agent_config={"tools": [], "allowed_targets": ["STOP"]})
+        result = connector.send_request({"objective": "x"}, str(prompt), agent_config={"tools": [], "allowed_targets": ["STOP"]}, response_format="xml")
         assert_full(result)
         assert result["recovered"] is True

@@ -1,8 +1,8 @@
 """
 Which output format an agent answers in, and the parser and rules that go with it.
 
-* ``xml`` (default): ``<response>...</response>``, rules in ``system/inject/agent-out.md``.
-* ``plain``: the ``____@`` token stream, rules in ``system/inject/agent-out-plain.md``. Meant
+* ``xml``: ``<response>...</response>``, rules in ``system/inject/agent-out.md``.
+* ``plain`` (default): the ``____@`` token stream, rules in ``system/inject/agent-out-plain.md``. Meant
   for small models (~8B) that struggle to keep XML well formed.
 
 The format is chosen per agent (``"response_format"`` in the agent), per pipeline (the same key
@@ -17,7 +17,7 @@ import ai.functions as func
 
 XML, PLAIN = "xml", "plain"
 FORMATS = (XML, PLAIN)
-DEFAULT_FORMAT = XML
+DEFAULT_FORMAT = PLAIN
 
 RULES_FILES = {XML: "agent-out.md", PLAIN: "agent-out-plain.md"}
 
