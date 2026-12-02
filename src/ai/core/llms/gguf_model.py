@@ -111,6 +111,7 @@ class GGUFImageLLM(BaseModel):
         # hundreds of MB more after the load; if the GPU is full by then, llama.cpp aborts the whole
         # process). It also lowers the memory the load reserves. A model can set "flash_attn": false.
         kwargs.setdefault('flash_attn', True)
+        template_kwargs = self.template_kwargs(kwargs)
         headroom_mb = int(kwargs.pop('gpu_headroom_mb', self.GPU_HEADROOM_MB))
         
         model_path = ""
@@ -149,6 +150,7 @@ class GGUFImageLLM(BaseModel):
                     **kwargs
                 )
                 self._check_gpu_headroom(headroom_mb, kwargs, model_path)
+            self._apply_template_kwargs(template_kwargs)
             self.supports_vision = chat_handler is not None
             func.log(f"GGUF model '{self.model_name}' ready.")
             
@@ -172,6 +174,45 @@ class GGUFImageLLM(BaseModel):
             # collecting) frees that memory before the caller retries with fewer GPU layers.
             gc.collect()
             raise oom_error
+
+    @staticmethod
+    def template_kwargs(kwargs: dict) -> Dict[str, Any]:
+        """
+        Takes the chat template variables out of the model properties (they are not Llama
+        arguments): ``chat_template_kwargs``, plus ``enable_thinking`` when that dict lacks it.
+
+        Returns:
+            The variables to render the chat template with ({} when the config sets none).
+        """
+        extra = kwargs.pop("chat_template_kwargs", None)
+        extra = dict(extra) if isinstance(extra, dict) else {}
+        if "enable_thinking" in kwargs:
+            extra.setdefault("enable_thinking", bool(kwargs.pop("enable_thinking")))
+        return extra
+
+    def _apply_template_kwargs(self, extra: Dict[str, Any]) -> None:
+        """
+        Renders the chat template with ``extra`` (e.g. enable_thinking) on every request.
+
+        create_chat_completion does not pass extra arguments to the chat handler, but the handlers
+        built from the GGUF template (and the vision handlers) pass theirs on to the Jinja render.
+        So the handler is wrapped: the vision handler when there is one, else the model's own
+        template (even when llama.cpp guessed a built-in format, which ignores these variables).
+        """
+        if not extra or self.llama_model is None:
+            return
+        llama = self.llama_model
+        base = llama.chat_handler or getattr(llama, "_chat_handlers", {}).get("chat_template.default")
+        if base is None:
+            func.out(f"[GGUF Engine] {self.model_name}: no chat template in the GGUF; "
+                     f"ignoring {', '.join(sorted(extra))}.", level="WARNING")
+            return
+
+        def handler(**request):
+            return base(**{**extra, **request})
+
+        llama.chat_handler = handler
+        func.log(f"[GGUF Engine] Chat template variables: {extra}")
 
     def _check_gpu_headroom(self, headroom_mb: int, load_kwargs: dict, model_path: str = "") -> None:
         """
