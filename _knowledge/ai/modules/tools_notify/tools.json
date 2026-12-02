@@ -1,0 +1,48 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/modules/tools_notify/tools.py",
+    "doc_path": "/ai/modules/tools_notify/tools.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides a unified interface for displaying desktop notifications to the user, abstracting platform-specific commands like 'notify-send' (Linux) or 'osascript' (macOS). Its core function, send_notification, handles input validation, determines the correct OS command, and executes it via subprocess. It gracefully falls back to writing a terminal bell if no native notifier is found, serving as a critical feedback mechanism for autonomous agents."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/tools_notify/tools.py#_notify_command",
+      "label": "Function",
+      "name": "_notify_command",
+      "signature": "def _notify_command(title: str, message: str, urgency: str) -> Optional[List[str]]:"
+    },
+    {
+      "id": "/ai/modules/tools_notify/tools.py#_applescript_str",
+      "label": "Function",
+      "name": "_applescript_str",
+      "signature": "def _applescript_str(value: str) -> str:"
+    },
+    {
+      "id": "/ai/modules/tools_notify/tools.py#send_notification",
+      "label": "Function",
+      "name": "send_notification",
+      "signature": "def send_notification(**kwargs) -> Dict[str, Any]:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_notify/tools.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "shutil",
+      "subprocess",
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

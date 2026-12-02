@@ -1,0 +1,141 @@
+{
+  "component": {
+    "name": "AgentSessionManager",
+    "source_path": "/ai/agents/session_manager.py",
+    "doc_path": "/ai/agents/session_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, AgentSessionManager, serves as the core state persistence service for agent sessions. It manages the lifecycle by serializing complex orchestrator states into versioned journal files, typically stored per session ID and working directory hash. It ensures state integrity by retaining only the initial and the last N states, handling both plain and compressed JSON formats for efficient storage management."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager",
+      "label": "Class",
+      "name": "AgentSessionManager",
+      "signature": "class AgentSessionManager"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_get_agents_storage_root",
+      "label": "Method",
+      "name": "_get_agents_storage_root",
+      "signature": "def _get_agents_storage_root() -> str"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_migrate_legacy_storage",
+      "label": "Method",
+      "name": "_migrate_legacy_storage",
+      "signature": "def _migrate_legacy_storage(old_root: str, new_root: str) -> None"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, session_id: str, working_directory: Optional[str] = None)"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_ensure_storage",
+      "label": "Method",
+      "name": "_ensure_storage",
+      "signature": "def _ensure_storage(self)"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#commit",
+      "label": "Method",
+      "name": "commit",
+      "signature": "def commit(self, orchestrator_state: Dict[str, Any], compress: bool = False)"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_read_lines",
+      "label": "Method",
+      "name": "_read_lines",
+      "signature": "def _read_lines(path: str) -> List[str]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_entry_turn",
+      "label": "Method",
+      "name": "_entry_turn",
+      "signature": "def _entry_turn(line: str, fallback: int) -> int"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#get_session",
+      "label": "Method",
+      "name": "get_session",
+      "signature": "def get_session(self, turn_index: int = -1) -> Optional[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#get_working_directory_for_hash",
+      "label": "Method",
+      "name": "get_working_directory_for_hash",
+      "signature": "def get_working_directory_for_hash(hash_code: str) -> Optional[str]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#list_all_projects",
+      "label": "Method",
+      "name": "list_all_projects",
+      "signature": "def list_all_projects() -> List[Dict[str, str]]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_extract_user_request_from_entry",
+      "label": "Method",
+      "name": "_extract_user_request_from_entry",
+      "signature": "def _extract_user_request_from_entry(entry: Dict[str, Any]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#list_sessions",
+      "label": "Method",
+      "name": "list_sessions",
+      "signature": "def list_sessions(working_directory: Optional[str] = None) -> list"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#_read_entry_state",
+      "label": "Method",
+      "name": "_read_entry_state",
+      "signature": "def _read_entry_state(line: str) -> Optional[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#list_sessions_detailed",
+      "label": "Method",
+      "name": "list_sessions_detailed",
+      "signature": "def list_sessions_detailed(working_directory: Optional[str] = None) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#extract_transcript",
+      "label": "Method",
+      "name": "extract_transcript",
+      "signature": "def extract_transcript(state: Optional[Dict[str, Any]], limit: int = 8) -> List[Dict[str, str]]"
+    },
+    {
+      "id": "/ai/agents/session_manager.py#get_history_summary",
+      "label": "Method",
+      "name": "get_history_summary",
+      "signature": "def get_history_summary() -> list"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/session_manager.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/session_manager.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "json",
+      "zlib",
+      "base64",
+      "hashlib",
+      "shutil",
+      "datetime",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

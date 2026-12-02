@@ -1,0 +1,116 @@
+{
+  "component": {
+    "name": "UIOrchestrator",
+    "source_path": "/ai/services/ui_orchestrator.py",
+    "doc_path": "/ai/services/ui_orchestrator.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The UIOrchestrator class serves as the central coordinator for all user-facing presentation logic within the assistant. It is responsible for initializing and managing specialized components like the ThinkingLogManager, OutputPrinter, and HandlerManager. Its primary role is to bridge core AI processing with the console interface, handling text streaming, formatting, and state management across user turns."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/ui_orchestrator.py#UIOrchestrator",
+      "label": "Class",
+      "name": "UIOrchestrator",
+      "signature": "class UIOrchestrator:"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, config: ProgramConfig):"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, log_filepath: str):"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#reset_turn",
+      "label": "Method",
+      "name": "reset_turn",
+      "signature": "def reset_turn(self):"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#get_components",
+      "label": "Method",
+      "name": "get_components",
+      "signature": "def get_components(self):"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#log_manager",
+      "label": "Variable",
+      "name": "log_manager",
+      "signature": "self.log_manager: Optional[ThinkingLogManager] = None"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#printer",
+      "label": "Variable",
+      "name": "printer",
+      "signature": "self.printer: Optional[OutputPrinter] = None"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#handler",
+      "label": "Variable",
+      "name": "handler",
+      "signature": "self.handler: Optional[HandlerManager] = None"
+    },
+    {
+      "id": "/ai/services/ui_orchestrator.py#formatter",
+      "label": "Variable",
+      "name": "formatter",
+      "signature": "self.formatter = ConsoleTokenFormatter()"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/thinking_log_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/output_printer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/__init__.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/thinking_log_manager.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/output_printer.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/__init__.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

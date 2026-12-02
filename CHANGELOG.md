@@ -1,19 +1,39 @@
 # Changelog
 
+## [v3.16.0] - 2026-12-02
+
+### Features
+- feat(knowledge): knowledge build shows the files it will touch and asks y/n
+- feat(config): Write every module's *_ENABLED key to config.json
+- feat(agents): Plain is the default agent response format
+- feat(agents): Plain response format for agents (AGENT_RESPONSE_FORMAT xml|plain)
+- feat(tools): Tools declare in code that they need approval (@tool(hil=True))
+- feat(models): Use a JARVIS server running on this machine for local models
+
+### Bug Fixes
+- fix(gguf): Apply enable_thinking and chat_template_kwargs to the chat template
+
+### Refactors
+- refactor(voice): Move the microphone into the voice module; PyAudio only when voice runs
+- refactor(agents): Remove direct event propagation between Agent and Orchestrator
+
+### Maintenance
+- Merge tag 'v3.15.0' into develop
+
 ## [v3.15.0] - 2026-12-01
 
-###  Features
+### Features
 - feat(knowledge): ai knowledge query, a knowledge agent over all projects: only the knowledge and memory tools, over every project in the knowledge registry and every project's long-term memory, from any folder (chat, or one question)
 
 ## [v3.14.0] - 2026-11-30
 
-###  Features
+### Features
 - feat(service): Run the Brain Server as a background service (ai service): install / status / start / stop / restart / enable / disable / logs / uninstall, always with no model loaded. Linux uses a systemd user service; Windows uses a Task Scheduler task with a supervisor that restarts the server after a crash
 
-###  Bug Fixes
+### Bug Fixes
 - fix(cli): python src/ai/main.py runs without PYTHONPATH
 
-###  Maintenance
+### Maintenance
 - docs(service): Document ai service in the server and development guides
 
 ## [v3.13.0] - 2026-11-27

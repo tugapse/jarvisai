@@ -1,0 +1,79 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/cli/tools.py",
+    "doc_path": "/ai/cli/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the CLI utility layer for scaffolding new agent tools. It provides functions to register the 'tools' command group, sanitize user-provided names, and generate complete Python source code skeletons for new tools. Its core responsibility is orchestrating file system creation within the user tools directory, ensuring adherence to established tool structure and categories."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/cli/tools.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent):"
+    },
+    {
+      "id": "/ai/cli/tools.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser):"
+    },
+    {
+      "id": "/ai/cli/tools.py#tool_base_name",
+      "label": "Function",
+      "name": "tool_base_name",
+      "signature": "def tool_base_name(raw: str) -> str:"
+    },
+    {
+      "id": "/ai/cli/tools.py#build_tool_skeleton",
+      "label": "Function",
+      "name": "build_tool_skeleton",
+      "signature": "def build_tool_skeleton(function_name: str) -> str:"
+    },
+    {
+      "id": "/ai/cli/tools.py#create_tool",
+      "label": "Function",
+      "name": "create_tool",
+      "signature": "def create_tool(prog, args, directory_manager) -> None:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/cli/tools.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/tools.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/tools.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/tools.py",
+      "target": "/ai/tools/category.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "os",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

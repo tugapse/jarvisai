@@ -1,0 +1,77 @@
+{
+  "component": {
+    "name": "schemas",
+    "source_path": "/ai/modules/server/schemas.py",
+    "doc_path": "/ai/modules/server/schemas.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary data contract layer for the AI service, defining strict data structures using Pydantic models. It validates all incoming requests and outgoing data representations, such as chat messages and session updates. It enforces business rules, like image count limits, ensuring data integrity before core AI processing begins."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/server/schemas.py#ChatMessage",
+      "label": "Class",
+      "name": "ChatMessage",
+      "signature": "class ChatMessage(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#ChatCompletionRequest",
+      "label": "Class",
+      "name": "ChatCompletionRequest",
+      "signature": "class ChatCompletionRequest(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#UpdateSessionRequest",
+      "label": "Class",
+      "name": "UpdateSessionRequest",
+      "signature": "class UpdateSessionRequest(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#Prompt",
+      "label": "Class",
+      "name": "Prompt",
+      "signature": "class Prompt(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#PromptData",
+      "label": "Class",
+      "name": "PromptData",
+      "signature": "class PromptData(Prompt):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#PromptUpdateRequest",
+      "label": "Class",
+      "name": "PromptUpdateRequest",
+      "signature": "class PromptUpdateRequest(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#PromptCreateRequest",
+      "label": "Class",
+      "name": "PromptCreateRequest",
+      "signature": "class PromptCreateRequest(BaseModel):"
+    },
+    {
+      "id": "/ai/modules/server/schemas.py#_check_images",
+      "label": "Method",
+      "name": "_check_images",
+      "signature": "def _check_images(cls, images):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/schemas.py",
+      "target": "/ai/modules/server/schemas.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "pydantic",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

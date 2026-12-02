@@ -1,0 +1,160 @@
+{
+  "component": {
+    "name": "chat.py",
+    "source_path": "/ai/modules/server/services/chat.py",
+    "doc_path": "/ai/modules/server/services/chat.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, ChatService, acts as the primary orchestration layer for all chat interactions. It manages the full lifecycle of a user's chat turn, including session routing, memory context management via BrainHub, message formatting, and executing LLM inference. It supports both streaming and non-streaming responses, handling necessary state checks and error translation from model exceptions to HTTP responses."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatSessionRouter",
+      "label": "Class",
+      "name": "ChatSessionRouter",
+      "signature": "def __init__(self, session_root_dir: Path, config: Dict[str, Any])"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#build_session_path",
+      "label": "Method",
+      "name": "build_session_path",
+      "signature": "def build_session_path(self, request: ChatCompletionRequest) -> tuple[Path, Path, str]"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#route_memory",
+      "label": "Method",
+      "name": "route_memory",
+      "signature": "def route_memory(self, brain_hub: BrainHub, request: ChatCompletionRequest, session_file: Path, target_session_id: str)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatMessageFormatter",
+      "label": "Class",
+      "name": "ChatMessageFormatter",
+      "signature": "def format_messages(messages: List[Any]) -> tuple[List[Dict[str, str]], str]"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler",
+      "label": "Class",
+      "name": "ChatResponseHandler",
+      "signature": "def __init__(self, brain_hub: BrainHub)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_ensure_llm_available",
+      "label": "Method",
+      "name": "_ensure_llm_available",
+      "signature": "def _ensure_llm_available(self, context: str)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#stream_response",
+      "label": "Method",
+      "name": "stream_response",
+      "signature": "async def stream_response(self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None, images: Optional[list] = None, lease: Optional[ModelLease] = None)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#non_stream_response",
+      "label": "Method",
+      "name": "non_stream_response",
+      "signature": "def non_stream_response(self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None, images: Optional[list] = None)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService",
+      "label": "Class",
+      "name": "ChatService",
+      "signature": "def __init__(self, brain_hub: BrainHub, session_root_dir: Path, config: Dict[str, Any])"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_resolve_system_prompt",
+      "label": "Method",
+      "name": "_resolve_system_prompt",
+      "signature": "def _resolve_system_prompt(self, system_prompt: Optional[str]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_ensure_no_agent_run",
+      "label": "Method",
+      "name": "_ensure_no_agent_run",
+      "signature": "def _ensure_no_agent_run(self)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_resolve_brain",
+      "label": "Method",
+      "name": "_resolve_brain",
+      "signature": "def _resolve_brain(self, request: ChatCompletionRequest)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_decode_images",
+      "label": "Method",
+      "name": "_decode_images",
+      "signature": "def _decode_images(self, image_urls: List[str]) -> list"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#generation_options",
+      "label": "Method",
+      "name": "generation_options",
+      "signature": "def generation_options(request) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#chat_completion",
+      "label": "Method",
+      "name": "chat_completion",
+      "signature": "async def chat_completion(self, request: ChatCompletionRequest, viewer=None)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_complete",
+      "label": "Method",
+      "name": "_complete",
+      "signature": "async def _complete(self, request: ChatCompletionRequest, lease: ModelLease)"
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_session_owner",
+      "label": "Method",
+      "name": "_session_owner",
+      "signature": "def _session_owner(session_file)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/services/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/brain_hub.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/exceptions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/schemas.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/services/prompt_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "PIL"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "component": {
+    "name": "ContextSentinel",
+    "source_path": "/ai/agents/context_sentinel.py",
+    "doc_path": "/ai/agents/context_sentinel.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "ContextSentinel is a critical service layer designed to manage AI agent context window pressure. It monitors token usage against defined limits, intelligently compressing verbose tool outputs into dense technical facts when pressure is high. When limits are breached, it archives these distilled facts into Long-Term Memory and prunes the agent's conversation history to ensure sustained operational efficiency."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/context_sentinel.py#ContextSentinel",
+      "label": "Class",
+      "name": "ContextSentinel",
+      "signature": "def __init__(self, connector: Any, threshold: float = 0.8, max_tokens: int = 20000, buffer: int = 1024)"
+    },
+    {
+      "id": "/ai/agents/context_sentinel.py#current_limits",
+      "label": "Method",
+      "name": "current_limits",
+      "signature": "def current_limits(self) -> Tuple[int, int]"
+    },
+    {
+      "id": "/ai/agents/context_sentinel.py#enforce_limits",
+      "label": "Method",
+      "name": "enforce_limits",
+      "signature": "def enforce_limits(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any] = None, overhead_chars: int = 0, keep_recent_results: int = 2) -> Tuple[Dict[str, Any], bool]"
+    },
+    {
+      "id": "/ai/agents/context_sentinel.py#_summarize_data",
+      "label": "Method",
+      "name": "_summarize_data",
+      "signature": "def _summarize_data(self, raw_result: Any) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/context_sentinel.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/context_sentinel.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

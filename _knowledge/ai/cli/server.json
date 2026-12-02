@@ -1,0 +1,114 @@
+{
+  "component": {
+    "name": "server",
+    "source_path": "/ai/cli/server.py",
+    "doc_path": "/ai/cli/server.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script serves as the primary command-line interface dispatcher for the Brain Server, managing core server functionality, model serving, and agent orchestration. It handles various subcommands such as starting the main server, relaying inference requests, and configuring security features like TOTP. It delegates configuration management and service interactions to specialized modules like DirectoryManager and AuthService."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/cli/server.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/ai/cli/server.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/ai/cli/server.py#totp_setup",
+      "label": "Function",
+      "name": "totp_setup",
+      "signature": "def totp_setup(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/ai/cli/server.py#frontend",
+      "label": "Function",
+      "name": "frontend",
+      "signature": "def frontend(prog, args, directory_manager) -> None"
+    },
+    {
+      "id": "/ai/cli/server.py#NAME",
+      "label": "Variable",
+      "name": "NAME",
+      "signature": "NAME = \"server\""
+    },
+    {
+      "id": "/ai/cli/server.py#HELP",
+      "label": "Variable",
+      "name": "HELP",
+      "signature": "HELP = \"Run the Brain Server, relay mode, web UI versions, authenticator setup\""
+    },
+    {
+      "id": "/ai/cli/server.py#DESCRIPTION",
+      "label": "Variable",
+      "name": "DESCRIPTION",
+      "signature": "DESCRIPTION = \"\"\"Serve models, agents and the web UI to other devices...\"\"\""
+    },
+    {
+      "id": "/ai/cli/server.py#DEFAULTS",
+      "label": "Variable",
+      "name": "DEFAULTS",
+      "signature": "DEFAULTS = {\"server\": False, \"relay\": None, \"modules\": [], \"frontend\": None, \"server_totp_setup\": False}"
+    },
+    {
+      "id": "/ai/cli/server.py#LEGACY",
+      "label": "Variable",
+      "name": "LEGACY",
+      "signature": "LEGACY = {\"--server\": \"ai server\", ...}"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/modules/server/services/auth.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/modules/server/services/totp.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/modules/server/services/frontend.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/server.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys",
+      "os",
+      "json",
+      "qrcode"
+    ],
+    "has_side_effects": true
+  }
+}

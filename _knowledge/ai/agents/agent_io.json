@@ -1,0 +1,68 @@
+{
+  "component": {
+    "name": "agent_io.py",
+    "source_path": "/ai/agents/agent_io.py",
+    "doc_path": "/ai/agents/agent_io.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module establishes the I/O abstraction layer for the agent orchestrator, decoupling core logic from specific interfaces. It defines the AgentIO interface, which mandates methods for emitting structured AgentEvent objects, requesting tool permissions, and soliciting user input. The ConsoleIO class provides a concrete, blocking implementation tailored for terminal execution, utilizing TerminalUI for rendering and standard input for interaction."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/agent_io.py#AgentEventType",
+      "label": "Enum",
+      "name": "AgentEventType",
+      "signature": "HEADER = \"header\""
+    },
+    {
+      "id": "/ai/agents/agent_io.py#AgentEvent",
+      "label": "Class",
+      "name": "AgentEvent",
+      "signature": "type: AgentEventType, agent: Optional[str] = None, text: str = \"\", data: Dict[str, Any] = field(default_factory=dict)"
+    },
+    {
+      "id": "/ai/agents/agent_io.py#AgentIO",
+      "label": "Class",
+      "name": "AgentIO",
+      "signature": "blocking_user_input: bool = True"
+    },
+    {
+      "id": "/ai/agents/agent_io.py#ConsoleIO",
+      "label": "Class",
+      "name": "ConsoleIO",
+      "signature": "blocking_user_input = True"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/agent_io.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_io.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_io.py",
+      "target": "/ai/agents/terminal_ui.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_io.py",
+      "target": "/ai/agents/tool_preview.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "dataclasses",
+      "enum",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

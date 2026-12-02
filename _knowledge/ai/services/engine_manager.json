@@ -1,0 +1,175 @@
+{
+  "component": {
+    "name": "EngineManager",
+    "source_path": "/ai/services/engine_manager.py",
+    "doc_path": "/ai/services/engine_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "EngineManager serves as the central service layer for managing the lifecycle of language model configurations and instances. It is responsible for validating engine prerequisites, generating default configurations, and persisting/loading settings from JSON files. It acts as a factory, dispatching instantiation requests to specific LLM implementations (HuggingFace, Ollama, Gemini, etc.) after verifying engine installation status."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/engine_manager.py#EngineManager",
+      "label": "Class",
+      "name": "EngineManager",
+      "signature": ""
+    },
+    {
+      "id": "/ai/services/engine_manager.py#is_engine_installed",
+      "label": "Method",
+      "name": "is_engine_installed",
+      "signature": "is_engine_installed(module_type: Union[ModelType,EngineType], module_name: str = \"\") -> bool"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#generate_default_config",
+      "label": "Method",
+      "name": "generate_default_config",
+      "signature": "generate_default_config(model_name: str, model_type: ModelType) -> dict"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#load_config",
+      "label": "Method",
+      "name": "load_config",
+      "signature": "load_config(filepath: str) -> dict"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#save_config",
+      "label": "Method",
+      "name": "save_config",
+      "signature": "save_config(config: dict, filepath: str)"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#load_model_instance",
+      "label": "Method",
+      "name": "load_model_instance",
+      "signature": "load_model_instance(model_config: dict, system_prompt: str, tool_registry:Optional[ToolRegistry]) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_causal_lm",
+      "label": "Method",
+      "name": "_create_causal_lm",
+      "signature": "_create_causal_lm(model_name: str, system_prompt: str, quantization_bits: int, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_seq2seq_lm",
+      "label": "Method",
+      "name": "_create_seq2seq_lm",
+      "signature": "_create_seq2seq_lm(model_name: str, system_prompt: str, quantization_bits: int, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_ollama_model",
+      "label": "Method",
+      "name": "_create_ollama_model",
+      "signature": "_create_ollama_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_gguf_model",
+      "label": "Method",
+      "name": "_create_gguf_model",
+      "signature": "_create_gguf_model(model_name: str, system_prompt: str, model_properties: dict, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_gemini_model",
+      "label": "Method",
+      "name": "_create_gemini_model",
+      "signature": "_create_gemini_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_openai_model",
+      "label": "Method",
+      "name": "_create_openai_model",
+      "signature": "_create_openai_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/engine_manager.py#_create_jarvis_model",
+      "label": "Method",
+      "name": "_create_jarvis_model",
+      "signature": "_create_jarvis_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/services/process_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/load_errors.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/huggingface_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/t5_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/ollama_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/gguf_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/gemini.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/open_ai.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/jarvis.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_ENGINE_STATUS_FILE"
+    ],
+    "external_dependencies": [
+      "json",
+      "os",
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "component": {
+    "name": "console.py",
+    "source_path": "/ai/extras/console.py",
+    "doc_path": "/ai/extras/console.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, ConsoleChatReader, serves as a presentation layer utility responsible for reading structured chat history from a JSON file and rendering it to the console. It deserializes messages, differentiates between User and Assistant roles, and applies specific terminal colors for readability. It delegates token-level formatting, such as highlighting code blocks delimited by backticks, to ConsoleTokenFormatter, which manages state during output.",
+    "semantic_summary": "This component, ConsoleChatReader, serves as a presentation layer utility responsible for reading structured chat history from a JSON file and rendering it to the console. It deserializes messages, differentiates between User and Assistant roles, and applies specific terminal colors for readability. It delegates token-level formatting, such as highlighting code blocks delimited by backticks, to ConsoleTokenFormatter, which manages state during output."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/extras/console.py#ConsoleChatReader",
+      "label": "Class",
+      "name": "ConsoleChatReader",
+      "signature": "class ConsoleChatReader"
+    },
+    {
+      "id": "/ai/extras/console.py#ConsoleTokenFormatter",
+      "label": "Class",
+      "name": "ConsoleTokenFormatter",
+      "signature": "class ConsoleTokenFormatter"
+    },
+    {
+      "id": "/ai/extras/console.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, filename) -> None"
+    },
+    {
+      "id": "/ai/extras/console.py#load",
+      "label": "Method",
+      "name": "load",
+      "signature": "def load()"
+    },
+    {
+      "id": "/ai/extras/console.py#_print_chat",
+      "label": "Method",
+      "name": "_print_chat",
+      "signature": "def _print_chat(self,chat_message)"
+    },
+    {
+      "id": "/ai/extras/console.py#color_text",
+      "label": "Method",
+      "name": "color_text",
+      "signature": "def color_text(self, text:str)"
+    },
+    {
+      "id": "/ai/extras/console.py#process_token",
+      "label": "Method",
+      "name": "process_token",
+      "signature": "def process_token(self, token)"
+    },
+    {
+      "id": "/ai/extras/console.py#clear_process_token",
+      "label": "Method",
+      "name": "clear_process_token",
+      "signature": "def clear_process_token(self)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/extras/console.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}
