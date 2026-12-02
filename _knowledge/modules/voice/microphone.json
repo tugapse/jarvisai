@@ -1,8 +1,8 @@
 {
   "component": {
     "name": "Microphone",
-    "source_path": "/core/listen.py",
-    "doc_path": "/core/listen.json",
+    "source_path": "/modules/voice/microphone.py",
+    "doc_path": "/modules/voice/microphone.json",
     "type": "class"
   },
   "vector_memory": {
@@ -10,61 +10,61 @@
   },
   "graph_nodes": [
     {
-      "id": "/core/listen.py#Microphone",
+      "id": "/modules/voice/microphone.py#Microphone",
       "label": "Class",
       "name": "Microphone",
       "signature": "class Microphone(AsyncExecutor):"
     },
     {
-      "id": "/core/listen.py#__init__",
+      "id": "/modules/voice/microphone.py#__init__",
       "label": "Method",
       "name": "__init__",
       "signature": "def __init__(self, max_record_seconds=RECORD_SECONDS, start_recording_text=\"Start recording...\", recording_text=\"{b_ color}* Recording {s_color}{time} : {max_seconds} {b_color}seconds (press enter to stop recording)\", end_recording_text=\"Recording ended.\") -> None:"
     },
     {
-      "id": "/core/listen.py#_check_input",
+      "id": "/modules/voice/microphone.py#_check_input",
       "label": "Method",
       "name": "_check_input",
       "signature": "def _check_input(self):"
     },
     {
-      "id": "/core/listen.py#_run_thread",
+      "id": "/modules/voice/microphone.py#_run_thread",
       "label": "Method",
       "name": "_run_thread",
       "signature": "def _run_thread(self):"
     },
     {
-      "id": "/core/listen.py#run",
+      "id": "/modules/voice/microphone.py#run",
       "label": "Method",
       "name": "run",
       "signature": "def run(self, auto_start=True, wait=True, **kargs):"
     },
     {
-      "id": "/core/listen.py#start_recording",
+      "id": "/modules/voice/microphone.py#start_recording",
       "label": "Method",
       "name": "start_recording",
       "signature": "def start_recording(self, callback=None):"
     },
     {
-      "id": "/core/listen.py#stop_recording",
+      "id": "/modules/voice/microphone.py#stop_recording",
       "label": "Method",
       "name": "stop_recording",
       "signature": "def stop_recording(self):"
     },
     {
-      "id": "/core/listen.py#save_as_wave",
+      "id": "/modules/voice/microphone.py#save_as_wave",
       "label": "Method",
       "name": "save_as_wave",
       "signature": "def save_as_wave(self, filename):"
     },
     {
-      "id": "/core/listen.py#is_recording",
+      "id": "/modules/voice/microphone.py#is_recording",
       "label": "Method",
       "name": "is_recording",
       "signature": "def is_recording(self):"
     },
     {
-      "id": "/core/listen.py#output_requested",
+      "id": "/modules/voice/microphone.py#output_requested",
       "label": "Method",
       "name": "output_requested",
       "signature": "def output_requested(self):"
@@ -72,12 +72,12 @@
   ],
   "graph_edges": [
     {
-      "source": "/core/listen.py",
+      "source": "/modules/voice/microphone.py",
       "target": "/ai/chat/command_executor.md",
       "relation": "imports"
     },
     {
-      "source": "/core/listen.py",
+      "source": "/modules/voice/microphone.py",
       "target": "/ai/color.md",
       "relation": "imports"
     }

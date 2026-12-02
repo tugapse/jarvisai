@@ -3,7 +3,6 @@ import time
 import threading
 import queue
 import numpy as np
-import pyaudio
 import contextlib
 import sys
 from abc import ABC, abstractmethod
@@ -71,6 +70,8 @@ class BaseVoiceModule(ABC):
 
         If initialization fails for all tested rates, it logs a critical error.
         """
+        import pyaudio  # here, not at import: only a running voice module needs PyAudio
+
         with self._silence_stderr():
             if self.pa is None:
                 self.pa = pyaudio.PyAudio()

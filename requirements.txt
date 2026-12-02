@@ -6,4 +6,3 @@ pygments
 requests
 mcp
 numpy
-pyaudio

@@ -1,7 +1,7 @@
 ## 1. Overview & Purpose
 | Component | Source File |
 | :--- | :--- |
-| Microphone | /core/listen.py |
+| Microphone | /modules/voice/microphone.py |
 
 This component is responsible for capturing raw audio input from a microphone. It manages the entire process of initializing the audio stream, reading audio chunks at a specified sample rate, and accumulating these frames into a buffer. It provides mechanisms for both timed recording and interrupt-driven stopping, allowing the captured data to be processed later.
 
