@@ -385,12 +385,20 @@ def render_banner(model: str, pipeline: str, session_id: str, cwd: str, width: O
     if inner >= 52:
         rows = [row + " " * max(0, inner - visible_len(row) - ROBOT_WIDTH - 3) + art + "   "
                 for row, art in zip(rows, _robot_rows())]
-    border = "\033[38;5;240m"
+    hint = f"  {GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}"
+    return "\n".join([render_card(title, rows, inner), hint])
+
+
+CARD_BORDER = "\033[38;5;240m"
+
+
+def render_card(title: str, rows, inner: int) -> str:
+    """A rounded box ``inner`` columns wide with ``title`` in its top border (the banner's look)."""
+    border = CARD_BORDER
     top = f"{border}╭─{RESET}{title}{border}{'─' * max(0, inner - 1 - visible_len(title))}╮{RESET}"
     body = [f"{border}│{RESET}{row}{' ' * max(0, inner - visible_len(row))}{border}│{RESET}" for row in rows]
     bottom = f"{border}╰{'─' * inner}╯{RESET}"
-    hint = f"  {GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}"
-    return "\n".join([top, *body, bottom, hint])
+    return "\n".join([top, *body, bottom])
 
 
 # ---------------------------------------------------------------- live area

@@ -34,6 +34,7 @@ from ai.services.process_manager import ProcessManager
 
 import ai.functions as func
 
+
 class Program:
     """
     Main orchestrator for JARVIS.
@@ -163,7 +164,11 @@ class Program:
         if self.modules and (vector_memory := self.modules['vector_memory']):
             from ai.modules.vector_memory.vector_memory import resolve_ltm_scope
             scope = resolve_ltm_scope(self.config.get(ProgramSetting.LTM_SCOPE, "project"), "chat", os.getcwd())
-            vector_memory.initialize("chat", self.llm, scope_key=scope)
+            # Not self.llm: that would load the model at start, before any command runs (e.g. the
+            # summary of `ai knowledge build`). Memory loads it the first time it really needs it.
+            from ai.core.lazy_model import LazyModel
+            llm = self.models.llm if self.llm_initialized and self.models else LazyModel(lambda: self.llm)
+            vector_memory.initialize("chat", llm, scope_key=scope)
             self.vector_memory = vector_memory.get_instance()
             if self.vector_memory:
                 self.tool_registry.register_category(self.vector_memory.tools)

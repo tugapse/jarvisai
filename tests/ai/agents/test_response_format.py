@@ -1,4 +1,4 @@
-"""Agent response formats: xml (default) or plain (____@ tokens), per agent, pipeline or setting."""
+"""Agent response formats: plain (default) or xml (____@ tokens), per agent, pipeline or setting."""
 
 from types import SimpleNamespace
 

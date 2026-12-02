@@ -42,7 +42,7 @@ def normalize(value: Any) -> Optional[str]:
 
 def resolve(agent_config: Optional[Dict[str, Any]], pipeline_config: Optional[Dict[str, Any]],
             setting: Any = None) -> str:
-    """The format an agent answers in: agent, then pipeline, then AGENT_RESPONSE_FORMAT, then xml."""
+    """The format an agent answers in: agent, then pipeline, then AGENT_RESPONSE_FORMAT, then plain."""
     for source in ((agent_config or {}).get("response_format"),
                    (pipeline_config or {}).get("response_format"),
                    setting):
