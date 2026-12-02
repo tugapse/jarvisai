@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "prompt_loader.py",
+    "source_path": "/ai/services/prompt_loader.py",
+    "doc_path": "/ai/services/prompt_loader.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, PromptLoader, serves as a specialized service responsible for managing the retrieval and processing of system prompts within the AI pipeline. It implements a prioritized search logic to locate prompt content, checking explicit paths, user-specific directories, system templates, and finally, a hardcoded default. After loading, it utilizes TemplateInjection to perform necessary string substitutions before returning the final prompt string."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/prompt_loader.py#PromptLoader",
+      "label": "Class",
+      "name": "PromptLoader",
+      "signature": "N/A"
+    },
+    {
+      "id": "/ai/services/prompt_loader.py#load_system_prompt",
+      "label": "Method",
+      "name": "load_system_prompt",
+      "signature": "load_system_prompt(config: ProgramConfig, system_file_setting: str) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/core/template_injection.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -121,6 +121,9 @@ class BaseModel:
         self.supports_vision = False
         self.tool_registry: Optional[ToolRegistry] = kargs.get("tool_registry")
         self.HIL_TOOLS = ProgramConfig.get_current().get(ProgramSetting.HIL_TOOLS)
+        # The chat's tool interception (handle_sentinel). Off for agent calls (their answer is parsed
+        # whole: a '____' in it must not cut the stream) and on a Brain Server (inference only).
+        self.intercept_tools = True
         
     
     def _load_llm_params(self, **kwargs) -> None:
@@ -151,6 +154,8 @@ class BaseModel:
             the new sentinel buffer, and flags indicating interception status changes.
         """
         TRIGGER_PREFIXES = ["____", "<|"]
+        if not getattr(self, "intercept_tools", True):
+            return content, "", False, False
         
         if not is_intercepting:
             if any(p in content for p in TRIGGER_PREFIXES) or \

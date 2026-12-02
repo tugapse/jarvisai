@@ -151,7 +151,7 @@ ai COMMAND --help            help for one command
 | :--- | :--- |
 | `ai agent` | Agent chat; with `-m`/`-t`, one turn then exit. Options: `--resume [ID]` (`-r`), `--pipeline NAME` (`-ppl`), `--session-id ID`, `--knowledge PATH` (`-kb`, repeatable), `--full-access` / `--yes` (tools run without asking, see [Full access](03-agents.md#full-access---full-access---yes)). Takes the options below too. |
 | `ai sessions list` | Saved agent sessions of this folder. |
-| `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-md MODEL`. |
+| `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
 | `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |
@@ -171,6 +171,7 @@ ai COMMAND --help            help for one command
 | :--- | :--- | :--- |
 | `--msg` | `-m` | Send one message and print the answer. |
 | `--model` | `-md` | Model config to use. |
+| `--local` | | Load the model here even if a JARVIS server on this machine could run it (see [Server](07-server.md#the-cli-uses-a-running-server-automatically)). |
 | `--system` | `-s` | System prompt by name (inside `system/system-prompt/`). |
 | `--system-file` | `-sf` | System prompt from a file. |
 | `--task` | `-t` | Run a task (prompt template from `user/task/`). |

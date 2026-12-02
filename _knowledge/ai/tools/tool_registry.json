@@ -1,0 +1,160 @@
+{
+  "component": {
+    "name": "tool_registry.py",
+    "source_path": "/ai/tools/tool_registry.py",
+    "doc_path": "/ai/tools/tool_registry.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "ToolRegistry acts as the central, singleton service layer for managing all executable functions (tools) within the AI agent system. It provides methods to register, retrieve, and execute these tools, bridging the gap between LLM reasoning and actual code execution. It dynamically generates JSON Schemas from docstrings and handles complex text parsing of tool calls from streaming LLM output."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/tools/tool_registry.py#ToolRegistry",
+      "label": "Class",
+      "name": "ToolRegistry",
+      "signature": "N/A"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#register_tool",
+      "label": "Method",
+      "name": "register_tool",
+      "signature": "register_tool(name: str, func_ref: Callable)"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#register_category",
+      "label": "Method",
+      "name": "register_category",
+      "signature": "register_category(category: ToolCategory) -> Dict[str, Callable]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#unregister_category",
+      "label": "Method",
+      "name": "unregister_category",
+      "signature": "unregister_category(name: str)"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#get_categories",
+      "label": "Method",
+      "name": "get_categories",
+      "signature": "get_categories() -> Dict[str, ToolCategory]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#get_category",
+      "label": "Method",
+      "name": "get_category",
+      "signature": "get_category(name: str) -> Optional[ToolCategory]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#requires_approval",
+      "label": "Method",
+      "name": "requires_approval",
+      "signature": "requires_approval(tool_name: str) -> bool"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#category_of",
+      "label": "Method",
+      "name": "category_of",
+      "signature": "category_of(tool_name: str) -> Optional[str]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#category_tools",
+      "label": "Method",
+      "name": "category_tools",
+      "signature": "category_tools(name: str) -> list"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#get_tool_info",
+      "label": "Method",
+      "name": "get_tool_info",
+      "signature": "get_tool_info(name: str) -> str"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#execute_tool",
+      "label": "Method",
+      "name": "execute_tool",
+      "signature": "execute_tool(name: str, params: Dict[str, Any]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#_coerce_params",
+      "label": "Method",
+      "name": "_coerce_params",
+      "signature": "_coerce_params(name: str, params: Dict[str, Any]) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#get_all_tools",
+      "label": "Method",
+      "name": "get_all_tools",
+      "signature": "get_all_tools() -> dict"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#parse_docstring_to_schema",
+      "label": "Static Method",
+      "name": "parse_docstring_to_schema",
+      "signature": "parse_docstring_to_schema(func_name: str, func_ref: Callable) -> dict"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#format_tools_for_prompt",
+      "label": "Static Method",
+      "name": "format_tools_for_prompt",
+      "signature": "format_tools_for_prompt(all_tools: dict) -> str"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#format_manual_tag",
+      "label": "Static Method",
+      "name": "format_manual_tag",
+      "signature": "format_manual_tag(action: dict) -> str"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#as_text",
+      "label": "Static Method",
+      "name": "as_text",
+      "signature": "as_text(chunk) -> str"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#parse_manual_tags",
+      "label": "Static Method",
+      "name": "parse_manual_tags",
+      "signature": "parse_manual_tags(text: str) -> Optional[dict]"
+    },
+    {
+      "id": "/ai/tools/tool_registry.py#get_tool_usage_rule",
+      "label": "Static Method",
+      "name": "get_tool_usage_rule",
+      "signature": "get_tool_usage_rule() -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/tools/tool_registry.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/tool_registry.py",
+      "target": "/ai/tools/category.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/tool_registry.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/tool_registry.py",
+      "target": "/ai/agents/response_parser.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "inspect",
+      "json",
+      "re",
+      "typing",
+      "yaml"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -73,6 +73,7 @@ class ModuleRegistry:
         It iterates through the manifest, checks the configuration for the
         corresponding ENABLED flag, and instantiates the module if enabled.
         """
+        missing = {}
         for mod_name, loader_func in self._manifest.items():
             config_key = f"{mod_name.upper()}_ENABLED" 
 
@@ -86,6 +87,7 @@ class ModuleRegistry:
 
             if enabled_value is None:
                 should_load = mod_name in self._enabled_by_default
+                missing[config_key] = should_load
             else:
                 should_load = enabled_value if isinstance(enabled_value, bool) else str(enabled_value).strip().lower() in ("1", "true", "yes", "on")
 
@@ -96,6 +98,25 @@ class ModuleRegistry:
                     self._active_modules[mod_name] = instance
             else:
                 func.debug(f"ModuleRegistry: Skipping '{mod_name}' (Not requested).")
+        self._write_missing_keys(missing)
+
+    def _write_missing_keys(self, missing: Dict[str, bool]) -> None:
+        """
+        Every module's <NAME>_ENABLED key ends up in config.json, so it can be seen and changed
+        by hand. A missing key is added with the value it had in effect (its default); keys that
+        exist keep their value.
+        """
+        if not missing:
+            return
+        try:
+            for key, value in missing.items():
+                self.config.config[key] = value
+            added = self.config.add_missing_to_file(missing)
+        except Exception as e:
+            func.debug(f"ModuleRegistry: could not write {', '.join(missing)} to config.json: {e}")
+            return
+        if added:
+            func.log(f"ModuleRegistry: added {', '.join(added)} to config.json.")
 
     def _load_tool_module(self, name: str):
         """

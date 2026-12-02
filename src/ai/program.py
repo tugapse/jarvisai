@@ -16,7 +16,6 @@ from ai.core.llms.api_retry import LLMAPIError
 from ai.agents.agent import build_orchestrator
 from ai.modules.vector_memory.vector_memory_module import VectorMemoryModule
 from ai.modules.vector_memory.vector_memory import VectorMemory
-from ai.modules.voice.base_module import BaseVoiceModule
 from ai.tools.tool_registry import ToolRegistry
 from ai.services.directory_manager import DirectoryManager
 from ai.tools.tool_loader import load_and_register_user_tools
@@ -34,6 +33,7 @@ from ai.services.stream_orchestrator import StreamOrchestrator
 from ai.services.process_manager import ProcessManager
 
 import ai.functions as func
+
 
 class Program:
     """
@@ -164,7 +164,11 @@ class Program:
         if self.modules and (vector_memory := self.modules['vector_memory']):
             from ai.modules.vector_memory.vector_memory import resolve_ltm_scope
             scope = resolve_ltm_scope(self.config.get(ProgramSetting.LTM_SCOPE, "project"), "chat", os.getcwd())
-            vector_memory.initialize("chat", self.llm, scope_key=scope)
+            # Not self.llm: that would load the model at start, before any command runs (e.g. the
+            # summary of `ai knowledge build`). Memory loads it the first time it really needs it.
+            from ai.core.lazy_model import LazyModel
+            llm = self.models.llm if self.llm_initialized and self.models else LazyModel(lambda: self.llm)
+            vector_memory.initialize("chat", llm, scope_key=scope)
             self.vector_memory = vector_memory.get_instance()
             if self.vector_memory:
                 self.tool_registry.register_category(self.vector_memory.tools)
@@ -265,7 +269,7 @@ class Program:
         func.out(f"\nUsing tool: {name} Args: {args}")
         
         # Human-In-The-Loop (HIL) Gatekeeper
-        if name in getattr(self.llm, "HIL_TOOLS", []):
+        if name in (getattr(self.llm, "HIL_TOOLS", None) or []) or self.tool_registry.requires_approval(name):
             if not self._request_human_permission(name, args):
                 result_data = {
                     "status": "DENIED", 
@@ -346,6 +350,7 @@ class Program:
         """
         self.ui.reset_turn()
         try:
+            from ai.modules.voice.base_module import BaseVoiceModule
             if self.modules and isinstance(voice := self.modules["voice"], BaseVoiceModule):
                     voice.collect_audio()
         except: pass
@@ -369,9 +374,11 @@ class Program:
             if self.models is None:
                 self.models = ModelOrchestrator(self.config)
 
+            from ai.services.local_server import AUTO, server_mode
             self.models.load(
                 self.config.get(ProgramSetting.MODEL_CONFIG_NAME), system_prompt,
-                self.tool_registry
+                self.tool_registry,
+                use_server=server_mode(self.config) == AUTO,
             )
             self.llm_initialized = True
 

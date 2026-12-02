@@ -103,6 +103,17 @@ class ToolRegistry:
     def get_category(self, name: str) -> Optional[ToolCategory]:
         return self._categories.get(name)
 
+    def requires_approval(self, tool_name: str) -> bool:
+        """
+        True when the tool declares in code that it needs the user's approval (``@tool(hil=True)``,
+        or its category's ``hil`` / ``hil_tools``). The HIL_TOOLS setting is checked separately.
+        """
+        from ai.tools.base import tool_requires_approval
+        fn = self._tools.get(tool_name)
+        if fn is None:
+            return False
+        return tool_requires_approval(fn, self._categories.get(self._tool_category.get(tool_name, "")))
+
     def category_of(self, tool_name: str) -> Optional[str]:
         """The category a tool belongs to, or None for a tool registered on its own."""
         category = self._tool_category.get(tool_name)

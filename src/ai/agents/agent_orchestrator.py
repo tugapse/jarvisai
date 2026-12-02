@@ -29,7 +29,10 @@ from ai.agents import approval_scope
 # MCP admin tools given to every agent; enabling a server always needs the user's approval.
 MCP_ADMIN_TOOLS = ("list_mcp_servers", "enable_mcp_server")
 ALWAYS_GATED_TOOLS = tuple(MCP_ALWAYS_GATED)
+# What models write in tool_name when they call no tool.
+NO_TOOL_NAMES = ("", "NULL", "NONE", "N/A", "-")
 from ai.tools.tool_registry import ToolRegistry
+from ai.agents import response_format
 from ai.tools.category import ToolCategory, ToolCategoryError
 
 MAX_ITERATIONS = 300  # same as the shipped pipelines
@@ -92,8 +95,7 @@ class AgentOrchestrator(Events):
     Orchestrates multi-agent execution, routing, and state management.
     Integrates short-term context protection and long-term session persistence.
     """
-    EVENT_BEFORE_LLM_REQUEST = "before_llm_request"
-    EVENT_AFTER_LLM_REQUEST = "after_llm_request"
+
     # Set when a one-shot run stops before a tool that needs approval (see oneshot_hil_tools).
     _approval_stop: Optional[tuple] = None
     # --full-access / --yes: gated tools run without asking, except ALWAYS_GATED_TOOLS.
@@ -292,10 +294,10 @@ class AgentOrchestrator(Events):
             if was_compressed:
                 self.emit(AgentEventType.INFO, current_agent, f"Sentinel: Context distilled for {current_agent}", status="INFO")
 
-            self.trigger("before_llm_request", {"agent": current_agent, "payload_preview": {k: v for k, v in payload.items() if k not in ['messages_received', 'conversation_history']}})
             self.emit(AgentEventType.LLM_REQUEST, current_agent)
-            response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config)
-            self.trigger("after_llm_request", {"agent": current_agent, "response": response})
+            fmt = self._response_format(agent_config)
+            response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config,
+                                                       response_format=fmt)
             executed += 1
 
             # A cancelled generation yields a truncated (unusable) response: drop it.
@@ -309,7 +311,7 @@ class AgentOrchestrator(Events):
                 return self._finish("api_error", current_agent, executed, message=response.get("error", ""))
 
             if response.get("status") == "FAILED":
-                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error."):
+                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error.", fmt):
                     return self._finish("error", current_agent, executed)
                 continue
 
@@ -630,6 +632,8 @@ class AgentOrchestrator(Events):
         """
         action = response.get("action", {})
         tool_name, params = action.get("tool_name"), action.get("tool_parameters", {})
+        if str(tool_name or "").strip().upper() in NO_TOOL_NAMES:
+            tool_name = None  # "null" (the XML rules), "none" and the like: no tool call
         target = self._resolve_target_alias(str(action.get("agent_target", "")).strip().upper(), agent)
 
         # Status first: the agent's current priority from THIS response, shown before its
@@ -1076,7 +1080,12 @@ class AgentOrchestrator(Events):
         return formatted
 
 
-    def _handle_format_error(self, agent: str, error: str) -> bool:
+    def _response_format(self, agent_config: Dict[str, Any]) -> str:
+        """xml or plain for this agent: the agent's response_format, the pipeline's, AGENT_RESPONSE_FORMAT."""
+        return response_format.resolve(agent_config, getattr(self, "pipeline_config", None),
+                                       response_format.setting_value())
+
+    def _handle_format_error(self, agent: str, error: str, fmt: str = response_format.DEFAULT_FORMAT) -> bool:
         """
         Handles repeated parsing failures, enforcing a limit to prevent infinite loops.
 
@@ -1102,6 +1111,7 @@ class AgentOrchestrator(Events):
             f"PARSING FAILURE: {error}. "
             "Your previous output contained invalid structure. "
             "You must discard that attempt and rewrite your response. "
+            + response_format.FORMAT_REMINDERS.get(fmt, "")
         )
         self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": error_msg})
         return True
@@ -1125,6 +1135,7 @@ class AgentOrchestrator(Events):
         oneshot_tools = self._oneshot_hil_tools()
         gated = oneshot_tools if oneshot_tools is not None else get_hil_tools()
         needs_approval = (tool in gated or tool in ALWAYS_GATED_TOOLS
+                          or self._declared_hil(tool)
                           or bool(bridge is not None and bridge.requires_approval(tool)))
         always_asks = tool in ALWAYS_GATED_TOOLS
         if needs_approval and not always_asks and self.full_access:
@@ -1150,6 +1161,14 @@ class AgentOrchestrator(Events):
             self.emit(AgentEventType.TOOL_CALL, agent, tool=tool, params=params, gated=True)
             return True
         return False
+
+    def _declared_hil(self, tool: str) -> bool:
+        """The tool says in code that it needs approval (@tool(hil=True), category hil/hil_tools)."""
+        registry = getattr(self, "tool_registry", None)
+        try:
+            return bool(registry is not None and registry.requires_approval(tool))
+        except Exception:
+            return False
 
     def _oneshot_hil_tools(self) -> Optional[List[str]]:
         """The pipeline's ``oneshot_hil_tools`` during a one-shot run, else None (use HIL_TOOLS)."""

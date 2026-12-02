@@ -163,9 +163,6 @@ class Agent(Events):
             module_registry=self.prog.modules
         )
 
-        # Propagate events from the orchestrator up to the agent level
-        self.orchestrator.add_event(self.orchestrator.EVENT_BEFORE_LLM_REQUEST, lambda data: self.trigger(self.orchestrator.EVENT_BEFORE_LLM_REQUEST, data))
-        self.orchestrator.add_event(self.orchestrator.EVENT_AFTER_LLM_REQUEST, lambda data: self.trigger(self.orchestrator.EVENT_AFTER_LLM_REQUEST, data))
 
     def run(self, user_prompt: str, session_id: str = ""):
         """
@@ -179,7 +176,6 @@ class Agent(Events):
             session_id (str, optional): An existing session ID to resume. 
                                         If None, a new session is created.
         """
-        self.trigger("before_agent_turn")
         
         if not session_id:
             session_id = str(uuid.uuid4())
@@ -187,4 +183,3 @@ class Agent(Events):
         
         self.orchestrator.run_loop(user_prompt, session_id)
         
-        self.trigger("after_agent_turn")

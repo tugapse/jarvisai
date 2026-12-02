@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "chat_ui",
+    "source_path": "/ai/agents/chat_ui/__init__.py",
+    "doc_path": "/ai/agents/chat_ui/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary entry point for the interactive chat interface, providing a user-friendly console experience built upon prompt_toolkit. Its architectural role is that of a presentation layer, facilitating human interaction with the core agent orchestrator. It manages the input/output loop for user prompts and displays the resulting agent responses."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/chat_ui/__init__.py#chat_ui",
+      "label": "Module",
+      "name": "chat_ui",
+      "signature": "Interactive prompt_toolkit chat interface for the agent orchestrator."
+    }
+  ],
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

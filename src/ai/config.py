@@ -43,6 +43,7 @@ class ProgramSetting(Enum):
     AGENT_THOUGHT = "AGENT_THOUGHT"
     HIL_TOOLS="HIL_TOOLS"
     AGENT_TOOL_RESULT_MAX_CHARS = "AGENT_TOOL_RESULT_MAX_CHARS"  # Longest tool result put in an agent payload (0 = no limit)
+    AGENT_RESPONSE_FORMAT = "AGENT_RESPONSE_FORMAT"  # plain (default) | xml: how agents write their answers (pipeline/agent "response_format" wins)
     AGENT_TOOL_CATEGORIES = "AGENT_TOOL_CATEGORIES"  # Agents see tool categories and open them with open_tools (false = all tools always listed)
 
     VOICE_ENABLED = "VOICE_ENABLED"
@@ -84,6 +85,7 @@ class ProgramSetting(Enum):
     SERVER_RELAY_URL = "SERVER_RELAY_URL"          # Brain Server URL: --server runs agents here, inference there
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
+    USE_LOCAL_SERVER = "USE_LOCAL_SERVER"  # auto (default): local models run on a JARVIS server already running here; never: always load here
 
     def __str__(self) -> str:
         """Returns the string value associated with the enum member."""
@@ -216,6 +218,37 @@ class ProgramConfig(Generic[T]):
         
         if self.get(ProgramSetting.HIL_TOOLS) is None:
             self.set(ProgramSetting.HIL_TOOLS, ["execute_command", "write_file", "patch_file", "delete_file"])
+
+    def add_missing_to_file(self, values: dict) -> list:
+        """
+        Writes the keys of ``values`` that ``<root>/config.json`` does not have yet, with their
+        value, and leaves every other key of the file as it is. Only the file's own content is
+        rewritten, never this in-memory config (it may hold CLI overrides such as --model).
+
+        Returns:
+            The keys that were added (empty when the file had them all or cannot be written).
+        """
+        root = self.get(ProgramSetting.ROOT_DIRECTORY)
+        filename = os.path.join(root, "config.json") if root else None
+        if not filename or not os.path.isfile(filename):
+            return []
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return []
+            values = {str(k): v for k, v in values.items()}
+            added = [k for k in values if k not in data]
+            if not added:
+                return []
+            for key in added:
+                data[key] = values[key]
+            with open(filename, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+            return added
+        except Exception as e:
+            self.logger.error(f"Could not add {', '.join(map(str, values))} to {filename}: {e}")
+            return []
 
     def save(self, filename: str) -> None:
         """

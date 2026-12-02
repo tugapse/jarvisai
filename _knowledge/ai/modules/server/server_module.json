@@ -1,0 +1,86 @@
+{
+  "component": {
+    "name": "JarvisServerModule",
+    "source_path": "/ai/modules/server/server_module.py",
+    "doc_path": "/ai/modules/server/server_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "JarvisServerModule acts as the primary service wrapper for the JARVIS Brain Server, managing the entire lifecycle of the AI backend. It initializes the BrainHub, integrates it with a FastAPI application built via create_app, and hosts the service using Uvicorn in a background thread. Its core responsibilities include providing an HTTP interface for AI operations and ensuring graceful resource unloading upon shutdown."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/server/server_module.py#JarvisServerModule",
+      "label": "Class",
+      "name": "JarvisServerModule",
+      "signature": "class JarvisServerModule(BaseModule):"
+    },
+    {
+      "id": "/ai/modules/server/server_module.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, host: str = \"0.0.0.0\", port: int = 8000, **kwargs):"
+    },
+    {
+      "id": "/ai/modules/server/server_module.py#initialize",
+      "label": "Method",
+      "name": "initialize",
+      "signature": "def initialize(self, config: Any, orchestrator: Any, history_manager: HistoryManager):"
+    },
+    {
+      "id": "/ai/modules/server/server_module.py#start",
+      "label": "Method",
+      "name": "start",
+      "signature": "def start(self):"
+    },
+    {
+      "id": "/ai/modules/server/server_module.py#get_instance",
+      "label": "Method",
+      "name": "get_instance",
+      "signature": "def get_instance(self) -> Optional[BrainHub]:"
+    },
+    {
+      "id": "/ai/modules/server/server_module.py#shutdown",
+      "label": "Method",
+      "name": "shutdown",
+      "signature": "def shutdown(self):"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/modules/server/app.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/modules/server/brain_hub.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/modules/base_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/services/history_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading",
+      "typing",
+      "uvicorn",
+      "fastapi"
+    ],
+    "has_side_effects": true
+  }
+}

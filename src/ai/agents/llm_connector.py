@@ -2,6 +2,7 @@ import os
 from typing import Callable, Dict, Any, List, Optional
 
 import ai.functions as func
+from ai.agents import response_format as response_format_module
 from ai.agents.xml_response_parser import ResponseParser
 from ai.core.llms.base_llm import BaseModel
 from ai.chat.chat import ChatRoles
@@ -53,7 +54,8 @@ class LLMConnector:
         """
         return self.llm.token_info_count.max_output_tokens
 
-    def send_request(self, json_input: Dict[str, Any], system_prompt_path: str, agent_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def send_request(self, json_input: Dict[str, Any], system_prompt_path: str, agent_config: Optional[Dict[str, Any]] = None,
+                     response_format: str = response_format_module.DEFAULT_FORMAT) -> Dict[str, Any]:
         """
         Sends a structured request to the LLM, typically expecting an XML response.
 
@@ -65,6 +67,8 @@ class LLMConnector:
             system_prompt_path: The file path to the base system prompt.
             agent_config: Optional configuration dictionary containing tool definitions
                            and allowed targets for the agent.
+            response_format: ``xml`` or ``plain`` (see ai.agents.response_format): which output
+                           rules are injected and which parser reads the answer.
 
         Returns:
             A dictionary containing the parsed result from the LLM, including status and response.
@@ -84,7 +88,10 @@ class LLMConnector:
 
         # The same final prompt goes to llm.system_prompt and to the system message: some
         # backends (e.g. Jarvis) send the message, others (e.g. Gemini) read the attribute.
-        system_content = self.load_system_prompt_agent_output_rules(system_content)
+        if response_format == response_format_module.PLAIN and response_format_module.looks_xml_only(system_content):
+            func.log(f"LLMConnector: {os.path.basename(system_prompt_path)} describes the XML format itself; "
+                     "the plain rules may confuse the model. Use a prompt without an XML schema.", level="WARN")
+        system_content = self.load_system_prompt_agent_output_rules(system_content, response_format)
         self.llm.system_prompt = system_content
 
 
@@ -107,13 +114,14 @@ class LLMConnector:
                 return {"status": "FAILED", "api_error": True, "transient": e.transient, "error": e.user_message()}
         
         # Using the new strict parser
-        parsed = self.parser.parse(raw_response)
-        
+        parser = self.parser if response_format == response_format_module.XML else self._parser_for(response_format)
+        parsed = parser.parse(raw_response)
+
         if parsed.get("status") == "FAILED":
             raw_Content = parsed.get("response_to_user", None)
 
             if not raw_Content:
-                func.error(f"XML Parsing Failed: {parsed.get('error')}")
+                func.error(f"{response_format.upper()} Parsing Failed: {parsed.get('error')}")
             else:
                 func.out(raw_Content)
         return parsed
@@ -154,9 +162,16 @@ class LLMConnector:
                 lines.append(f"- {t}: hand the work to the {t} agent (describe it in message_to_target).")
         return "\n".join(lines) if lines else "- STOP"
     
-    def load_system_prompt_agent_output_rules(self, system_content):
+    def _parser_for(self, fmt: str):
+        parsers = self.__dict__.setdefault("_parsers", {})
+        if fmt not in parsers:
+            parsers[fmt] = response_format_module.make_parser(fmt)
+        return parsers[fmt]
+
+    def load_system_prompt_agent_output_rules(self, system_content, fmt: str = "xml"):
         directory_manager = DirectoryManager()
-        agent_output_rules_path = os.path.join(directory_manager.get_system_dir(), "inject", "agent-out.md")
+        rules_file = response_format_module.RULES_FILES.get(fmt, response_format_module.RULES_FILES["xml"])
+        agent_output_rules_path = os.path.join(directory_manager.get_system_dir(), "inject", rules_file)
         if os.path.exists(agent_output_rules_path):
             with open(agent_output_rules_path, "r", encoding="utf-8") as f:
                 agent_output_rules = f.read()
@@ -206,6 +221,10 @@ class LLMConnector:
         """
         output_filename = f"{os.path.join(self.directory_manager.get_system_logs_directory(), "output", 'llm_output_active.md')}"
 
+        # The whole answer is parsed afterwards: the chat's tool interception must not cut the
+        # stream at a '____' (the plain format starts with one) or a '<|'.
+        intercepting = getattr(self.llm, "intercept_tools", True)
+        self.llm.intercept_tools = False
         try:
             ask(
                 self.llm, 
@@ -233,3 +252,5 @@ class LLMConnector:
             if os.path.exists(output_filename):
                 os.remove(output_filename)
             return ""
+        finally:
+            self.llm.intercept_tools = intercepting

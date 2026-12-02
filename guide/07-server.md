@@ -166,8 +166,31 @@ The server tracks who's using the loaded model. When a request needs a different
 | `force` | The current work is cancelled, then the model is swapped — only on an explicit request. |
 
 Running work is never swapped out from under itself by default. `POST /api/v1/model/unload` frees
-the GPU. JARVIS instances also share a process registry, so a CLI that can't fit its model can
-offer to use the running server instead (see [Models](06-models.md#when-the-model-doesnt-fit-in-the-gpu)).
+the GPU.
+
+### The CLI uses a running server automatically
+
+JARVIS instances share a process registry, so the chat, `ai agent` and `ai knowledge` find a server
+running on the same machine (`ai server` or `ai service`). When the model to load is a local engine
+(`gguf`, `causal_lm`, `seq2seq_lm`), they send it to the server instead of loading a second copy:
+
+| The server | What the CLI does |
+|------------|-------------------|
+| Has this model loaded (same config, or a config for the same model file), idle or answering chats | Uses it. |
+| Has no model, or another model and is idle | Uses it, and the server loads this model (`on_busy: wait`). |
+| Is busy with another model, or running an agent (it refuses chats meanwhile) | Loads the model here as usual. |
+| Doesn't know the config, doesn't answer, or is a relay | Loads the model here as usual. |
+
+The CLI prints `[ * ] Using the JARVIS server at http://127.0.0.1:9999 (default).` when it does.
+Only inference moves: tools, files and sessions stay in the CLI. The server keeps the history of these requests in
+`sessions/server/cli/`, one file per CLI run. The server's model config decides the sampling, the
+context window and vision. Gemini, OpenAI, Ollama and `jarvis` configs never use it.
+
+To load the model in the CLI process anyway: `--local` on one run (`ai --local`, `ai agent --local`,
+`ai knowledge build --local`), or `"USE_LOCAL_SERVER": "never"` in `config.json`.
+
+When a model doesn't fit in the GPU, the CLI can also offer the running server (see
+[Models](06-models.md#when-the-model-doesnt-fit-in-the-gpu)).
 
 ## Keeping it running
 
@@ -249,6 +272,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `15` | Unload the model after this many minutes without use, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |
+| `USE_LOCAL_SERVER` | `auto` | CLI side: `auto` sends local models to a server running on this machine; `never` always loads them in the CLI (same as `--local`). |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes. |
 | `SERVER_TOTP_TOOLS` | `execute_command`, `delete_file` | Tools that need a code. |
 
@@ -273,3 +297,4 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `services/session_manager.py`, `prompt_manager.py` | Chat sessions and prompt files. |
 | `src/ai/system_service/` | `ai service`: systemd and Task Scheduler backends, the launch command, the Windows supervisor. |
 | `scripts/server/jarvis.sh` (repo) | Watchdog without a service manager. |
+| `src/ai/services/local_server.py` | CLI side: finds a server running on this machine and decides whether it runs the model. |

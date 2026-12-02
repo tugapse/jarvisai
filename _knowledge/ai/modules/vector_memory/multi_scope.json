@@ -1,0 +1,154 @@
+{
+  "component": {
+    "name": "MultiScopeMemory",
+    "source_path": "/ai/modules/vector_memory/multi_scope.py",
+    "doc_path": "/ai/modules/vector_memory/multi_scope.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides a unified, read-mostly interface to long-term memory across multiple projects and a global scope. It orchestrates searches and writes across various underlying VectorMemory instances, abstracting scope management. It specifically handles facts stated on purpose, filtering out automatic agent memories, and exposes its functionality via MultiMemoryTools for tool integration."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#known_project_paths",
+      "label": "Function",
+      "name": "known_project_paths",
+      "signature": "def known_project_paths() -> List[str]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory",
+      "label": "Class",
+      "name": "MultiScopeMemory",
+      "signature": "class MultiScopeMemory"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, db_path: str, session_id: str = \"default\", llm: Any = None, project_paths: Optional[Iterable[str]] = None, **kwargs)"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._memory",
+      "label": "Method",
+      "name": "_memory",
+      "signature": "def _memory(self, scope_key: Optional[str], collection_name: Optional[str] = None) -> VectorMemory"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._open_existing",
+      "label": "Method",
+      "name": "_open_existing",
+      "signature": "def _open_existing(self) -> None"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.projects",
+      "label": "Method",
+      "name": "projects",
+      "signature": "def projects(self) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.resolve_project",
+      "label": "Method",
+      "name": "resolve_project",
+      "signature": "def resolve_project(self, name: Optional[str]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._writable",
+      "label": "Method",
+      "name": "_writable",
+      "signature": "def _writable(self, label: Optional[str]) -> Optional[VectorMemory]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.search",
+      "label": "Method",
+      "name": "search",
+      "signature": "def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0, touch: bool = True, project: Optional[str] = None) -> List[Dict[str, Any]]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.retrieve_memories",
+      "label": "Method",
+      "name": "retrieve_memories",
+      "signature": "def retrieve_memories(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.add_memory",
+      "label": "Method",
+      "name": "add_memory",
+      "signature": "def add_memory(self, content: str, source: str, memory_type: str = \"observation\", metadata: Optional[Dict[str, Any]] = None, project: Optional[str] = None) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.trigger_reflection",
+      "label": "Method",
+      "name": "trigger_reflection",
+      "signature": "def trigger_reflection(self, lookback_k: int = 30) -> int"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools",
+      "label": "Class",
+      "name": "MultiMemoryTools",
+      "signature": "class MultiMemoryTools(MemoryTools)"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.get_tools",
+      "label": "Method",
+      "name": "get_tools",
+      "signature": "def get_tools(self) -> Dict[str, Callable]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.query_memory",
+      "label": "Method",
+      "name": "query_memory",
+      "signature": "def query_memory(self, **kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.remember",
+      "label": "Method",
+      "name": "remember",
+      "signature": "def remember(self, **kwargs) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/modules/knowledge/registry.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/agents/session_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/modules/vector_memory/memory_tools.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/modules/knowledge/multi.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

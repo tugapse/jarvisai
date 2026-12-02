@@ -211,3 +211,53 @@ def test_string_params_are_coerced_to_declared_types():
     out = reg.execute_tool("wait", {"timeout": "180", "loud": "true", "label": "42"})
     assert out["timeout"] == 180 and out["loud"] is True and out["label"] == "42"
     assert reg.execute_tool("wait", {"timeout": "soon"})["timeout"] == "soon"
+
+
+# --- declared HIL ---------------------------------------------------------------------
+
+@tool(hil=True)
+def wipe(target: str = "x") -> dict:
+    """
+    Deletes everything.
+
+    Args:
+        target (string): What to delete.
+    """
+    return {"status": "SUCCESS"}
+
+
+def test_tool_decorator_keeps_working_both_ways():
+    assert ping._is_tool and not ping._hil
+    assert wipe._is_tool and wipe._hil
+
+
+def test_registry_knows_declared_hil_tools():
+    reg = fresh_registry()
+    reg.register_category(make(tools=(ping, wipe)))
+    assert reg.requires_approval("wipe") and not reg.requires_approval("ping")
+    assert not reg.requires_approval("unknown")
+
+
+def test_category_hil_tools_and_hil_flag():
+    reg = fresh_registry()
+    listed = make(tools=(ping, no_args))
+    listed.hil_tools = ("no_args",)
+    reg.register_category(listed)
+    assert reg.requires_approval("no_args") and not reg.requires_approval("ping")
+
+    reg = fresh_registry()
+    everything = make(tools=(ping, no_args))
+    everything.hil = True
+    reg.register_category(everything)
+    assert reg.requires_approval("ping") and reg.requires_approval("no_args")
+
+
+def test_hil_tools_must_name_the_categorys_tools():
+    bad = make(tools=(ping,))
+    bad.hil_tools = ("pong",)
+    with pytest.raises(ToolCategoryError, match="pong"):
+        fresh_registry().register_category(bad)
+    text = make(tools=(ping,))
+    text.hil_tools = "ping"
+    with pytest.raises(ToolCategoryError, match="list of tool names"):
+        fresh_registry().register_category(text)

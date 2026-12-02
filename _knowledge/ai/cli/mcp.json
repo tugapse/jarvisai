@@ -1,0 +1,60 @@
+{
+  "component": {
+    "name": "mcp.py",
+    "source_path": "/ai/cli/mcp.py",
+    "doc_path": "/ai/cli/mcp.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the CLI controller for managing Modular Component Providers (MCP) servers. It exposes commands to list, enable, or disable external tools used by agents. It interfaces with configuration logic to persist these settings in a JSON file and uses argument parsing to handle user input, providing status feedback via colorized output."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/cli/mcp.py#register",
+      "label": "Function",
+      "name": "register",
+      "signature": "def register(subparsers, parent)"
+    },
+    {
+      "id": "/ai/cli/mcp.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "signature": "def add_legacy(parser)"
+    },
+    {
+      "id": "/ai/cli/mcp.py#mcp_command",
+      "label": "Function",
+      "name": "mcp_command",
+      "signature": "def mcp_command(prog, args, directory_manager) -> None"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/tools/mcp_config.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

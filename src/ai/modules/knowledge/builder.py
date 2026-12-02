@@ -583,6 +583,40 @@ class KnowledgeBuilder:
         self._save_state(kind)
         return error
 
+    @staticmethod
+    def _limit(queue: List[str], max_files: Optional[int]) -> int:
+        return len(queue) if not max_files or max_files <= 0 else min(max_files, len(queue))
+
+    def _kinds_for(self, rel: str, mode: str, explicit: bool, force: bool) -> List[str]:
+        """The kinds (docs, knowledge) a planned file gets: all of them, or only those not up to date."""
+        mode = (mode or "changed").lower()
+        if force or explicit or mode == "all" or mode.startswith("diff"):
+            return list(self.config.kinds)
+        wanted = ("missing", "error") if mode == "missing" else ("missing", "error", "outdated")
+        return [k for k in self.config.kinds if self.file_status(k, rel) in wanted]
+
+    def preview(self, mode: str = "changed", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,
+                diff_target: str = "master", force: bool = False) -> Dict[str, Any]:
+        """
+        What ``run`` with the same arguments would do, without calling the model.
+
+        Returns:
+            {"files": [{"file", "kinds", "status": {kind: ok|missing|outdated|error}}],
+             "planned": files in the plan, "remaining": planned files beyond max_files,
+             "calls": model calls (one per file and kind), "source_root", "output", "extensions"}
+        """
+        explicit = bool(files)
+        queue = self.plan("files" if explicit else (mode or "changed"), files, diff_target)
+        limit = self._limit(queue, max_files)
+        items = []
+        for rel in queue[:limit]:
+            kinds = self._kinds_for(rel, mode, explicit, force)
+            items.append({"file": rel, "kinds": kinds,
+                          "status": {k: self.file_status(k, rel) for k in self.config.kinds}})
+        return {"files": items, "planned": len(queue), "remaining": len(queue) - limit,
+                "calls": sum(len(i["kinds"]) for i in items), "source_root": self.config.source_root,
+                "output": self.config.output_dir, "extensions": self.config.extensions_label}
+
     def run(self, mode: str = "changed", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,
             diff_target: str = "master", force: bool = False) -> Dict[str, Any]:
         """
@@ -601,17 +635,13 @@ class KnowledgeBuilder:
         explicit = bool(files)
         queue = self.plan("files" if explicit else mode, files, diff_target)
         all_files = self.scan()
-        limit = len(queue) if not max_files or max_files <= 0 else min(max_files, len(queue))
+        limit = self._limit(queue, max_files)
         done, failed = [], []
         processed = 0
         for index, rel in enumerate(queue[:limit], start=1):
             if self.cancel_event.is_set():
                 break
-            if force or explicit or mode == "all" or mode.startswith("diff"):
-                kinds = list(self.config.kinds)
-            else:
-                wanted = ("missing", "error") if mode == "missing" else ("missing", "error", "outdated")
-                kinds = [k for k in self.config.kinds if self.file_status(k, rel) in wanted]
+            kinds = self._kinds_for(rel, mode, explicit, force)
             for kind in kinds:
                 if self.cancel_event.is_set():
                     break
@@ -651,6 +681,13 @@ class KnowledgeService:
 
     def status(self, project: str, **overrides) -> Dict[str, Any]:
         return KnowledgeBuilder(self.build_config(project, **overrides)).status()
+
+    def preview(self, project: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
+                max_files: Optional[int] = None, force: bool = False, diff_target: str = "master",
+                **overrides) -> Dict[str, Any]:
+        """What ``build`` with the same arguments would do (see KnowledgeBuilder.preview); no model needed."""
+        builder = KnowledgeBuilder(self.build_config(project, **overrides))
+        return builder.preview(mode=mode, files=files, max_files=max_files, diff_target=diff_target, force=force)
 
     def build(self, project: str, llm: Any = None, llm_call: Optional[LLMCall] = None, mode: str = "changed",
               files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,

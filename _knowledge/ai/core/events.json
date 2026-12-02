@@ -1,0 +1,67 @@
+{
+  "component": {
+    "name": "Events",
+    "source_path": "/ai/core/events.py",
+    "doc_path": "/ai/core/events.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The Events class functions as a centralized communication bus for the AI system, managing asynchronous event dispatching. It allows decoupled components to subscribe to named events and trigger notifications. It maintains internal state flags, such as 'terminate' and 'running_command', while providing methods to register, trigger, and unregister listeners for system-wide events."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/core/events.py#Events",
+      "label": "Class",
+      "name": "Events",
+      "signature": "class Events"
+    },
+    {
+      "id": "/ai/core/events.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self)"
+    },
+    {
+      "id": "/ai/core/events.py#_register_event",
+      "label": "Method",
+      "name": "_register_event",
+      "signature": "def _register_event(self, event_name: str)"
+    },
+    {
+      "id": "/ai/core/events.py#_unregister_event",
+      "label": "Method",
+      "name": "_unregister_event",
+      "signature": "def _unregister_event(self, event_name: str)"
+    },
+    {
+      "id": "/ai/core/events.py#trigger",
+      "label": "Method",
+      "name": "trigger",
+      "signature": "def trigger(self, event_name: str, data=None)"
+    },
+    {
+      "id": "/ai/core/events.py#add_event",
+      "label": "Method",
+      "name": "add_event",
+      "signature": "def add_event(self, event_name: str, listener)"
+    },
+    {
+      "id": "/ai/core/events.py#remove_event",
+      "label": "Method",
+      "name": "remove_event",
+      "signature": "def remove_event(self, event_name: str, listener)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/core/events.py",
+      "target": "/__init__.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

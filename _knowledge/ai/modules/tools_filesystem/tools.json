@@ -1,0 +1,122 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/modules/tools_filesystem/tools.py",
+    "doc_path": "/ai/modules/tools_filesystem/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides a comprehensive suite of filesystem interaction tools, acting as a core utility service for agent-driven project management. It exposes functions to list directories, read content from single or multiple files, write/overwrite files, and patch specific text blocks within existing files. It also supports the deletion of files or empty directories, ensuring robust, state-mutating interaction with the local disk structure."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_unescape_text",
+      "label": "Function",
+      "name": "_unescape_text",
+      "signature": "def _unescape_text(text: str) -> str"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_looks_escaped",
+      "label": "Function",
+      "name": "_looks_escaped",
+      "signature": "def _looks_escaped(text: Optional[str]) -> bool"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_fix_escapes",
+      "label": "Function",
+      "name": "_fix_escapes",
+      "signature": "def _fix_escapes(text: Optional[str]) -> Tuple[Optional[str], bool]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_syntax_warning",
+      "label": "Function",
+      "name": "_syntax_warning",
+      "signature": "def _syntax_warning(path: str, content: str) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_duplicate_warning",
+      "label": "Function",
+      "name": "_duplicate_warning",
+      "signature": "def _duplicate_warning(search: str, replace: str, after: str) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_indent",
+      "label": "Function",
+      "name": "_indent",
+      "signature": "def _indent(line: str) -> int"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_shift",
+      "label": "Function",
+      "name": "_shift",
+      "signature": "def _shift(line: str, delta: int) -> str"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_match_ignoring_indent",
+      "label": "Function",
+      "name": "_match_ignoring_indent",
+      "signature": "def _match_ignoring_indent(content: str, search: str, replace: str) -> Optional[Tuple[str, str]]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#_write_result",
+      "label": "Function",
+      "name": "_write_result",
+      "signature": "def _write_result(full_path: str, content: str, result: Dict[str, Any], notes) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#read_dir",
+      "label": "Function",
+      "name": "read_dir",
+      "signature": "def read_dir(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#read_file",
+      "label": "Function",
+      "name": "read_file",
+      "signature": "def read_file(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#write_file",
+      "label": "Function",
+      "name": "write_file",
+      "signature": "def write_file(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#patch_file",
+      "label": "Function",
+      "name": "patch_file",
+      "signature": "def patch_file(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#read_files",
+      "label": "Function",
+      "name": "read_files",
+      "signature": "def read_files(**kwargs) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/modules/tools_filesystem/tools.py#delete_file",
+      "label": "Function",
+      "name": "delete_file",
+      "signature": "def delete_file(**kwargs) -> Dict[str, Any]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_filesystem/tools.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ast",
+      "difflib",
+      "json",
+      "os",
+      "re",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

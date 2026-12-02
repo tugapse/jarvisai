@@ -184,3 +184,62 @@ class ResponseParser:
 
         except Exception as e:
             return {"status": "FAILED", "error": f"System Error during parsing: {str(e)}"}
+
+class PlainAgentParser(ResponseParser):
+    """
+    The plain (``____@``) format for agents: the same dict as the XML parser, and FAILED when the
+    answer carries no instruction (no tool, no target, no response) so the model is asked again.
+
+    Unlike the base parser (used by the chat's tool interception) a missing ``____@TARGET`` is
+    left empty instead of meaning STOP: the orchestrator decides from the rest of the answer.
+    ``____@message`` holds the task for another agent (``message_to_target``).
+    """
+
+    _FENCE_RE = re.compile(r"^\s*```[a-zA-Z]*\s*\n|\n\s*```\s*$")
+    _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+    _TOOL_INLINE_RE = re.compile(r"____@tool:([A-Za-z0-9_]+)")
+
+    def parse(self, raw_string: str) -> Dict[str, Any]:
+        raw_string = raw_string or ""
+        text = self._THINK_RE.sub("", raw_string)
+        text = self._FENCE_RE.sub("", text.strip())
+        if "____@" not in text:
+            return {"status": "FAILED", "error": "No ____@ tokens found.", "response_to_user": raw_string}
+        # "____@tool:read_file" (no space): the base parser takes the name from the next line.
+        text = self._TOOL_INLINE_RE.sub(r"____@tool: \1", text)
+
+        parsed = super().parse(text)
+        if parsed.get("status") != "SUCCESS":
+            return parsed
+
+        tokens = {segment.strip() for segment in self.token_pattern.findall(text)}
+        # Same manifest keys as the XML format (PHASE / PRIORITY -> phase / current_priority).
+        manifest = {k.strip().lower(): v for k, v in (parsed.get("manifest") or {}).items()}
+        if "priority" in manifest and "current_priority" not in manifest:
+            manifest["current_priority"] = manifest.pop("priority")
+        parsed["manifest"] = manifest
+        action = parsed["action"]
+        if "____@TARGET" not in tokens:
+            action["agent_target"] = ""
+        message = self._token_text(text, "____@message")
+        if message:
+            action["message_to_target"] = message
+
+        params = action.get("tool_parameters")
+        if not isinstance(params, dict):
+            return {"status": "FAILED", "error": "ARGS must be 'name: value' lines.", "response_to_user": raw_string}
+        if set(params) == {"error"} and str(params["error"]).startswith("Malformed ARGS"):
+            return {"status": "FAILED", "error": params["error"], "response_to_user": raw_string}
+
+        if not (action.get("tool_name") or action.get("agent_target") or parsed.get("response_to_user")):
+            return {"status": "FAILED", "error": "No tool call, ____@TARGET or ____@response found.",
+                    "response_to_user": raw_string}
+        return parsed
+
+    def _token_text(self, text: str, token: str) -> str:
+        """The text after ``token`` up to the next ``____@`` token."""
+        segments = self.token_pattern.split(text)
+        for i in range(1, len(segments), 2):
+            if segments[i].strip() == token:
+                return segments[i + 1].strip() if i + 1 < len(segments) else ""
+        return ""

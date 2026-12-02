@@ -87,6 +87,13 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
     for key in ("name", "description"):
         if key in content and not isinstance(content[key], str):
             errors.append(f"'{key}' must be text.")
+    from ai.agents.response_format import FORMATS
+
+    def check_format(holder: dict, where: str) -> None:
+        if "response_format" in holder and str(holder["response_format"]).strip().lower() not in FORMATS:
+            errors.append(f"{where}'response_format' must be one of: {', '.join(FORMATS)}.")
+
+    check_format(content, "")
 
     targets = set(agents) | SPECIAL_TARGETS
     for agent_name, agent in agents.items():
@@ -104,6 +111,8 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
             errors.append(f"{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).")
         elif not DirectoryManager().resolve_prompt_file(prompt_file):
             errors.append(f"{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.")
+
+        check_format(agent, f"{where}: ")
 
         tools = agent.get("tools", [])
         if not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
@@ -174,13 +183,18 @@ def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
     from ai.tools.tool_loader import load_and_register_user_tools
     from ai.tools.tool_registry import ToolRegistry
 
+    from ai.tools.base import tool_requires_approval
+
     found: Dict[str, Any] = {}
     categories: Dict[str, str] = {}
+    declared_hil = set()
     if modules is not None and hasattr(modules, "tool_categories"):
         for category in modules.tool_categories():
             for fn in category.get_category_tools():
                 found[fn.__name__] = fn
                 categories[fn.__name__] = category.name
+                if tool_requires_approval(fn, category):
+                    declared_hil.add(fn.__name__)
     elif modules is not None and hasattr(modules, "tool_functions"):
         found.update(modules.tool_functions())
     registry = ToolRegistry()
@@ -188,6 +202,8 @@ def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
     for name, ref in registry.get_all_tools().items():
         found.setdefault(name, ref)
         categories.setdefault(name, registry.category_of(name) or "")
+        if registry.requires_approval(name):
+            declared_hil.add(name)
 
     tools = []
     for name in sorted(found):
@@ -196,5 +212,5 @@ def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
         except Exception:
             description = ""
         tools.append({"name": name, "description": description, "category": categories.get(name, ""),
-                      "needs_permission": name in hil_tools, "needs_totp": name in totp_tools})
+                      "needs_permission": name in hil_tools or name in declared_hil or tool_requires_approval(found[name]), "needs_totp": name in totp_tools})
     return tools

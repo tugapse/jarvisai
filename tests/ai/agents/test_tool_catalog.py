@@ -84,7 +84,7 @@ class Connector:
         self.configs = []
         self.llm = MagicMock()
 
-    def send_request(self, payload, prompt_file_path, agent_config):
+    def send_request(self, payload, prompt_file_path, agent_config, response_format="xml"):
         self.configs.append(agent_config)
         return self.responses.pop(0) if self.responses else {"action": {"agent_target": "STOP"}}
 

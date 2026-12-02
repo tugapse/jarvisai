@@ -38,7 +38,7 @@ class FakeConnector:
         self.llm = FakeLLM()
         self.on_token = None
 
-    def send_request(self, payload, prompt_file_path, agent_config):
+    def send_request(self, payload, prompt_file_path, agent_config, response_format="xml"):
         self.requests.append({"payload": payload, "config": agent_config})
         if not self.responses:
             return {"action": {"agent_target": "STOP"}}

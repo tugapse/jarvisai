@@ -1,0 +1,104 @@
+{
+  "component": {
+    "name": "hf_cache",
+    "source_path": "/ai/core/hf_cache.py",
+    "doc_path": "/ai/core/hf_cache.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements a local-first resolution strategy for Hugging Face models, prioritizing local filesystem checks over network downloads. It determines the appropriate source (direct path, cache, or remote) by checking environment variables and filesystem structure. It provides functions to locate complete model snapshots and orchestrates loading via a provided loader, including a network retry mechanism if cached loading fails.",
+    "semantic_summary": "This module implements a local-first resolution strategy for Hugging Face models, prioritizing local filesystem checks over network downloads. It determines the appropriate source (direct path, cache, or remote) by checking environment variables and filesystem structure. It provides functions to locate complete model snapshots and orchestrates loading via a provided loader, including a network retry mechanism if cached loading fails."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/core/hf_cache.py#ModelNotCachedError",
+      "label": "Class",
+      "name": "ModelNotCachedError",
+      "signature": "class ModelNotCachedError(OSError):"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#ResolvedModel",
+      "label": "Class",
+      "name": "ResolvedModel",
+      "signature": "@dataclass(frozen=True) class ResolvedModel:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#offline_forced",
+      "label": "Function",
+      "name": "offline_forced",
+      "signature": "def offline_forced() -> bool:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#hub_cache_dirs",
+      "label": "Function",
+      "name": "hub_cache_dirs",
+      "signature": "def hub_cache_dirs(extra_dirs: Optional[Iterable[os.PathLike]] = None) -> List[Path]:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#repo_folder_names",
+      "label": "Function",
+      "name": "repo_folder_names",
+      "signature": "def repo_folder_names(model_id: str, default_org: Optional[str] = None) -> List[str]:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#_has_weights",
+      "label": "Function",
+      "name": "_has_weights",
+      "signature": "def _has_weights(snapshot: Path) -> bool:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#is_complete_snapshot",
+      "label": "Function",
+      "name": "is_complete_snapshot",
+      "signature": "def is_complete_snapshot(snapshot: Path, required_files: Optional[Sequence[str]] = None) -> bool:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#_ordered_snapshots",
+      "label": "Function",
+      "name": "_ordered_snapshots",
+      "signature": "def _ordered_snapshots(repo_dir: Path) -> List[Path]:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#find_local_snapshot",
+      "label": "Function",
+      "name": "find_local_snapshot",
+      "signature": "def find_local_snapshot(model_id: str, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, cache_dirs: Optional[Iterable[os.PathLike]] = None) -> Optional[Path]:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#resolve_model",
+      "label": "Function",
+      "name": "resolve_model",
+      "signature": "def resolve_model(model_id_or_path: str, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, cache_dirs: Optional[Iterable[os.PathLike]] = None) -> ResolvedModel:"
+    },
+    {
+      "id": "/ai/core/hf_cache.py#load_pretrained",
+      "label": "Function",
+      "name": "load_pretrained",
+      "signature": "def load_pretrained(loader: Callable[..., Any], model_id_or_path: str, *args: Any, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, **kwargs: Any) -> Any:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/core/hf_cache.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "HF_HUB_OFFLINE",
+      "TRANSFORMERS_OFFLINE",
+      "HF_HUB_CACHE",
+      "HUGGINGFACE_HUB_CACHE",
+      "HF_HOME",
+      "XDG_CACHE_HOME"
+    ],
+    "external_dependencies": [
+      "json",
+      "os",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
