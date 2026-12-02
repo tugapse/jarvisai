@@ -361,3 +361,38 @@ class TestPreviewLayout:
     def test_short_command_stays_on_one_line(self):
         from ai.agents.tool_preview import command_lines
         assert command_lines("ls -la", width=80) == ["    ls -la"]
+
+
+class TestDeclaredHil:
+    """Tools that declare in code that they need approval (@tool(hil=True), category hil/hil_tools)."""
+
+    STEPS = [
+        {"action": {"tool_name": "write_file", "tool_parameters": {"path": "a.txt", "content": "x"}}},
+        {"action": {"tool_name": "read_file", "tool_parameters": {"path": "a.txt"}}},
+        {"action": {"agent_target": "STOP"}},
+    ]
+
+    def test_declared_tool_asks_even_when_not_in_hil_tools(self, hil_tools):
+        hil_tools([])
+        io = RecordingIO(permission=PERMISSION_YES)
+        orch, _, reg = make_orchestrator(list(self.STEPS), io=io, pipeline=PIPELINE)
+        reg.requires_approval = lambda name: name == "write_file"
+        orch.run_loop("go", "s-dhil1")
+        assert [t for t, _ in io.permission_requests] == ["write_file"]
+
+    def test_declared_tool_denied_is_not_executed(self, hil_tools):
+        hil_tools([])
+        io = RecordingIO(permission=PERMISSION_NO)
+        orch, _, reg = make_orchestrator(list(self.STEPS), io=io, pipeline=PIPELINE)
+        reg.requires_approval = lambda name: name == "write_file"
+        orch.run_loop("go", "s-dhil2")
+        assert [n for n, _ in reg.executed] == ["read_file"]
+
+    def test_full_access_still_skips_the_question(self, hil_tools):
+        hil_tools([])
+        io = RecordingIO(permission=PERMISSION_NO)
+        orch, _, reg = make_orchestrator(list(self.STEPS), io=io, pipeline=PIPELINE)
+        reg.requires_approval = lambda name: name == "write_file"
+        orch.full_access = True
+        orch.run_loop("go", "s-dhil3")
+        assert io.permission_requests == [] and [n for n, _ in reg.executed] == ["write_file", "read_file"]

@@ -187,7 +187,9 @@ The pipeline is checked when it loads: a missing `prompt_file` stops the run wit
 ## Approvals (human in the loop)
 
 Tools listed in `HIL_TOOLS` (`config.json`) ask before they run. Default:
-`execute_command`, `write_file`, `patch_file`, `delete_file`.
+`execute_command`, `write_file`, `patch_file`, `delete_file`. Tools that declare it in code
+(`@tool(hil=True)`, or their category's `hil` / `hil_tools`, see [Tools](04-tools.md#writing-your-own-tools))
+ask too, whatever `HIL_TOOLS` says.
 
 When asked, you can answer:
 - **yes** — run it this once;
@@ -217,7 +219,8 @@ With this key, in a one-shot run:
   **stops** before the tool, saves the session and prints
   `approve and continue: ai agent --resume <id>`. Resume it in the chat to approve the call;
 - tools **not in the list** run without asking, even if they are in `HIL_TOOLS`;
-- `enable_mcp_server` and the tools of MCP servers with `auto_allow: false` still need approval.
+- `enable_mcp_server`, the tools of MCP servers with `auto_allow: false` and tools that declare
+  `hil` in code still need approval.
 
 The interactive chat and the web UI ignore this key and keep using `HIL_TOOLS`. An empty list
 (`[]`) lets a one-shot run use every tool without asking.

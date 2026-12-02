@@ -9,7 +9,7 @@ refers to, and path helpers that keep tools inside the project.
 import json
 import os
 from types import ModuleType
-from typing import Any, Callable, Dict, Iterable, List
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 # Directory that '@ROOT' refers to. Read through get_project_root() at call time so
 # tests (and embedders) can repoint it by assigning ai.tools.base.PROJECT_ROOT.
@@ -20,13 +20,33 @@ def get_project_root() -> str:
     return PROJECT_ROOT
 
 
-def tool(func: Callable) -> Callable:
+def tool(func: Optional[Callable] = None, *, hil: bool = False):
     """
-    Decorator to mark a function as an agent tool.
-    This allows the system to discover and register it automatically.
+    Decorator to mark a function as an agent tool, so the system discovers and registers it.
+
+    ``@tool`` or ``@tool(hil=True)``: with ``hil`` the tool always asks the user before it runs
+    (human in the loop), as if it were in HIL_TOOLS. Use it for tools that delete or change data.
     """
-    func._is_tool = True
-    return func
+    def mark(fn: Callable) -> Callable:
+        fn._is_tool = True
+        fn._hil = bool(hil) or bool(getattr(fn, "_hil", False))
+        return fn
+
+    return mark(func) if func is not None else mark
+
+
+def tool_requires_approval(fn: Callable, category=None) -> bool:
+    """
+    True when a tool declares in code that it needs the user's approval: ``@tool(hil=True)``,
+    or its category sets ``hil = True`` (every tool) or lists it in ``hil_tools``.
+    """
+    if getattr(fn, "_hil", False):
+        return True
+    if category is None:
+        return False
+    if getattr(category, "hil", False) is True:
+        return True
+    return getattr(fn, "__name__", None) in set(getattr(category, "hil_tools", ()) or ())
 
 
 def collect_tools(*sources: Any) -> Dict[str, Callable]:

@@ -264,7 +264,7 @@ class Program:
         func.out(f"\nUsing tool: {name} Args: {args}")
         
         # Human-In-The-Loop (HIL) Gatekeeper
-        if name in getattr(self.llm, "HIL_TOOLS", []):
+        if name in (getattr(self.llm, "HIL_TOOLS", None) or []) or self.tool_registry.requires_approval(name):
             if not self._request_human_permission(name, args):
                 result_data = {
                     "status": "DENIED", 

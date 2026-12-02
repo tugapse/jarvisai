@@ -48,10 +48,15 @@ class ToolCategory(ABC):
     Attributes:
         name: Identifier the agent passes to open_tools (lowercase letters, digits, '_').
         description: One line (at most 120 characters) telling the agent what the category is for.
+        hil: True when every tool of the category asks the user before it runs.
+        hil_tools: Names of the tools that ask the user before they run (or mark each one
+            with ``@tool(hil=True)``). Added to the HIL_TOOLS setting, never removed by it.
     """
 
     name: str = ""
     description: str = ""
+    hil: bool = False
+    hil_tools: tuple = ()
 
     @abstractmethod
     def get_category_tools(self) -> List[Callable]:
@@ -120,4 +125,11 @@ def validate_category(category: ToolCategory) -> Dict[str, Callable]:
         if fn_name in tools:
             raise ToolCategoryError(f"Category '{name}': tool '{fn_name}' is listed twice.")
         tools[fn_name] = fn
+
+    hil_tools = getattr(category, "hil_tools", ()) or ()
+    if isinstance(hil_tools, str) or not all(isinstance(t, str) for t in hil_tools):
+        raise ToolCategoryError(f"Category '{name}': hil_tools must be a list of tool names.")
+    unknown = sorted(set(hil_tools) - set(tools))
+    if unknown:
+        raise ToolCategoryError(f"Category '{name}': hil_tools names tools it does not have: {', '.join(unknown)}.")
     return tools
