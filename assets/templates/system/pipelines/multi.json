@@ -3,6 +3,7 @@
   "description": "A high-fidelity multi-agent loop with strategic planning, technical scouting, and shell execution.",
   "entry_point": "MASTER",
   "max_iterations": 300,
+  "response_format": "xml",
   "agents": {
     "PLANNER": {
       "role": "labor",

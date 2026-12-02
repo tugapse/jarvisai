@@ -87,6 +87,13 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
     for key in ("name", "description"):
         if key in content and not isinstance(content[key], str):
             errors.append(f"'{key}' must be text.")
+    from ai.agents.response_format import FORMATS
+
+    def check_format(holder: dict, where: str) -> None:
+        if "response_format" in holder and str(holder["response_format"]).strip().lower() not in FORMATS:
+            errors.append(f"{where}'response_format' must be one of: {', '.join(FORMATS)}.")
+
+    check_format(content, "")
 
     targets = set(agents) | SPECIAL_TARGETS
     for agent_name, agent in agents.items():
@@ -104,6 +111,8 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
             errors.append(f"{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).")
         elif not DirectoryManager().resolve_prompt_file(prompt_file):
             errors.append(f"{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.")
+
+        check_format(agent, f"{where}: ")
 
         tools = agent.get("tools", [])
         if not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):

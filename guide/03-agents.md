@@ -50,7 +50,7 @@ One user message starts a **turn**. A turn is a loop of **steps**; each step is 
  │    long-term memory                                         │
  │ 2. check context size (compress old results if too big)    │
  │ 3. call the model: system prompt + tools + payload          │
- │ 4. parse the XML answer (repair it if needed)               │
+ │ 4. parse the answer, XML or plain (repair it if needed)     │
  │ 5. act on it:                                               │
  │      tool call      → ask approval if needed → run it       │
  │                       → result goes into the agent's memory │
@@ -71,8 +71,9 @@ When the turn ends, JARVIS also:
 
 ## The response format
 
-The model must answer in XML. The rules and examples are in `system/inject/agent-out.md`, which is
-added to every agent's system prompt in place of `{{AGENT_OUTPUT_RULES}}`.
+By default the model answers in XML. The rules and examples are in `system/inject/agent-out.md`,
+which is added to every agent's system prompt in place of `{{AGENT_OUTPUT_RULES}}`. Small models
+can use the [plain format](#the-plain-format) instead.
 
 ```xml
 <response>
@@ -117,6 +118,46 @@ Small models often get the format slightly wrong, so the parser is tolerant. It 
 3. pulling each field out on its own (code fences, missing `<action>`, a truncated last tag…).
 
 It only fails when it can't find a tool call, a target or a message at all.
+
+### The plain format
+
+For small models (~8B) that struggle to keep XML well formed, agents can answer with a stream of
+`____@` sections instead. The rules are in `system/inject/agent-out-plain.md`:
+
+```text
+____@thought
+The config loader is not in my context yet.
+____@manifest
+PHASE: Discovery
+PRIORITY: Read the config loader
+____@notes
+Probably src/app/config.py.
+____@TARGET
+SELF
+____@response
+Reading src/app/config.py.
+____@tool: read_file
+INTENT: Find the settings loader
+ARGS:
+  path: "@ROOT/src/app/config.py"
+```
+
+To delegate, `____@TARGET` is the agent and `____@message` holds its task. `ARGS` is YAML: lists
+with `- item`, multi-line text with `name: |`. An answer without any `____@` section, or with no
+tool, target or response, is a format error and the model is asked again.
+
+Choose it with the most specific of:
+
+| Where | Key |
+|-------|-----|
+| One agent of a pipeline | `"response_format": "plain"` in the agent |
+| A whole pipeline | `"response_format": "plain"` at the pipeline's top level |
+| Every agent | `"AGENT_RESPONSE_FORMAT": "plain"` in `config.json` (default `xml`) |
+
+The plain rules work with prompts that leave the format to `{{AGENT_OUTPUT_RULES}}`: the `default`
+and `knowledge` pipelines. The `multi` and `small` pipelines pin `"response_format": "xml"`, because
+some of their prompts (`agents/small/*`, `agents/jarvis.md`) describe the XML schema themselves; a
+plain agent with such a prompt logs a warning.
 
 ## Pipelines
 
@@ -270,7 +311,7 @@ Each call sends two messages: the **system prompt** and a **payload**.
 **System prompt** = the agent's `prompt_file`, with:
 - `{{TOOLS}}` → the available tools (or tool categories, see below) and the allowed targets, each
   with a one-line explanation;
-- `{{AGENT_OUTPUT_RULES}}` → `system/inject/agent-out.md`.
+- `{{AGENT_OUTPUT_RULES}}` → `system/inject/agent-out.md` (or `agent-out-plain.md` for the plain format).
 
 **Payload** (sent as `<context>{...}</context>`):
 
@@ -348,6 +389,8 @@ Server/web sessions are kept separately, in `<root>/sessions/server/`.
 | `agent_orchestrator.py` | The loop: payload, model call, routing, approvals, guards, session commits, end-of-turn hooks. |
 | `llm_connector.py` | Builds the system prompt (`{{TOOLS}}`, `{{AGENT_OUTPUT_RULES}}`), calls the model, retries interrupted streams. |
 | `xml_response_parser.py` | Tolerant XML parser (strict → re-wrap → field extraction). |
+| `response_parser.py` | The plain `____@` parser (`PlainAgentParser` for agents; the base class serves the chat's tool interception). |
+| `response_format.py` | Which format an agent uses (agent → pipeline → `AGENT_RESPONSE_FORMAT`), its parser and rules file. |
 | `memory_manager.py` | Per-agent memory: messages, history, notes, open categories, stagnation check. |
 | `context_sentinel.py` | Context size check and compression. |
 | `context_enricher.py` | Adds knowledge and long-term memory to the payload. |

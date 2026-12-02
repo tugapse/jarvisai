@@ -33,7 +33,7 @@ class MockConnector:
         self.responses = responses
         self.request_history = []
 
-    def send_request(self, payload, prompt_file_path, agent_config):
+    def send_request(self, payload, prompt_file_path, agent_config, response_format="xml"):
         self.request_history.append(payload)
         if self.responses:
             return self.responses.pop(0)

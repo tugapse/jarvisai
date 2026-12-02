@@ -641,6 +641,8 @@ class TestPipelineEditor:
         ({"agents": {"MASTER": {"prompt_file": "../../etc/passwd", "tools": []}}}, "inside system-prompt"),
         ({"agents": {"MASTER": {"prompt_file": "agents/default.md", "tools": "read_file"}}}, "list of tool names"),
         ({"agents": {"MASTER": {"prompt_file": "agents/default.md", "allowed_targets": ["GHOST"]}}}, "GHOST"),
+        ({"response_format": "yaml"}, "response_format"),
+        ({"agents": {"MASTER": {"prompt_file": "agents/default.md", "response_format": "json"}}}, "response_format"),
     ])
     def test_validation(self, client, dirs, change, message):
         r = client.put("/api/v1/agent/pipelines/sys", json={"content": self.pipeline(**change)})
