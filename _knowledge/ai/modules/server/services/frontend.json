@@ -1,0 +1,103 @@
+{
+  "component": {
+    "name": "frontend.py",
+    "source_path": "/ai/modules/server/services/frontend.py",
+    "doc_path": "/ai/modules/server/services/frontend.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service is the primary frontend resolution layer, determining which UI build to serve based on a strict fallback hierarchy. It checks local configuration directories, pre-bundled archives, pinned cache versions, and finally a legacy folder. It manages cache operations, including extraction, version parsing, and pruning old builds to ensure the correct, available frontend is always routed to the client."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/server/services/frontend.py#FrontendError",
+      "label": "Class",
+      "name": "FrontendError",
+      "signature": "class FrontendError(Exception):"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#cache_root",
+      "label": "Function",
+      "name": "cache_root",
+      "signature": "def cache_root() -> Path:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#read_version",
+      "label": "Function",
+      "name": "read_version",
+      "signature": "def read_version(folder: Path) -> dict:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#_safe_members",
+      "label": "Function",
+      "name": "_safe_members",
+      "signature": "def _safe_members(archive: tarfile.TarFile):"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#archive_version",
+      "label": "Function",
+      "name": "archive_version",
+      "signature": "def archive_version(tar_path: Path) -> dict:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#extract",
+      "label": "Function",
+      "name": "extract",
+      "signature": "def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#cached_versions",
+      "label": "Function",
+      "name": "cached_versions",
+      "signature": "def cached_versions(root: Optional[Path] = None) -> list:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#prune",
+      "label": "Function",
+      "name": "prune",
+      "signature": "def prune(keep: int = KEEP_VERSIONS, protect: tuple = (), root: Optional[Path] = None) -> None:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#_setting",
+      "label": "Function",
+      "name": "_setting",
+      "signature": "def _setting(config, key: ProgramSetting) -> Optional[str]:"
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#resolve",
+      "label": "Function",
+      "name": "resolve",
+      "signature": "def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR, root: Optional[Path] = None) -> Tuple[Optional[Path], dict]:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/frontend.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/frontend.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/frontend.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "shutil",
+      "tarfile",
+      "tempfile",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

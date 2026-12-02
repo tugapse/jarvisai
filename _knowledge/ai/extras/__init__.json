@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "ai.extras",
+    "source_path": "/ai/extras/__init__.py",
+    "doc_path": "/ai/extras/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary package initializer for AI extras, acting as a centralized aggregator for various AI operational utilities. It exposes functionalities related to console interaction, output formatting, thought parsing, logging, and handler management under a unified namespace. Its role is to simplify the import structure for developers utilizing the AI system's core utilities."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/extras/__init__.py#HandlerManager",
+      "label": "Class",
+      "name": "HandlerManager",
+      "signature": ""
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/extras/__init__.py",
+      "target": "/ai/extras/console.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/__init__.py",
+      "target": "/ai/extras/output_printer.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/__init__.py",
+      "target": "/ai/extras/think_parser.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/__init__.py",
+      "target": "/ai/extras/thinking_log_manager.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/__init__.py",
+      "target": "/ai/extras/handler_manager.md",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "component": {
+    "name": "stdin_reader",
+    "source_path": "/ai/stdin_reader.py",
+    "doc_path": "/ai/stdin_reader.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, stdin_reader, is a specialized I/O handler designed to safely read input piped into the application from standard input (stdin). Its core responsibility is to prevent the application from hanging indefinitely when stdin is open but never written to by the parent process. It intelligently distinguishes between TTYs, regular files, and pipes/sockets, applying timed waiting logic based on whether other input methods were provided to the CLI execution flow."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/stdin_reader.py#read_piped_stdin",
+      "label": "Function",
+      "name": "read_piped_stdin",
+      "signature": "def read_piped_stdin(has_other_input: bool, stream=None, wait: Optional[float] = None) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/stdin_reader.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/stdin_reader.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_STDIN_WAIT"
+    ],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

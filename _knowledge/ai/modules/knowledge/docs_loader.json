@@ -1,0 +1,65 @@
+{
+  "component": {
+    "name": "docs_loader",
+    "source_path": "/ai/modules/knowledge/docs_loader.py",
+    "doc_path": "/ai/modules/knowledge/docs_loader.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a critical data ingestion layer, transforming unstructured Markdown documentation into structured, searchable data objects. It segments documents based on Markdown headings (H1-H3) and breaks down sections into overlapping word chunks suitable for semantic indexing. It also extracts metadata, including internal link keys and the document's source file key, by parsing specific table structures within the Markdown content."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#DocChunk",
+      "label": "Class",
+      "name": "DocChunk",
+      "signature": "N/A"
+    },
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#ParsedDoc",
+      "label": "Class",
+      "name": "ParsedDoc",
+      "signature": "N/A"
+    },
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#chunk_text",
+      "label": "Function",
+      "name": "chunk_text",
+      "signature": "def chunk_text(text: str, chunk_size: int = SECTION_WORDS, overlap: int = SECTION_OVERLAP) -> List[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#_strip_link_syntax",
+      "label": "Function",
+      "name": "_strip_link_syntax",
+      "signature": "def _strip_link_syntax(cell: str) -> str"
+    },
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#_overview_source",
+      "label": "Function",
+      "name": "_overview_source",
+      "signature": "def _overview_source(lines: List[str]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/modules/knowledge/docs_loader.py#parse_markdown",
+      "label": "Function",
+      "name": "parse_markdown",
+      "signature": "def parse_markdown(text: str, doc_key: str = \"\") -> ParsedDoc"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/docs_loader.py",
+      "target": "/ai/modules/knowledge/schema.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

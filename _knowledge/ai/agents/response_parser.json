@@ -1,0 +1,76 @@
+{
+  "component": {
+    "name": "ResponseParser",
+    "source_path": "/ai/agents/response_parser.py",
+    "doc_path": "/ai/agents/response_parser.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides robust parsing logic for unstructured text responses adhering to the proprietary JARVIS Plain Text Protocol. It translates LLM output into structured data by identifying specific tokens like 'e '____@thought' and '____@tool'. It handles complex data normalization, including sanitizing YAML structures and correcting indentation errors in model-generated content. It serves as a critical translation layer between natural language generation and the application's internal data model."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/response_parser.py#ResponseParser",
+      "label": "Class",
+      "name": "ResponseParser",
+      "signature": "def __init__(self)"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#_parse_key_value_block",
+      "label": "Method",
+      "name": "_parse_key_value_block",
+      "signature": "def _parse_key_value_block(self, text: str) -> Dict[str, str]"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#_sanitize_yaml",
+      "label": "Method",
+      "name": "_sanitize_yaml",
+      "signature": "def _sanitize_yaml(self, yaml_str: str) -> str"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#_parse_tool_block",
+      "label": "Method",
+      "name": "_parse_tool_block",
+      "signature": "def _parse_tool_block(self, tool_header: str, content: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#parse",
+      "label": "Method",
+      "name": "parse",
+      "signature": "def parse(self, raw_string: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#PlainAgentParser",
+      "label": "Class",
+      "name": "PlainAgentParser",
+      "signature": "def parse(self, raw_string: str) -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/agents/response_parser.py#_token_text",
+      "label": "Method",
+      "name": "_token_text",
+      "signature": "def _token_text(self, text: str, token: str) -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/response_parser.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/response_parser.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "yaml",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

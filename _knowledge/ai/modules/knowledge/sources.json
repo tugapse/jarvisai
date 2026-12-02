@@ -1,0 +1,60 @@
+{
+  "component": {
+    "name": "sources.py",
+    "source_path": "/ai/modules/knowledge/sources.py",
+    "doc_path": "/ai/modules/knowledge/sources.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module is the core data ingestion utility for the knowledge pipeline, responsible for defining and parsing knowledge sources. It abstracts source complexity by converting raw configuration entries (strings or dicts) into structured SourceSpec objects. It handles path resolution, deduplication, and filtering based on agent configurations, acting as the upstream provider of knowledge inputs."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/knowledge/sources.py#SourceSpec",
+      "label": "Class",
+      "name": "SourceSpec",
+      "signature": "def __init__(self, id: str, path: str, kind: str = \"auto\")"
+    },
+    {
+      "id": "/ai/modules/knowledge/sources.py#_slug",
+      "label": "Function",
+      "name": "_slug",
+      "signature": "def _slug(text: str) -> str"
+    },
+    {
+      "id": "/ai/modules/knowledge/sources.py#parse_source_entry",
+      "label": "Function",
+      "name": "parse_source_entry",
+      "signature": "def parse_source_entry(entry: Any, base_dir: Optional[str] = None) -> Optional[SourceSpec]"
+    },
+    {
+      "id": "/ai/modules/knowledge/sources.py#resolve_sources",
+      "label": "Function",
+      "name": "resolve_sources",
+      "signature": "def resolve_sources(*groups: Optional[Iterable[Any]], base_dir: Optional[str] = None) -> List[SourceSpec]"
+    },
+    {
+      "id": "/ai/modules/knowledge/sources.py#agent_allowed_sources",
+      "label": "Function",
+      "name": "agent_allowed_sources",
+      "signature": "def agent_allowed_sources(agent_config: Optional[dict]) -> Optional[List[str]]"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/sources.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

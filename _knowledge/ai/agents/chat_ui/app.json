@@ -1,0 +1,309 @@
+{
+  "component": {
+    "name": "app.py",
+    "source_path": "/ai/agents/chat_ui/app.py",
+    "doc_path": "/ai/agents/chat_ui/app.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary controller and presentation layer for the interactive agent chat application, built using prompt_toolkit. It manages the entire user session lifecycle, handling input, rendering live agent output, and orchestrating interactions between the user and the background agent worker. It integrates command handling, permission prompts, and session state management to provide a rich, multi-turn conversational experience."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/agents/chat_ui/app.py#AgentChatCompleter",
+      "label": "Class",
+      "name": "AgentChatCompleter",
+      "signature": "class AgentChatCompleter(Completer):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#expand_mentions",
+      "label": "Function",
+      "name": "expand_mentions",
+      "signature": "def expand_mentions(text: str, max_bytes: int = MAX_ATTACHMENT_BYTES) -> str:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#AgentChatApp",
+      "label": "Class",
+      "name": "AgentChatApp",
+      "signature": "class AgentChatApp:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_build_orchestrator",
+      "label": "Method",
+      "name": "_build_orchestrator",
+      "signature": "def _build_orchestrator(self, pipeline: str):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_make_history",
+      "label": "Method",
+      "name": "_make_history",
+      "signature": "def _make_history(self) -> History:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_input_height",
+      "label": "Method",
+      "name": "_input_height",
+      "signature": "def _input_height(self) -> Dimension:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_build_application",
+      "label": "Method",
+      "name": "_build_application",
+      "signature": "def _build_application(self) -> Application:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_key_bindings",
+      "label": "Method",
+      "name": "_key_bindings",
+      "signature": "def _key_bindings(self, busy, in_permission) -> KeyBindings:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_submit",
+      "label": "Method",
+      "name": "_submit",
+      "signature": "def _submit(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_complete",
+      "label": "Method",
+      "name": "_complete",
+      "signature": "def _complete(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_tab",
+      "label": "Method",
+      "name": "_tab",
+      "signature": "def _tab(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_newline",
+      "label": "Method",
+      "name": "_newline",
+      "signature": "def _newline(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_interrupt",
+      "label": "Method",
+      "name": "_interrupt",
+      "signature": "def _interrupt(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_ctrl_c",
+      "label": "Method",
+      "name": "_ctrl_c",
+      "signature": "def _ctrl_c(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_ctrl_d",
+      "label": "Method",
+      "name": "_ctrl_d",
+      "signature": "def _ctrl_d(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_yes",
+      "label": "Method",
+      "name": "_yes",
+      "signature": "def _yes(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_no",
+      "label": "Method",
+      "name": "_no",
+      "signature": "def _no(event):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_apply_completion",
+      "label": "Method",
+      "name": "_apply_completion",
+      "signature": "def _apply_completion(buf, completion):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_live_text",
+      "label": "Method",
+      "name": "_live_text",
+      "signature": "def _live_text(self):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_status_text",
+      "label": "Method",
+      "name": "_status_text",
+      "signature": "def _status_text(self):"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#write",
+      "label": "Method",
+      "name": "write",
+      "signature": "def write(self, text: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#invalidate",
+      "label": "Method",
+      "name": "invalidate",
+      "signature": "def invalidate(self) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#flash",
+      "label": "Method",
+      "name": "flash",
+      "signature": "def flash(self, hint: str, seconds: float = 2.0) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#submit",
+      "label": "Method",
+      "name": "submit",
+      "signature": "def submit(self, text: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_start_turn",
+      "label": "Method",
+      "name": "_start_turn",
+      "signature": "def _start_turn(self, text: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_run_turn",
+      "label": "Method",
+      "name": "_run_turn",
+      "signature": "def _run_turn(self, prompt: str, turn_id: int) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_turn_finished",
+      "label": "Method",
+      "name": "_turn_finished",
+      "signature": "def _turn_finished(self, result, turn_id: Optional[int] = None) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_end_turn",
+      "label": "Method",
+      "name": "_end_turn",
+      "signature": "def _end_turn(self, reason: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#interrupt",
+      "label": "Method",
+      "name": "interrupt",
+      "signature": "def interrupt(self) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#exit",
+      "label": "Method",
+      "name": "exit",
+      "signature": "def exit(self) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_ask_permission",
+      "label": "Method",
+      "name": "_ask_permission",
+      "signature": "async def _ask_permission(self, tool: str, params: Dict[str, Any]) -> str:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#_answer_permission",
+      "label": "Method",
+      "name": "_answer_permission",
+      "signature": "def _answer_permission(self, choice: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#new_session",
+      "label": "Method",
+      "name": "new_session",
+      "signature": "def new_session(self) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#switch_session",
+      "label": "Method",
+      "name": "switch_session",
+      "signature": "def switch_session(self, session_id: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#show_history",
+      "label": "Method",
+      "name": "show_history",
+      "signature": "def show_history(self, limit: int = 8) -> bool:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#switch_pipeline",
+      "label": "Method",
+      "name": "switch_pipeline",
+      "signature": "def switch_pipeline(self, pipeline: str) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#banner",
+      "label": "Method",
+      "name": "banner",
+      "signature": "def banner(self) -> str:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#run_async",
+      "label": "Method",
+      "name": "run_async",
+      "signature": "async def run_async(self, initial_message: Optional[str] = None) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#run",
+      "label": "Method",
+      "name": "run",
+      "signature": "def run(self, initial_message: Optional[str] = None) -> None:"
+    },
+    {
+      "id": "/ai/agents/chat_ui/app.py#run_agent_chat",
+      "label": "Function",
+      "name": "run_agent_chat",
+      "signature": "def run_agent_chat(prog, pipeline: str = \"default.json\", session_id: Optional[str] = None, directory_manager=None, initial_message: Optional[str] = None, full_access: bool = False) -> None:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/bridge.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/renderer.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/commands.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/agent_io.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/session_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/agent.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "prompt_toolkit",
+      "asyncio",
+      "os",
+      "re",
+      "threading",
+      "time",
+      "traceback",
+      "uuid"
+    ],
+    "has_side_effects": true
+  }
+}

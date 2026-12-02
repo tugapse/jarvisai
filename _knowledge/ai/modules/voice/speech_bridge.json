@@ -1,0 +1,82 @@
+{
+  "component": {
+    "name": "SpeechBridge",
+    "source_path": "/ai/modules/voice/speech_bridge.py",
+    "doc_path": "/ai/modules/voice/speech_bridge.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The SpeechBridge class acts as a critical intermediary layer, buffering and transforming raw textual input before it reaches the voice synthesis engine. Its core responsibilities include stripping markdown, intelligently segmenting text based on sentence boundaries, and converting file paths into natural language phrases for auditory output. It manages state regarding code blocks and ensures text chunks are processed sequentially via the provided voice module interface."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge",
+      "label": "Class",
+      "name": "SpeechBridge",
+      "signature": "class SpeechBridge"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, voice_module: Any, debug: bool = False)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#feed",
+      "label": "Method",
+      "name": "feed",
+      "signature": "def feed(self, text: str)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#_replace_path_for_voice",
+      "label": "Method",
+      "name": "_replace_path_for_voice",
+      "signature": "def _replace_path_for_voice(self, match)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#_process_text_chunk",
+      "label": "Method",
+      "name": "_process_text_chunk",
+      "signature": "def _process_text_chunk(self, text: str)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#flush",
+      "label": "Method",
+      "name": "flush",
+      "signature": "def flush(self)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#_send_to_voice",
+      "label": "Method",
+      "name": "_send_to_voice",
+      "signature": "def _send_to_voice(self, text: str)"
+    },
+    {
+      "id": "/ai/modules/voice/speech_bridge.py#abort",
+      "label": "Method",
+      "name": "abort",
+      "signature": "def abort(self)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/voice/speech_bridge.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/speech_bridge.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "random",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

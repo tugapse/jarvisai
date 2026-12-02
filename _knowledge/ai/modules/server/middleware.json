@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "MIMETypeFixerMiddleware",
+    "source_path": "/ai/modules/server/middleware.py",
+    "doc_path": "/ai/modules/server/middleware.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements MIMETypeFixerMiddleware, an ASGI middleware responsible for intercepting HTTP requests targeting static assets. Its core function is to inspect the requested path and ensure the HTTP response includes the correct 'Content-Type' header. It acts as a pre-processor in the application stack, defaulting to 'application/octet-stream' if the extension is unrecognized."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/modules/server/middleware.py#MIMETypeFixerMiddleware",
+      "label": "Class",
+      "name": "MIMETypeFixerMiddleware",
+      "signature": "class MIMETypeFixerMiddleware:"
+    },
+    {
+      "id": "/ai/modules/server/middleware.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, app):"
+    },
+    {
+      "id": "/ai/modules/server/middleware.py#__call__",
+      "label": "Method",
+      "name": "__call__",
+      "signature": "async def __call__(self, scope, receive, send):"
+    },
+    {
+      "id": "/ai/modules/server/middleware.py#_determine_mime_type",
+      "label": "Method",
+      "name": "_determine_mime_type",
+      "signature": "def _determine_mime_type(self, path: str) -> str:"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/middleware.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}
