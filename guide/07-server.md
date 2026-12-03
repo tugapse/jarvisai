@@ -183,7 +183,7 @@ running on the same machine (`ai server` or `ai service`). When the model to loa
 
 The CLI prints `[ * ] Using the JARVIS server at http://127.0.0.1:9999 (default).` when it does.
 Only inference moves: tools, files and sessions stay in the CLI. The server keeps the history of these requests in
-`sessions/server/cli/`, one file per CLI run. The server's model config decides the sampling, the
+`sessions/cli/`, one file per CLI run, apart from the web sessions so they never show up in the web client. The server's model config decides the sampling, the
 context window and vision. Gemini, OpenAI, Ollama and `jarvis` configs never use it.
 
 To load the model in the CLI process anyway: `--local` on one run (`ai --local`, `ai agent --local`,

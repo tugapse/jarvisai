@@ -47,6 +47,15 @@ def _clear(app: "AgentChatApp", arg: str) -> None:
     app.write(f"{GREY}Started a new session {app.session_id[:8]}.{RESET}")
 
 
+def _model(app: "AgentChatApp", arg: str) -> None:
+    if not arg.strip():
+        current = app.prog.models.active_model_name if app.prog.models else ""
+        app.write(f"{GREY}model{RESET} {current.removesuffix('.json') or '?'}\n"
+                  f"{GREY}Usage: /model <config> (see: ai models list){RESET}")
+        return
+    app.switch_model(arg)
+
+
 def _session(app: "AgentChatApp", arg: str) -> None:
     app.write(f"{GREY}session{RESET} {app.session_id}\n{GREY}pipeline{RESET} {app.pipeline}\n{GREY}cwd{RESET} {os.getcwd()}")
 
@@ -118,6 +127,7 @@ def _exit(app: "AgentChatApp", arg: str) -> None:
 
 COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/help", "show commands and keys", _help, True),
+    Command("/model", "show or switch the model (config name)", _model),
     Command("/clear", "start a fresh session", _clear),
     Command("/resume", "list or resume saved sessions", _resume),
     Command("/session", "show the current session", _session, True),

@@ -760,3 +760,108 @@ class TestSelfTarget:
         targets = [r["config"]["allowed_targets"] for r in conn.requests]
         assert targets[0] == ["SELF", "ENGINEER", "STOP"]        # MASTER never sees MASTER
         assert targets[1] == ["SELF", "MASTER", "USER"]          # ENGINEER never sees ENGINEER
+
+
+# ---------------------------------------------------------------- /model
+
+class TestModelSwitch:
+    class _Loop:
+        def call_soon_threadsafe(self, fn, *args):
+            fn(*args)
+
+    def _chat(self, monkeypatch, built):
+        from prompt_toolkit.application import create_app_session
+        from prompt_toolkit.history import InMemoryHistory
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+        import ai.agents.agent as agent_mod
+        from ai.agents.chat_ui import app as app_mod
+
+        def fake_build(prog, pipeline, io=None, directory_manager=None):
+            orch, _, _ = make_orchestrator([], io=io)
+            built.append(orch)
+            return orch
+
+        monkeypatch.setattr(agent_mod, "build_orchestrator", fake_build)
+        monkeypatch.setattr("ai.services.prompt_loader.PromptLoader.load_system_prompt",
+                            staticmethod(lambda config, file: "sys"))
+        out = []
+        with create_pipe_input() as pipe:
+            with create_app_session(input=pipe, output=DummyOutput()):
+                prog = MagicMock()
+                prog.models.active_model_name = "big.json"
+                chat = app_mod.AgentChatApp(prog, history=InMemoryHistory())
+        chat.write = out.append
+        chat.loop = self._Loop()
+        return chat, out
+
+    def _found(self, monkeypatch, found=True):
+        from ai.services.model_orchestrator import ModelOrchestrator
+        monkeypatch.setattr(ModelOrchestrator, "find_config_file",
+                            staticmethod(lambda name: f"/models/{name}" if found else None))
+
+    def _run_sync(self, monkeypatch):
+        from ai.agents.chat_ui import app as app_mod
+
+        import threading as real_threading
+
+        class SyncThread:
+            def __init__(self, target, args=(), **kw):
+                self.target, self.args = target, args
+
+            def start(self):
+                self.target(*self.args)
+
+        # Only app.py's threads run inline (the module, not the real threading, is replaced).
+        fake = MagicMock(wraps=real_threading)
+        fake.Thread = SyncThread
+        monkeypatch.setattr(app_mod, "threading", fake)
+
+    def test_switch_uses_server_and_rebuilds_orchestrator(self, monkeypatch):
+        from ai.services import local_server
+        built = []
+        chat, out = self._chat(monkeypatch, built)
+        self._found(monkeypatch)
+        self._run_sync(monkeypatch)
+        monkeypatch.setattr(local_server, "server_mode", lambda config: local_server.AUTO)
+        session, first = chat.session_id, chat.orchestrator
+
+        chat.switch_model("small.json")
+
+        args, kwargs = chat.prog.models.load.call_args
+        assert args[0] == "small" and kwargs["use_server"] is True and kwargs["raise_errors"] is True
+        assert chat.orchestrator is built[-1] and chat.orchestrator is not first
+        assert chat.session_id == session
+        assert chat._loading_model is None
+        assert any("Model: small" in line for line in out)
+
+    def test_failed_load_keeps_previous_model(self, monkeypatch):
+        built = []
+        chat, out = self._chat(monkeypatch, built)
+        self._found(monkeypatch)
+        self._run_sync(monkeypatch)
+        models = chat.prog.models
+        old_llm = models.llm
+        first = chat.orchestrator
+        models.load.side_effect = RuntimeError("boom")
+
+        chat.switch_model("small")
+
+        assert models.llm is old_llm and models.active_model_name == "big.json"
+        assert chat.orchestrator is first
+        assert any("Could not load small: boom" in line for line in out)
+
+    def test_unknown_config_is_not_loaded(self, monkeypatch):
+        chat, out = self._chat(monkeypatch, [])
+        self._found(monkeypatch, found=False)
+        chat.switch_model("nope")
+        chat.prog.models.load.assert_not_called()
+        assert any("No model config 'nope'" in line for line in out)
+
+    def test_input_held_while_loading(self, monkeypatch):
+        chat, _ = self._chat(monkeypatch, [])
+        chat._loading_model = "small"
+        started = []
+        monkeypatch.setattr(chat, "_start_turn", started.append)
+        chat.submit("hello")
+        assert started == []
