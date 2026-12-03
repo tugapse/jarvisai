@@ -50,8 +50,9 @@ class FakeLTM:
     def search(self, query, top_k=5, types=None, min_relevance=0.0):
         return [h for h in self.hits if h.get("relevance", 1) >= min_relevance][:top_k]
 
-    def add_memory(self, content, source, memory_type="observation", metadata=None):
+    def add_memory(self, content, source, memory_type="observation", metadata=None, files=None):
         self.added.append((content, source, memory_type))
+        self.files = list(files or [])
         self.new_memories += 1
 
     def trigger_reflection(self):
@@ -207,6 +208,7 @@ def test_orchestrator_uses_knowledge_and_records_episode(store, workspace):
     assert "Task: fix invoice tax rounding" in content
     assert "Fixed the tax rounding." in content
     assert "Files changed: @ROOT/src/app/billing.py" in content
+    assert ltm.files == ["@ROOT/src/app/billing.py"]   # the episode remembers its files (staleness check)
 
 
 def test_orchestrator_without_sources_registers_no_knowledge_tools(workspace):

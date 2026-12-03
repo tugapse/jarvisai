@@ -141,10 +141,31 @@ class TestPayloadLimits:
         capped = cap_tool_result({"status": "SUCCESS", "files": {"@ROOT/big.py": content}}, 1000)
         text = capped["files"]["@ROOT/big.py"]
         assert capped["truncated"] is True and len(text) < 1300
-        assert text.startswith("line 0001") and "Read the rest with read_file start_line=" in text
+        assert text.startswith("line 0001") and "Next part: read_file start_line=" in text
         # a ranged read continues the numbering
         ranged = cap_tool_result({"status": "SUCCESS", "files": {"p": content}, "line_ranges": {"p": [500, 2499, 3000]}}, 1000)
         assert "showing lines 500-" in ranged["files"]["p"]
+
+    def test_truncation_note_names_the_next_part(self):
+        import re
+        content = "\n".join(f"line {i:04d}" for i in range(273, 545))
+        capped = cap_tool_result({"status": "SUCCESS", "files": {"p": content},
+                                  "line_ranges": {"p": [273, 544, 827]}}, 400)
+        note = capped["files"]["p"].rsplit("\n", 1)[-1]
+        shown_last, total, start, end = map(int, re.search(
+            r"showing lines 273-(\d+) of (\d+)\. Next part: read_file start_line=(\d+) end_line=(\d+)", note).groups())
+        assert total == 827                      # the file's size, not the chunk's
+        assert start == shown_last + 1
+        assert end - start + 1 == shown_last - 273 + 1 and end <= 544   # same size, within the read
+        assert "Do not read from line 1 again" in note
+
+    def test_small_leftover_is_taken_in_the_next_part(self):
+        import re
+        # 110 lines, about 50 fit per read: the 10 left after the second part join it.
+        content = "\n".join(f"line {i:04d}" for i in range(1, 111))
+        capped = cap_tool_result({"status": "SUCCESS", "files": {"p": content}}, 500)
+        end = int(re.search(r"end_line=(\d+)", capped["files"]["p"]).group(1))
+        assert end == 110
 
     def test_other_results_get_a_preview(self):
         capped = cap_tool_result({"status": "SUCCESS", "output": "x" * 5000}, 1000)

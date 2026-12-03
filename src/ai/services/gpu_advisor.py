@@ -141,10 +141,9 @@ class GpuAdvisor:
     def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None):
         """A jarvis client model that sends this conversation to ``server``."""
         config = client_config(server, server_model, self.model_config, on_busy=on_busy)
-        func.out(f"{Color.CYAN}[ * ] Using the JARVIS server at {server['endpoint']} ({server_model})."
-                 f"{Color.RESET}")
+        func.log(f"Using the JARVIS server at {server['endpoint']} ({server_model}).")
         if on_busy == "wait" and not str(server.get("activity", "")).startswith("idle"):
-            func.out(f"{Color.CYAN}      It switches to {server_model} once its current work ends.{Color.RESET}")
+            func.log(f"The server switches to {server_model} once its current work ends.")
         return self.loader(model_config=config, system_prompt=self.system_prompt, tool_registry=self.tool_registry)
 
     def _upper_bound(self, error: GpuMemoryError, free_mb: Optional[int]) -> int:

@@ -1,7 +1,22 @@
 """
 Interactive agent chat built on prompt_toolkit.
 
-Layout (inline, not full screen; finished output scrolls into the normal
+Full-screen layout (default on a terminal): the terminal switches to its alternate screen while
+the chat runs and is restored as it was on exit. The header stays at the top, the input and the
+status bar at the bottom, and the conversation scrolls in between (pgup/pgdn, mouse wheel):
+
+    ╭─ ✻ JARVIS agent ─────────────────────────────╮
+    │  model · pipeline · session · cwd     [robot] │                    <- header
+    │  › what the bot says                          │
+    ╰──────────────────────────────────────────────╯
+    ...conversation (messages, tool calls)...                            <- transcript
+    ✻ MASTER thinking… (12s · step 3/300)                                <- live area
+    ╭──────────────────────────────────────────────╮
+    │ > _                                          │                     <- input / approval panel
+    ╰──────────────────────────────────────────────╯
+     model · session · pipeline · ctx %          hints                   <- status bar
+
+Inline layout (TUI_FULLSCREEN false, or no terminal; finished output scrolls into the normal
 terminal scrollback):
 
     ...committed output (messages, tool calls) printed above...
@@ -25,6 +40,7 @@ import uuid
 from typing import Any, Dict, Iterable, List, Optional
 
 from prompt_toolkit.application import Application
+from prompt_toolkit.application.current import get_app_session
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.document import Document
 from prompt_toolkit.filters import Condition
@@ -43,10 +59,14 @@ import ai.functions as func
 from ai.agents.agent_io import PERMISSION_ALWAYS, PERMISSION_NO, PERMISSION_YES
 from ai.agents.chat_ui.bridge import ChatIO
 from ai.agents.chat_ui import renderer as R
-from ai.agents.chat_ui.commands import COMMANDS
+from ai.agents.chat_ui.commands import COMMANDS, pipeline_shortcuts
+from ai.agents.chat_ui.header import Header, HeaderStatus
+from ai.agents.chat_ui.screen import KeepScreenOutput, alt_screen, capture_output, fullscreen_setting, is_interactive
+from ai.agents.chat_ui.transcript import Transcript, TranscriptControl
 from ai.chat.chat import PrefixCompleter
 
 MAX_ATTACHMENT_BYTES = 100_000
+PERMISSION_GRACE_SECONDS = 0.4  # answers typed this soon after the panel opens are ignored
 _MENTION_RE = re.compile(r"(?<!\S)@(\S+)")
 
 
@@ -101,8 +121,14 @@ class AgentChatApp:
     """Interactive multi-turn chat with the agent orchestrator."""
 
     def __init__(self, prog, pipeline: str = "default.json", session_id: Optional[str] = None,
-                 directory_manager=None, history: Optional[History] = None, full_access: bool = False):
+                 directory_manager=None, history: Optional[History] = None, full_access: bool = False,
+                 fullscreen: Optional[bool] = None):
         self.prog = prog
+        self.fullscreen = fullscreen_enabled(prog) if fullscreen is None else bool(fullscreen)
+        self.transcript = Transcript()
+        self.header = Header("agent")
+        self.screen_stream = None      # where the alternate-screen switch is written (default: the terminal)
+        self.capture_native_stderr = True
         self.full_access = bool(full_access)
         self.pipeline = pipeline
         self.directory_manager = directory_manager
@@ -119,6 +145,17 @@ class AgentChatApp:
         self._active_turn: Optional[int] = None
         self._detached: Optional[threading.Thread] = None
         self._waiting_message: Optional[str] = None
+        self._loading_model: Optional[str] = None
+        self._compacting = False
+        self._permission_selected = 0
+        self._permission_shown = 0.0
+        self._turn_reason: Optional[str] = None
+        self._turn_ended = 0.0
+        self._turn_elapsed = 0.0
+        self._turn_steps = 0
+
+        # Built-in commands plus the shortcuts pipelines declare ("command": "/name").
+        self.commands = {**COMMANDS, **pipeline_shortcuts(directory_manager)}
 
         self.io = ChatIO(self.state, self.write, self.invalidate, self._ask_permission)
         self.orchestrator = self._build_orchestrator(pipeline)
@@ -127,7 +164,7 @@ class AgentChatApp:
             multiline=True,
             wrap_lines=True,
             prompt=ANSI(f"{R.GREY}>{R.RESET} "),
-            completer=AgentChatCompleter(COMMANDS),
+            completer=AgentChatCompleter(self.commands),
             complete_while_typing=True,
             history=history or self._make_history(),
             height=self._input_height,
@@ -170,16 +207,33 @@ class AgentChatApp:
             Window(FormattedTextControl(self._live_text), dont_extend_height=True, wrap_lines=True),
             filter=busy | in_permission,
         )
-        # Stretchable spacer: absorbs the free rows below the cursor so the input box
-        # and status bar stay pinned to the bottom of the terminal. Collapses to zero
-        # once output fills the screen (or when the terminal can't report its cursor row).
-        spacer = Window(height=Dimension(min=0, weight=1), dont_extend_height=False)
-        body = HSplit([
-            spacer,
-            live,
-            ConditionalContainer(Frame(self.input), filter=~in_permission),
-            Window(FormattedTextControl(self._status_text), height=1),
-        ])
+        status = Window(FormattedTextControl(self._status_text), height=1)
+        if self.fullscreen:
+            body = HSplit([
+                Window(FormattedTextControl(self._header_text), height=self._header_height),
+                Window(TranscriptControl(self.transcript)),
+                ConditionalContainer(
+                    Window(FormattedTextControl(self._live_text), dont_extend_height=True, wrap_lines=True),
+                    filter=busy & ~in_permission,
+                ),
+                ConditionalContainer(
+                    Window(FormattedTextControl(self._permission_text), dont_extend_height=True),
+                    filter=in_permission,
+                ),
+                ConditionalContainer(Frame(self.input), filter=~in_permission),
+                status,
+            ])
+        else:
+            # Stretchable spacer: absorbs the free rows below the cursor so the input box
+            # and status bar stay pinned to the bottom of the terminal. Collapses to zero
+            # once output fills the screen (or when the terminal can't report its cursor row).
+            spacer = Window(height=Dimension(min=0, weight=1), dont_extend_height=False)
+            body = HSplit([
+                spacer,
+                live,
+                ConditionalContainer(Frame(self.input), filter=~in_permission),
+                status,
+            ])
         root = FloatContainer(
             content=body,
             floats=[Float(xcursor=True, ycursor=True, content=CompletionsMenu(max_height=8, scroll_offset=1))],
@@ -187,6 +241,8 @@ class AgentChatApp:
 
         app = Application(
             layout=Layout(root, focused_element=self.input),
+            # The chat owns the alternate screen (see run_async): the app must not leave it.
+            output=KeepScreenOutput(get_app_session().output) if self.fullscreen else None,
             key_bindings=self._key_bindings(busy, in_permission),
             style=Style.from_dict({
                 "frame.border": "#666666",
@@ -194,11 +250,11 @@ class AgentChatApp:
                 "completion-menu.completion.current": "bg:#5f87af #ffffff",
                 "completion-menu.meta.completion": "bg:#262626 #888888",
             }),
-            full_screen=False,
-            erase_when_done=True,
+            full_screen=self.fullscreen,
+            erase_when_done=not self.fullscreen,
             refresh_interval=0.1,
             min_redraw_interval=0.03,
-            mouse_support=False,
+            mouse_support=self.fullscreen,  # wheel scrolls the conversation (shift+drag selects text)
         )
         # A lone Esc means "interrupt". Terminals send Alt+Enter as "\x1b\r" in a single
         # write, so a short wait for a following key is enough to tell them apart.
@@ -284,6 +340,52 @@ class AgentChatApp:
         def _no(event):
             self._answer_permission(PERMISSION_NO)
 
+        @kb.add("left", filter=in_permission)
+        @kb.add("s-tab", filter=in_permission)
+        def _prev_choice(event):
+            self._permission_selected = max(0, self._permission_selected - 1)
+
+        @kb.add("right", filter=in_permission)
+        @kb.add("tab", filter=in_permission)
+        def _next_choice(event):
+            self._permission_selected = min(len(self._permission_choices()) - 1, self._permission_selected + 1)
+
+        @kb.add("enter", filter=in_permission)
+        def _pick_choice(event):
+            choices = self._permission_choices()
+            if choices:
+                self._answer_permission(choices[min(self._permission_selected, len(choices) - 1)][2])
+
+        # Scrolling the conversation (full screen)
+        if self.fullscreen:
+            empty_input = Condition(lambda: not self.input.buffer.text)
+
+            @kb.add("pageup", eager=True)
+            def _page_up(event):
+                self.transcript.page(-1)
+
+            @kb.add("pagedown", eager=True)
+            def _page_down(event):
+                self.transcript.page(1)
+
+            @kb.add("s-up", eager=True)
+            def _line_up(event):
+                self.transcript.scroll(-1)
+
+            @kb.add("s-down", eager=True)
+            def _line_down(event):
+                self.transcript.scroll(1)
+
+            @kb.add("c-home", eager=True)
+            @kb.add("home", filter=empty_input & typing)
+            def _to_start(event):
+                self.transcript.to_start()
+
+            @kb.add("c-end", eager=True)
+            @kb.add("end", filter=empty_input & typing)
+            def _to_end(event):
+                self.transcript.to_end()
+
         return kb
 
     @staticmethod
@@ -294,6 +396,50 @@ class AgentChatApp:
             buf.start_completion(select_first=False)
 
     # ---------------------------------------------------------------- rendering
+
+    def _terminal_size(self):
+        try:
+            return self.app.output.get_size()
+        except Exception:
+            from prompt_toolkit.data_structures import Size
+            return Size(rows=24, columns=R.terminal_width())
+
+    def _header_height(self) -> int:
+        return self.header.height(self._terminal_size().rows)
+
+    def _header_text(self):
+        size = self._terminal_size()
+        model = getattr(self.orchestrator.llm_connector.llm, "model_name", "") or "?"
+        cwd = os.getcwd()
+        home = os.path.expanduser("~")
+        if cwd.startswith(home):
+            cwd = "~" + cwd[len(home):]
+        info = [("model", model), ("pipeline", self.pipeline.replace(".json", "")),
+                ("session", self.session_id[:8]), ("cwd", cwd)]
+        return ANSI(self.header.render(size.columns, size.rows, info, self._header_status()))
+
+    def _header_status(self) -> HeaderStatus:
+        s = self.state
+        return HeaderStatus(
+            busy=s.busy, phase=s.phase, task=s.task, agent=s.agent,
+            permission_tool=self.permission[0] if self.permission is not None else None,
+            loading=self._loading_model, compacting=self._compacting,
+            turn_reason=self._turn_reason, turn_ended=self._turn_ended,
+            turn_elapsed=self._turn_elapsed, turn_steps=self._turn_steps,
+        )
+
+    def _permission_choices(self):
+        if self.permission is None:
+            return []
+        tool, params = self.permission
+        return R.permission_choices(tool, params)
+
+    def _permission_text(self):
+        if self.permission is None:
+            return ""
+        tool, params = self.permission
+        return ANSI(R.render_permission_panel(tool, params, self._terminal_size().columns,
+                                              self._permission_selected))
 
     def _live_text(self):
         if self.permission is not None:
@@ -309,8 +455,17 @@ class AgentChatApp:
         return ANSI(R.render_status_bar(str(model), self.session_id, self.pipeline.replace(".json", ""), self.state, hint))
 
     def write(self, text: str) -> None:
-        """Prints committed output above the live area (safe from any thread)."""
-        print(text, flush=True)
+        """Adds committed output to the conversation (safe from any thread)."""
+        if self.fullscreen:
+            self.transcript.append(text)
+            self.invalidate()
+        else:
+            print(text, flush=True)
+
+    def _captured_line(self, line: str) -> None:
+        """A line printed by other code (logs, libraries) while the full-screen chat runs."""
+        self.transcript.append(line)
+        self.invalidate()
 
     def invalidate(self) -> None:
         try:
@@ -327,9 +482,15 @@ class AgentChatApp:
 
     def submit(self, text: str) -> None:
         stripped = text.strip()
+        if self._loading_model is not None:
+            self.flash(f"loading {self._loading_model}, wait a moment…")
+            return
+        if self._compacting:
+            self.flash("consolidating memory, wait a moment…")
+            return
         if stripped.startswith("/"):
             name, _, arg = stripped.partition(" ")
-            cmd = COMMANDS.get(name)
+            cmd = self.commands.get(name)
             if cmd is None:
                 self.write(f"{R.RED}Unknown command {name}. Try /help.{R.RESET}")
                 return
@@ -397,6 +558,10 @@ class AgentChatApp:
         self.invalidate()
 
     def _end_turn(self, reason: str) -> None:
+        self._turn_reason = reason
+        self._turn_ended = time.monotonic()
+        self._turn_elapsed = self.state.elapsed()
+        self._turn_steps = self.state.turn_steps
         self.io.flush()
         self.write(R.render_turn_summary(reason, self.state))
         self.state.busy = False
@@ -434,6 +599,9 @@ class AgentChatApp:
 
     async def _ask_permission(self, tool: str, params: Dict[str, Any]) -> str:
         self._permission_future = asyncio.get_running_loop().create_future()
+        self._permission_selected = 0
+        self._permission_shown = time.monotonic()
+        self.transcript.to_end()  # the request is about what was just shown
         self.permission = (tool, params)
         self.invalidate()
         try:
@@ -448,6 +616,10 @@ class AgentChatApp:
             self.invalidate()
 
     def _answer_permission(self, choice: str) -> None:
+        # A key meant for the input (enter, y…) pressed just as the panel opens must not approve
+        # anything. A denial is always taken.
+        if choice != PERMISSION_NO and time.monotonic() - self._permission_shown < PERMISSION_GRACE_SECONDS:
+            return
         future = self._permission_future
         if future is not None and not future.done():
             future.set_result(choice)
@@ -463,6 +635,126 @@ class AgentChatApp:
         self.session_id = session_id
         self.orchestrator.reset_state()
         self.state.context_pressure = None
+
+    def switch_model(self, model_name: str) -> None:
+        """Loads another model config and rebuilds the orchestrator on it (same session).
+
+        Like the first load, a local model goes to the JARVIS server on this machine when it can
+        serve it (asking it to switch when idle), unless USE_LOCAL_SERVER is ``never``/--local.
+        Loading can take a while, so it runs in a thread; input is held until it finishes.
+        """
+        from ai.services.model_orchestrator import ModelOrchestrator
+
+        name = model_name.strip()
+        if name.endswith(".json"):
+            name = name[:-len(".json")]
+        if not ModelOrchestrator.find_config_file(f"{name}.json"):
+            self.write(f"{R.RED}No model config '{name}'. See: ai models list{R.RESET}")
+            return
+        self._loading_model = name
+        self.flash(f"loading {name}…", seconds=600)
+        threading.Thread(target=self._load_model, args=(name,), daemon=True, name="model-switch").start()
+
+    def _load_model(self, name: str) -> None:
+        from ai.config import ProgramSetting
+        from ai.services.local_server import AUTO, server_mode
+        from ai.services.prompt_loader import PromptLoader
+
+        prog = self.prog
+        models = prog.models
+        old_llm, old_name = models.llm, models.active_model_name
+        error = None
+        try:
+            system_prompt = PromptLoader.load_system_prompt(
+                prog.config, prog.config.get(ProgramSetting.SYSTEM_PROMPT_FILE))
+            models.load(name, system_prompt, prog.tool_registry, raise_errors=True, gpu_fallback=True,
+                        use_server=server_mode(prog.config) == AUTO)
+            prog.llm_initialized = True
+            new_orchestrator = self._build_orchestrator(self.pipeline)
+        except Exception as e:
+            error = e
+            func.debug(traceback.format_exc())
+            # Keep working on the previous model.
+            models.llm, models.active_model_name = old_llm, old_name
+            new_orchestrator = None
+
+        def finish():
+            self._loading_model = None
+            self.flash("", seconds=0)
+            if error is not None:
+                self.write(f"{R.RED}Could not load {name}: {error}{R.RESET}")
+            else:
+                old_orchestrator, self.orchestrator = self.orchestrator, new_orchestrator
+                threading.Thread(target=old_orchestrator.close, daemon=True).start()
+                model = getattr(new_orchestrator.llm_connector.llm, "model_name", "") or name
+                self.write(f"{R.GREEN}Model: {name}{R.RESET} {R.GREY}({model}){R.RESET}")
+            self.invalidate()
+
+        if self.loop is not None:
+            try:
+                self.loop.call_soon_threadsafe(finish)
+            except RuntimeError:
+                pass
+
+    def compact(self) -> None:
+        """Compacts the current session: the agents' context is compressed (heavy tool results
+        distilled into long-term memory, history pruned) and a reflection consolidates memory.
+
+        It makes LLM calls, so it runs in a thread; input is held until it finishes.
+        """
+        if self._detached is not None and self._detached.is_alive():
+            self.flash("waiting for the interrupted request to stop; try again in a moment")
+            return
+        self._compacting = True
+        self.flash("compacting context and memory…", seconds=600)
+        threading.Thread(target=self._run_compact, args=(self.orchestrator, self.session_id),
+                         daemon=True, name="compact").start()
+
+    def _run_compact(self, orchestrator, session_id: str) -> None:
+        report, error = None, None
+        try:
+            report = orchestrator.compact_session(session_id)
+        except Exception as e:
+            error = e
+            func.debug(traceback.format_exc())
+
+        def finish():
+            self._compacting = False
+            self.flash("", seconds=0)
+            if error is not None:
+                self.write(f"{R.RED}Compact failed: {error}{R.RESET}")
+            else:
+                self.state.context_pressure = None
+                self.write(self._compact_summary(report))
+            self.invalidate()
+
+        if self.loop is not None:
+            try:
+                self.loop.call_soon_threadsafe(finish)
+            except RuntimeError:
+                pass
+
+    @staticmethod
+    def _compact_summary(report: Dict[str, Any]) -> str:
+        if not report.get("session"):
+            context = f"{R.GREY}context: nothing saved in this session yet{R.RESET}"
+        elif report.get("summarized") or report.get("pruned"):
+            context = (f"{R.GREEN}context compacted:{R.RESET} {report['summarized']} tool result(s) summarized, "
+                       f"{report['pruned']} history entr{'y' if report['pruned'] == 1 else 'ies'} dropped")
+        else:
+            context = f"{R.GREY}context: already lean{R.RESET}"
+        if not report.get("ltm"):
+            memory = f"{R.GREY}memory: long-term memory is disabled{R.RESET}"
+        elif report.get("reflection_error"):
+            memory = f"{R.RED}memory: reflection failed: {report['reflection_error']}{R.RESET}"
+        elif report.get("insights"):
+            memory = f"{R.GREEN}memory consolidated:{R.RESET} {report['insights']} insight(s) stored"
+        else:
+            memory = f"{R.GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){R.RESET}"
+        if report.get("consolidated"):
+            memory += (f"\n{R.GREEN}memory cleaned up:{R.RESET} {report['consolidated']} group(s) of similar memories "
+                       f"merged, {report.get('superseded', 0)} out of date")
+        return f"{context}\n{memory}"
 
     def show_history(self, limit: int = 8) -> bool:
         """Prints the recent conversation of the current session. Returns False if there is none."""
@@ -491,6 +783,9 @@ class AgentChatApp:
     async def run_async(self, initial_message: Optional[str] = None) -> None:
         self.loop = asyncio.get_running_loop()
         self.io.loop = self.loop
+        if self.fullscreen:
+            await self._run_fullscreen(initial_message)
+            return
         with patch_stdout(raw=True):
             self.write(self.banner())
             if self.full_access:
@@ -502,8 +797,28 @@ class AgentChatApp:
         await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
         print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
 
+    async def _run_fullscreen(self, initial_message: Optional[str]) -> None:
+        """Runs on the alternate screen; afterwards the terminal is as it was, plus a short recap."""
+        with alt_screen(self.screen_stream), \
+                capture_output(self._captured_line, native_stderr=self.capture_native_stderr):
+            if self.full_access:
+                self.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+            self.show_history()
+            if initial_message:
+                self.loop.call_soon(self.submit, initial_message)
+            await self.app.run_async()
+        if self.io.last_answer:
+            print(R.render_message(self.io.last_answer))
+        await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
+        print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
+
     def run(self, initial_message: Optional[str] = None) -> None:
         asyncio.run(self.run_async(initial_message))
+
+
+def fullscreen_enabled(prog) -> bool:
+    """Full screen unless TUI_FULLSCREEN is false or there is no terminal to draw on."""
+    return fullscreen_setting(getattr(prog, "config", None)) and is_interactive()
 
 
 def run_agent_chat(prog, pipeline: str = "default.json", session_id: Optional[str] = None,

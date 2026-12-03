@@ -1,3 +1,4 @@
+import os
 import threading
 from typing import Any, Optional
 import uvicorn
@@ -59,6 +60,7 @@ class JarvisServerModule(BaseModule):
         self._fastapi_app = create_app(self._brain_hub, config, modules=self.kwargs.get("modules"))
         # POST /api/v1/shutdown calls this after its reply is sent.
         self._fastapi_app.state.shutdown_handler = self.shutdown
+        self._publish_local_token()
 
         # 3. Setup Uvicorn config
         uvicorn_config = uvicorn.Config(
@@ -85,6 +87,28 @@ class JarvisServerModule(BaseModule):
         self._server_thread.start()
         self._server_thread.join()
 
+    def _publish_local_token(self) -> None:
+        """Lets this machine's CLI use the protected routes (``ai models load|unload``) unpaired."""
+        from ai.services.local_server import local_token_path, remove_stale_tokens
+        try:
+            self._token_file = local_token_path(os.getpid())
+            remove_stale_tokens(os.path.dirname(self._token_file))
+            self._fastapi_app.state.auth.publish_local_token(self._token_file)
+            import atexit
+            atexit.register(self._remove_local_token)  # Ctrl+C / SIGTERM skip shutdown()
+        except Exception as e:
+            self._token_file = None
+            func.error(f"Cannot write the local CLI token: {e}. 'ai models load|unload' will need pairing.")
+
+    def _remove_local_token(self) -> None:
+        path = getattr(self, "_token_file", None)
+        if path:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            self._token_file = None
+
     def get_instance(self) -> Optional[BrainHub]:
         """Returns the active BrainHub instance."""
         return self._brain_hub
@@ -95,6 +119,7 @@ class JarvisServerModule(BaseModule):
         
         if self._uvicorn_server:
             self._uvicorn_server.should_exit = True
+        self._remove_local_token()
             
         if self._brain_hub:
             self._brain_hub.unload_brain()

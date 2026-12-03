@@ -72,6 +72,9 @@ class ResponseParser:
                 
         return '\n'.join(fixed_lines)
 
+    _TOOL_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
+    _NO_TOOL = {"none", "null", "n/a", "na", "no", "nothing", "-"}
+
     def _parse_tool_block(self, tool_header: str, content: str) -> Dict[str, Any]:
         """
         Parses the tool block which includes:
@@ -92,6 +95,10 @@ class ResponseParser:
         
         tool_name = lines[0].strip() # This successfully captures 'read_dir'
         remaining_content = lines[1] if len(lines) > 1 else ""
+        if not self._TOOL_NAME_RE.match(tool_name) or tool_name.lower() in self._NO_TOOL:
+            # "____@tool:" with no name (the next line is "INTENT: ..."), or "____@tool: None":
+            # the model is not calling a tool.
+            return {"tool_name": "", "tool_parameters": {}, "intent": ""}
         
         tool_data = {
             "tool_name": tool_name,

@@ -117,3 +117,19 @@ def test_knowledge_query_runs_the_knowledge_agent():
     args = parse("knowledge", "query", "how", "are", "sessions", "saved?", "-md", "agents/lite")
     assert (args.agent, args.pipeline, args.msg, args.model) == (True, "knowledge.json", "how are sessions saved?", "agents/lite")
     assert "query_words" not in vars(args) or not args.query_words
+
+
+def test_models_server_actions():
+    status = parse("models", "status")
+    assert status.model_status and not status.load_model and not status.unload_model
+    load = parse("models", "load", "agents/lite", "--server", "19999")
+    assert load.load_model == "agents/lite" and load.on_busy == "wait" and load.server_target == "19999"
+    assert parse("models", "load", "small", "--force").on_busy == "force"
+    assert parse("models", "load", "small", "--no-wait").on_busy == "fail"
+    assert parse("models", "unload").unload_model
+    assert parse("models", "generate", "x", "--type", "gguf", "--force").force is True
+
+
+def test_models_load_force_and_no_wait_exclude_each_other():
+    with pytest.raises(SystemExit):
+        parse("models", "load", "small", "--force", "--no-wait")

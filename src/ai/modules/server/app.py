@@ -13,6 +13,7 @@ import ai.functions as func  # reuse your logging utilities
 
 from ai.modules.server.schemas import (
     ChatCompletionRequest,
+    LoadModelRequest,
     UpdateSessionRequest,
     PromptCreateRequest,
     PromptUpdateRequest,
@@ -53,6 +54,8 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     """
     SESSION_ROOT_DIR = Path(func.get_root_directory()) / "sessions" / "server"
     PROMPT_ROOT_DIR = Path(func.get_root_directory()) / "system"
+    from ai.modules.server.services.chat import move_legacy_cli_sessions
+    move_legacy_cli_sessions(SESSION_ROOT_DIR)
 
     app = FastAPI(title="JARVIS Neural Hub")
 
@@ -144,6 +147,34 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         ``model``, ``prompt_tokens``, ``total_tokens``, ``output_tokens``, ``window``, ``usage_percent``.
         """
         return brain_hub.get_stats()
+
+    @app.post("/api/v1/model/load")
+    async def load_model(payload: LoadModelRequest, device: dict = Depends(require_device)):
+        """
+        Loads a model config now, so the next chat does not wait for it (``ai models load``).
+        A different loaded model is swapped out; ``on_busy`` says what happens while it is in use
+        by a chat or an agent run: ``wait`` (default), ``fail`` (409) or ``force`` (cancel the work,
+        then swap). The model already loaded is left as it is.
+
+        Returns:
+            ``{"status": "loaded", "model": <key>, "previous": <key that was loaded, or null>}``.
+        """
+        from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
+        previous = brain_hub.current_model_id if brain_hub.orchestrator.llm is not None else None
+        if previous and previous == brain_hub.model_key(payload.model):
+            # Already loaded: leave it (and the system prompt of whatever is using it) alone.
+            return {"status": "loaded", "model": previous, "previous": previous}
+        try:
+            # Off the event loop: a load (or a swap waiting for the model to be free) takes a while.
+            await asyncio.to_thread(brain_hub.get_brain, payload.model.strip(), "", None, payload.on_busy)
+        except ModelNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+        except ModelBusyError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except ModelLoadError as e:
+            raise HTTPException(status_code=500, detail=str(e))
+        auth.audit("load", device_id=device["device_id"], model=brain_hub.current_model_id, previous=previous)
+        return {"status": "loaded", "model": brain_hub.current_model_id, "previous": previous}
 
     @app.post("/api/v1/model/unload")
     async def unload_model(request: Request, device: dict = Depends(require_device)):

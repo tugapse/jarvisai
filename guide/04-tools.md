@@ -149,7 +149,7 @@ These are covered in [Knowledge & memory](05-knowledge-memory.md). In short:
 | `knowledge_status` / `update_knowledge` | Check coverage / regenerate knowledge for files. |
 | `ingest_knowledge` | Register a folder of knowledge or docs for this project. |
 | `query_memory` | Recall facts and decisions from earlier sessions. |
-| `remember` | Store a fact, decision or preference. |
+| `remember` | Store a fact, decision or preference; older memories it updates (or names in `replaces`) are marked superseded. |
 | `trigger_reflection` | Ask the model to distil recent memories into higher-level ones. |
 
 ## Safety
