@@ -82,6 +82,21 @@ The default model is `MODEL_CONFIG_NAME` in `config.json` (initially `default.js
 `ai models generate` writes the new file to `user/models/`; it refuses to replace an existing one
 unless you add `--force`.
 
+**Load and unload on the local server.** With a JARVIS server running on this machine
+(`ai server` or `ai service`), you can choose what it holds in the GPU from the terminal:
+
+```bash
+./run.sh models status                  # what it has loaded and what it is doing
+./run.sh models load agents/gemma4-gguf # load now; another loaded model is swapped out
+./run.sh models unload                  # free the GPU/RAM
+```
+
+If the loaded model is busy (a chat or an agent run), `load` waits until it's free. `--no-wait`
+gives up instead, and `--force` cancels that work and swaps. When several servers are running,
+pick one with `--server PORT`. No pairing is needed (see
+[the local CLI token](07-server.md#the-local-cli-token)). The server's idle unload
+(`SERVER_IDLE_UNLOAD_MINUTES`) still applies to a model loaded this way.
+
 **Shipped configs** (in `system/models/`):
 
 | Folder | Configs |

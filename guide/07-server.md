@@ -41,7 +41,7 @@ Big models need a big GPU, and loading one takes time and memory. The server loa
 The model it loads first is the usual default (`MODEL_CONFIG_NAME` / `--model`); requests can ask
 for another model config and the server swaps safely (see [Sharing one model](#sharing-one-model)).
 Without `--model` it can start empty and load on the first request. After
-`SERVER_IDLE_UNLOAD_MINUTES` (default 15) without use it unloads the model to free the GPU.
+`SERVER_IDLE_UNLOAD_MINUTES` (default 10) without use it unloads the model to free the GPU.
 
 Open `http://<server-ip>:9999` in a browser for the web UI.
 
@@ -165,8 +165,18 @@ The server tracks who's using the loaded model. When a request needs a different
 | `fail` | The swap is refused (busy). |
 | `force` | The current work is cancelled, then the model is swapped — only on an explicit request. |
 
-Running work is never swapped out from under itself by default. `POST /api/v1/model/unload` frees
-the GPU.
+Running work is never swapped out from under itself by default. `POST /api/v1/model/load`
+(`{"model": KEY, "on_busy": "wait"|"fail"|"force"}`) loads a config now, and
+`POST /api/v1/model/unload` frees the GPU. From the terminal: `ai models status|load|unload`.
+
+### The local CLI token
+
+`ai models load|unload` use protected routes without pairing. At start the server writes a random
+token to `<pid>.token` in the process registry folder (`$XDG_RUNTIME_DIR/jarvis/pids/`, mode 600,
+so only the same user can read it), and accepts it as the device `local-cli`, only from a loopback
+address and only as a Bearer token (never as a cookie). The file is removed when the server exits;
+one left behind by a crash is removed at the next start. The audit log records these requests
+with `"device_id": "local-cli"`.
 
 ### The CLI uses a running server automatically
 
@@ -183,7 +193,7 @@ running on the same machine (`ai server` or `ai service`). When the model to loa
 
 The CLI prints `[ * ] Using the JARVIS server at http://127.0.0.1:9999 (default).` when it does.
 Only inference moves: tools, files and sessions stay in the CLI. The server keeps the history of these requests in
-`sessions/server/cli/`, one file per CLI run. The server's model config decides the sampling, the
+`sessions/cli/`, one file per CLI run, apart from the web sessions so they never show up in the web client. The server's model config decides the sampling, the
 context window and vision. Gemini, OpenAI, Ollama and `jarvis` configs never use it.
 
 To load the model in the CLI process anyway: `--local` on one run (`ai --local`, `ai agent --local`,
@@ -251,7 +261,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 |------|-----------|
 | Health | `GET /api/health`, `GET /api/v1/stats` |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
-| Model | 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
+| Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
@@ -270,7 +280,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_ALLOWED_ORIGINS` | `http://localhost:4200` | CORS origins (the frontend dev server). |
 | `SERVER_RELAY_URL` | — | Relay mode target. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
-| `SERVER_IDLE_UNLOAD_MINUTES` | `15` | Unload the model after this many minutes without use, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. |
+| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |
 | `USE_LOCAL_SERVER` | `auto` | CLI side: `auto` sends local models to a server running on this machine; `never` always loads them in the CLI (same as `--local`). |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes. |

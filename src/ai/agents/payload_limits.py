@@ -12,7 +12,7 @@ from typing import Any, Dict
 DEFAULT_TOOL_RESULT_MAX_CHARS = 12000
 
 
-def _truncate_text(text: str, budget: int, first_line: int = 1):
+def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):
     lines = text.split("\n")
     kept, size = [], 0
     for line in lines:
@@ -21,9 +21,16 @@ def _truncate_text(text: str, budget: int, first_line: int = 1):
         kept.append(line[:budget] if not kept else line)
         size += len(line) + 1
     last = first_line + len(kept) - 1
-    total = first_line + len(lines) - 1
-    note = (f"\n... [truncated: showing lines {first_line}-{last} of {total}. Read the rest with "
-            f"read_file start_line={last + 1}, or search it with grep_file.]")
+    chunk_end = first_line + len(lines) - 1
+    total = max(file_total or 0, chunk_end)
+    # Name the next part exactly (same size as this one): small models otherwise re-read from the
+    # start or ask for an open-ended range that gets cut at the same place again.
+    next_end = min(chunk_end, last + len(kept))
+    if chunk_end - next_end <= len(kept) // 4:
+        next_end = chunk_end  # a few lines left over: take them in the same read
+    note = (f"\n... [truncated: showing lines {first_line}-{last} of {total}. Next part: read_file "
+            f"start_line={last + 1} end_line={next_end}. Do not read from line 1 again. To find "
+            f"something specific, grep_file is faster than reading the file.]")
     return "\n".join(kept) + note
 
 
@@ -45,8 +52,10 @@ def cap_tool_result(result: Any, max_chars: int = DEFAULT_TOOL_RESULT_MAX_CHARS)
         capped = {}
         for path, content in files.items():
             if isinstance(content, str) and len(content) > budget:
-                first = (starts.get(path) or [1])[0] if isinstance(starts.get(path), (list, tuple)) else 1
-                capped[path] = _truncate_text(content, budget, int(first or 1))
+                span = starts.get(path) if isinstance(starts.get(path), (list, tuple)) else [1]
+                first = int(span[0] or 1) if span else 1
+                file_total = int(span[2] or 0) if len(span) > 2 else 0
+                capped[path] = _truncate_text(content, budget, first, file_total)
             else:
                 capped[path] = content
         return {**result, "files": capped, "truncated": True}

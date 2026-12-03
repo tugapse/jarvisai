@@ -64,6 +64,7 @@ class ProgramSetting(Enum):
     LTM_LLM_IMPORTANCE = "LTM_LLM_IMPORTANCE"      # Ask the LLM to rate each memory (slow); default: by memory type
     LTM_INJECT_TOP_K = "LTM_INJECT_TOP_K"          # Memories injected into the agent payload per step (0 = off)
     LTM_MIN_RELEVANCE = "LTM_MIN_RELEVANCE"        # Minimum similarity for an injected memory
+    LTM_EXPIRE_DAYS = "LTM_EXPIRE_DAYS"            # {kind: days} a memory lives without being recalled (0 = forever), over the defaults
     LTM_AUTO_REFLECT_MIN = "LTM_AUTO_REFLECT_MIN"  # New memories that trigger a reflection when a run ends (0 = off)
     KNOWLEDGE_ENABLED = "KNOWLEDGE_ENABLED"        # Knowledge module (on unless false)
     KNOWLEDGE_SOURCES = "KNOWLEDGE_SOURCES"        # ["path", {"id","path","kind": auto|knowledge|docs}]; relative to the workspace
@@ -86,6 +87,7 @@ class ProgramSetting(Enum):
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
     USE_LOCAL_SERVER = "USE_LOCAL_SERVER"  # auto (default): local models run on a JARVIS server already running here; never: always load here
+    TUI_FULLSCREEN = "TUI_FULLSCREEN"  # true (default): chat and agent use the whole terminal (alternate screen, restored on exit); false: inline
 
     def __str__(self) -> str:
         """Returns the string value associated with the enum member."""

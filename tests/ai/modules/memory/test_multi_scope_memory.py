@@ -92,7 +92,7 @@ def test_query_memory_output(db):
     mem = MultiScopeMemory(db_path=path, project_paths=projects)
     res = mem.tools.get_tools()["query_memory"](query="spaces or tabs")
     assert res["status"] == "SUCCESS"
-    assert res["results"][0].startswith("[global][user_preference]")
+    assert res["results"][0].startswith("[global][user_preference · ")
 
 
 def test_new_collections_store_scope_key(db):

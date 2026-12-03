@@ -45,7 +45,9 @@ thinking animation (useful in scripts and logs).
 ./run.sh --model chat/default --system-file my-persona.md
 ```
 
-A conversation with the model, with streaming answers.
+A conversation with the model, with streaming answers. It runs on the terminal's alternate
+screen, under the JARVIS header; on exit the terminal is restored as it was and the last answer
+is printed (`TUI_FULLSCREEN: false` keeps the old inline mode).
 
 | Input | Action |
 |-------|--------|
@@ -69,9 +71,25 @@ agent chat. If long-term memory is enabled, chat messages are stored as memories
 ./run.sh agent --resume
 ```
 
-A multi-turn chat with the agent pipeline. While it works you see its status line, tool calls,
-results and approval requests inline. You can keep typing: messages sent while it's busy are
-queued.
+A multi-turn chat with the agent pipeline. It uses the whole terminal (its alternate screen):
+
+- the **header** stays at the top: model, pipeline, session and folder, a small robot that reacts
+  to what the agent does (thinking, waiting for approval, done, error) and a line from the bot
+  (a greeting, tips, the current task);
+- the **conversation** scrolls in the middle (`PgUp`/`PgDn`, `Shift+↑/↓`, the mouse wheel; with
+  mouse support on, hold `Shift` to select text);
+- the **input** and the status bar stay at the bottom.
+
+While it works you see its status line, tool calls and results. You can keep typing: messages
+sent while it's busy are queued. When a tool needs approval, the input is replaced by an
+approval panel with the preview (command, new file, diff) and the answers: `y` allow, `a` always
+(when the call has a scope), `n`/`Esc` deny, or `←`/`→` and `Enter`. Keys pressed in the first
+moment after the panel opens don't approve anything, so a message being typed can't confirm it
+by accident.
+
+On exit the terminal is restored as it was, and the last answer and the resume command are
+printed. `TUI_FULLSCREEN: false` in `config.json` keeps the old inline layout (output in the
+terminal's scrollback).
 
 Keys and commands:
 
@@ -82,15 +100,24 @@ Keys and commands:
 | `Esc` | Interrupt the running turn |
 | `Ctrl+C` | Interrupt; exit when idle |
 | `Ctrl+D` | Exit on an empty line |
+| `PgUp` / `PgDn`, `Shift+↑/↓` | Scroll the conversation (`Home`/`End` on an empty input: start/end) |
 | `@path` | Attach a file (Tab completes) |
 | `/help` | Commands and keys |
+| `/model [config]` | Show or switch the model (same session) |
 | `/clear` | Start a fresh session |
+| `/compact` | Compress the session's context now and consolidate long-term memory (a reflection, then similar memories are merged) |
+| `/memory [all\|search TEXT\|show ID\|forget ID\|restore ID\|conflicts]` | Long-term memory of this run (see [Managing it](05-knowledge-memory.md#long-term-memory)) |
 | `/resume` | List or resume saved sessions |
 | `/session` | Show the current session |
 | `/pipeline [name]` | Show or switch the pipeline |
+| `/knowledge [text]` | Switch to the `knowledge` pipeline (questions about all your projects); the text, if any, is sent as the first message |
+| `/plan [text]` | Switch to the `plan` pipeline: polish an idea with the agent and get a plan; the text, if any, is sent as the first message |
 | `/tools` | Tools available to each agent |
 | `/thoughts` | Toggle showing the agents' reasoning |
 | `/exit`, `/quit` | Quit |
+
+Pipelines can declare their own shortcut (`"command": "/name"` in the pipeline file, see
+[Agents › Pipelines](03-agents.md#pipelines)); `/help` lists them with their descriptions.
 
 How agents work is in [Agents](03-agents.md).
 
@@ -154,8 +181,10 @@ ai COMMAND --help            help for one command
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
+| `ai memory list\|search\|show\|forget\|restore\|conflicts\|consolidate` | Long-term memory of this folder: look at it, forget or restore memories, merge similar ones with the model (see [Managing it](05-knowledge-memory.md#long-term-memory)). |
 | `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |
 | `ai models list` | Available model configs (user and system). |
+| `ai models status` / `load NAME` / `unload` | What the JARVIS server on this machine has loaded; load a config there now (`--no-wait`, `--force`), or free it. `--server PORT` when several run. |
 | `ai models generate NAME --type TYPE` | New model config in `user/models/`. Types: `ollama`, `causal_lm`, `seq2seq_lm`, `gguf`, `gemini`, `openai`, `jarvis`. An existing config is kept unless you add `--force`. |
 | `ai tools create NAME` | Skeleton for your own tool in `user/tools/`. |
 | `ai mcp list` / `enable NAME` / `disable NAME` | MCP servers (browser, GitHub…): shipped disabled, turn on what you use. |

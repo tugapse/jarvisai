@@ -52,7 +52,7 @@ class BrainHub:
     RELAY_TIMEOUT = 5.0          # seconds for the Brain Server's model list / health
     RELAY_CACHE_SECONDS = 10.0   # the remote model list is reused this long
     RELAY_SESSION_FOLDER = "relay"  # where the Brain Server keeps the history of relayed calls
-    IDLE_UNLOAD_DEFAULT_MINUTES = 15  # SERVER_IDLE_UNLOAD_MINUTES when unset
+    IDLE_UNLOAD_DEFAULT_MINUTES = 10  # SERVER_IDLE_UNLOAD_MINUTES when unset
     IDLE_CHECK_SECONDS = 30.0         # how often the idle unloader looks
 
     def __init__(self, config: ProgramConfig, relay_url: Optional[str] = None):
@@ -473,7 +473,7 @@ class BrainHub:
     def idle_unload_seconds(self) -> float:
         """
         Idle time after which the loaded model is unloaded (SERVER_IDLE_UNLOAD_MINUTES,
-        default 15). 0 = never. Always 0 in relay mode: there is no local model to free.
+        default 10). 0 = never. Always 0 in relay mode: there is no local model to free.
         """
         if self.relay_url:
             return 0.0
@@ -516,14 +516,26 @@ class BrainHub:
             self._publish_activity()
             return key
 
+    def _write_idle_setting(self) -> None:
+        if self.relay_url or self.config is None or not hasattr(self.config, "add_missing_to_file"):
+            return
+        try:
+            if self.config.get(ProgramSetting.SERVER_IDLE_UNLOAD_MINUTES) is None:
+                self.config.add_missing_to_file(
+                    {ProgramSetting.SERVER_IDLE_UNLOAD_MINUTES: self.IDLE_UNLOAD_DEFAULT_MINUTES})
+        except Exception as e:
+            func.debug(f"BrainHub: cannot write SERVER_IDLE_UNLOAD_MINUTES to config.json: {e}")
+
     def start_idle_unloader(self) -> bool:
         """
         Starts the background thread that calls ``unload_if_idle`` every IDLE_CHECK_SECONDS.
         Does nothing when the setting is 0, in relay mode, or when it already runs.
+        A config.json without the setting gets it written with the default, so it is easy to find.
 
         Returns:
             True when the thread runs.
         """
+        self._write_idle_setting()
         limit = self.idle_unload_seconds()
         if limit <= 0:
             return False

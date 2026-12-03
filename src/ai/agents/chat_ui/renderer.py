@@ -464,6 +464,69 @@ def render_permission(tool: str, params: Dict[str, Any], keys: bool = True) -> s
     return "\n".join([head, *body, choices])
 
 
+def permission_choices(tool: str, params: Dict[str, Any]):
+    """The answers offered for a gated call: (key, label, choice), "always" only when it has a scope."""
+    from ai.agents.agent_io import PERMISSION_ALWAYS, PERMISSION_NO, PERMISSION_YES
+    from ai.agents.tool_preview import always_scope
+
+    scope = always_scope(tool, params)
+    choices = [("y", "Allow", PERMISSION_YES)]
+    if scope:
+        choices.append(("a", f"Always · {_truncate(_display_path(scope), 40)}", PERMISSION_ALWAYS))
+    choices.append(("n", "Deny", PERMISSION_NO))
+    return choices
+
+
+def render_permission_panel(tool: str, params: Dict[str, Any], width: Optional[int] = None,
+                            selected: int = 0) -> str:
+    """
+    The approval panel of the full-screen chat: a card in the warning color with the tool and its
+    target, the preview (command, new file, diff…) and the answers as buttons; ``selected`` is the
+    highlighted one (←/→ move it, enter picks it).
+    """
+    from ai.agents.tool_preview import request_summary
+
+    warn = TerminalUI.WARN
+    inner = max(30, (width or terminal_width()) - 2)
+    subject, body = request_summary(tool, params)
+    title = f" {warn}{BOLD}⚠ Permission required{RESET} "
+    rows = ["", f"  {BOLD}{tool}{RESET}" + (f"  {subject}" if subject else "")]
+    if body:
+        rows.append("")
+        rows += [_fit(line, inner - 1) for line in body]
+    rows.append("")
+    buttons = []
+    for i, (key, label, _) in enumerate(permission_choices(tool, params)):
+        color = RED if key == "n" else GREEN
+        if i == selected:
+            buttons.append(f"\033[7m{color} {key} {RESET}\033[7m {label} {RESET}")
+        else:
+            buttons.append(f"{color}[{key}]{RESET} {label}")
+    rows.append(_fit("  " + "   ".join(buttons), inner - 1))
+    rows.append(f"  {GREY}←/→ choose · enter confirm · esc deny{RESET}")
+    top = f"{warn}╭─{RESET}{title}{warn}{'─' * max(0, inner - 1 - visible_len(title))}╮{RESET}"
+    middle = [f"{warn}│{RESET}{row}{' ' * max(0, inner - visible_len(row))}{warn}│{RESET}" for row in rows]
+    bottom = f"{warn}╰{'─' * inner}╯{RESET}"
+    return "\n".join([top, *middle, bottom])
+
+
+def _fit(text: str, width: int) -> str:
+    """Cuts an ANSI line to ``width`` visible characters (colors kept)."""
+    if visible_len(text) <= width:
+        return text
+    out, seen, i = "", 0, 0
+    while i < len(text) and seen < width - 1:
+        match = _ANSI_RE.match(text, i)
+        if match:
+            out += match.group(0)
+            i = match.end()
+            continue
+        out += text[i]
+        seen += 1
+        i += 1
+    return out + f"…{RESET}"
+
+
 def render_permission_answer(tool: str, params: Dict[str, Any], choice: str) -> Optional[str]:
     """What stays in the transcript once the box is answered: only a new "always" rule is worth a line."""
     from ai.agents.agent_io import PERMISSION_ALWAYS

@@ -72,6 +72,12 @@ class ChatCompletionRequest(BaseModel):
     on_busy: Optional[Literal["wait", "fail", "force"]] = None
     session_title: Optional[str] = None
 
+class LoadModelRequest(BaseModel):
+    """``POST /api/v1/model/load``: the config key to load and what to do if the model in use is busy."""
+    model: str
+    on_busy: Literal["wait", "fail", "force"] = "wait"
+
+
 class UpdateSessionRequest(BaseModel):
     """
     Defines the structure for updating an existing chat session.

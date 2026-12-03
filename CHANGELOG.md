@@ -1,5 +1,31 @@
 # Changelog
 
+## [v3.17.0] - 2026-12-03
+
+### Features
+- feat(memory): Consolidate similar memories; ai memory and /memory — groups of similar memories are rewritten by the model as the statements true now (newer wins, the user's word over reflections) on /compact and after a run that reflected; `ai memory list|search|show|forget|restore|conflicts|consolidate` and `/memory` in the agent chat; reflections no longer store repeats or supersede user facts
+- feat(memory): Memories about changed files and unused memories go stale — distilled observations and episodes keep file fingerprints and are flagged "may be outdated" (and left out of the injected memory) when a file changes; lifetimes per kind counted from the last recall (`LTM_EXPIRE_DAYS`)
+- feat(memory): Newer facts supersede the memories they update — `remember` checks similar memories with the model (same / updates / unrelated), marks the outdated ones superseded (kept, never deleted), accepts `replaces`; recalled memories show their date and id
+- feat(agent): Pipeline shortcuts in the agent chat; /knowledge and /plan — a pipeline file with `"command": "/name"` gets a chat command; new `plan` pipeline to polish an idea into a plan without changing anything
+- feat(chat): Run the chat on the alternate screen with the new header
+- feat(agent): Full-screen agent chat with pinned header and approval panel — alternate screen restored on exit, animated header, input and status bar pinned, scrollable transcript, clearer approval panel (`TUI_FULLSCREEN`)
+- feat(agent): Introduce session compaction and memory reflection (`/compact`)
+- feat(server): Implement server control interface
+- feat(chat_ui): Add model switching capability and CLI session separation
+
+### Bug Fixes
+- fix(agent): Guide truncated file reads; ignore a nameless ____@tool — the truncation note names the exact next part to read
+- fix(llm): remove unused print_mode parameter in LLMProvider
+
+### Refactors
+- refactor(gpu_advisor): Update logging mechanism in server interaction
+
+### Maintenance
+- docs(config): Update idle unload timeout defaults
+- docs(cli): Update model commands and server interaction documentation
+- test(brain_hub): Update idle unload loop condition
+- chore: update version to 3.16.0 in pyproject.toml
+
 ## [v3.16.0] - 2026-12-02
 
 ### Features

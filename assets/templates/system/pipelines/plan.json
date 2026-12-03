@@ -1,0 +1,32 @@
+{
+  "name": "Planning partner",
+  "command": "/plan",
+  "description": "Talks an idea or request through with you and turns it into a clear plan. Reads files, knowledge and memory; changes nothing.",
+  "entry_point": "PLANNER",
+  "max_iterations": 80,
+  "mcp": false,
+  "agents": {
+    "PLANNER": {
+      "role": "management",
+      "prompt_file": "agents/plan.md",
+      "tools": [
+        "read_dir",
+        "read_file",
+        "read_files",
+        "grep_file",
+        "smart_search",
+        "search_knowledge",
+        "get_component",
+        "knowledge_neighbors",
+        "find_symbol",
+        "read_doc",
+        "query_memory",
+        "remember"
+      ],
+      "allowed_targets": [
+        "PLANNER",
+        "USER"
+      ]
+    }
+  }
+}

@@ -173,7 +173,19 @@ class ContextEnricher:
     def _memory_block(self, task: str) -> List[str]:
         if self.ltm is None or not self.ltm_top_k:
             return []
-        hits = self.ltm.search(task, top_k=self.ltm_top_k * 2, min_relevance=self.ltm_min_relevance)
+        try:
+            # Memories about files that changed since are left out of the payload (query_memory still
+            # finds them, marked as possibly outdated).
+            hits = self.ltm.search(task, top_k=self.ltm_top_k * 2, min_relevance=self.ltm_min_relevance, skip_stale=True)
+        except TypeError:
+            hits = self.ltm.search(task, top_k=self.ltm_top_k * 2, min_relevance=self.ltm_min_relevance)
         hits.sort(key=lambda h: (h.get("type") in PRIORITY_MEMORY_TYPES, h.get("score", 0)), reverse=True)
-        return [(f"[{h['project']}]" if h.get("project") else "") +
-                f"[{h.get('type', 'memory')}] {_short(h.get('content', ''), 300)}" for h in hits[:self.ltm_top_k]]
+        from ai.modules.vector_memory.vector_memory import memory_date
+        lines = []
+        for h in hits[:self.ltm_top_k]:
+            label = h.get('type', 'memory')
+            date = memory_date(h.get("created_at")) if h.get("created_at") else ""
+            if date:
+                label += f" · {date}"  # when two memories disagree, the newer one is current
+            lines.append((f"[{h['project']}]" if h.get("project") else "") + f"[{label}] {_short(h.get('content', ''), 300)}")
+        return lines

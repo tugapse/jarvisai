@@ -220,6 +220,7 @@ that is already there keeps its value.
 | `THINKING_MODE` | `progressbar` | How the "thinking" animation is shown. |
 | `ENABLE_THINKING_DISPLAY` | `true` | Show the thinking animation (`--no-think-anim`). |
 | `TOKENS_PER_PRINT` | `50` | Tokens buffered before printing. |
+| `TUI_FULLSCREEN` | `true` | The chat and the agent chat use the whole terminal (its alternate screen, restored as it was on exit): the header stays at the top and the input at the bottom. `false` keeps the inline layout, where output goes to the terminal's scrollback. Without a terminal (pipes) the inline layout is always used. |
 
 ### Agents
 
@@ -259,6 +260,7 @@ that is already there keeps its value.
 | `LTM_SCOPE` | `project` | `project`, `session` or `global`. |
 | `LTM_INJECT_TOP_K` | `4` | Memories added to each agent step (0 = off). |
 | `LTM_MIN_RELEVANCE` | `0.3` | Minimum similarity for a memory to be added. |
+| `LTM_EXPIRE_DAYS` | see [Lifetimes](05-knowledge-memory.md#long-term-memory) | Days each memory kind lives without being recalled, e.g. `{"episode": 365}` (`0` = forever). Decisions, preferences, facts and reflections never expire. |
 | `LTM_AUTO_REFLECT_MIN` | `15` | New memories that trigger a reflection at the end of a run (0 = off). |
 | `LTM_LLM_IMPORTANCE` | `false` | Ask the model to rate each memory (slower) instead of rating by type. |
 | `VECTOR_RECENCY_WEIGHT` / `VECTOR_IMPORTANCE_WEIGHT` / `VECTOR_RELEVANCE_WEIGHT` | `1.0` | How memories are ranked. |
@@ -280,7 +282,7 @@ that is already there keeps its value.
 | `SERVER_ALLOWED_ORIGINS` | `localhost:4200` | Browser origins allowed by CORS. |
 | `SERVER_RELAY_URL` | — | Brain Server for relay mode (same as `ai server --relay`). |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
-| `SERVER_IDLE_UNLOAD_MINUTES` | `15` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
+| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
 | `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |
 | `SERVER_FRONTEND_VERSION` | bundled | Cached web UI version to serve (`ai server frontend use`). |

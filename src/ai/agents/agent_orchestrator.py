@@ -399,6 +399,73 @@ class AgentOrchestrator(Events):
 
         return start_iteration, current_agent
 
+    def compact_session(self, session_id: str) -> Dict[str, Any]:
+        """
+        Compacts a session between turns (the agent chat's /compact): the Sentinel compresses every
+        agent's context whatever the pressure (older heavy tool results are distilled and archived to
+        long-term memory, the history is pruned), the lean state is committed as the session's newest
+        state, and a long-term memory reflection consolidates what piled up.
+
+        Returns:
+            A report: ``session`` (False when nothing is saved yet), ``summarized`` (tool results
+            distilled), ``pruned`` (history entries dropped), ``ltm`` (memory enabled), ``insights``
+            (stored by the reflection), ``reflection_error`` (text, when it failed) and
+            ``consolidated`` / ``superseded`` (groups of similar memories resolved, memories made out of date).
+        """
+        self.session_id = session_id
+        self.session_manager = AgentSessionManager(session_id)
+        self._initialize_modules()
+        report: Dict[str, Any] = {"session": False, "summarized": 0, "pruned": 0,
+                                  "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None,
+                                  "consolidated": 0, "superseded": 0}
+
+        state = self.session_manager.get_session()
+        if state:
+            report["session"] = True
+            self._apply_state(state)
+            self._original_request = state.get("user_request")
+            for agent in self.agents:
+                mem = self.memory.get_agent_memory(agent)
+                if mem is None:
+                    continue
+                before_history = len(mem.history)
+                heavy = sum(1 for m in mem.messages_received
+                            if m.get("from") == "SYSTEM" and "result" in m
+                            and len(json.dumps(m["result"], default=str)) > 2000)
+                if not heavy and before_history <= 3:
+                    continue
+                self.context_sentinel.enforce_limits(agent, self.memory, {}, vector_memory=self.vector_memory,
+                                                     keep_recent_results=0, force=True)
+                report["summarized"] += heavy
+                report["pruned"] += before_history - len(mem.history)
+            if report["summarized"] or report["pruned"]:
+                self.session_manager.commit(self._capture_state(
+                    state.get("current_agent"), state.get("iteration", 0),
+                    state.get("last_user_message") or state.get("user_request") or ""))
+            self.context_sentinel.last_pressure = 0.0
+
+        if self.vector_memory is not None:
+            try:
+                report["insights"] = int(self.vector_memory.trigger_reflection() or 0)
+            except Exception as e:
+                func.debug(f"Reflection failed: {e}")
+                report["reflection_error"] = str(e)
+            consolidation = self._consolidate_memory()
+            report["consolidated"] = consolidation.get("changed", 0)
+            report["superseded"] = consolidation.get("superseded", 0)
+        return report
+
+    def _consolidate_memory(self) -> Dict[str, Any]:
+        """Resolves groups of similar long-term memories (VectorMemory.consolidate); {} when not possible."""
+        ltm = self.vector_memory
+        if ltm is None or not hasattr(ltm, "consolidate") or getattr(ltm, "llm", None) is None:
+            return {}
+        try:
+            return ltm.consolidate() or {}
+        except Exception as e:
+            func.debug(f"Memory consolidation failed: {e}")
+            return {}
+
     def _capture_state(self, next_agent: str, iteration: int,user_request: str) -> Dict[str, Any]:
         """
         Serializes current memory and orchestration metadata for session persistence.
@@ -1048,7 +1115,11 @@ class AgentOrchestrator(Events):
             parts = [f"Task: {task[:500]}", f"Outcome ({reason}): {(message or '').strip()[:700] or 'no message'}"]
             if changed:
                 parts.append("Files changed: " + ", ".join(changed[:15]))
-            ltm.add_memory("\n".join(parts), source=f"EPISODE_{self.session_id or ''}", memory_type="episode")
+            ltm.add_memory("\n".join(parts), source=f"EPISODE_{self.session_id or ''}", memory_type="episode",
+                           files=changed or None)
+            if hasattr(ltm, "expire_old") and not getattr(ltm, "_expiry_checked", False):
+                ltm._expiry_checked = True   # once per memory instance (per run)
+                ltm.expire_old()
         except Exception as e:
             func.debug(f"Could not record episode: {e}")
             return
@@ -1058,6 +1129,7 @@ class AgentOrchestrator(Events):
             try:
                 self.emit(AgentEventType.INFO, text="Consolidating long-term memory...", status="INFO")
                 ltm.trigger_reflection()
+                self._consolidate_memory()
             except Exception as e:
                 func.debug(f"Auto reflection failed: {e}")
 

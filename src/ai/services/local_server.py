@@ -83,6 +83,38 @@ def activity_state(activity: Optional[str]) -> str:
     return "busy"
 
 
+def local_token_path(pid, pid_directory: Optional[str] = None) -> str:
+    """Where server ``pid`` keeps the token this machine's CLI uses for its protected routes."""
+    if pid_directory is None:
+        from ai.services.directory_manager import DirectoryManager
+        pid_directory = DirectoryManager().get_pid_directory()
+    return os.path.join(pid_directory, f"{pid}.token")
+
+
+def read_local_token(server: dict, pid_directory: Optional[str] = None) -> Optional[str]:
+    """The local token of a registered server, or None (an older server, or another user's)."""
+    try:
+        with open(local_token_path(server.get("pid"), pid_directory), encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def remove_stale_tokens(pid_directory: str) -> None:
+    """Deletes the token files of servers that are no longer running (a crash leaves them)."""
+    try:
+        names = os.listdir(pid_directory)
+    except OSError:
+        return
+    for name in names:
+        stem, ext = os.path.splitext(name)
+        if ext == ".token" and stem.isdigit() and not ProcessManager.is_process_running(int(stem)):
+            try:
+                os.remove(os.path.join(pid_directory, name))
+            except OSError:
+                pass
+
+
 _SESSION_ID: Optional[str] = None
 
 
