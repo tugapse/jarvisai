@@ -32,7 +32,7 @@ refuse paths outside it (symlinks included). `execute_command` is not limited th
 one reason it needs your approval by default.
 
 Agent chat keys and commands (`/help`, `/model`, `/clear`, `/compact`, `/resume`, `/session`, `/pipeline`, `/tools`,
-`/thoughts`, `/exit`) are listed in [Interfaces › Agent chat](01-interfaces.md#agent-chat).
+`/thoughts`, `/exit`, and the pipeline shortcuts such as `/knowledge` and `/plan`) are listed in [Interfaces › Agent chat](01-interfaces.md#agent-chat).
 
 The web UI runs the same agents through the Brain Server (see [Server](07-server.md#agents-from-the-web)).
 
@@ -164,13 +164,15 @@ themselves; a plain agent with such a prompt logs a warning.
 ## Pipelines
 
 A pipeline is a JSON file that says which agents exist, who starts, which tools each one can use
-and who it can hand work to. Three ship with JARVIS (in `system/pipelines/`):
+and who it can hand work to. These ship with JARVIS (in `system/pipelines/`):
 
 | Pipeline | Agents | When to use |
 |----------|--------|-------------|
 | `default` | `MASTER` alone, with every tool | The usual choice. One agent that plans and does the work. |
 | `small` | `MASTER` (manager) + `ENGINEER` (edits files), `SECRETARY` (reads and searches), `SYSTEM_OPERATOR` (runs commands) | Small models (~8B): each agent has fewer tools and a narrower job. |
 | `multi` | `MASTER` + `PLANNER` + `ENGINEER`, `SECRETARY`, `SYSTEM_OPERATOR` | Bigger tasks that benefit from a separate planning step. |
+| `knowledge` (`/knowledge`) | `LIBRARIAN`, with knowledge and memory tools only | Questions about all your projects, answered from their knowledge and long-term memory (`ai knowledge query`). |
+| `plan` (`/plan`) | `PLANNER`, reading files, knowledge and memory; it changes nothing | Talking an idea or request through: it asks what only you can decide, points out gaps and risks, and ends with a plan (goal, decisions, steps, risks, checks). |
 
 `default.json`, shortened:
 
@@ -195,6 +197,7 @@ and who it can hand work to. Three ship with JARVIS (in `system/pipelines/`):
 | Key | Description |
 |-----|-------------|
 | `name`, `description` | Shown in the UI. |
+| `command` | Optional: a shortcut for the agent chat, e.g. `"/plan"`. Typing it switches the chat to this pipeline (a new session); text after it is sent as the first message. The `description` is the shortcut's help in `/help` and in the completion menu. |
 | `entry_point` | The agent that receives your message (default `MASTER`). |
 | `max_iterations` | Max steps per turn (default 300, like the shipped pipelines). |
 | `knowledge` | Optional: extra knowledge sources for this pipeline. |
@@ -207,7 +210,12 @@ and who it can hand work to. Three ship with JARVIS (in `system/pipelines/`):
 | `agents.<NAME>.knowledge` | Optional: only these knowledge source ids are visible to this agent. |
 
 Notes:
-- **MCP tools are added to every agent** automatically, on top of its `tools` list.
+- **MCP tools are added to every agent** automatically, on top of its `tools` list (`"mcp": false`
+  at the pipeline's top level turns that off, as `knowledge` and `plan` do).
+- **Shortcuts.** The chat reads `system/pipelines/` and then `user/pipelines/` when it starts. A
+  user file overrides the system file of the same name key by key: a user copy without `command`
+  keeps the shipped shortcut, and `"command": ""` removes it. A shortcut can't take the name of a
+  built-in command (`/help`, `/model`…).
 - An agent can always target itself (`SELF`), even if it's not in `allowed_targets`.
 - The shipped prompts: `agents/default.md`, `agents/jarvis.md` (the "Sentinel Architect"
   personality), `agents/gemini.md`, `agents/other/plain.md`, and the role prompts in

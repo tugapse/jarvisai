@@ -5,10 +5,13 @@ Each command is ``handler(app, arg) -> None``. Handlers run on the UI loop and
 print through ``app.write``.
 """
 
+import glob
+import json
 import os
+import re
 import uuid
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Dict
+from typing import TYPE_CHECKING, Callable, Dict, Optional
 
 from ai.config import ProgramConfig, ProgramSetting
 from ai.agents.chat_ui.renderer import BOLD, GREY, RED, RESET, GREEN
@@ -27,8 +30,15 @@ class Command:
 
 def _help(app: "AgentChatApp", arg: str) -> None:
     lines = [f"{BOLD}Commands{RESET}"]
-    for cmd in COMMANDS.values():
+    commands = getattr(app, "commands", None) or COMMANDS
+    for cmd in commands.values():
+        if cmd.name not in COMMANDS:
+            continue
         lines.append(f"  {GREEN}{cmd.name:<11}{RESET} {cmd.help}")
+    shortcuts = [cmd for name, cmd in commands.items() if name not in COMMANDS]
+    if shortcuts:
+        lines += ["", f"{BOLD}Pipelines{RESET} {GREY}(switch to it; text after the command is sent as the first message){RESET}"]
+        lines += [f"  {GREEN}{cmd.name:<11}{RESET} {cmd.help}" for cmd in shortcuts]
     lines += [
         "",
         f"{BOLD}Keys{RESET}",
@@ -92,16 +102,19 @@ def _resume(app: "AgentChatApp", arg: str) -> None:
         app.write(f"{GREY}Session {target[:8]} has no saved state yet; your next message starts it.{RESET}")
 
 
-def _pipeline(app: "AgentChatApp", arg: str) -> None:
+def _pipeline(app: "AgentChatApp", arg: str) -> bool:
+    """Shows or switches the pipeline. Returns True when it switched."""
     arg = arg.strip()
     if not arg:
         app.write(f"{GREY}Current pipeline:{RESET} {app.pipeline}  {GREY}(/pipeline <name> to switch){RESET}")
-        return
+        return False
     try:
         app.switch_pipeline(arg)
         app.write(f"{GREY}Pipeline switched to{RESET} {arg}{GREY}; started a new session {app.session_id[:8]}.{RESET}")
+        return True
     except Exception as e:
         app.write(f"{RED}✗ Could not load pipeline '{arg}': {e}{RESET}")
+        return False
 
 
 def _tools(app: "AgentChatApp", arg: str) -> None:
@@ -142,3 +155,64 @@ COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/exit", "quit the chat", _exit, True),
     Command("/quit", "quit the chat", _exit, True),
 ]}
+
+
+# ---------------------------------------------------------------- pipeline shortcuts
+
+_COMMAND_RE = re.compile(r"^/[A-Za-z0-9][\w-]*$")
+
+
+def _shortcut_handler(pipeline: str) -> Callable[["AgentChatApp", str], None]:
+    def handler(app: "AgentChatApp", arg: str) -> None:
+        if _pipeline(app, pipeline) and arg.strip():
+            app.submit(arg.strip())
+    return handler
+
+
+def _normalize_command(value) -> Optional[str]:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    command = value.strip()
+    command = command if command.startswith("/") else "/" + command
+    return command if _COMMAND_RE.match(command) else None
+
+
+def pipeline_shortcuts(directory_manager=None) -> Dict[str, Command]:
+    """
+    Slash commands declared by pipelines: a pipeline file with ``"command": "/name"`` gets a
+    ``/name`` command that switches the chat to it; its ``description`` is the command's help.
+
+    System pipelines are read first, then user ones: a user file overrides the system file of the
+    same name key by key (a user copy without ``command`` keeps the system's shortcut; an empty
+    ``"command": ""`` removes it). Built-in commands always win over a shortcut with their name.
+    """
+    try:
+        from ai.services.directory_manager import DirectoryManager
+        dm = directory_manager or DirectoryManager()
+        directories = [dm.get_system_pipelines_directory(), dm.get_user_pipelines_directory()]
+    except Exception:
+        return {}
+
+    found: Dict[str, dict] = {}
+    for directory in directories:
+        for path in sorted(glob.glob(os.path.join(directory, "*.json"))):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except (OSError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            entry = found.setdefault(os.path.splitext(os.path.basename(path))[0], {})
+            for key in ("command", "description"):
+                if key in data:
+                    entry[key] = data[key]
+
+    shortcuts: Dict[str, Command] = {}
+    for name, entry in sorted(found.items()):
+        command = _normalize_command(entry.get("command"))
+        if command is None or command in COMMANDS or command in shortcuts:
+            continue
+        description = str(entry.get("description") or "").strip() or f"switch to the {name} pipeline"
+        shortcuts[command] = Command(command, description, _shortcut_handler(name))
+    return shortcuts

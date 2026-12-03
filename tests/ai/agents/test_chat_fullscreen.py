@@ -387,3 +387,95 @@ class TestFullScreenApp:
         future.set_result.assert_not_called()
         app_mod.AgentChatApp._answer_permission(chat, PERMISSION_NO)
         future.set_result.assert_called_once_with(PERMISSION_NO)
+
+
+# ---------------------------------------------------------------- pipeline shortcuts
+
+class TestPipelineShortcuts:
+    def _dirs(self, tmp_path, system=None, user=None):
+        import json as _json
+        sys_dir, user_dir = tmp_path / "system", tmp_path / "user"
+        sys_dir.mkdir(); user_dir.mkdir()
+        for folder, files in ((sys_dir, system or {}), (user_dir, user or {})):
+            for name, data in files.items():
+                (folder / f"{name}.json").write_text(data if isinstance(data, str) else _json.dumps(data))
+        dm = MagicMock()
+        dm.get_system_pipelines_directory.return_value = str(sys_dir)
+        dm.get_user_pipelines_directory.return_value = str(user_dir)
+        return dm
+
+    def test_pipelines_with_command_get_a_shortcut(self, tmp_path):
+        from ai.agents.chat_ui.commands import pipeline_shortcuts
+        dm = self._dirs(tmp_path, system={
+            "knowledge": {"command": "/knowledge", "description": "Ask the librarian."},
+            "plan": {"command": "plan", "description": "Plan things."},   # slash added
+            "default": {"description": "No shortcut."},
+            "broken": "{not json",
+        })
+        shortcuts = pipeline_shortcuts(dm)
+        assert set(shortcuts) == {"/knowledge", "/plan"}
+        assert shortcuts["/knowledge"].help == "Ask the librarian."
+
+    def test_user_file_overrides_key_by_key(self, tmp_path):
+        from ai.agents.chat_ui.commands import pipeline_shortcuts
+        dm = self._dirs(tmp_path,
+                        system={"knowledge": {"command": "/knowledge", "description": "System text."},
+                                "plan": {"command": "/plan", "description": "Plan."}},
+                        user={"knowledge": {"description": "My text."},    # keeps the system command
+                              "plan": {"command": ""},                     # removes the shortcut
+                              "mine": {"command": "/mine"}})               # no description
+        shortcuts = pipeline_shortcuts(dm)
+        assert set(shortcuts) == {"/knowledge", "/mine"}
+        assert shortcuts["/knowledge"].help == "My text."
+        assert "mine" in shortcuts["/mine"].help
+
+    def test_builtin_commands_and_bad_names_are_never_replaced(self, tmp_path):
+        from ai.agents.chat_ui.commands import COMMANDS, pipeline_shortcuts
+        dm = self._dirs(tmp_path, system={"evil": {"command": "/help"}, "spaces": {"command": "/two words"}})
+        assert pipeline_shortcuts(dm) == {}
+        assert COMMANDS["/help"].handler.__name__ == "_help"
+
+    def test_shortcut_switches_pipeline_and_sends_the_rest(self, tmp_path):
+        from ai.agents.chat_ui.commands import pipeline_shortcuts
+        dm = self._dirs(tmp_path, system={"plan": {"command": "/plan", "description": "Plan."}})
+        app = MagicMock()
+        app.session_id = "12345678-x"
+        pipeline_shortcuts(dm)["/plan"].handler(app, "")
+        app.switch_pipeline.assert_called_once_with("plan")
+        app.submit.assert_not_called()
+        pipeline_shortcuts(dm)["/plan"].handler(app, "  a new cache layer ")
+        app.submit.assert_called_once_with("a new cache layer")
+
+    def test_failed_switch_does_not_send(self, tmp_path):
+        from ai.agents.chat_ui.commands import pipeline_shortcuts
+        dm = self._dirs(tmp_path, system={"plan": {"command": "/plan"}})
+        app = MagicMock()
+        app.switch_pipeline.side_effect = ValueError("missing prompt")
+        pipeline_shortcuts(dm)["/plan"].handler(app, "idea")
+        app.submit.assert_not_called()
+        assert "Could not load" in plain(app.write.call_args[0][0])
+
+    def test_help_and_completion_list_shortcuts(self, tmp_path):
+        from prompt_toolkit.document import Document
+        from ai.agents.chat_ui.app import AgentChatCompleter
+        from ai.agents.chat_ui.commands import COMMANDS, pipeline_shortcuts
+        dm = self._dirs(tmp_path, system={"plan": {"command": "/plan", "description": "Plan things."}})
+        commands = {**COMMANDS, **pipeline_shortcuts(dm)}
+        found = list(AgentChatCompleter(commands).get_completions(Document("/pl"), MagicMock()))
+        assert [c.text for c in found] == ["/plan"]
+        app = MagicMock()
+        app.commands = commands
+        COMMANDS["/help"].handler(app, "")
+        text = plain(app.write.call_args[0][0])
+        assert "Pipelines" in text and "/plan" in text and "Plan things." in text
+
+    def test_shipped_pipelines_declare_knowledge_and_plan(self):
+        import json as _json
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[3] / "assets" / "templates" / "system"
+        knowledge = _json.loads((root / "pipelines" / "knowledge.json").read_text())
+        plan = _json.loads((root / "pipelines" / "plan.json").read_text())
+        assert knowledge["command"] == "/knowledge" and plan["command"] == "/plan"
+        assert (root / "system-prompt" / plan["agents"]["PLANNER"]["prompt_file"]).is_file()
+        tools = plan["agents"]["PLANNER"]["tools"]
+        assert not {"write_file", "patch_file", "delete_file", "execute_command"} & set(tools)

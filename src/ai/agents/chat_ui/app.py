@@ -59,7 +59,7 @@ import ai.functions as func
 from ai.agents.agent_io import PERMISSION_ALWAYS, PERMISSION_NO, PERMISSION_YES
 from ai.agents.chat_ui.bridge import ChatIO
 from ai.agents.chat_ui import renderer as R
-from ai.agents.chat_ui.commands import COMMANDS
+from ai.agents.chat_ui.commands import COMMANDS, pipeline_shortcuts
 from ai.agents.chat_ui.header import Header, HeaderStatus
 from ai.agents.chat_ui.screen import KeepScreenOutput, alt_screen, capture_output, fullscreen_setting, is_interactive
 from ai.agents.chat_ui.transcript import Transcript, TranscriptControl
@@ -154,6 +154,9 @@ class AgentChatApp:
         self._turn_elapsed = 0.0
         self._turn_steps = 0
 
+        # Built-in commands plus the shortcuts pipelines declare ("command": "/name").
+        self.commands = {**COMMANDS, **pipeline_shortcuts(directory_manager)}
+
         self.io = ChatIO(self.state, self.write, self.invalidate, self._ask_permission)
         self.orchestrator = self._build_orchestrator(pipeline)
 
@@ -161,7 +164,7 @@ class AgentChatApp:
             multiline=True,
             wrap_lines=True,
             prompt=ANSI(f"{R.GREY}>{R.RESET} "),
-            completer=AgentChatCompleter(COMMANDS),
+            completer=AgentChatCompleter(self.commands),
             complete_while_typing=True,
             history=history or self._make_history(),
             height=self._input_height,
@@ -487,7 +490,7 @@ class AgentChatApp:
             return
         if stripped.startswith("/"):
             name, _, arg = stripped.partition(" ")
-            cmd = COMMANDS.get(name)
+            cmd = self.commands.get(name)
             if cmd is None:
                 self.write(f"{R.RED}Unknown command {name}. Try /help.{R.RESET}")
                 return
