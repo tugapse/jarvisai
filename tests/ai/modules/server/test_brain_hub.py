@@ -355,7 +355,7 @@ class TestIdleUnload:
         assert hub.unload_if_idle(0) is None
 
     @pytest.mark.parametrize("value, seconds", [
-        (None, 15 * 60), ("", 15 * 60), (5, 300), ("2.5", 150), (0, 0), (-3, 0), ("abc", 15 * 60),
+        (None, 10 * 60), ("", 10 * 60), (5, 300), ("2.5", 150), (0, 0), (-3, 0), ("abc", 10 * 60),
     ])
     def test_setting(self, loads, value, seconds):
         config = MagicMock()
@@ -367,6 +367,23 @@ class TestIdleUnload:
         config.get.return_value = 5
         hub = BrainHub(config, relay_url="http://brain:9999")
         assert hub.idle_unload_seconds() == 0 and hub.start_idle_unloader() is False
+
+    @pytest.mark.parametrize("existing, expected", [(None, 10), (0, 0), (30, 30)])
+    def test_missing_setting_is_written_to_config_json(self, loads, tmp_path, existing, expected):
+        import json
+        from ai.config import ProgramConfig, ProgramSetting
+        data = {"SERVER_PORT": 9999}
+        if existing is not None:
+            data["SERVER_IDLE_UNLOAD_MINUTES"] = existing
+        (tmp_path / "config.json").write_text(json.dumps(data))
+        config = ProgramConfig(dict(data, ROOT_DIRECTORY=str(tmp_path)))
+        hub = BrainHub(config)
+        try:
+            hub.start_idle_unloader()
+        finally:
+            hub.stop_idle_unloader()
+        saved = json.loads((tmp_path / "config.json").read_text())
+        assert saved["SERVER_IDLE_UNLOAD_MINUTES"] == expected and saved["SERVER_PORT"] == 9999
 
     def test_background_thread_unloads(self, loads, monkeypatch):
         config = MagicMock()
