@@ -220,6 +220,7 @@ that is already there keeps its value.
 | `THINKING_MODE` | `progressbar` | How the "thinking" animation is shown. |
 | `ENABLE_THINKING_DISPLAY` | `true` | Show the thinking animation (`--no-think-anim`). |
 | `TOKENS_PER_PRINT` | `50` | Tokens buffered before printing. |
+| `TUI_FULLSCREEN` | `true` | The chat and the agent chat use the whole terminal (its alternate screen, restored as it was on exit): the header stays at the top and the input at the bottom. `false` keeps the inline layout, where output goes to the terminal's scrollback. Without a terminal (pipes) the inline layout is always used. |
 
 ### Agents
 

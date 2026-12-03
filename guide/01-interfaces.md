@@ -45,7 +45,9 @@ thinking animation (useful in scripts and logs).
 ./run.sh --model chat/default --system-file my-persona.md
 ```
 
-A conversation with the model, with streaming answers.
+A conversation with the model, with streaming answers. It runs on the terminal's alternate
+screen, under the JARVIS header; on exit the terminal is restored as it was and the last answer
+is printed (`TUI_FULLSCREEN: false` keeps the old inline mode).
 
 | Input | Action |
 |-------|--------|
@@ -69,9 +71,25 @@ agent chat. If long-term memory is enabled, chat messages are stored as memories
 ./run.sh agent --resume
 ```
 
-A multi-turn chat with the agent pipeline. While it works you see its status line, tool calls,
-results and approval requests inline. You can keep typing: messages sent while it's busy are
-queued.
+A multi-turn chat with the agent pipeline. It uses the whole terminal (its alternate screen):
+
+- the **header** stays at the top: model, pipeline, session and folder, a small robot that reacts
+  to what the agent does (thinking, waiting for approval, done, error) and a line from the bot
+  (a greeting, tips, the current task);
+- the **conversation** scrolls in the middle (`PgUp`/`PgDn`, `Shift+↑/↓`, the mouse wheel; with
+  mouse support on, hold `Shift` to select text);
+- the **input** and the status bar stay at the bottom.
+
+While it works you see its status line, tool calls and results. You can keep typing: messages
+sent while it's busy are queued. When a tool needs approval, the input is replaced by an
+approval panel with the preview (command, new file, diff) and the answers: `y` allow, `a` always
+(when the call has a scope), `n`/`Esc` deny, or `←`/`→` and `Enter`. Keys pressed in the first
+moment after the panel opens don't approve anything, so a message being typed can't confirm it
+by accident.
+
+On exit the terminal is restored as it was, and the last answer and the resume command are
+printed. `TUI_FULLSCREEN: false` in `config.json` keeps the old inline layout (output in the
+terminal's scrollback).
 
 Keys and commands:
 
@@ -82,6 +100,7 @@ Keys and commands:
 | `Esc` | Interrupt the running turn |
 | `Ctrl+C` | Interrupt; exit when idle |
 | `Ctrl+D` | Exit on an empty line |
+| `PgUp` / `PgDn`, `Shift+↑/↓` | Scroll the conversation (`Home`/`End` on an empty input: start/end) |
 | `@path` | Attach a file (Tab completes) |
 | `/help` | Commands and keys |
 | `/model [config]` | Show or switch the model (same session) |
