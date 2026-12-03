@@ -9,6 +9,11 @@ it once (CLI clients that send ``Authorization: Bearer``).
 Every protected request must also come from a trusted network, and a cookie-authenticated
 request that changes state must carry ``X-Jarvis-Client`` (a header a cross-site form cannot
 send). Failed attempts are rate limited per IP, and every security event is audited.
+
+The CLI on the server's own machine does not pair: the server writes a random local token to a
+file only its user can read (``<pid>.token`` next to its process registry entry), and accepts it
+from loopback addresses as the device ``local-cli``. Reading that file proves the caller is the
+same user on the same machine.
 """
 
 import hashlib
@@ -36,6 +41,7 @@ CLIENT_HEADER = "x-jarvis-client"
 PAIRING_TTL = 120
 PAIRING_MAX_ATTEMPTS = 5
 DEVICE_TTL = 30 * 24 * 3600
+LOCAL_DEVICE_ID = "local-cli"   # the device a request with the local token authenticates as
 RENEW_EVERY = 3600              # sliding expiry is written at most once an hour per device
 FAILURES_PER_MINUTE = 10
 DEFAULT_TRUSTED_NETWORKS = [
@@ -109,6 +115,7 @@ class AuthService:
         self._failures: Dict[str, deque] = defaultdict(deque)
         self._lock = threading.Lock()
         self.networks = self._networks()
+        self.local_token = secrets.token_urlsafe(32)
 
     # --- settings --------------------------------------------------------------------
 
@@ -204,6 +211,28 @@ class AuthService:
         self.audit("pair_ok", ip=ip, device_id=device["device_id"], name=device["name"])
         return token, device
 
+    # --- local CLI -------------------------------------------------------------------
+
+    def publish_local_token(self, path: str) -> None:
+        """Writes the local token to ``path`` (mode 600) for this machine's CLI to read."""
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(self.local_token)
+
+    def _local_device(self, ip: str, token: str) -> Optional[dict]:
+        """The ``local-cli`` device when ``token`` is the local token sent from this machine."""
+        if not token or not hmac.compare_digest(token, self.local_token):
+            return None
+        try:
+            if not ipaddress.ip_address(ip).is_loopback:
+                return None
+        except ValueError:
+            return None
+        now = self.clock()
+        return {"device_id": LOCAL_DEVICE_ID, "name": "local CLI", "created": now, "last_used": now,
+                "expires_at": now + DEVICE_TTL, "ip": ip}
+
     # --- requests --------------------------------------------------------------------
 
     def authenticate(self, ip: str, method: str, cookie: Optional[str], authorization: Optional[str],
@@ -217,6 +246,9 @@ class AuthService:
         token = token or (cookie or "")
         if not token:
             raise AuthError(401, "Not paired. Pair this device first.")
+        local = None if from_cookie else self._local_device(ip, token)
+        if local is not None:
+            return local
         device = self.store.by_token(token)
         if device is None:
             raise self.fail(ip, 401, "Unknown or revoked device. Pair again.")
