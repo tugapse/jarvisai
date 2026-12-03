@@ -148,7 +148,8 @@ class MultiScopeMemory:
     # ------------------------------------------------------------------ VectorMemory interface
 
     def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None,
-               min_relevance: float = 0.0, touch: bool = True, project: Optional[str] = None) -> List[Dict[str, Any]]:
+               min_relevance: float = 0.0, touch: bool = True, project: Optional[str] = None,
+               skip_stale: bool = False) -> List[Dict[str, Any]]:
         """Searches every scope (or one) and merges the hits by score; each hit has its 'project'."""
         if project:
             label = self.resolve_project(project)
@@ -158,7 +159,8 @@ class MultiScopeMemory:
         hits: List[Dict[str, Any]] = []
         for label, memory in selected.items():
             try:
-                for h in memory.search(query, top_k=top_k, types=types, min_relevance=min_relevance, touch=touch):
+                for h in memory.search(query, top_k=top_k, types=types, min_relevance=min_relevance, touch=touch,
+                                       skip_stale=skip_stale):
                     hits.append({**h, "project": label})
             except Exception as e:
                 func.debug(f"LTM: search in '{label}' failed: {e}")
@@ -170,14 +172,15 @@ class MultiScopeMemory:
         return [f"[{h['project']}] {h['content']}" for h in self.search(query, top_k, types, min_relevance)]
 
     def add_memory(self, content: str, source: str, memory_type: str = "observation",
-                   metadata: Optional[Dict[str, Any]] = None, project: Optional[str] = None) -> Optional[str]:
+                   metadata: Optional[Dict[str, Any]] = None, project: Optional[str] = None,
+                   files: Optional[Iterable[str]] = None) -> Optional[str]:
         """Stores facts stated on purpose (see the class docstring); other kinds are dropped."""
         if memory_type not in REMEMBER_KINDS:
             return None
         memory = self._writable(project)
         if memory is None:
             raise ValueError(f"Unknown project '{project}'.")
-        return memory.add_memory(content, source=source, memory_type=memory_type, metadata=metadata)
+        return memory.add_memory(content, source=source, memory_type=memory_type, metadata=metadata, files=files)
 
     def remember(self, content: str, kind: str = "fact", source: str = "AGENT",
                  replaces: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Dict[str, Any]:
@@ -206,6 +209,9 @@ class MultiScopeMemory:
 
     def trigger_reflection(self, lookback_k: int = 30) -> int:
         return 0
+
+    def expire_old(self) -> int:
+        return 0  # the knowledge agent only reads other projects' memory
 
 
 class MultiMemoryTools(MemoryTools):
