@@ -413,8 +413,11 @@ class MCPBridge:
             A formatted string detailing all available commands and their arguments.
         """
         tools = self.server_schemas.get(server_name, {})
-        output = f"Available commands for {server_name}:\n\n"
-        
+        example = next(iter(tools), "<command>")
+        output = (f"Available commands for {server_name}. These are NOT tools of their own: run one by calling "
+                  f"the '{server_name}' tool with action 'execute' and the command name, e.g. "
+                  f"{server_name}(action='execute', command='{example}', <its arguments>).\n\n")
+
         for name, tool in tools.items():
             desc = tool.description or "No description."
             output += f"Command: {name}\n  Desc: {desc}\n"
