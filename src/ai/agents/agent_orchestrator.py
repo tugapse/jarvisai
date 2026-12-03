@@ -399,6 +399,57 @@ class AgentOrchestrator(Events):
 
         return start_iteration, current_agent
 
+    def compact_session(self, session_id: str) -> Dict[str, Any]:
+        """
+        Compacts a session between turns (the agent chat's /compact): the Sentinel compresses every
+        agent's context whatever the pressure (older heavy tool results are distilled and archived to
+        long-term memory, the history is pruned), the lean state is committed as the session's newest
+        state, and a long-term memory reflection consolidates what piled up.
+
+        Returns:
+            A report: ``session`` (False when nothing is saved yet), ``summarized`` (tool results
+            distilled), ``pruned`` (history entries dropped), ``ltm`` (memory enabled), ``insights``
+            (stored by the reflection) and ``reflection_error`` (text, when it failed).
+        """
+        self.session_id = session_id
+        self.session_manager = AgentSessionManager(session_id)
+        self._initialize_modules()
+        report: Dict[str, Any] = {"session": False, "summarized": 0, "pruned": 0,
+                                  "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None}
+
+        state = self.session_manager.get_session()
+        if state:
+            report["session"] = True
+            self._apply_state(state)
+            self._original_request = state.get("user_request")
+            for agent in self.agents:
+                mem = self.memory.get_agent_memory(agent)
+                if mem is None:
+                    continue
+                before_history = len(mem.history)
+                heavy = sum(1 for m in mem.messages_received
+                            if m.get("from") == "SYSTEM" and "result" in m
+                            and len(json.dumps(m["result"], default=str)) > 2000)
+                if not heavy and before_history <= 3:
+                    continue
+                self.context_sentinel.enforce_limits(agent, self.memory, {}, vector_memory=self.vector_memory,
+                                                     keep_recent_results=0, force=True)
+                report["summarized"] += heavy
+                report["pruned"] += before_history - len(mem.history)
+            if report["summarized"] or report["pruned"]:
+                self.session_manager.commit(self._capture_state(
+                    state.get("current_agent"), state.get("iteration", 0),
+                    state.get("last_user_message") or state.get("user_request") or ""))
+            self.context_sentinel.last_pressure = 0.0
+
+        if self.vector_memory is not None:
+            try:
+                report["insights"] = int(self.vector_memory.trigger_reflection() or 0)
+            except Exception as e:
+                func.debug(f"Reflection failed: {e}")
+                report["reflection_error"] = str(e)
+        return report
+
     def _capture_state(self, next_agent: str, iteration: int,user_request: str) -> Dict[str, Any]:
         """
         Serializes current memory and orchestration metadata for session persistence.

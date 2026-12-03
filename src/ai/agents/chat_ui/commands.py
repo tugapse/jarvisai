@@ -121,6 +121,10 @@ def _thoughts(app: "AgentChatApp", arg: str) -> None:
     app.write(f"{GREY}Agent thoughts {'shown' if value else 'hidden'}.{RESET}")
 
 
+def _compact(app: "AgentChatApp", arg: str) -> None:
+    app.compact()
+
+
 def _exit(app: "AgentChatApp", arg: str) -> None:
     app.exit()
 
@@ -129,6 +133,7 @@ COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/help", "show commands and keys", _help, True),
     Command("/model", "show or switch the model (config name)", _model),
     Command("/clear", "start a fresh session", _clear),
+    Command("/compact", "compress the context and consolidate memory", _compact),
     Command("/resume", "list or resume saved sessions", _resume),
     Command("/session", "show the current session", _session, True),
     Command("/pipeline", "show or switch the agent pipeline", _pipeline),

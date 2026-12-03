@@ -31,7 +31,7 @@ The agents work in the **current folder**. `@ROOT` in tool paths means that fold
 refuse paths outside it (symlinks included). `execute_command` is not limited this way, which is
 one reason it needs your approval by default.
 
-Agent chat keys and commands (`/help`, `/clear`, `/resume`, `/session`, `/pipeline`, `/tools`,
+Agent chat keys and commands (`/help`, `/model`, `/clear`, `/compact`, `/resume`, `/session`, `/pipeline`, `/tools`,
 `/thoughts`, `/exit`) are listed in [Interfaces › Agent chat](01-interfaces.md#agent-chat).
 
 The web UI runs the same agents through the Brain Server (see [Server](07-server.md#agents-from-the-web)).
@@ -340,6 +340,9 @@ keeps the prompt small for models with short context windows.
   older large tool results (over 2000 characters) are summarized by the model, the summaries are
   saved to long-term memory, and the history is trimmed to the last 3 entries. The 2 most recent
   results are never summarized, since the agent is usually still working with them.
+- `/compact` in the agent chat runs the same compression between turns, whatever the size and with
+  no recent results kept whole, saves the lean state as the session's newest state, then runs a
+  long-term memory reflection.
 
 ## Guards: loops, idle turns, broken output
 
