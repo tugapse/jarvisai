@@ -86,6 +86,7 @@ class ProgramSetting(Enum):
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
     USE_LOCAL_SERVER = "USE_LOCAL_SERVER"  # auto (default): local models run on a JARVIS server already running here; never: always load here
+    TUI_FULLSCREEN = "TUI_FULLSCREEN"  # true (default): chat and agent use the whole terminal (alternate screen, restored on exit); false: inline
 
     def __str__(self) -> str:
         """Returns the string value associated with the enum member."""

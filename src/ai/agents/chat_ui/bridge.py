@@ -1,8 +1,8 @@
 """
 Thread bridge between the orchestrator (worker thread) and the chat UI (asyncio loop).
 
-Committed output is printed directly: under ``patch_stdout`` prints from any
-thread are routed above the live area. Live state changes only mutate
+Committed output goes through ``write`` (the full-screen transcript, or a print
+routed above the live area by ``patch_stdout`` in inline mode). Live state changes only mutate
 ``LiveState`` and invalidate the application. Permission requests block the
 worker thread on a future resolved by the UI.
 """
@@ -46,6 +46,7 @@ class ChatIO(AgentIO):
         self.loop = loop
         self._pending_permission: Optional[concurrent.futures.Future] = None
         self.formatter = TranscriptFormatter()
+        self.last_answer = ""  # text of the latest answer (not narration), shown again on exit
 
     # ---------------------------------------------------------------- events
 
@@ -74,6 +75,8 @@ class ChatIO(AgentIO):
             state.tool = f"{tool}({args})" if args else tool
         elif t == AgentEventType.TOOL_RESULT:
             state.tool = ""
+        elif t == AgentEventType.MESSAGE and not event.data.get("narration") and (event.text or "").strip():
+            self.last_answer = event.text
 
         if t == AgentEventType.STATUS:
             text = self.formatter.status(event.agent or state.agent, event.text, event.data.get("phase", "")) if event.data.get("fresh") else None
