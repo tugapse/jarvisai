@@ -45,7 +45,8 @@ class ContextSentinel:
 
 
     def enforce_limits(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any] = None,
-                       overhead_chars: int = 0, keep_recent_results: int = 2) -> Tuple[Dict[str, Any], bool]:
+                       overhead_chars: int = 0, keep_recent_results: int = 2,
+                       force: bool = False) -> Tuple[Dict[str, Any], bool]:
         """
         Calculates context pressure based on payload size and performs in-place memory surgery if the threshold is exceeded.
 
@@ -57,10 +58,17 @@ class ContextSentinel:
             memory_manager (Any): The manager responsible for retrieving and updating agent memory.
             payload (Dict[str, Any]): The current state payload containing context data.
             vector_memory (Optional[Any]): Optional vector memory store for archiving distilled facts.
+            force (bool): Compress whatever the pressure (the chat's /compact); nothing is measured.
 
         Returns:
             Tuple[Dict[str, Any], bool]: A tuple containing the potentially modified payload and a boolean indicating if compression/pruning occurred.
         """
+        if not force and not self._over_threshold(payload, overhead_chars):
+            return payload, False
+        return self._compress(agent_name, memory_manager, payload, vector_memory, keep_recent_results), True
+
+    def _over_threshold(self, payload: Dict[str, Any], overhead_chars: int) -> bool:
+        """Measures context pressure (kept in ``last_pressure``) and prints a notice when it is high."""
         # Heuristic: ~3.2 characters per token. The system prompt and tool descriptions sent with
         # the payload (overhead_chars) count too.
         est_tokens = (len(json.dumps(payload, default=str)) + max(0, int(overhead_chars or 0))) / 3.2
@@ -71,16 +79,17 @@ class ContextSentinel:
                 func.log(f"Sentinel: cannot measure context pressure (window {window}, reserve {reserve}); disabled.", level="WARN")
                 self._warned_unmeasurable = True
             self.last_pressure = 0.0
-            return payload, False
+            return False
         pressure = est_tokens / delta
         self.last_pressure = pressure
-
-
         if pressure < self.threshold:
-            return payload, False
-
+            return False
         func.out(f"{Color.YELLOW} Sentinel: Pressure {pressure:.1%}. Archiving facts to LTM...{Color.RESET}")
+        return True
 
+    def _compress(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any],
+                  keep_recent_results: int) -> Dict[str, Any]:
+        """Distills older heavy tool results (archiving them to LTM) and prunes the agent's history."""
         agent_memory = memory_manager.get_agent_memory(agent_name)
 
         # The most recent tool results stay whole (the agent is working with them; summarizing them
@@ -129,7 +138,7 @@ class ContextSentinel:
         payload["messages_received"] = agent_memory.messages_received
         payload["conversation_history"] = agent_memory.history
 
-        return payload, True
+        return payload
 
     def _summarize_data(self, raw_result: Any) -> str:
         """

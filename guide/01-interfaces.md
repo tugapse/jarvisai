@@ -84,7 +84,9 @@ Keys and commands:
 | `Ctrl+D` | Exit on an empty line |
 | `@path` | Attach a file (Tab completes) |
 | `/help` | Commands and keys |
+| `/model [config]` | Show or switch the model (same session) |
 | `/clear` | Start a fresh session |
+| `/compact` | Compress the session's context now and consolidate long-term memory (a reflection) |
 | `/resume` | List or resume saved sessions |
 | `/session` | Show the current session |
 | `/pipeline [name]` | Show or switch the pipeline |

@@ -120,6 +120,7 @@ class AgentChatApp:
         self._detached: Optional[threading.Thread] = None
         self._waiting_message: Optional[str] = None
         self._loading_model: Optional[str] = None
+        self._compacting = False
 
         self.io = ChatIO(self.state, self.write, self.invalidate, self._ask_permission)
         self.orchestrator = self._build_orchestrator(pipeline)
@@ -331,6 +332,9 @@ class AgentChatApp:
         if self._loading_model is not None:
             self.flash(f"loading {self._loading_model}, wait a moment…")
             return
+        if self._compacting:
+            self.flash("consolidating memory, wait a moment…")
+            return
         if stripped.startswith("/"):
             name, _, arg = stripped.partition(" ")
             cmd = COMMANDS.get(name)
@@ -527,6 +531,63 @@ class AgentChatApp:
                 self.loop.call_soon_threadsafe(finish)
             except RuntimeError:
                 pass
+
+    def compact(self) -> None:
+        """Compacts the current session: the agents' context is compressed (heavy tool results
+        distilled into long-term memory, history pruned) and a reflection consolidates memory.
+
+        It makes LLM calls, so it runs in a thread; input is held until it finishes.
+        """
+        if self._detached is not None and self._detached.is_alive():
+            self.flash("waiting for the interrupted request to stop; try again in a moment")
+            return
+        self._compacting = True
+        self.flash("compacting context and memory…", seconds=600)
+        threading.Thread(target=self._run_compact, args=(self.orchestrator, self.session_id),
+                         daemon=True, name="compact").start()
+
+    def _run_compact(self, orchestrator, session_id: str) -> None:
+        report, error = None, None
+        try:
+            report = orchestrator.compact_session(session_id)
+        except Exception as e:
+            error = e
+            func.debug(traceback.format_exc())
+
+        def finish():
+            self._compacting = False
+            self.flash("", seconds=0)
+            if error is not None:
+                self.write(f"{R.RED}Compact failed: {error}{R.RESET}")
+            else:
+                self.state.context_pressure = None
+                self.write(self._compact_summary(report))
+            self.invalidate()
+
+        if self.loop is not None:
+            try:
+                self.loop.call_soon_threadsafe(finish)
+            except RuntimeError:
+                pass
+
+    @staticmethod
+    def _compact_summary(report: Dict[str, Any]) -> str:
+        if not report.get("session"):
+            context = f"{R.GREY}context: nothing saved in this session yet{R.RESET}"
+        elif report.get("summarized") or report.get("pruned"):
+            context = (f"{R.GREEN}context compacted:{R.RESET} {report['summarized']} tool result(s) summarized, "
+                       f"{report['pruned']} history entr{'y' if report['pruned'] == 1 else 'ies'} dropped")
+        else:
+            context = f"{R.GREY}context: already lean{R.RESET}"
+        if not report.get("ltm"):
+            memory = f"{R.GREY}memory: long-term memory is disabled{R.RESET}"
+        elif report.get("reflection_error"):
+            memory = f"{R.RED}memory: reflection failed: {report['reflection_error']}{R.RESET}"
+        elif report.get("insights"):
+            memory = f"{R.GREEN}memory consolidated:{R.RESET} {report['insights']} insight(s) stored"
+        else:
+            memory = f"{R.GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){R.RESET}"
+        return f"{context}\n{memory}"
 
     def show_history(self, limit: int = 8) -> bool:
         """Prints the recent conversation of the current session. Returns False if there is none."""

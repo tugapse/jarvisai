@@ -201,7 +201,7 @@ are favoured). The agent can also call `query_memory`. Memories are ranked by
 
 **Reflection.** When a run ends with at least `LTM_AUTO_REFLECT_MIN` new memories, one model call
 turns the recent ones into a few higher-level insights (`reflection`). Agents can trigger it with
-`trigger_reflection`.
+`trigger_reflection`, and you can with `/compact` in the agent chat, which also compresses the session's context (it needs at least 5 recent memories).
 
 **Where:** `<root>/databases/` (`VECTOR_DB_PATH`), one collection per scope.
 

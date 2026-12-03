@@ -541,6 +541,24 @@ class TestAgentChatAppHeadless:
         assert captured["before"] != captured["after"]
         assert "new session" in output
 
+    def test_compact_reports_context_and_memory(self, monkeypatch):
+        calls = []
+
+        def fake_compact(self, session_id):
+            calls.append(session_id)
+            return {"session": True, "summarized": 2, "pruned": 5, "ltm": True, "insights": 3,
+                    "reflection_error": None}
+
+        monkeypatch.setattr(AgentOrchestrator, "compact_session", fake_compact)
+        _, _, output = self._run(monkeypatch, [], ["/compact\r", "\x04"])
+        assert len(calls) == 1
+        assert "2 tool result(s) summarized" in output and "5 history entries dropped" in output
+        assert "3 insight(s)" in output
+
+    def test_compact_empty_session_without_ltm(self, monkeypatch):
+        _, _, output = self._run(monkeypatch, [], ["/compact\r", "\x04"])
+        assert "nothing saved" in output and "long-term memory is disabled" in output
+
     def test_thoughts_toggle(self, monkeypatch):
         config = ProgramConfig.get_current()
         before = bool(config.get(ProgramSetting.AGENT_THOUGHT, False))
@@ -865,3 +883,56 @@ class TestModelSwitch:
         monkeypatch.setattr(chat, "_start_turn", started.append)
         chat.submit("hello")
         assert started == []
+
+
+class TestCompactSession:
+    class FakeLTM:
+        def __init__(self):
+            self.added, self.reflections = [], 0
+
+        def add_memory(self, content, source=None, memory_type=None, **kw):
+            self.added.append((content, memory_type))
+
+        def trigger_reflection(self):
+            self.reflections += 1
+            return 2
+
+    def _orchestrator(self, monkeypatch, ltm):
+        orch, conn, _ = make_orchestrator([])
+        conn.send_raw_request = lambda prompt, system_prompt=None: "distilled facts"
+        monkeypatch.setattr(orch, "_initialize_modules", lambda: setattr(orch, "vector_memory", ltm))
+        return orch
+
+    def test_compresses_saved_session_and_reflects(self, monkeypatch):
+        orch, _, _ = make_orchestrator([{"action": {"agent_target": "STOP"}}])
+        orch.run_loop("first", "s-compact")
+        state = orch.session_manager.get_session()
+        mem = state["memory"]["agents"]["MASTER"]
+        mem["history"] = [{"from": "USER", "message": f"m{i}"} for i in range(8)]
+        mem["messages_received"] = [{"from": "SYSTEM", "tool": "read_file", "result": {"status": "SUCCESS", "content": "x" * 3000}}]
+        orch.session_manager.commit(state)
+
+        ltm = self.FakeLTM()
+        orch2 = self._orchestrator(monkeypatch, ltm)
+        report = orch2.compact_session("s-compact")
+
+        assert report["session"] and report["summarized"] == 1 and report["pruned"] == 5
+        assert report["insights"] == 2 and ltm.reflections == 1
+        assert ltm.added == [("distilled facts", "distilled_observation")]
+        saved = AgentSessionManager("s-compact").get_session()["memory"]["agents"]["MASTER"]
+        assert len(saved["history"]) == 3
+        assert saved["messages_received"][0]["result"]["summary"] == "distilled facts"
+
+    def test_no_session_still_reflects(self, monkeypatch):
+        ltm = self.FakeLTM()
+        report = self._orchestrator(monkeypatch, ltm).compact_session("s-none")
+        assert report["session"] is False and report["insights"] == 2
+
+    def test_lean_session_is_not_committed_again(self, monkeypatch):
+        orch, _, _ = make_orchestrator([{"action": {"agent_target": "STOP"}}])
+        orch.run_loop("hi", "s-lean")
+        before = len(AgentSessionManager._read_lines(orch.session_manager.session_path))
+        orch2 = self._orchestrator(monkeypatch, None)
+        report = orch2.compact_session("s-lean")
+        assert report["session"] and not report["summarized"] and not report["pruned"] and not report["ltm"]
+        assert len(AgentSessionManager._read_lines(orch2.session_manager.session_path)) == before
