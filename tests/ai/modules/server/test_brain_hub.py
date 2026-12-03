@@ -394,7 +394,8 @@ class TestIdleUnload:
         try:
             assert hub.start_idle_unloader() is True
             deadline = time.monotonic() + 2
-            while hub.orchestrator.llm is not None and time.monotonic() < deadline:
+            # unload_brain clears orchestrator.llm before calling llm.unload(); wait for the unload itself.
+            while small.unloaded == 0 and time.monotonic() < deadline:
                 time.sleep(0.02)
             assert small.unloaded == 1 and hub.current_model_id is None
         finally:
