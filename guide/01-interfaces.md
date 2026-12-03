@@ -109,9 +109,14 @@ Keys and commands:
 | `/resume` | List or resume saved sessions |
 | `/session` | Show the current session |
 | `/pipeline [name]` | Show or switch the pipeline |
+| `/knowledge [text]` | Switch to the `knowledge` pipeline (questions about all your projects); the text, if any, is sent as the first message |
+| `/plan [text]` | Switch to the `plan` pipeline: polish an idea with the agent and get a plan; the text, if any, is sent as the first message |
 | `/tools` | Tools available to each agent |
 | `/thoughts` | Toggle showing the agents' reasoning |
 | `/exit`, `/quit` | Quit |
+
+Pipelines can declare their own shortcut (`"command": "/name"` in the pipeline file, see
+[Agents › Pipelines](03-agents.md#pipelines)); `/help` lists them with their descriptions.
 
 How agents work is in [Agents](03-agents.md).
 

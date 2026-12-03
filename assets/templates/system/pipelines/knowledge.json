@@ -1,5 +1,6 @@
 {
   "name": "Knowledge agent",
+  "command": "/knowledge",
   "description": "Answers questions from the knowledge and long-term memory of all your projects (ai knowledge query). No file, shell or MCP tools.",
   "entry_point": "LIBRARIAN",
   "max_iterations": 60,
