@@ -53,6 +53,8 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     """
     SESSION_ROOT_DIR = Path(func.get_root_directory()) / "sessions" / "server"
     PROMPT_ROOT_DIR = Path(func.get_root_directory()) / "system"
+    from ai.modules.server.services.chat import move_legacy_cli_sessions
+    move_legacy_cli_sessions(SESSION_ROOT_DIR)
 
     app = FastAPI(title="JARVIS Neural Hub")
 

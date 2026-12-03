@@ -17,6 +17,34 @@ from ai.tools.tool_registry import ToolRegistry
 
 _END_OF_STREAM = object()  # next() default: the model's chunk generator is exhausted
 
+# Requests from this machine's CLI (chat, agents, knowledge sent to the local server; see
+# ai.services.local_server) use this session folder. Their history is kept apart, in
+# ``<root>/sessions/cli/``, so it never shows up among the web client's sessions.
+CLI_SESSION_FOLDER = "cli"
+
+
+def cli_session_root(session_root_dir: Path) -> Path:
+    """``<root>/sessions/cli`` for a server session root of ``<root>/sessions/server``."""
+    return Path(session_root_dir).resolve().parent / CLI_SESSION_FOLDER
+
+
+def move_legacy_cli_sessions(session_root_dir: Path) -> None:
+    """Moves CLI histories saved by older versions (``sessions/server/cli``) to ``sessions/cli``."""
+    old = Path(session_root_dir) / CLI_SESSION_FOLDER
+    if not old.is_dir():
+        return
+    new = cli_session_root(session_root_dir)
+    try:
+        new.mkdir(parents=True, exist_ok=True)
+        for item in old.iterdir():
+            target = new / item.name
+            if not target.exists():
+                item.rename(target)
+        if not any(old.iterdir()):
+            old.rmdir()
+    except OSError as e:
+        func.log(f"Server: could not move CLI sessions from {old} to {new}: {e}", level="WARN")
+
 
 def _close_quietly(chunks) -> None:
     """Closes an engine's chunk generator; one still running in a worker closes when it finishes."""
@@ -47,6 +75,7 @@ class ChatSessionRouter:
             config: Global configuration dictionary.
         """
         self.session_root_dir = Path(session_root_dir).resolve()
+        self.cli_root_dir = cli_session_root(self.session_root_dir)
         self.config = config or {}
 
     def build_session_path(self, request: ChatCompletionRequest) -> tuple[Path, Path, str]:
@@ -63,7 +92,10 @@ class ChatSessionRouter:
             - target_session_id: The determined ID of the session.
         """
         session_dir = self.session_root_dir
-        if request.session_folder:
+        if request.session_folder == CLI_SESSION_FOLDER:
+            # Not under the web sessions root: the web client lists that folder recursively.
+            session_dir = self.cli_root_dir
+        elif request.session_folder:
             session_dir = session_dir / request.session_folder
 
         os.makedirs(session_dir, exist_ok=True)

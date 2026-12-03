@@ -119,6 +119,7 @@ class AgentChatApp:
         self._active_turn: Optional[int] = None
         self._detached: Optional[threading.Thread] = None
         self._waiting_message: Optional[str] = None
+        self._loading_model: Optional[str] = None
 
         self.io = ChatIO(self.state, self.write, self.invalidate, self._ask_permission)
         self.orchestrator = self._build_orchestrator(pipeline)
@@ -327,6 +328,9 @@ class AgentChatApp:
 
     def submit(self, text: str) -> None:
         stripped = text.strip()
+        if self._loading_model is not None:
+            self.flash(f"loading {self._loading_model}, wait a moment…")
+            return
         if stripped.startswith("/"):
             name, _, arg = stripped.partition(" ")
             cmd = COMMANDS.get(name)
@@ -463,6 +467,66 @@ class AgentChatApp:
         self.session_id = session_id
         self.orchestrator.reset_state()
         self.state.context_pressure = None
+
+    def switch_model(self, model_name: str) -> None:
+        """Loads another model config and rebuilds the orchestrator on it (same session).
+
+        Like the first load, a local model goes to the JARVIS server on this machine when it can
+        serve it (asking it to switch when idle), unless USE_LOCAL_SERVER is ``never``/--local.
+        Loading can take a while, so it runs in a thread; input is held until it finishes.
+        """
+        from ai.services.model_orchestrator import ModelOrchestrator
+
+        name = model_name.strip()
+        if name.endswith(".json"):
+            name = name[:-len(".json")]
+        if not ModelOrchestrator.find_config_file(f"{name}.json"):
+            self.write(f"{R.RED}No model config '{name}'. See: ai models list{R.RESET}")
+            return
+        self._loading_model = name
+        self.flash(f"loading {name}…", seconds=600)
+        threading.Thread(target=self._load_model, args=(name,), daemon=True, name="model-switch").start()
+
+    def _load_model(self, name: str) -> None:
+        from ai.config import ProgramSetting
+        from ai.services.local_server import AUTO, server_mode
+        from ai.services.prompt_loader import PromptLoader
+
+        prog = self.prog
+        models = prog.models
+        old_llm, old_name = models.llm, models.active_model_name
+        error = None
+        try:
+            system_prompt = PromptLoader.load_system_prompt(
+                prog.config, prog.config.get(ProgramSetting.SYSTEM_PROMPT_FILE))
+            models.load(name, system_prompt, prog.tool_registry, raise_errors=True, gpu_fallback=True,
+                        use_server=server_mode(prog.config) == AUTO)
+            prog.llm_initialized = True
+            new_orchestrator = self._build_orchestrator(self.pipeline)
+        except Exception as e:
+            error = e
+            func.debug(traceback.format_exc())
+            # Keep working on the previous model.
+            models.llm, models.active_model_name = old_llm, old_name
+            new_orchestrator = None
+
+        def finish():
+            self._loading_model = None
+            self.flash("", seconds=0)
+            if error is not None:
+                self.write(f"{R.RED}Could not load {name}: {error}{R.RESET}")
+            else:
+                old_orchestrator, self.orchestrator = self.orchestrator, new_orchestrator
+                threading.Thread(target=old_orchestrator.close, daemon=True).start()
+                model = getattr(new_orchestrator.llm_connector.llm, "model_name", "") or name
+                self.write(f"{R.GREEN}Model: {name}{R.RESET} {R.GREY}({model}){R.RESET}")
+            self.invalidate()
+
+        if self.loop is not None:
+            try:
+                self.loop.call_soon_threadsafe(finish)
+            except RuntimeError:
+                pass
 
     def show_history(self, limit: int = 8) -> bool:
         """Prints the recent conversation of the current session. Returns False if there is none."""
