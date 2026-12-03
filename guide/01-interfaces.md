@@ -156,6 +156,7 @@ ai COMMAND --help            help for one command
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
 | `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |
 | `ai models list` | Available model configs (user and system). |
+| `ai models status` / `load NAME` / `unload` | What the JARVIS server on this machine has loaded; load a config there now (`--no-wait`, `--force`), or free it. `--server PORT` when several run. |
 | `ai models generate NAME --type TYPE` | New model config in `user/models/`. Types: `ollama`, `causal_lm`, `seq2seq_lm`, `gguf`, `gemini`, `openai`, `jarvis`. An existing config is kept unless you add `--force`. |
 | `ai tools create NAME` | Skeleton for your own tool in `user/tools/`. |
 | `ai mcp list` / `enable NAME` / `disable NAME` | MCP servers (browser, GitHub…): shipped disabled, turn on what you use. |

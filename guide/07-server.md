@@ -165,8 +165,18 @@ The server tracks who's using the loaded model. When a request needs a different
 | `fail` | The swap is refused (busy). |
 | `force` | The current work is cancelled, then the model is swapped — only on an explicit request. |
 
-Running work is never swapped out from under itself by default. `POST /api/v1/model/unload` frees
-the GPU.
+Running work is never swapped out from under itself by default. `POST /api/v1/model/load`
+(`{"model": KEY, "on_busy": "wait"|"fail"|"force"}`) loads a config now, and
+`POST /api/v1/model/unload` frees the GPU. From the terminal: `ai models status|load|unload`.
+
+### The local CLI token
+
+`ai models load|unload` use protected routes without pairing. At start the server writes a random
+token to `<pid>.token` in the process registry folder (`$XDG_RUNTIME_DIR/jarvis/pids/`, mode 600,
+so only the same user can read it), and accepts it as the device `local-cli`, only from a loopback
+address and only as a Bearer token (never as a cookie). The file is removed when the server exits;
+one left behind by a crash is removed at the next start. The audit log records these requests
+with `"device_id": "local-cli"`.
 
 ### The CLI uses a running server automatically
 
@@ -251,7 +261,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 |------|-----------|
 | Health | `GET /api/health`, `GET /api/v1/stats` |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
-| Model | 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
+| Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
