@@ -430,17 +430,21 @@ class Program:
         self.command_interceptor = ChatCommandInterceptor(
             self.chat, os.path.join(func.get_root_directory(), "sessions", "chat"))
 
-        try:        
-            if func.ALLOW_CLEAR_CONSOLE: 
-                func.clear_console()
-             
-            self._print_chat_header()
+        from ai.agents.chat_ui.screen import alt_screen, fullscreen_setting, is_interactive
 
-            
-            self.chat.loop()
+        # The chat runs on the terminal's alternate screen (restored as it was on exit).
+        fullscreen = fullscreen_setting(self.config) and is_interactive()
+        try:
+            with alt_screen(enabled=fullscreen):
+                if func.ALLOW_CLEAR_CONSOLE and not fullscreen:
+                    func.clear_console()
+                self._print_chat_header()
+                self.chat.loop()
         except KeyboardInterrupt:
             func.log("\nProgram: Shutdown initiated.")
         finally:
+            if fullscreen:
+                self._print_chat_recap()
             if self.modules: self.modules.shutdown()
             self.shutdown()
 
@@ -474,14 +478,25 @@ class Program:
 
     def _print_chat_header(self) -> None:
         """
-        Prints the initial header banner to the console, displaying the active chat name
-        and system status indicators.
+        Prints the header card (the same as the agent chat's, as a still frame) with the active
+        chat name and the working folder.
         """
-        chat_name = self.models.get_chat_name() 
-    
-        if func.ALLOW_CLEAR_CONSOLE:
-            func.clear_console()
-        
-        func.out(f"{Color.CYAN} # {Color.RESET}Established neural link to: {Color.YELLOW}{chat_name}{Color.RESET}")
-        func.out(f"{Color.CYAN} #{Color.PURPLE} Sentinel status: ACTIVE | Logic: INJECTED{Color.RESET}")
-        func.out(f"{Color.CYAN} # {Color.RESET}-----------------------------------------------------------")
+        import shutil
+        from ai.agents.chat_ui.header import Header, HeaderStatus
+
+        chat_name = self.models.get_chat_name()
+        cwd = os.getcwd()
+        home = os.path.expanduser("~")
+        if cwd.startswith(home):
+            cwd = "~" + cwd[len(home):]
+        size = shutil.get_terminal_size((100, 30))
+        info = [("model", chat_name), ("mode", "chat · /agent runs a task"), ("cwd", cwd)]
+        header = Header("chat")
+        func.out(header.render(size.columns, size.lines, info, HeaderStatus(), animate=False))
+
+    def _print_chat_recap(self) -> None:
+        """After the alternate screen closes: the last answer, so it stays in the terminal."""
+        messages = getattr(self.chat, "messages", None) or []
+        last = next((m for m in reversed(messages) if m.get("role") == "assistant" and m.get("content")), None)
+        if last:
+            print(f"{Color.GREEN}{self.chat.assistant_prompt}{Color.RESET}{last['content']}")
