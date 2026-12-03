@@ -179,3 +179,17 @@ def test_no_tool_spellings_end_the_turn_without_a_tool(name):
     ])
     result = orch.run_loop("hi", f"s-none-{name.replace('/', '')}")
     assert reg.executed == [] and result.reason in ("done", "awaiting_user")
+
+
+@pytest.mark.parametrize("tool_block", [
+    "____@tool:\nINTENT: None",             # no name: the next line is not a tool
+    "____@tool: None\nINTENT: nothing to run",
+    "____@tool: none",
+    "____@tool:\n",
+])
+def test_plain_tool_token_without_a_real_name_is_no_tool_call(tool_block):
+    text = "____@thought\nAsk the user.\n____@TARGET\nUSER\n____@response\nWhich approach should I take?\n" + tool_block
+    r = PlainAgentParser().parse(text)
+    assert r["status"] == "SUCCESS"
+    assert r["action"]["tool_name"] == "" and r["action"]["agent_target"] == "USER"
+    assert r["response_to_user"] == "Which approach should I take?"
