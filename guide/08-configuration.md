@@ -260,6 +260,7 @@ that is already there keeps its value.
 | `LTM_SCOPE` | `project` | `project`, `session` or `global`. |
 | `LTM_INJECT_TOP_K` | `4` | Memories added to each agent step (0 = off). |
 | `LTM_MIN_RELEVANCE` | `0.3` | Minimum similarity for a memory to be added. |
+| `LTM_EXPIRE_DAYS` | see [Lifetimes](05-knowledge-memory.md#long-term-memory) | Days each memory kind lives without being recalled, e.g. `{"episode": 365}` (`0` = forever). Decisions, preferences, facts and reflections never expire. |
 | `LTM_AUTO_REFLECT_MIN` | `15` | New memories that trigger a reflection at the end of a run (0 = off). |
 | `LTM_LLM_IMPORTANCE` | `false` | Ask the model to rate each memory (slower) instead of rating by type. |
 | `VECTOR_RECENCY_WEIGHT` / `VECTOR_IMPORTANCE_WEIGHT` / `VECTOR_RELEVANCE_WEIGHT` | `1.0` | How memories are ranked. |

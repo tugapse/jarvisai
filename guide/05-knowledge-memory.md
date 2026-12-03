@@ -214,6 +214,26 @@ and no longer recalled (old memories without the mark count as current):
   shown by `query_memory`), e.g. when you correct something it remembered.
 - a superseded memory keeps `superseded_by` (the id of the newer one) and `superseded_at`.
 
+**Memories about code that changed.** Summaries of tool results (`distilled_observation`) and
+episodes keep a fingerprint (a hash) of the files they are about. When one of those files changes
+or is deleted, the memory is left out of `long_term_memory`, and `query_memory` still shows it,
+lower in the ranking, marked `may be outdated: billing.py changed since`. Nothing is rewritten:
+if the file goes back to how it was, the memory counts as current again.
+
+**Lifetimes.** Automatic memories that are never recalled expire: they stop being recalled, and
+at the end of the first turn of each run they are marked `expired` (kept, not deleted). Being
+recalled keeps a memory alive. Defaults, in days without being recalled:
+
+| Kind | Days |
+|------|------|
+| `chat_turn`, `communication` | 30 |
+| `observation`, `distilled_observation` | 60 |
+| `episode` | 180 |
+| `decision`, `user_preference`, `fact`, `reflection` | never (only superseded) |
+
+`LTM_EXPIRE_DAYS` changes them per kind, e.g. `{"episode": 365, "chat_turn": 0}` (`0` = never).
+A fact said again after it expired is current again.
+
 **Reflection.** When a run ends with at least `LTM_AUTO_REFLECT_MIN` new memories, one model call
 turns the recent ones into a few higher-level insights (`reflection`). Agents can trigger it with
 `trigger_reflection`, and you can with `/compact` in the agent chat, which also compresses the session's context (it needs at least 5 recent memories).

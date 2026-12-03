@@ -1099,7 +1099,11 @@ class AgentOrchestrator(Events):
             parts = [f"Task: {task[:500]}", f"Outcome ({reason}): {(message or '').strip()[:700] or 'no message'}"]
             if changed:
                 parts.append("Files changed: " + ", ".join(changed[:15]))
-            ltm.add_memory("\n".join(parts), source=f"EPISODE_{self.session_id or ''}", memory_type="episode")
+            ltm.add_memory("\n".join(parts), source=f"EPISODE_{self.session_id or ''}", memory_type="episode",
+                           files=changed or None)
+            if hasattr(ltm, "expire_old") and not getattr(ltm, "_expiry_checked", False):
+                ltm._expiry_checked = True   # once per memory instance (per run)
+                ltm.expire_old()
         except Exception as e:
             func.debug(f"Could not record episode: {e}")
             return

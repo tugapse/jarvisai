@@ -3,6 +3,21 @@ from typing import Dict, Any, Optional, Tuple
 import ai.functions as func
 from ai.color import Color
 
+
+def result_paths(result) -> list:
+    """Files a tool result is about (read_file/read_files contents, a 'path'), as the tools named them."""
+    if not isinstance(result, dict):
+        return []
+    paths = []
+    for key in ("files", "results", "line_ranges"):
+        value = result.get(key)
+        if isinstance(value, dict):
+            paths.extend(k for k in value if isinstance(k, str) and ("/" in k or k.startswith("@ROOT")))
+    if isinstance(result.get("path"), str):
+        paths.append(result["path"])
+    return list(dict.fromkeys(paths))
+
+
 class ContextSentinel:
     """
     Monitors context pressure and performs distilled compression of tool outputs.
@@ -109,9 +124,10 @@ class ContextSentinel:
                     # LINK: Archive to Vector Memory before we prune the active context
                     if vector_memory:
                         vector_memory.add_memory(
-                            content=distilled, 
-                            source=f"SENTINEL_{agent_name}", 
-                            memory_type="distilled_observation"
+                            content=distilled,
+                            source=f"SENTINEL_{agent_name}",
+                            memory_type="distilled_observation",
+                            files=result_paths(msg["result"]),
                         )
 
                     # Update source memory with high-level facts

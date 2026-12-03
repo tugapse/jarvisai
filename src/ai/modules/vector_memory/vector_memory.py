@@ -1,6 +1,7 @@
 import os
 import time
 import re
+import json
 import hashlib
 import threading
 from pathlib import Path
@@ -39,6 +40,21 @@ SIMILAR_MIN = 0.80     # similarity above which an existing memory is compared w
 DUPLICATE_MIN = 0.97   # without an LLM: similarity treated as the same memory
 SHORT_ID_LEN = 8
 
+STATUS_EXPIRED = "expired"
+
+# Days a memory of each kind lives without being recalled (0 or missing = forever). Decisions,
+# preferences, facts and reflections never expire: they are only superseded.
+DEFAULT_EXPIRE_DAYS: Dict[str, int] = {
+    "chat_turn": 30,
+    "communication": 30,
+    "observation": 60,
+    "distilled_observation": 60,
+    "episode": 180,
+}
+STALE_PENALTY = 0.5        # score taken off a memory whose files changed since it was written
+MAX_TRACKED_FILES = 20
+MAX_HASHED_BYTES = 5 * 1024 * 1024
+
 RELATION_SAME, RELATION_UPDATES, RELATION_UNRELATED = "same", "updates", "unrelated"
 _RELATION_RE = re.compile(r"(\d+)\s*[:.)\-]\s*\**\s*(SAME|UPDATES|CONTRADICTS|UNRELATED)", re.IGNORECASE)
 
@@ -46,6 +62,75 @@ _RELATION_RE = re.compile(r"(\d+)\s*[:.)\-]\s*\**\s*(SAME|UPDATES|CONTRADICTS|UN
 def short_id(memory_id: str) -> str:
     """The id shown to agents: 'm-' and the first characters of the full id."""
     return f"m-{str(memory_id or '')[:SHORT_ID_LEN]}"
+
+
+def resolve_memory_path(path: str, root: Optional[str] = None) -> str:
+    """Absolute path for a tool path ('@ROOT/src/a.py', relative or absolute)."""
+    path = str(path or "").strip()
+    if root is None:
+        try:
+            from ai.tools.base import get_project_root
+            root = get_project_root()
+        except Exception:
+            root = os.getcwd()
+    if path == "@ROOT":
+        path = root
+    elif path.startswith("@ROOT/"):
+        path = os.path.join(root, path[len("@ROOT/"):])
+    elif not os.path.isabs(os.path.expanduser(path)):
+        path = os.path.join(root, path)
+    return os.path.normpath(os.path.expanduser(path))
+
+
+def file_fingerprint(path: str) -> Optional[str]:
+    """A short hash of the file's content (size and mtime for very big files); None when it is gone."""
+    try:
+        stat = os.stat(path)
+        if not os.path.isfile(path):
+            return None
+        if stat.st_size > MAX_HASHED_BYTES:
+            return f"size:{stat.st_size}:{stat.st_mtime_ns}"
+        digest = hashlib.sha1()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 16), b""):
+                digest.update(chunk)
+        return digest.hexdigest()[:16]
+    except OSError:
+        return None
+
+
+def fingerprint_files(paths: Iterable[str], root: Optional[str] = None) -> Dict[str, str]:
+    """{absolute path: fingerprint} of the files in ``paths`` that exist (at most MAX_TRACKED_FILES)."""
+    out: Dict[str, str] = {}
+    for raw in paths or []:
+        if len(out) >= MAX_TRACKED_FILES:
+            break
+        path = resolve_memory_path(raw, root)
+        if path in out:
+            continue
+        fingerprint = file_fingerprint(path)
+        if fingerprint:
+            out[path] = fingerprint
+    return out
+
+
+def changed_files(files_json: Any, cache: Optional[Dict[str, Optional[str]]] = None) -> List[str]:
+    """Files of a memory (its 'files' metadata) whose content changed or that were deleted since."""
+    try:
+        files = json.loads(files_json) if isinstance(files_json, str) else dict(files_json or {})
+    except (TypeError, ValueError):
+        return []
+    changed = []
+    for path, fingerprint in files.items():
+        if cache is not None and path in cache:
+            current = cache[path]
+        else:
+            current = file_fingerprint(path)
+            if cache is not None:
+                cache[path] = current
+        if current != fingerprint:
+            changed.append(path)
+    return changed
 
 
 def memory_date(created_at: Any) -> str:
@@ -465,6 +550,7 @@ class VectorMemory:
         scope_key: Optional[str] = None,
         llm_importance: bool = False,
         collection_name: Optional[str] = None,
+        expire_days: Optional[Dict[str, Any]] = None,
     ):
         """
         Initializes the VectorMemory system components.
@@ -478,8 +564,15 @@ class VectorMemory:
         :param scope_key: Key naming the collection (see resolve_ltm_scope). Defaults to the session id.
         :param llm_importance: Ask the LLM to rate each memory instead of using DEFAULT_IMPORTANCE.
         :param collection_name: Open this existing collection instead of the scope's (whose key is unknown).
+        :param expire_days: Days each memory kind lives without being recalled, over DEFAULT_EXPIRE_DAYS (0 = forever).
         """
         self.session_id = session_id
+        self.expire_days = dict(DEFAULT_EXPIRE_DAYS)
+        for kind, days in (expire_days or {}).items() if isinstance(expire_days, dict) else []:
+            try:
+                self.expire_days[str(kind)] = max(0, int(days))
+            except (TypeError, ValueError):
+                continue
         self.scope_key = scope_key or session_id
         self.db = ChromaDBProvider(path=db_path, session_id=self.scope_key, collection_name=collection_name)
         self.embedder = get_embedder()
@@ -498,7 +591,7 @@ class VectorMemory:
         return DEFAULT_IMPORTANCE.get(memory_type, 5)
 
     def add_memory(self, content: str, source: str, memory_type: str = "observation", metadata: Optional[Dict[str, Any]] = None,
-                   vector: Optional[List[float]] = None) -> Optional[str]:
+                   vector: Optional[List[float]] = None, files: Optional[Iterable[str]] = None) -> Optional[str]:
         """
         Processes new content, embeds it, scores it, and stores it in the vector database.
 
@@ -507,6 +600,8 @@ class VectorMemory:
         :param memory_type: Categorization of the memory (see DEFAULT_IMPORTANCE).
         :param metadata: Extra scalar metadata to store.
         :param vector: The content's embedding, when the caller already has it.
+        :param files: Files the memory is about: their fingerprints are kept, and the memory is shown as
+                      possibly outdated once one of them changes.
         :return: The memory id, or None when nothing was stored.
         """
         if not content or not str(content).strip():
@@ -531,6 +626,10 @@ class VectorMemory:
         for k, v in (metadata or {}).items():
             if isinstance(v, (str, int, float, bool)):
                 record[k] = v
+        if files:
+            fingerprints = fingerprint_files(files)
+            if fingerprints:
+                record["files"] = json.dumps(fingerprints)
 
         self.db.upsert(memory_id=memory_id, vector=vector, metadata=record)
         self.new_memories += 1
@@ -566,7 +665,7 @@ class VectorMemory:
             existing = self.db.get(ids=[new_id]).get(new_id)
         except Exception:
             existing = None
-        if existing is not None and existing.get("status") != STATUS_SUPERSEDED and not explicit:
+        if existing is not None and existing.get("status") not in (STATUS_SUPERSEDED, STATUS_EXPIRED) and not explicit:
             # The very same text is already remembered (a superseded copy is stored again: it is current once more).
             self._touch([new_id])
             return {"id": new_id, "stored": False, "superseded": [], "duplicate_of": new_id, "unknown": unknown}
@@ -654,6 +753,42 @@ class VectorMemory:
             func.log(f"Memory superseded: {', '.join(short_id(i) for i in ids)} by {short_id(new_id or '')}")
         return ids
 
+    def _expired(self, meta: Dict[str, Any], now: Optional[float] = None) -> bool:
+        """The memory's kind has a lifetime and it was not recalled within it."""
+        days = self.expire_days.get(meta.get("type") or "", 0)
+        if not days:
+            return False
+        last = meta.get("last_accessed_at", meta.get("created_at"))
+        try:
+            return ((now or time.time()) - float(last)) > days * 86400
+        except (TypeError, ValueError):
+            return False
+
+    def expire_old(self) -> int:
+        """
+        Marks as expired the memories whose kind has a lifetime (expire_days) and that were not
+        recalled within it. They are kept, not deleted. Returns how many were marked.
+        """
+        kinds = [k for k, d in self.expire_days.items() if d]
+        if not kinds:
+            return 0
+        try:
+            records = self.db.get(where=self._type_filter(kinds))
+        except Exception as e:
+            func.debug(f"VectorMemory: could not list memories to expire: {e}")
+            return 0
+        now = time.time()
+        ids, metas = [], []
+        for memory_id, meta in records.items():
+            if meta.get("status") in (STATUS_SUPERSEDED, STATUS_EXPIRED) or not self._expired(meta, now):
+                continue
+            ids.append(memory_id)
+            metas.append({**meta, "status": STATUS_EXPIRED, "expired_at": now})
+        if ids:
+            self.db.update_metadata(ids, metas)
+            func.log(f"Memory: {len(ids)} old memor{'y' if len(ids) == 1 else 'ies'} expired.")
+        return len(ids)
+
     def _touch(self, ids: List[str]) -> None:
         try:
             current = self.db.get(ids=ids)
@@ -672,7 +807,8 @@ class VectorMemory:
         return {"type": {"$in": list(types)}}
 
     def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None,
-               min_relevance: float = 0.0, touch: bool = True, include_superseded: bool = False) -> List[Dict[str, Any]]:
+               min_relevance: float = 0.0, touch: bool = True, include_superseded: bool = False,
+               skip_stale: bool = False) -> List[Dict[str, Any]]:
         """
         Retrieves and ranks memories based on relevance, importance, and recency.
 
@@ -681,7 +817,9 @@ class VectorMemory:
         :param types: Only return memories of these types.
         :param min_relevance: Drop candidates whose semantic similarity is below this value.
         :param touch: Update last_accessed_at of the returned memories.
-        :param include_superseded: Also return memories a newer one has superseded.
+        :param include_superseded: Also return memories a newer one has superseded (and expired ones).
+        :param skip_stale: Leave out memories whose files changed since they were written (otherwise
+                           they come last-ish, with 'stale' naming the changed files).
         :return: Dicts with id, content, type, source, importance, created_at, relevance and score, best first.
         """
         if not query:
@@ -691,12 +829,18 @@ class VectorMemory:
         results = self.db.query(vector=query_vector, top_k=top_k * 4, where=self._type_filter(types))
 
         ranked = []
+        now = time.time()
+        fingerprints: Dict[str, Optional[str]] = {}
         for res in results:
             meta = res.get('metadata') or {}
             relevance = res.get('score', 0.0)
             if relevance < min_relevance:
                 continue
-            if meta.get("status") == STATUS_SUPERSEDED and not include_superseded:
+            if not include_superseded and (meta.get("status") in (STATUS_SUPERSEDED, STATUS_EXPIRED)
+                                           or self._expired(meta, now)):
+                continue
+            stale = changed_files(meta["files"], fingerprints) if meta.get("files") else []
+            if stale and skip_stale:
                 continue
             # A decision or preference is as current as when it was written: being recalled often
             # must not keep an old one ahead of the newer one that replaced or refined it.
@@ -710,7 +854,7 @@ class VectorMemory:
                 self.recency_weight * recency +
                 self.importance_weight * importance +
                 self.relevance_weight * relevance
-            )
+            ) - (STALE_PENALTY if stale else 0.0)
             ranked.append({
                 "id": res.get("id"),
                 "content": meta.get("content", ""),
@@ -719,6 +863,7 @@ class VectorMemory:
                 "importance": meta.get("importance", 5),
                 "created_at": meta.get("created_at"),
                 "status": meta.get("status", STATUS_ACTIVE),
+                "stale": [os.path.basename(p) for p in stale],
                 "relevance": round(relevance, 3),
                 "score": round(final_score, 3),
                 "_meta": meta,

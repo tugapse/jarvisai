@@ -159,3 +159,97 @@ class TestMultiScope:
         res = mem.tools.get_tools()["remember"](fact="The user prefers spaces", replaces=[vm.short_id(old_id)])
         assert res["saved_in"] == "global" and res["superseded"] == [vm.short_id(old_id)]
         assert POSTGRES not in contents(mem.search("web app database"))
+
+
+# ---------------------------------------------------------------- phase 2: file staleness and expiry
+
+class TestFileStaleness:
+    def _memory_in(self, tmp_path, monkeypatch, root):
+        monkeypatch.setattr(vm, "get_embedder", lambda *a, **k: WordEmbedder())
+        import ai.tools.base as base
+        monkeypatch.setattr(base, "PROJECT_ROOT", str(root))
+        return vm.VectorMemory("s", db_path=str(tmp_path / "db"), scope_key="project:/repo")
+
+    def test_memory_about_a_changed_file_is_flagged_and_demoted(self, tmp_path, monkeypatch):
+        root = tmp_path / "project"
+        (root / "src").mkdir(parents=True)
+        db_file = root / "src" / "db.py"
+        db_file.write_text("ENGINE = 'postgres'\n")
+        memory = self._memory_in(tmp_path, monkeypatch, root)
+        memory.add_memory(POSTGRES, "SENTINEL", "distilled_observation", files=["@ROOT/src/db.py"])
+        stored = next(iter(memory.db.get().values()))
+        assert str(db_file) in stored["files"]
+
+        hit = memory.search("web app database")[0]
+        assert hit["stale"] == []
+        fresh_score = hit["score"]
+
+        db_file.write_text("ENGINE = 'mysql'\n")
+        hit = memory.search("web app database")[0]
+        assert hit["stale"] == ["db.py"] and hit["score"] < fresh_score - 0.4
+        assert memory.search("web app database", skip_stale=True) == []
+        res = memory.tools.query_memory(query="web app database")
+        assert "may be outdated: db.py changed since" in res["results"][0]
+
+    def test_deleted_file_counts_as_changed(self, tmp_path, monkeypatch):
+        root = tmp_path / "project"
+        root.mkdir()
+        (root / "a.py").write_text("x = 1\n")
+        memory = self._memory_in(tmp_path, monkeypatch, root)
+        memory.add_memory(POSTGRES, "EPISODE", "episode", files=["a.py", "missing.py"])
+        (root / "a.py").unlink()
+        assert memory.search("web app database")[0]["stale"] == ["a.py"]
+
+    def test_memories_without_files_are_never_stale(self, memory):
+        memory.add_memory(POSTGRES, "SENTINEL", "distilled_observation")
+        assert memory.search("web app database", skip_stale=True)[0]["stale"] == []
+
+    def test_result_paths(self):
+        from ai.agents.context_sentinel import result_paths
+        assert result_paths({"files": {"@ROOT/a.py": "x"}, "line_ranges": {"@ROOT/a.py": [1, 2, 3]}}) == ["@ROOT/a.py"]
+        assert result_paths({"results": {"@ROOT/b.py": "y", "count": 2}, "path": "src/c.py"}) == ["@ROOT/b.py", "src/c.py"]
+        assert result_paths({"output": "text"}) == [] and result_paths("plain") == []
+
+
+class TestExpiry:
+    def _age(self, memory, memory_id, days):
+        meta = memory.db.get(ids=[memory_id])[memory_id]
+        then = time.time() - days * 86400
+        memory.db.update_metadata([memory_id], [{**meta, "created_at": then, "last_accessed_at": then}])
+
+    def test_unused_automatic_memories_expire_but_decisions_never(self, memory):
+        chat = memory.add_memory("The user prefers tabs today", "SELF_TURN", "chat_turn")
+        decision = memory.remember(POSTGRES, kind="decision")["id"]
+        self._age(memory, chat, 31)
+        self._age(memory, decision, 3650)
+        assert "The user prefers tabs today" not in contents(memory.search("user prefers tabs"))  # past its lifetime
+        assert contents(memory.search("web app database")) == [POSTGRES]  # durable: no lifetime
+        assert memory.expire_old() == 1
+        meta = memory.db.get(ids=[chat])[chat]
+        assert meta["status"] == vm.STATUS_EXPIRED and meta["expired_at"] > 0 and meta["content"]  # kept
+        assert memory.expire_old() == 0
+
+    def test_recalled_memories_stay_alive(self, memory):
+        chat = memory.add_memory("The user prefers tabs today", "SELF_TURN", "chat_turn")
+        self._age(memory, chat, 20)
+        memory.search("user prefers tabs")   # recalled now: last_accessed_at refreshed
+        meta = memory.db.get(ids=[chat])[chat]
+        memory.db.update_metadata([chat], [{**meta, "created_at": time.time() - 40 * 86400}])
+        assert memory.expire_old() == 0
+
+    def test_lifetimes_are_configurable(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(vm, "get_embedder", lambda *a, **k: WordEmbedder())
+        memory = vm.VectorMemory("s", db_path=str(tmp_path / "db"), scope_key="global",
+                                 expire_days={"chat_turn": 0, "fact": 10, "bad": "x"})
+        assert memory.expire_days["chat_turn"] == 0 and memory.expire_days["fact"] == 10
+        assert memory.expire_days["episode"] == vm.DEFAULT_EXPIRE_DAYS["episode"] and "bad" not in memory.expire_days
+        chat = memory.add_memory("The user prefers tabs today", "SELF_TURN", "chat_turn")
+        self._age(memory, chat, 400)
+        assert memory.expire_old() == 0   # 0 = forever
+
+    def test_expired_fact_said_again_is_current_again(self, memory):
+        first = memory.remember(POSTGRES, kind="fact")["id"]
+        meta = memory.db.get(ids=[first])[first]
+        memory.db.update_metadata([first], [{**meta, "status": vm.STATUS_EXPIRED}])
+        again = memory.remember(POSTGRES, kind="fact")
+        assert again["stored"] and memory.db.get(ids=[first])[first]["status"] == vm.STATUS_ACTIVE

@@ -21,6 +21,8 @@ def memory_label(hit: Dict[str, Any]) -> str:
         parts.append(date)
     if hit.get("id"):
         parts.append(short_id(hit["id"]))
+    if hit.get("stale"):
+        parts.append(f"may be outdated: {', '.join(hit['stale'][:3])} changed since")
     return " · ".join(parts)
 
 

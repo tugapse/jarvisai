@@ -196,6 +196,9 @@ class ModuleRegistry:
             "relevance_weight": self.config.get(ProgramSetting.VECTOR_RELEVANCE_WEIGHT, 1.0),
             "llm_importance": bool(self.config.get(ProgramSetting.LTM_LLM_IMPORTANCE, False)),
         }
+        expire_days = self.config.get(ProgramSetting.LTM_EXPIRE_DAYS)
+        if isinstance(expire_days, dict):
+            kwargs["expire_days"] = expire_days
 
         try:
             from ai.modules.vector_memory.vector_memory_module import VectorMemoryModule
