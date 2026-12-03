@@ -821,6 +821,17 @@ class AgentOrchestrator(Events):
         self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": hint})
         return agent
 
+    def _mcp_server_of_command(self, name: str) -> Optional[str]:
+        """The connected MCP server that has a command with this name (e.g. browser_find -> playwright), or None."""
+        bridge = getattr(self, "mcp_bridge", None)
+        schemas = getattr(bridge, "server_schemas", None)
+        if not isinstance(schemas, dict) or not isinstance(name, str):
+            return None
+        for server, commands in schemas.items():
+            if isinstance(commands, dict) and name in commands:
+                return server
+        return None
+
     def _handle_tool_execution(self, tool_name: str, params: Dict[str, Any], agent: str, config: Dict[str, Any]) -> bool:
         """
         Executes a tool, handling authorization checks.
@@ -843,7 +854,25 @@ class AgentOrchestrator(Events):
                 return self._open_tools(agent, {"category": str(tool_name).strip().lower()})
 
         if tool_name not in config.get("tools", []):
-            self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": f"Unauthorized tool: {tool_name}"})
+            server = self._mcp_server_of_command(tool_name)
+            if server and server in config.get("tools", []):
+                # An MCP command called as a tool of its own (small models do this after list_tools):
+                # run it through its server's gateway and say how to call it next time.
+                self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": (
+                    f"'{tool_name}' is a command of the '{server}' tool, not a tool of its own. It was run as "
+                    f"{server}(action='execute', command='{tool_name}', ...); call it that way from now on.")})
+                func.log(f"Routed MCP command {tool_name} to its server tool {server}", level="DEBUG")
+                params = {"action": "execute", "command": tool_name,
+                          "arguments": dict(params) if isinstance(params, dict) else {}}
+                tool_name = server
+                # fall through to the normal approval and execution path with the server tool
+        if tool_name not in config.get("tools", []):
+            hint = f"Unauthorized tool: {tool_name}"
+            server = self._mcp_server_of_command(tool_name)
+            if server:
+                hint += (f". It is a command of the '{server}' tool: call {server} with action 'execute' "
+                         f"and command '{tool_name}'.")
+            self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": hint})
             func.debug(f"Agent {agent} attempted to use unauthorized tool: {tool_name} , allowed tools: {config.get('tools', [])}", level="WARN")
             self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
                       result={"status": "UNAUTHORIZED", "error": f"'{tool_name}' is not allowed for {agent}"})
