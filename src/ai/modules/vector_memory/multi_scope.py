@@ -12,7 +12,7 @@ import os
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import ai.functions as func
-from ai.modules.vector_memory.memory_tools import REMEMBER_KINDS, MemoryTools
+from ai.modules.vector_memory.memory_tools import MEMORY_DATES_NOTE, REMEMBER_KINDS, MemoryTools, as_refs, memory_label, remember_report
 from ai.modules.vector_memory.vector_memory import VectorMemory, get_chroma_client, scope_collection_name
 from ai.tools.base import tool
 
@@ -179,6 +179,31 @@ class MultiScopeMemory:
             raise ValueError(f"Unknown project '{project}'.")
         return memory.add_memory(content, source=source, memory_type=memory_type, metadata=metadata)
 
+    def remember(self, content: str, kind: str = "fact", source: str = "AGENT",
+                 replaces: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Dict[str, Any]:
+        """
+        VectorMemory.remember() in the project's scope (or the global one). Ids in ``replaces``
+        that live in another scope are superseded there too.
+        """
+        memory = self._writable(project)
+        if memory is None:
+            raise ValueError(f"Unknown project '{project}'.")
+        result = memory.remember(content, kind=kind, source=source, replaces=replaces)
+        if result.get("unknown") and result.get("id"):
+            unknown = []
+            for ref in result["unknown"]:
+                for other in self.scopes.values():
+                    if other is memory:
+                        continue
+                    found, _ = other.resolve_ids([ref])
+                    if found:
+                        result["superseded"] = list(result.get("superseded") or []) + other.supersede(found, result["id"])
+                        break
+                else:
+                    unknown.append(ref)
+            result["unknown"] = unknown
+        return result
+
     def trigger_reflection(self, lookback_k: int = 30) -> int:
         return 0
 
@@ -204,7 +229,8 @@ class MultiMemoryTools(MemoryTools):
             kind (string, optional): Only this kind: decision, user_preference, fact, episode, reflection.
 
         Returns:
-            results: the most relevant memories, best first, as '[project][kind] content'.
+            results: the most relevant memories, best first, as '[project][kind · date written · m-id] content'.
+            When two disagree, the newer one is current.
         """
         query = kwargs.get("query") or kwargs.get("search")
         if not query:
@@ -226,8 +252,8 @@ class MultiMemoryTools(MemoryTools):
             return {"status": "FAILED", "error": str(e)}
         if not hits:
             return {"status": "SUCCESS", "results": [], "note": f"No memories found for '{query}'."}
-        return {"status": "SUCCESS", "results": [f"[{h['project']}][{h['type']}] {h['content']}" for h in hits],
-                "count": len(hits)}
+        return {"status": "SUCCESS", "results": [f"[{h['project']}][{memory_label(h)}] {h['content']}" for h in hits],
+                "count": len(hits), "note": MEMORY_DATES_NOTE}
 
     @tool
     def remember(self, **kwargs) -> Dict[str, Any]:
@@ -239,9 +265,11 @@ class MultiMemoryTools(MemoryTools):
             fact (string): The fact, e.g. 'The web app uses PostgreSQL; decided on 2026-11-30.'.
             project (string, optional): The project it is about, so it is saved in that project's memory. Default: global memory.
             kind (string, optional): decision, user_preference or fact. Default fact.
+            replaces (list, optional): ids (m-...) from query_memory of memories this one corrects or changes; they are marked out of date.
 
         Returns:
-            status SUCCESS with the memory id and where it was saved.
+            status SUCCESS with the memory id and where it was saved; 'superseded' lists older memories it made
+            out of date (it also finds them itself).
         """
         fact = kwargs.get("fact") or kwargs.get("content") or kwargs.get("text")
         if not fact or not str(fact).strip():
@@ -256,8 +284,8 @@ class MultiMemoryTools(MemoryTools):
         if kind not in REMEMBER_KINDS:
             kind = "fact"
         try:
-            memory_id = memory.add_memory(str(fact), source="AGENT", memory_type=kind, project=label)
+            result = memory.remember(str(fact), kind=kind, replaces=as_refs(kwargs.get("replaces")), project=label)
         except Exception as e:
             func.error(f"remember failed: {e}")
             return {"status": "FAILED", "error": str(e)}
-        return {"status": "SUCCESS", "id": (memory_id or "")[:12], "kind": kind, "saved_in": label}
+        return {**remember_report(result, kind), "saved_in": label}

@@ -197,7 +197,22 @@ Importance comes from the type, unless `LTM_LLM_IMPORTANCE` asks the model to ra
 **Recall.** Each agent step gets up to `LTM_INJECT_TOP_K` memories relevant to the task as
 `long_term_memory`, if their similarity is at least `LTM_MIN_RELEVANCE` (decisions and preferences
 are favoured). The agent can also call `query_memory`. Memories are ranked by
-`relevance + importance + recency`, each weighted by `VECTOR_*_WEIGHT` (all `1.0`).
+`relevance + importance + recency`, each weighted by `VECTOR_*_WEIGHT` (all `1.0`). For decisions,
+preferences and facts, recency counts from when the memory was written (being recalled often
+doesn't keep an old one ahead); for the other kinds, from when it was last used. Every memory the
+agent sees shows its kind, the date it was written and a short id, e.g.
+`[decision · 2026-11-14 · m-1a2b3c4d] The web app uses PostgreSQL`; when two disagree, the agents
+are told the newer one is current.
+
+**Keeping memory current.** Memories that are out of date are marked `superseded`, never deleted,
+and no longer recalled (old memories without the mark count as current):
+- when `remember` stores a decision, preference or fact, it first looks for similar memories of
+  those kinds. If there are any, one short model call compares them: when the new one **updates**
+  (changes, corrects or contradicts) an old one, the old one is superseded; when it only says the
+  **same** thing, nothing new is stored. With nothing similar there's no extra call.
+- the agent can name what a new fact replaces: `remember` with `replaces: [m-1a2b3c4d]` (the id
+  shown by `query_memory`), e.g. when you correct something it remembered.
+- a superseded memory keeps `superseded_by` (the id of the newer one) and `superseded_at`.
 
 **Reflection.** When a run ends with at least `LTM_AUTO_REFLECT_MIN` new memories, one model call
 turns the recent ones into a few higher-level insights (`reflection`). Agents can trigger it with
