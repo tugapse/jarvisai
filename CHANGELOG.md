@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.17.1] - 2026-12-03
+
+###  Bug Fixes
+- fix(agent): Run MCP commands called as tools through their server; strip @ROOT from web_read URLs — `browser_find` & co. called directly now run via `playwright(action='execute', ...)` with a hint for next time; `list_tools` shows how to run a command; `web_read` drops a leading `@ROOT/` and names the bad URL in its error
+
 ## [v3.17.0] - 2026-12-03
 
 ### Features
