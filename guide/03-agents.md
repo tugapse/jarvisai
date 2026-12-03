@@ -32,7 +32,7 @@ refuse paths outside it (symlinks included). `execute_command` is not limited th
 one reason it needs your approval by default.
 
 Agent chat keys and commands (`/help`, `/model`, `/clear`, `/compact`, `/resume`, `/session`, `/pipeline`, `/tools`,
-`/thoughts`, `/exit`, and the pipeline shortcuts such as `/knowledge` and `/plan`) are listed in [Interfaces › Agent chat](01-interfaces.md#agent-chat).
+`/thoughts`, `/memory`, `/exit`, and the pipeline shortcuts such as `/knowledge` and `/plan`) are listed in [Interfaces › Agent chat](01-interfaces.md#agent-chat).
 
 The web UI runs the same agents through the Brain Server (see [Server](07-server.md#agents-from-the-web)).
 

@@ -138,6 +138,61 @@ def _compact(app: "AgentChatApp", arg: str) -> None:
     app.compact()
 
 
+MEMORY_USAGE = (f"{GREY}Usage: /memory [all] · /memory search TEXT · /memory show ID · /memory forget ID... · "
+                f"/memory restore ID... · /memory conflicts{RESET}")
+
+
+def _memory(app: "AgentChatApp", arg: str) -> None:
+    """Long-term memory of this run: recent memories, search, details, forget/restore, similar groups."""
+    from ai.agents.chat_ui.renderer import terminal_width
+    from ai.modules.vector_memory import memory_view as view
+
+    ltm = getattr(app.orchestrator, "vector_memory", None)
+    if ltm is None:
+        app.write(f"{GREY}Long-term memory is disabled.{RESET}")
+        return
+    if not hasattr(ltm, "list_memories"):
+        app.write(f"{GREY}This pipeline reads the memory of all projects; manage one with: ai memory (in its folder).{RESET}")
+        return
+    width = terminal_width() - 2
+    action, _, rest = arg.strip().partition(" ")
+    action, rest = action.lower(), rest.strip()
+    try:
+        if action in ("", "all"):
+            records = ltm.list_memories(include_inactive=action == "all", limit=20 if action == "all" else 12)
+            app.write(view.render_list(records, "All memories (newest first)" if action == "all"
+                                       else "Recent memories", width, show_status=action == "all"))
+            if action == "":
+                app.write(MEMORY_USAGE)
+        elif action == "search":
+            if not rest:
+                app.write(MEMORY_USAGE)
+                return
+            hits = ltm.search(rest, top_k=10, touch=False)
+            app.write(view.render_list([{**h, "status": "active"} for h in hits], f"Memories about '{rest}'", width))
+        elif action == "show":
+            record = ltm.get_memory(rest) if rest else None
+            app.write(view.render_detail(record) if record else f"{RED}No memory '{rest}'.{RESET}")
+        elif action in ("forget", "restore"):
+            refs = rest.replace(",", " ").split()
+            if not refs:
+                app.write(MEMORY_USAGE)
+                return
+            done, unknown = (ltm.forget(refs) if action == "forget" else ltm.restore(refs))
+            from ai.modules.vector_memory.vector_memory import short_id
+            if done:
+                verb = "Forgotten" if action == "forget" else "Restored"
+                app.write(f"{GREEN}{verb}:{RESET} {', '.join(short_id(i) for i in done)}")
+            if unknown:
+                app.write(f"{RED}Not found:{RESET} {', '.join(unknown)}")
+        elif action == "conflicts":
+            app.write(view.render_groups(ltm.conflict_groups(), width))
+        else:
+            app.write(MEMORY_USAGE)
+    except Exception as e:
+        app.write(f"{RED}✗ Memory: {e}{RESET}")
+
+
 def _exit(app: "AgentChatApp", arg: str) -> None:
     app.exit()
 
@@ -152,6 +207,7 @@ COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/pipeline", "show or switch the agent pipeline", _pipeline),
     Command("/tools", "list tools available to each agent", _tools, True),
     Command("/thoughts", "toggle display of agent reasoning", _thoughts, True),
+    Command("/memory", "long-term memory: recent, search, show, forget, restore, conflicts", _memory, True),
     Command("/exit", "quit the chat", _exit, True),
     Command("/quit", "quit the chat", _exit, True),
 ]}

@@ -105,7 +105,8 @@ Keys and commands:
 | `/help` | Commands and keys |
 | `/model [config]` | Show or switch the model (same session) |
 | `/clear` | Start a fresh session |
-| `/compact` | Compress the session's context now and consolidate long-term memory (a reflection) |
+| `/compact` | Compress the session's context now and consolidate long-term memory (a reflection, then similar memories are merged) |
+| `/memory [all\|search TEXT\|show ID\|forget ID\|restore ID\|conflicts]` | Long-term memory of this run (see [Managing it](05-knowledge-memory.md#long-term-memory)) |
 | `/resume` | List or resume saved sessions |
 | `/session` | Show the current session |
 | `/pipeline [name]` | Show or switch the pipeline |
@@ -180,6 +181,7 @@ ai COMMAND --help            help for one command
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
+| `ai memory list\|search\|show\|forget\|restore\|conflicts\|consolidate` | Long-term memory of this folder: look at it, forget or restore memories, merge similar ones with the model (see [Managing it](05-knowledge-memory.md#long-term-memory)). |
 | `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |
 | `ai models list` | Available model configs (user and system). |
 | `ai models status` / `load NAME` / `unload` | What the JARVIS server on this machine has loaded; load a config there now (`--no-wait`, `--force`), or free it. `--server PORT` when several run. |

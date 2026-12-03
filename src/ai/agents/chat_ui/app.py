@@ -751,6 +751,9 @@ class AgentChatApp:
             memory = f"{R.GREEN}memory consolidated:{R.RESET} {report['insights']} insight(s) stored"
         else:
             memory = f"{R.GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){R.RESET}"
+        if report.get("consolidated"):
+            memory += (f"\n{R.GREEN}memory cleaned up:{R.RESET} {report['consolidated']} group(s) of similar memories "
+                       f"merged, {report.get('superseded', 0)} out of date")
         return f"{context}\n{memory}"
 
     def show_history(self, limit: int = 8) -> bool:

@@ -41,6 +41,16 @@ DUPLICATE_MIN = 0.97   # without an LLM: similarity treated as the same memory
 SHORT_ID_LEN = 8
 
 STATUS_EXPIRED = "expired"
+STATUS_FORGOTTEN = "forgotten"   # the user forgot it on purpose (ai memory forget, /memory forget)
+INACTIVE_STATUSES = (STATUS_SUPERSEDED, STATUS_EXPIRED, STATUS_FORGOTTEN)
+
+# Kinds compared with each other (when written, and by the consolidation): what the user stated,
+# plus the reflections distilled from it.
+CONSOLIDATE_KINDS = DURABLE_KINDS + ("reflection",)
+CONFLICT_MIN = 0.75        # similarity that puts two memories in the same group for consolidation
+MAX_GROUP = 8
+_STATEMENT_RE = re.compile(r"^\s*(?:[-*\d.)]+\s*)?\**\s*(decision|user_preference|fact|reflection)\s*\**\s*:\s*(.+?)\s*$",
+                           re.IGNORECASE)
 
 # Days a memory of each kind lives without being recalled (0 or missing = forever). Decisions,
 # preferences, facts and reflections never expire: they are only superseded.
@@ -346,6 +356,34 @@ class LLMProvider(LanguageModelProvider):
                     RELATION_UPDATES if verdict in ("updates", "contradicts") else RELATION_UNRELATED)
         return relations
 
+    def consolidate_group(self, entries: List[Dict[str, Any]]) -> List["tuple[str, str]"]:
+        """
+        Rewrites memories about one subject as the fewest statements true now. ``entries`` have
+        kind, date and content. Returns (kind, text) pairs ([] when the answer can't be used).
+        """
+        listed = "\n".join(f"{i}. [{e.get('kind')} · {e.get('date') or 'unknown date'}] {e.get('content')}"
+                           for i, e in enumerate(entries, 1))
+        prompt = {
+            "instruction": (
+                "These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\n"
+                "Rules:\n"
+                "- When they conflict, the newer one (later date) wins.\n"
+                "- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\n"
+                "- Keep every detail that is still true. Never invent anything.\n"
+                "- A memory that is still correct and not repeated elsewhere: copy it unchanged.\n"
+                "Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. "
+                "Nothing else."
+            ),
+            "task_context": listed,
+        }
+        response = self.send_raw_request(prompt, system_prompt="/no_think You consolidate memories. Output only the lines.")
+        out = []
+        for line in (response or "").splitlines():
+            match = _STATEMENT_RE.match(line)
+            if match and match.group(2).strip():
+                out.append((match.group(1).lower(), match.group(2).strip()))
+        return out
+
     def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = "") -> str:
         """
         Constructs and executes a raw request to the underlying LLM.
@@ -501,6 +539,16 @@ class ChromaDBProvider(VectorDBProvider):
         res = self.collection.get(**kwargs)
         return {i: (m or {}) for i, m in zip(res.get("ids", []), res.get("metadatas", []) or [])}
 
+    def get_vectors(self, where: Optional[Dict[str, Any]] = None):
+        """(ids, embeddings, metadatas) of the records matching ``where`` (all when None)."""
+        kwargs: Dict[str, Any] = {"include": ["embeddings", "metadatas"]}
+        if where:
+            kwargs["where"] = where
+        res = self.collection.get(**kwargs)
+        embeddings = res.get("embeddings")
+        embeddings = [] if embeddings is None else [list(e) for e in embeddings]
+        return list(res.get("ids", [])), embeddings, [m or {} for m in (res.get("metadatas") or [])]
+
     def update_metadata(self, ids: List[str], metadatas: List[Dict[str, Any]]):
         """Replaces the metadata of existing records."""
         if ids:
@@ -639,7 +687,8 @@ class VectorMemory:
     # ---------------------------------------------------------------- keeping memories current
 
     def remember(self, content: str, kind: str = "fact", source: str = "AGENT",
-                 replaces: Optional[Iterable[str]] = None, metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                 replaces: Optional[Iterable[str]] = None, metadata: Optional[Dict[str, Any]] = None,
+                 may_supersede: bool = True) -> Dict[str, Any]:
         """
         Stores a fact stated on purpose, keeping memory current:
 
@@ -648,7 +697,8 @@ class VectorMemory:
           is one, else only near-identical text counts): the ones it updates are superseded, and
           when it only repeats one, nothing new is stored.
 
-        Superseded memories are kept (marked), never deleted.
+        Superseded memories are kept (marked), never deleted. ``may_supersede=False`` (reflections:
+        the assistant's own summaries) only skips repeats and never supersedes anything.
 
         :return: {"id", "stored", "superseded": [ids], "duplicate_of", "unknown": [refs]}.
         """
@@ -665,7 +715,7 @@ class VectorMemory:
             existing = self.db.get(ids=[new_id]).get(new_id)
         except Exception:
             existing = None
-        if existing is not None and existing.get("status") not in (STATUS_SUPERSEDED, STATUS_EXPIRED) and not explicit:
+        if existing is not None and existing.get("status") not in INACTIVE_STATUSES and not explicit:
             # The very same text is already remembered (a superseded copy is stored again: it is current once more).
             self._touch([new_id])
             return {"id": new_id, "stored": False, "superseded": [], "duplicate_of": new_id, "unknown": unknown}
@@ -673,7 +723,9 @@ class VectorMemory:
         candidates = [c for c in self._similar_active(vector) if c["id"] not in explicit and c["id"] != new_id]
         relations = self._relations(content, candidates)
         same = next((c for c, r in zip(candidates, relations) if r == RELATION_SAME), None)
-        updated = [c["id"] for c, r in zip(candidates, relations) if r == RELATION_UPDATES]
+        updated = [c["id"] for c, r in zip(candidates, relations) if r == RELATION_UPDATES] if may_supersede else []
+        if not may_supersede:
+            explicit = []
 
         if same is not None and not explicit and not updated:
             self._touch([same["id"]])
@@ -684,7 +736,7 @@ class VectorMemory:
         superseded = self.supersede([i for i in old if i != stored_id], stored_id)
         return {"id": stored_id, "stored": True, "superseded": superseded, "duplicate_of": None, "unknown": unknown}
 
-    def _similar_active(self, vector: List[float], kinds: Iterable[str] = DURABLE_KINDS, limit: int = 5) -> List[Dict[str, Any]]:
+    def _similar_active(self, vector: List[float], kinds: Iterable[str] = CONSOLIDATE_KINDS, limit: int = 5) -> List[Dict[str, Any]]:
         """Active memories of ``kinds`` similar to ``vector`` (similarity >= SIMILAR_MIN), closest first."""
         try:
             hits = self.db.query(vector=vector, top_k=limit * 2, where=self._type_filter(kinds))
@@ -694,7 +746,7 @@ class VectorMemory:
         out = []
         for hit in hits:
             meta = hit.get("metadata") or {}
-            if meta.get("status") == STATUS_SUPERSEDED or hit.get("score", 0.0) < SIMILAR_MIN:
+            if meta.get("status") in INACTIVE_STATUSES or hit.get("score", 0.0) < SIMILAR_MIN:
                 continue
             out.append({"id": hit.get("id"), "content": meta.get("content", ""), "score": hit.get("score", 0.0)})
         return out[:limit]
@@ -753,6 +805,180 @@ class VectorMemory:
             func.log(f"Memory superseded: {', '.join(short_id(i) for i in ids)} by {short_id(new_id or '')}")
         return ids
 
+    # ---------------------------------------------------------------- management (ai memory, /memory)
+
+    def _record(self, memory_id: str, meta: Dict[str, Any], now: Optional[float] = None) -> Dict[str, Any]:
+        status = meta.get("status") or STATUS_ACTIVE
+        if status == STATUS_ACTIVE and self._expired(meta, now):
+            status = STATUS_EXPIRED
+        return {
+            "id": memory_id,
+            "content": meta.get("content", ""),
+            "type": meta.get("type", ""),
+            "source": meta.get("source", ""),
+            "status": status,
+            "created_at": meta.get("created_at"),
+            "last_accessed_at": meta.get("last_accessed_at"),
+            "superseded_by": meta.get("superseded_by") or "",
+            "stale": [os.path.basename(p) for p in changed_files(meta["files"])] if meta.get("files") else [],
+        }
+
+    def list_memories(self, kinds: Optional[Iterable[str]] = None, include_inactive: bool = False,
+                      limit: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Memories, newest first (active ones only unless ``include_inactive``)."""
+        records = self.db.get(where=self._type_filter(kinds))
+        now = time.time()
+        out = [self._record(i, m, now) for i, m in records.items()]
+        if not include_inactive:
+            out = [r for r in out if r["status"] == STATUS_ACTIVE]
+        out.sort(key=lambda r: float(r.get("created_at") or 0), reverse=True)
+        return out[:limit] if limit else out
+
+    def get_memory(self, ref: str) -> Optional[Dict[str, Any]]:
+        """One memory by id or short id, whatever its status."""
+        found, _ = self.resolve_ids([ref])
+        if not found:
+            return None
+        meta = self.db.get(ids=found[:1]).get(found[0])
+        return self._record(found[0], meta) if meta is not None else None
+
+    def forget(self, refs: Iterable[str], delete: bool = False) -> "tuple[List[str], List[str]]":
+        """
+        Marks memories as forgotten (no longer recalled, kept), or deletes them. Returns
+        (ids handled, refs not found).
+        """
+        found, unknown = self.resolve_ids(refs)
+        if not found:
+            return [], unknown
+        if delete:
+            self.db.delete(ids=found)
+            return found, unknown
+        current = self.db.get(ids=found)
+        now = time.time()
+        ids = list(current)
+        self.db.update_metadata(ids, [{**current[i], "status": STATUS_FORGOTTEN, "forgotten_at": now} for i in ids])
+        return ids, unknown
+
+    def restore(self, refs: Iterable[str]) -> "tuple[List[str], List[str]]":
+        """Makes memories current again (undoes superseded / expired / forgotten). Returns (ids, refs not found)."""
+        found, unknown = self.resolve_ids(refs)
+        if not found:
+            return [], unknown
+        current = self.db.get(ids=found)
+        now = time.time()
+        ids = list(current)
+        self.db.update_metadata(ids, [{**current[i], "status": STATUS_ACTIVE, "superseded_by": "",
+                                       "last_accessed_at": now} for i in ids])
+        return ids, unknown
+
+    # ---------------------------------------------------------------- consolidation
+
+    def conflict_groups(self, kinds: Iterable[str] = CONSOLIDATE_KINDS, min_similarity: float = CONFLICT_MIN,
+                        max_group: int = MAX_GROUP) -> List[List[Dict[str, Any]]]:
+        """
+        Groups of active memories about the same subject (similarity >= ``min_similarity``), the
+        candidates for consolidation: each group has at least two memories, oldest first.
+        """
+        import numpy as np
+
+        ids, vectors, metas = self.db.get_vectors(where=self._type_filter(kinds))
+        now = time.time()
+        keep = [k for k, m in enumerate(metas)
+                if (m.get("status") or STATUS_ACTIVE) == STATUS_ACTIVE and not self._expired(m, now)]
+        if len(keep) < 2:
+            return []
+        matrix = np.array([vectors[k] for k in keep], dtype=float)
+        norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+        matrix = matrix / np.where(norms == 0, 1, norms)
+        similarity = matrix @ matrix.T
+
+        parent = list(range(len(keep)))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for i in range(len(keep)):
+            for j in range(i + 1, len(keep)):
+                if similarity[i, j] >= min_similarity:
+                    parent[find(j)] = find(i)
+        clusters: Dict[int, List[int]] = {}
+        for i in range(len(keep)):
+            clusters.setdefault(find(i), []).append(i)
+
+        groups = []
+        for members in clusters.values():
+            if len(members) < 2:
+                continue
+            records = [self._record(ids[keep[i]], metas[keep[i]], now) for i in members]
+            records.sort(key=lambda r: float(r.get("created_at") or 0))
+            groups.append(records[-max_group:])   # the newest ones, when a group is very large
+        groups.sort(key=lambda g: -len(g))
+        return groups
+
+    def consolidate(self, max_groups: int = 10, dry_run: bool = False) -> Dict[str, Any]:
+        """
+        Resolves each group of similar memories (see conflict_groups) with one LLM call: the group
+        is rewritten as the fewest statements true now; members that are not kept as they are get
+        superseded by the new statements. An answer with more statements than memories, or none,
+        leaves the group alone. ``dry_run`` asks the LLM but changes nothing.
+
+        :return: {"groups", "changed", "stored", "superseded", "details": [{"before", "after"}]}.
+        """
+        report: Dict[str, Any] = {"groups": 0, "changed": 0, "stored": 0, "superseded": 0, "details": []}
+        if self.llm is None:
+            raise RuntimeError("Consolidation needs a model.")
+        groups = self.conflict_groups()[:max_groups]
+        report["groups"] = len(groups)
+        for group in groups:
+            entries = [{"kind": r["type"], "date": memory_date(r["created_at"]), "content": r["content"]} for r in group]
+            try:
+                statements = self.llm.consolidate_group(entries)
+            except Exception as e:
+                func.debug(f"VectorMemory: consolidation of a group failed: {e}")
+                continue
+            if not statements or len(statements) > len(group):
+                continue
+            by_text = {self._norm(r["content"]): r for r in group}
+            kept_ids, new_texts = set(), []
+            for kind, text in statements:
+                same = by_text.get(self._norm(text))
+                if same is not None:
+                    kept_ids.add(same["id"])
+                else:
+                    new_texts.append((kind if kind in CONSOLIDATE_KINDS else self._main_kind(group), text))
+            old = [r for r in group if r["id"] not in kept_ids]
+            if not old:
+                continue   # everything still holds as it is
+            report["changed"] += 1
+            report["details"].append({"before": [f"[{r['type']}] {r['content']}" for r in group],
+                                      "after": [f"[{k}] {t}" for k, t in statements]})
+            if dry_run:
+                continue
+            new_ids = [self.add_memory(text, source="CONSOLIDATION", memory_type=kind) for kind, text in new_texts]
+            new_ids = [i for i in new_ids if i]
+            report["stored"] += len(new_ids)
+            successor = new_ids[0] if new_ids else (next(iter(kept_ids)) if kept_ids else "")
+            report["superseded"] += len(self.supersede([r["id"] for r in old if r["id"] not in new_ids], successor))
+        if report["changed"] and not dry_run:
+            func.log(f"Memory consolidated: {report['changed']} group(s), {report['superseded']} superseded.")
+        return report
+
+    @staticmethod
+    def _norm(text: str) -> str:
+        return re.sub(r"[\s.]+", " ", str(text or "")).strip().lower()
+
+    @staticmethod
+    def _main_kind(group: List[Dict[str, Any]]) -> str:
+        """The kind for a merged statement the LLM gave no valid kind: what the user stated wins."""
+        kinds = [r["type"] for r in group]
+        for kind in ("decision", "user_preference", "fact"):
+            if kind in kinds:
+                return kind
+        return "reflection"
+
     def _expired(self, meta: Dict[str, Any], now: Optional[float] = None) -> bool:
         """The memory's kind has a lifetime and it was not recalled within it."""
         days = self.expire_days.get(meta.get("type") or "", 0)
@@ -780,7 +1006,7 @@ class VectorMemory:
         now = time.time()
         ids, metas = [], []
         for memory_id, meta in records.items():
-            if meta.get("status") in (STATUS_SUPERSEDED, STATUS_EXPIRED) or not self._expired(meta, now):
+            if meta.get("status") in INACTIVE_STATUSES or not self._expired(meta, now):
                 continue
             ids.append(memory_id)
             metas.append({**meta, "status": STATUS_EXPIRED, "expired_at": now})
@@ -836,8 +1062,7 @@ class VectorMemory:
             relevance = res.get('score', 0.0)
             if relevance < min_relevance:
                 continue
-            if not include_superseded and (meta.get("status") in (STATUS_SUPERSEDED, STATUS_EXPIRED)
-                                           or self._expired(meta, now)):
+            if not include_superseded and (meta.get("status") in INACTIVE_STATUSES or self._expired(meta, now)):
                 continue
             stale = changed_files(meta["files"], fingerprints) if meta.get("files") else []
             if stale and skip_stale:
@@ -913,12 +1138,16 @@ class VectorMemory:
             return 0
 
         insights = self.llm.summarize_and_reflect(recent)
+        stored = 0
         for insight in insights:
-            self.add_memory(insight, source="SELF_REFLECTION", memory_type="reflection")
+            # An insight that only repeats what is remembered is not stored again (it would come back
+            # with more weight than the fact); a reflection never supersedes what the user stated.
+            result = self.remember(insight, kind="reflection", source="SELF_REFLECTION", may_supersede=False)
+            stored += 1 if result.get("stored") else 0
 
         self.new_memories = 0
-        func.log(f"Reflection Complete: Generated {len(insights)} high-level insights.")
-        return len(insights)
+        func.log(f"Reflection Complete: {stored} new insight(s) of {len(insights)}.")
+        return stored
 
     @staticmethod
     def _calculate_recency_score(last_accessed_at: float, decay_factor: float = 0.99) -> float:
