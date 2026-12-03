@@ -188,7 +188,9 @@ def read_dir(**kwargs) -> Dict[str, Any]:
 def read_file(**kwargs) -> Dict[str, Any]:
     """
     Read the text of a file (all of it, or a range of lines). For several files use read_files; to
-    find something in a big file without reading all of it use grep_file.
+    find something in a big file without reading all of it use grep_file. A big file comes back cut
+    (a few hundred lines at a time) with a note naming the next part: read that part, with both
+    start_line and end_line, instead of the whole file again.
 
     Args:
         path (list): File like '@ROOT/src/app.py'. Repeat the <path> tag to read several files.
