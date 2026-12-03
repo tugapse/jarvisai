@@ -124,6 +124,11 @@ class TestListTools:
         assert "- factor [number]" in output
         assert "Add two integers." in output
 
+    def test_list_tools_shows_how_to_call_a_command(self, bridge, registry):
+        output = call(registry, action="list_tools")["output"]
+        assert "NOT tools of their own" in output
+        assert f"{SERVER}(action='execute', command=" in output
+
     def test_action_is_case_and_space_insensitive(self, bridge, registry):
         assert call(registry, action="  LIST_TOOLS ")["status"] == "SUCCESS"
 

@@ -261,6 +261,29 @@ class TestMultiTurnOrchestrator:
         for req in conn.requests:
             assert req["config"]["tools"].count("my_mcp") == 1
 
+    def test_mcp_command_called_as_a_tool_runs_through_its_server(self):
+        orch, conn, reg = make_orchestrator([
+            {"action": {"tool_name": "browser_find", "tool_parameters": {"text": "login"}}},
+            {"action": {"agent_target": "STOP"}},
+        ])
+        orch.mcp_bridge.server_schemas = {"playwright": {"browser_find": object()}}
+        orch.run_loop("go", "s-route")
+
+        assert reg.executed[0] == ("playwright", {"action": "execute", "command": "browser_find",
+                                                  "arguments": {"text": "login"}})
+        notes = [m["message"] for m in orch.memory.get_agent_memory("MASTER").history
+                 if m.get("from") == "SYSTEM" and "message" in m]
+        assert any("command of the 'playwright' tool" in n for n in notes)
+
+    def test_unknown_tool_is_still_unauthorized(self):
+        orch, conn, reg = make_orchestrator([
+            {"action": {"tool_name": "browser_find", "tool_parameters": {}}},
+            {"action": {"agent_target": "STOP"}},
+        ])
+        orch.mcp_bridge.server_schemas = {"playwright": {"browser_click": object()}}
+        orch.run_loop("go", "s-unauth")
+        assert reg.executed == []
+
     def test_stop_signal_equality_not_identity(self):
         orch, conn, _ = make_orchestrator([{"action": {"agent_target": "".join(["ST", "OP"])}}])
         assert orch.run_loop("go", "s-eq").reason == "done"
