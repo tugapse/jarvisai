@@ -282,11 +282,15 @@ def web_read(**kwargs) -> Dict[str, Any]:
     url = str(kwargs.get("url") or "").strip()
     if not url:
         return {"status": "FAILED", "error": "No url provided."}
+    # Small models put the file-path prefix on URLs too ('@ROOT/https://...'): it is never part of one.
+    url = re.sub(r"^@ROOT/*", "", url, flags=re.IGNORECASE).strip()
     if not re.match(r"^https?://", url, re.IGNORECASE):
         if re.match(r"^[\w.-]+\.[a-z]{2,}(/|$)", url, re.IGNORECASE):
             url = "https://" + url
         else:
-            return {"status": "FAILED", "error": "Only http(s) URLs are supported."}
+            return {"status": "FAILED", "error": (
+                f"Only http(s) URLs are supported; got {str(kwargs.get('url'))[:200]!r}. "
+                "Pass the full address, e.g. 'https://example.com/page'.")}
     try:
         max_chars = max(500, min(100_000, int(kwargs.get("max_chars", 12_000))))
     except (TypeError, ValueError):

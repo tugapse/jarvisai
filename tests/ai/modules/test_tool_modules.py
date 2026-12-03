@@ -338,6 +338,13 @@ class TestWebRead:
         assert web_read(url="file:///etc/passwd")["status"] == "FAILED"
         assert web_read(url="ftp://e.com")["status"] == "FAILED"
         assert web_read()["status"] == "FAILED"
+        assert "'ftp://e.com'" in web_read(url="ftp://e.com")["error"]   # shows what it got
+
+    def test_root_prefix_is_stripped(self, fake_requests):
+        from ai.modules.tools_web.tools import web_read
+        fake_requests.get.return_value = FakeResponse(PAGE_HTML)
+        assert web_read(url="@ROOT/https://example.com/page")["status"] == "SUCCESS"
+        assert fake_requests.get.call_args[0][0] == "https://example.com/page"
         fake_requests.get.return_value = FakeResponse("nope", status=404)
         assert "404" in web_read(url="https://e.com/missing")["error"]
 
