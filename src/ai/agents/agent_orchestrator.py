@@ -409,13 +409,15 @@ class AgentOrchestrator(Events):
         Returns:
             A report: ``session`` (False when nothing is saved yet), ``summarized`` (tool results
             distilled), ``pruned`` (history entries dropped), ``ltm`` (memory enabled), ``insights``
-            (stored by the reflection) and ``reflection_error`` (text, when it failed).
+            (stored by the reflection), ``reflection_error`` (text, when it failed) and
+            ``consolidated`` / ``superseded`` (groups of similar memories resolved, memories made out of date).
         """
         self.session_id = session_id
         self.session_manager = AgentSessionManager(session_id)
         self._initialize_modules()
         report: Dict[str, Any] = {"session": False, "summarized": 0, "pruned": 0,
-                                  "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None}
+                                  "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None,
+                                  "consolidated": 0, "superseded": 0}
 
         state = self.session_manager.get_session()
         if state:
@@ -448,7 +450,21 @@ class AgentOrchestrator(Events):
             except Exception as e:
                 func.debug(f"Reflection failed: {e}")
                 report["reflection_error"] = str(e)
+            consolidation = self._consolidate_memory()
+            report["consolidated"] = consolidation.get("changed", 0)
+            report["superseded"] = consolidation.get("superseded", 0)
         return report
+
+    def _consolidate_memory(self) -> Dict[str, Any]:
+        """Resolves groups of similar long-term memories (VectorMemory.consolidate); {} when not possible."""
+        ltm = self.vector_memory
+        if ltm is None or not hasattr(ltm, "consolidate") or getattr(ltm, "llm", None) is None:
+            return {}
+        try:
+            return ltm.consolidate() or {}
+        except Exception as e:
+            func.debug(f"Memory consolidation failed: {e}")
+            return {}
 
     def _capture_state(self, next_agent: str, iteration: int,user_request: str) -> Dict[str, Any]:
         """
@@ -1113,6 +1129,7 @@ class AgentOrchestrator(Events):
             try:
                 self.emit(AgentEventType.INFO, text="Consolidating long-term memory...", status="INFO")
                 ltm.trigger_reflection()
+                self._consolidate_memory()
             except Exception as e:
                 func.debug(f"Auto reflection failed: {e}")
 

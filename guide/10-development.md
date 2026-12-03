@@ -57,6 +57,7 @@ The command line lives in `src/ai/cli/`, one file per command group:
 | `agent.py` | `ai agent` |
 | `sessions.py` | `ai sessions list` |
 | `knowledge.py` | `ai knowledge build / list / forget` |
+| `memory.py` | `ai memory list / search / show / forget / restore / conflicts / consolidate` |
 | `models.py` | `ai models list / generate / status / load / unload` |
 | `tools.py` | `ai tools create` |
 | `mcp.py` | `ai mcp list / enable / disable` |

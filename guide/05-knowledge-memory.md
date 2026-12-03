@@ -237,6 +237,33 @@ A fact said again after it expired is current again.
 **Reflection.** When a run ends with at least `LTM_AUTO_REFLECT_MIN` new memories, one model call
 turns the recent ones into a few higher-level insights (`reflection`). Agents can trigger it with
 `trigger_reflection`, and you can with `/compact` in the agent chat, which also compresses the session's context (it needs at least 5 recent memories).
+An insight that only repeats something already remembered is not stored again, and a reflection
+never supersedes what the user stated.
+
+**Consolidation.** Over time several memories can describe the same subject, some of them out of
+date. Consolidation finds groups of similar active memories (decisions, preferences, facts and
+reflections) and asks the model, once per group, to rewrite each group as the fewest statements
+that are true now. When they conflict, the newer one wins, and what the user stated wins over a
+reflection. Memories that are not kept as they are get superseded by the new statements. If the
+model's answer can't be used (empty, or more statements than memories), the group is left alone.
+It runs after the reflection, on `/compact` and at the end of a run that reflected, and on demand
+with `ai memory consolidate` (`--dry-run` only shows what would change). `ai memory restore ID`
+undoes it for one memory.
+
+**Managing it.** `ai memory` works on the memory of the current folder (the scope `LTM_SCOPE` gives):
+
+| Command | What it does |
+|---------|--------------|
+| `ai memory list [--all] [--kind K] [-n N]` | Active memories, newest first; `--all` adds superseded, expired and forgotten ones. |
+| `ai memory search TEXT` | Memories about a subject, best first. |
+| `ai memory show ID` | One memory in full: kind, status, dates, source, what replaced it, changed files. |
+| `ai memory forget ID...` | Stop recalling memories. They are kept, marked `forgotten`; `--delete` removes them. |
+| `ai memory restore ID...` | Make superseded, expired or forgotten memories current again. |
+| `ai memory conflicts` | Groups of similar memories that may disagree. |
+| `ai memory consolidate [--dry-run] [--max N]` | Resolve those groups with the model. |
+
+`/memory` in the agent chat does the same for the run's memory: `/memory`, `/memory all`,
+`/memory search TEXT`, `/memory show ID`, `/memory forget ID`, `/memory restore ID`, `/memory conflicts`.
 
 **Where:** `<root>/databases/` (`VECTOR_DB_PATH`), one collection per scope.
 
@@ -322,5 +349,7 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `modules/vector_memory/vector_memory.py` | LTM: embeddings, ChromaDB, ranking, reflection. |
 | `modules/vector_memory/memory_tools.py` | The `memory` tool category. |
 | `modules/vector_memory/multi_scope.py` | Memory of every project at once, for `ai knowledge query`. |
+| `modules/vector_memory/memory_view.py` | Text views for `ai memory` and `/memory`. |
+| `cli/memory.py` | `ai memory`. |
 | `agents/context_enricher.py` | Injects knowledge and memories into each step. |
 | `modules/server/routers/knowledge.py` | Server endpoints. |

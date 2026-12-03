@@ -159,18 +159,21 @@ class TestVectorMemory:
         # Mock methods that are part of the same class
         mock_memories = [f"memory {i+1}" for i in range(5)]
         vector_memory_instance.retrieve_memories = MagicMock(return_value=mock_memories)
-        vector_memory_instance.add_memory = MagicMock()
-        
+        vector_memory_instance.remember = MagicMock(side_effect=[{"stored": True}, {"stored": False}])
+
         llm.summarize_and_reflect.return_value = ["insight 1", "insight 2"]
-        
-        vector_memory_instance.trigger_reflection()
-        
+
+        stored = vector_memory_instance.trigger_reflection()
+
         vector_memory_instance.retrieve_memories.assert_called_once_with("current context and recent interactions", top_k=30)
         llm.summarize_and_reflect.assert_called_once_with(mock_memories)
-        
-        assert vector_memory_instance.add_memory.call_count == 2
-        vector_memory_instance.add_memory.assert_any_call("insight 1", source="SELF_REFLECTION", memory_type="reflection")
-        vector_memory_instance.add_memory.assert_any_call("insight 2", source="SELF_REFLECTION", memory_type="reflection")
+
+        # Insights go through remember(): a repeat of what is remembered is not stored again, and a
+        # reflection never supersedes what the user stated.
+        assert vector_memory_instance.remember.call_count == 2
+        vector_memory_instance.remember.assert_any_call("insight 1", kind="reflection", source="SELF_REFLECTION", may_supersede=False)
+        vector_memory_instance.remember.assert_any_call("insight 2", kind="reflection", source="SELF_REFLECTION", may_supersede=False)
+        assert stored == 1
 
     def test_trigger_reflection_no_llm(self, mock_providers):
         """Test that reflection does not run if LLM is not available."""
