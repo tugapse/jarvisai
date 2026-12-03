@@ -122,7 +122,7 @@ class TestVectorMemory:
         retrieved = vector_memory_instance.retrieve_memories(query, top_k=2)
 
         embedder.embed.assert_called_once_with(query)
-        db.query.assert_called_once_with(vector=[0.2] * 10, top_k=6, where=None)  # top_k * 3
+        db.query.assert_called_once_with(vector=[0.2] * 10, top_k=8, where=None)  # top_k * 4 (room for superseded ones)
 
         # Score 1: 0.99 + 1.0 + 0.9 = 2.89 ; score 2: ~0.78 + 0.2 + 0.7 ; score 3: ~0.98 + 0.5 + 0.8
         assert retrieved == ['memory 1', 'memory 3']

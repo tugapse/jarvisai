@@ -30,6 +30,31 @@ DEFAULT_IMPORTANCE: Dict[str, int] = {
 
 LTM_SCOPES = ("project", "session", "global")
 
+# Kinds stated on purpose (remember): they are checked against similar memories when written, and a
+# newer one supersedes the ones it updates. Their recency counts from when they were written.
+DURABLE_KINDS = ("decision", "user_preference", "fact")
+STATUS_ACTIVE = "active"
+STATUS_SUPERSEDED = "superseded"
+SIMILAR_MIN = 0.80     # similarity above which an existing memory is compared with a new one
+DUPLICATE_MIN = 0.97   # without an LLM: similarity treated as the same memory
+SHORT_ID_LEN = 8
+
+RELATION_SAME, RELATION_UPDATES, RELATION_UNRELATED = "same", "updates", "unrelated"
+_RELATION_RE = re.compile(r"(\d+)\s*[:.)\-]\s*\**\s*(SAME|UPDATES|CONTRADICTS|UNRELATED)", re.IGNORECASE)
+
+
+def short_id(memory_id: str) -> str:
+    """The id shown to agents: 'm-' and the first characters of the full id."""
+    return f"m-{str(memory_id or '')[:SHORT_ID_LEN]}"
+
+
+def memory_date(created_at: Any) -> str:
+    """'YYYY-MM-DD' of a memory's creation time ('' when unknown)."""
+    try:
+        return time.strftime("%Y-%m-%d", time.localtime(float(created_at)))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+
 
 class EmbeddingProvider(ABC):
     """
@@ -207,6 +232,34 @@ class LLMProvider(LanguageModelProvider):
         }
         response = self.send_raw_request(prompt, system_prompt="You are a memory synthesis engine. Output only the list.")
         return [line.strip().lstrip('-*').strip() for line in response.split('\n') if line.strip().startswith(('-', '*'))]
+
+    def judge_relations(self, new: str, existing: List[str]) -> List[str]:
+        """
+        How a new memory relates to each existing one: 'same', 'updates' (the new one changes,
+        corrects or contradicts it) or 'unrelated'. Unparsed answers count as 'unrelated'.
+        """
+        listed = "\n".join(f"{i}. {text}" for i, text in enumerate(existing, 1))
+        prompt = {
+            "instruction": (
+                "A NEW memory is about to be saved. For each numbered EXISTING memory, say how the new one "
+                "relates to it:\n"
+                "SAME - it says the same thing (maybe in other words).\n"
+                "UPDATES - it is about the same subject but changes, corrects or contradicts it, so the "
+                "existing memory is now out of date.\n"
+                "UNRELATED - another subject, or both can be true at the same time.\n"
+                "Answer with one line per existing memory, like '1: UPDATES'. Nothing else."
+            ),
+            "task_context": f"NEW:\n{new}\n\nEXISTING:\n{listed}",
+        }
+        response = self.send_raw_request(prompt, system_prompt="/no_think You compare memories. Output only the lines.")
+        relations = [RELATION_UNRELATED] * len(existing)
+        for number, verdict in _RELATION_RE.findall(response or ""):
+            index = int(number) - 1
+            if 0 <= index < len(existing):
+                verdict = verdict.lower()
+                relations[index] = RELATION_SAME if verdict == "same" else (
+                    RELATION_UPDATES if verdict in ("updates", "contradicts") else RELATION_UNRELATED)
+        return relations
 
     def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = "") -> str:
         """
@@ -444,7 +497,8 @@ class VectorMemory:
             return self.llm.rate_importance(content)
         return DEFAULT_IMPORTANCE.get(memory_type, 5)
 
-    def add_memory(self, content: str, source: str, memory_type: str = "observation", metadata: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    def add_memory(self, content: str, source: str, memory_type: str = "observation", metadata: Optional[Dict[str, Any]] = None,
+                   vector: Optional[List[float]] = None) -> Optional[str]:
         """
         Processes new content, embeds it, scores it, and stores it in the vector database.
 
@@ -452,6 +506,7 @@ class VectorMemory:
         :param source: Where the content originated (e.g., 'chat', 'observation').
         :param memory_type: Categorization of the memory (see DEFAULT_IMPORTANCE).
         :param metadata: Extra scalar metadata to store.
+        :param vector: The content's embedding, when the caller already has it.
         :return: The memory id, or None when nothing was stored.
         """
         if not content or not str(content).strip():
@@ -459,7 +514,7 @@ class VectorMemory:
         content = str(content).strip()
 
         importance = self._importance(content, memory_type)
-        vector = self.embedder.embed(content)
+        vector = vector if vector is not None else self.embedder.embed(content)
         memory_id = hashlib.sha256(content.encode()).hexdigest()
         now = time.time()
 
@@ -471,6 +526,7 @@ class VectorMemory:
             "created_at": now,
             "last_accessed_at": now,
             "importance": importance,
+            "status": STATUS_ACTIVE,
         }
         for k, v in (metadata or {}).items():
             if isinstance(v, (str, int, float, bool)):
@@ -480,6 +536,131 @@ class VectorMemory:
         self.new_memories += 1
         func.log(f"Memory Archived [{memory_type}]: {content[:40]}... (ID: {memory_id[:8]})")
         return memory_id
+
+    # ---------------------------------------------------------------- keeping memories current
+
+    def remember(self, content: str, kind: str = "fact", source: str = "AGENT",
+                 replaces: Optional[Iterable[str]] = None, metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+        Stores a fact stated on purpose, keeping memory current:
+
+        - the memories named in ``replaces`` (ids or short ids) are superseded by the new one;
+        - similar active memories of the durable kinds are compared with it (by the LLM when there
+          is one, else only near-identical text counts): the ones it updates are superseded, and
+          when it only repeats one, nothing new is stored.
+
+        Superseded memories are kept (marked), never deleted.
+
+        :return: {"id", "stored", "superseded": [ids], "duplicate_of", "unknown": [refs]}.
+        """
+        content = str(content or "").strip()
+        if not content:
+            return {"id": None, "stored": False, "superseded": [], "duplicate_of": None, "unknown": []}
+        vector = self.embedder.embed(content)
+        new_id = hashlib.sha256(content.encode()).hexdigest()
+        refs = [str(r).strip() for r in (replaces or []) if str(r or "").strip()]
+        explicit, unknown = self.resolve_ids(refs)
+        explicit = [i for i in explicit if i != new_id]
+
+        try:
+            existing = self.db.get(ids=[new_id]).get(new_id)
+        except Exception:
+            existing = None
+        if existing is not None and existing.get("status") != STATUS_SUPERSEDED and not explicit:
+            # The very same text is already remembered (a superseded copy is stored again: it is current once more).
+            self._touch([new_id])
+            return {"id": new_id, "stored": False, "superseded": [], "duplicate_of": new_id, "unknown": unknown}
+
+        candidates = [c for c in self._similar_active(vector) if c["id"] not in explicit and c["id"] != new_id]
+        relations = self._relations(content, candidates)
+        same = next((c for c, r in zip(candidates, relations) if r == RELATION_SAME), None)
+        updated = [c["id"] for c, r in zip(candidates, relations) if r == RELATION_UPDATES]
+
+        if same is not None and not explicit and not updated:
+            self._touch([same["id"]])
+            return {"id": same["id"], "stored": False, "superseded": [], "duplicate_of": same["id"], "unknown": unknown}
+
+        stored_id = self.add_memory(content, source=source, memory_type=kind, metadata=metadata, vector=vector)
+        old = list(dict.fromkeys(explicit + updated + ([same["id"]] if same is not None else [])))
+        superseded = self.supersede([i for i in old if i != stored_id], stored_id)
+        return {"id": stored_id, "stored": True, "superseded": superseded, "duplicate_of": None, "unknown": unknown}
+
+    def _similar_active(self, vector: List[float], kinds: Iterable[str] = DURABLE_KINDS, limit: int = 5) -> List[Dict[str, Any]]:
+        """Active memories of ``kinds`` similar to ``vector`` (similarity >= SIMILAR_MIN), closest first."""
+        try:
+            hits = self.db.query(vector=vector, top_k=limit * 2, where=self._type_filter(kinds))
+        except Exception as e:
+            func.debug(f"VectorMemory: similarity check failed: {e}")
+            return []
+        out = []
+        for hit in hits:
+            meta = hit.get("metadata") or {}
+            if meta.get("status") == STATUS_SUPERSEDED or hit.get("score", 0.0) < SIMILAR_MIN:
+                continue
+            out.append({"id": hit.get("id"), "content": meta.get("content", ""), "score": hit.get("score", 0.0)})
+        return out[:limit]
+
+    def _relations(self, content: str, candidates: List[Dict[str, Any]]) -> List[str]:
+        if not candidates:
+            return []
+        if self.llm is not None:
+            try:
+                return self.llm.judge_relations(content, [c["content"] for c in candidates])
+            except Exception as e:
+                func.debug(f"VectorMemory: could not compare memories with the LLM: {e}")
+        return [RELATION_SAME if c["score"] >= DUPLICATE_MIN else RELATION_UNRELATED for c in candidates]
+
+    def resolve_ids(self, refs: Iterable[str]) -> "tuple[List[str], List[str]]":
+        """(full ids found, refs not found) for full ids, short ids ('m-1a2b3c4d') or id prefixes."""
+        found: List[str] = []
+        unknown: List[str] = []
+        refs = [str(r).strip() for r in refs if str(r or "").strip()]
+        if not refs:
+            return found, unknown
+        try:
+            all_ids = list(self.db.get().keys())
+        except Exception:
+            all_ids = []
+        for ref in refs:
+            prefix = ref[2:] if ref.lower().startswith("m-") else ref
+            matches = [i for i in all_ids if i.startswith(prefix)] if prefix else []
+            if len(matches) == 1:
+                if matches[0] not in found:
+                    found.append(matches[0])
+            else:
+                unknown.append(ref)
+        return found, unknown
+
+    def supersede(self, old_ids: Iterable[str], new_id: Optional[str]) -> List[str]:
+        """Marks ``old_ids`` as superseded by ``new_id``. Returns the ids that were marked."""
+        old_ids = [i for i in old_ids if i]
+        if not old_ids:
+            return []
+        try:
+            current = self.db.get(ids=old_ids)
+        except Exception as e:
+            func.debug(f"VectorMemory: could not read memories to supersede: {e}")
+            return []
+        now = time.time()
+        ids, metas = [], []
+        for memory_id in old_ids:
+            meta = current.get(memory_id)
+            if meta is None:
+                continue
+            ids.append(memory_id)
+            metas.append({**meta, "status": STATUS_SUPERSEDED, "superseded_by": new_id or "", "superseded_at": now})
+        if ids:
+            self.db.update_metadata(ids, metas)
+            func.log(f"Memory superseded: {', '.join(short_id(i) for i in ids)} by {short_id(new_id or '')}")
+        return ids
+
+    def _touch(self, ids: List[str]) -> None:
+        try:
+            current = self.db.get(ids=ids)
+            now = time.time()
+            self.db.update_metadata(list(current), [{**m, "last_accessed_at": now} for m in current.values()])
+        except Exception as e:
+            func.debug(f"VectorMemory: could not update access time: {e}")
 
     @staticmethod
     def _type_filter(types: Optional[Iterable[str]]) -> Optional[Dict[str, Any]]:
@@ -491,7 +672,7 @@ class VectorMemory:
         return {"type": {"$in": list(types)}}
 
     def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None,
-               min_relevance: float = 0.0, touch: bool = True) -> List[Dict[str, Any]]:
+               min_relevance: float = 0.0, touch: bool = True, include_superseded: bool = False) -> List[Dict[str, Any]]:
         """
         Retrieves and ranks memories based on relevance, importance, and recency.
 
@@ -500,13 +681,14 @@ class VectorMemory:
         :param types: Only return memories of these types.
         :param min_relevance: Drop candidates whose semantic similarity is below this value.
         :param touch: Update last_accessed_at of the returned memories.
-        :return: Dicts with content, type, source, importance, relevance and score, best first.
+        :param include_superseded: Also return memories a newer one has superseded.
+        :return: Dicts with id, content, type, source, importance, created_at, relevance and score, best first.
         """
         if not query:
             return []
 
         query_vector = self.embedder.embed(query)
-        results = self.db.query(vector=query_vector, top_k=top_k * 3, where=self._type_filter(types))
+        results = self.db.query(vector=query_vector, top_k=top_k * 4, where=self._type_filter(types))
 
         ranked = []
         for res in results:
@@ -514,7 +696,15 @@ class VectorMemory:
             relevance = res.get('score', 0.0)
             if relevance < min_relevance:
                 continue
-            recency = self._calculate_recency_score(meta.get('last_accessed_at', meta.get('created_at', time.time())))
+            if meta.get("status") == STATUS_SUPERSEDED and not include_superseded:
+                continue
+            # A decision or preference is as current as when it was written: being recalled often
+            # must not keep an old one ahead of the newer one that replaced or refined it.
+            if meta.get("type") in DURABLE_KINDS:
+                when = meta.get('created_at', meta.get('last_accessed_at', time.time()))
+            else:
+                when = meta.get('last_accessed_at', meta.get('created_at', time.time()))
+            recency = self._calculate_recency_score(when)
             importance = float(meta.get('importance', 5)) / 10.0
             final_score = (
                 self.recency_weight * recency +
@@ -527,6 +717,8 @@ class VectorMemory:
                 "type": meta.get("type", ""),
                 "source": meta.get("source", ""),
                 "importance": meta.get("importance", 5),
+                "created_at": meta.get("created_at"),
+                "status": meta.get("status", STATUS_ACTIVE),
                 "relevance": round(relevance, 3),
                 "score": round(final_score, 3),
                 "_meta": meta,

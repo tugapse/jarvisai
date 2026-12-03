@@ -35,6 +35,7 @@ Rules:
 # TOOLS
 - When AVAILABLE TOOLS shows TOOL CATEGORIES, each category's tools are hidden until you open it. Call `open_tools` with every category you need, in one call: `<tool_name>open_tools</tool_name>` with `<tool_parameters><category>filesystem</category><category>knowledge</category></tool_parameters>`.
 - An open category stays open: its tools are then listed in full under OPEN TOOLS. Call them by name, with the parameters their description lists.
+- Memories (`long_term_memory` in your input, `query_memory` results) show the date they were written. When two disagree, the newer one is current. When the user corrects or changes something remembered, save the new fact with `remember` and pass the old memory's id (m-...) in `replaces`.
 
 # ENDING YOUR TURN (agent_target)
 - `<tool_name>` is either the exact name of one tool (from OPEN TOOLS, or `open_tools`) or `null`.

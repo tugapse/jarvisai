@@ -7,6 +7,47 @@ from ai.tools.category import ToolCategory
 # Kinds an agent may store explicitly with `remember`.
 REMEMBER_KINDS = ("decision", "user_preference", "fact")
 
+MEMORY_DATES_NOTE = ("Each memory shows when it was written. When two disagree, the newer one is the current "
+                     "one. When the user corrects or changes a remembered fact, call remember with "
+                     "replaces=<its m-id>.")
+
+
+def memory_label(hit: Dict[str, Any]) -> str:
+    """'kind · date · m-id' for a search hit (the parts that are known)."""
+    from ai.modules.vector_memory.vector_memory import memory_date, short_id
+    parts = [hit.get("type") or "memory"]
+    date = memory_date(hit.get("created_at")) if hit.get("created_at") else ""
+    if date:
+        parts.append(date)
+    if hit.get("id"):
+        parts.append(short_id(hit["id"]))
+    return " · ".join(parts)
+
+
+def as_refs(value: Any) -> List[str]:
+    """The 'replaces' argument as a list of ids (a string, comma separated, or a list)."""
+    if value is None:
+        return []
+    items = value if isinstance(value, (list, tuple)) else str(value).replace(",", " ").split()
+    return [str(i).strip() for i in items if str(i or "").strip()]
+
+
+def remember_report(result: Dict[str, Any], kind: str) -> Dict[str, Any]:
+    """The tool answer for a VectorMemory.remember() result."""
+    from ai.modules.vector_memory.vector_memory import short_id
+    out: Dict[str, Any] = {"status": "SUCCESS", "kind": kind}
+    if result.get("duplicate_of"):
+        out["id"] = short_id(result["duplicate_of"])
+        out["note"] = "Already remembered (same fact); nothing new was stored."
+    else:
+        out["id"] = short_id(result.get("id") or "")
+    if result.get("superseded"):
+        out["superseded"] = [short_id(i) for i in result["superseded"]]
+        out["note"] = "Stored; the older memories listed in 'superseded' are now out of date."
+    if result.get("unknown"):
+        out["not_found"] = result["unknown"]
+    return out
+
 
 class MemoryTools(ToolCategory):
     """
@@ -55,7 +96,8 @@ class MemoryTools(ToolCategory):
             kind (string, optional): Only this kind: decision, user_preference, fact, episode, reflection, distilled_observation.
 
         Returns:
-            results: the most relevant memory fragments, best first, each with its kind. FAILED if memory is disabled.
+            results: the most relevant memory fragments, best first, as '[kind · date written · m-id] text'. When two
+            disagree, the newer one is current. FAILED if memory is disabled.
         """
         func.log("Tool execution: query_memory")
 
@@ -80,9 +122,10 @@ class MemoryTools(ToolCategory):
 
             return {
                 "status": "SUCCESS",
-                "results": [f"[{m['type']}] {m['content']}" for m in memories],
+                "results": [f"[{memory_label(m)}] {m['content']}" for m in memories],
                 "query": query,
-                "count": len(memories)
+                "count": len(memories),
+                "note": MEMORY_DATES_NOTE,
             }
 
         except Exception as e:
@@ -99,9 +142,11 @@ class MemoryTools(ToolCategory):
         Args:
             fact (string): The fact, e.g. 'User wants all config keys documented in README; decided on 2026-11-14.'.
             kind (string, optional): decision, user_preference or fact. Default fact.
+            replaces (list, optional): ids (m-...) from query_memory of memories this one corrects or changes; they are marked out of date.
 
         Returns:
-            status SUCCESS with the memory id, FAILED if memory is disabled.
+            status SUCCESS with the memory id; 'superseded' lists older memories it made out of date (it also finds
+            them itself), and a note says when the same fact was already remembered. FAILED if memory is disabled.
         """
         func.log("Tool execution: remember")
         if not self.vector_memory:
@@ -114,6 +159,9 @@ class MemoryTools(ToolCategory):
         if kind not in REMEMBER_KINDS:
             kind = "fact"
         try:
+            refs = as_refs(kwargs.get("replaces"))
+            if hasattr(self.vector_memory, "remember"):
+                return remember_report(self.vector_memory.remember(str(fact), kind=kind, replaces=refs), kind)
             memory_id = self.vector_memory.add_memory(str(fact), source="AGENT", memory_type=kind)
             return {"status": "SUCCESS", "id": (memory_id or "")[:12], "kind": kind}
         except Exception as e:
