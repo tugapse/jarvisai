@@ -48,6 +48,16 @@ class ProgramSetting(Enum):
 
     VOICE_ENABLED = "VOICE_ENABLED"
     VOICE_FILE = "VOICE_FILE"
+    # Voice input (`ai voice`): wake word with jarvis-wake, speech to text with a jarvis-stt service
+    VOICE_INPUT_URL = "VOICE_INPUT_URL"            # jarvis-stt address (default http://127.0.0.1:8178)
+    VOICE_INPUT_TOKEN = "VOICE_INPUT_TOKEN"        # Bearer token when jarvis-stt runs with --token
+    VOICE_INPUT_LANGUAGE = "VOICE_INPUT_LANGUAGE"  # pt (default), en, ... or auto (detects; slower, loads two models)
+    VOICE_INPUT_PROMPT = "VOICE_INPUT_PROMPT"      # Short Whisper hint for names (default "Jarvis, abre o terminal."; "" = none)
+    WAKE_MODEL = "WAKE_MODEL"                      # Wake word model name or .onnx path (default hey_jarvis_v0.1)
+    WAKE_THRESHOLD = "WAKE_THRESHOLD"              # Wake word score that counts as a detection, 0..1 (default 0.5)
+    WAKE_FOLLOW_UP_SECONDS = "WAKE_FOLLOW_UP_SECONDS"  # After an answer, listen this long without the wake word (default 8; 0 = off)
+    WAKE_BEEP = "WAKE_BEEP"                        # Beep on wake and at the end of recording (default true)
+    WAKE_TARGET = "WAKE_TARGET"                    # Where what you say goes: chat (default); router later
     VECTOR_MEMORY_ENABLED = "VECTOR_MEMORY_ENABLED"
     # Built-in tool modules (enabled when the key is absent)
     TOOLS_FILESYSTEM_ENABLED = "TOOLS_FILESYSTEM_ENABLED"

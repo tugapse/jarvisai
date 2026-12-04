@@ -28,6 +28,11 @@ VENV_DIR = os.environ.get("AI_VENV_PATH", os.path.join(BASE_DIR, ".venv"))
 # "Illegal instruction" on CPUs without it (e.g. Intel 12th-14th gen).
 LLAMA_CPP_VERSION = "0.3.36"
 
+# The user's package index (jarvis-wake, jarvis-stt). Extra index: everything else comes from PyPI.
+PYTHON_INDEX_URL = "https://tugapse.github.io/python-index/"
+STT_PIPX_LINE = (f'pipx install --pip-args="--extra-index-url {PYTHON_INDEX_URL}" "jarvis-stt[cuda]"'
+                 "   (leave out [cuda] without an NVIDIA GPU)")
+
 SYSTEM_REQS = {
     "gguf": {
         "binary": "gcc",
@@ -41,6 +46,13 @@ SYSTEM_REQS = {
         "generic": "PortAudio, libsndfile",
         "debian": "portaudio19-dev libsndfile1",
         "arch": "portaudio libsndfile"
+    },
+    "voice_input": {
+        "binary": "portaudio",
+        "header": "/usr/include/portaudio.h",
+        "generic": "PortAudio",
+        "debian": "libportaudio2",
+        "arch": "portaudio"
     },
     "vector_memory": {
         "binary": "sqlite3",
@@ -121,8 +133,33 @@ ENGINES = [
     {"id": "server_hub", "name": "Neural Hub (Main PC Server)", "deps": ["fastapi", "uvicorn", "pydantic", "python-multipart"]},
     {"id": "client_link", "name": "Neural Link (Tiny PC Client)", "deps": ["requests", "pydantic"]},
     {"id": "vector_memory", "name": "Long Term Memory (ChromaDB)", "deps": ["sentence-transformers", "chromadb"]},
+    {"id": "voice_input", "name": "Voice Input (wake word, ai voice)", "deps": ["jarvis-wake"]},
     {"id": "voice_engine", "name": "Voice Module (Realtime TTS)", "deps": ["huggingface-hub>=0.34.0,<1.0", "vibevoice[streamingtts] @ git+https://github.com/microsoft/VibeVoice.git", "torch", "transformers", "soundfile", "librosa", "einops", "pyaudio"]},
 ]
+
+def setup_speech_to_text():
+    """Voice input needs a jarvis-stt service. It has its own install (pipx): never in this venv."""
+    print(f"\n{C_CYAN}Voice input sends what you say to a jarvis-stt service (speech to text).{C_END}")
+    stt = shutil.which("jarvis-stt")
+    if not stt:
+        print(f"{C_YELLOW}jarvis-stt isn't installed. Install it on its own (not in JARVIS' venv):{C_END}")
+        print(f"  {C_BOLD}{STT_PIPX_LINE}{C_END}")
+        if sys.platform.startswith("linux"):
+            print(f"  then {C_BOLD}jarvis-stt service install{C_END}   (systemd user service on port 8178)")
+        else:
+            print(f"  then run {C_BOLD}jarvis-stt serve{C_END} (port 8178)")
+        print(f"Another machine? Set VOICE_INPUT_URL in config.json. Then: {C_BOLD}ai voice{C_END}")
+        return
+    if not sys.platform.startswith("linux"):
+        print(f"Found {stt}. Start it with {C_BOLD}jarvis-stt serve{C_END}, then run {C_BOLD}ai voice{C_END}.")
+        return
+    answer = input(f"{C_BOLD}Found {stt}. Install (or refresh) its user service now? (y/n): {C_END}").lower()
+    if answer == "y":
+        subprocess.run([stt, "service", "install"])
+    else:
+        print(f"Later: {C_BOLD}jarvis-stt service install{C_END}, or run {C_BOLD}jarvis-stt serve{C_END} yourself.")
+    print(f"Then: {C_BOLD}ai voice{C_END}")
+
 
 def setup_venv():
     if not os.path.exists(VENV_DIR):
@@ -252,6 +289,8 @@ def run_pip(engine, config, venv_python, action):
                     cmd += ["--no-cache-dir", "--force-reinstall", "--upgrade"]
             else:
                 cmd += ["--extra-index-url", "https://abetlen.github.io/llama-cpp-python/whl/cpu", "--upgrade"]
+        elif engine['id'] == "voice_input":
+            cmd += ["--extra-index-url", PYTHON_INDEX_URL, "--upgrade"]
         else:
             cmd += ["--upgrade"]
             
@@ -290,6 +329,8 @@ def run_pip(engine, config, venv_python, action):
         subprocess.run(cmd, env=env, check=True)
         update_engine_status(config, engine['id'], action == "install")
         print(f"\n{C_GREEN}>>> Success!{C_END}")
+        if engine['id'] == "voice_input" and action == "install":
+            setup_speech_to_text()
     except Exception as e:
         print(f"\n{C_RED}>>> Error: {e}{C_END}")
     input("\nPress Enter to continue...")
