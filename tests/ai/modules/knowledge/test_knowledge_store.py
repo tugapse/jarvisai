@@ -120,13 +120,78 @@ class TestHelpers:
     def test_parse_markdown(self):
         doc = parse_markdown(MEMORY_DOC, doc_key="ai/agents/memory_manager")
         assert doc.headings == ["1. Overview & Purpose", "2. Public API & Interfaces", "3. Implementation Details & Side Effects"]
-        assert doc.links == ["ai/agents/context_sentinel"]
+        # Links keep their extension; the store matches them with or without it.
+        assert doc.links == ["ai/agents/context_sentinel.md"]
         assert doc.source_file_key == "ai/agents/memory_manager"
         assert "not a heading inside a code fence" in doc.chunks[-1].text
 
     def test_overview_link_cell(self):
         doc = parse_markdown(OVERVIEW_ONLY_DOC, doc_key="ai/agents/sentinel_notes")
-        assert doc.source_file_key == "src/ai/agents/context_sentinel"
+        assert doc.source_file_key == "src/ai/agents/context_sentinel.py"
+
+
+class TestSameNameFiles:
+    """card.component.ts / .html / .scss share a name without extension (very common in Angular)."""
+
+    @pytest.fixture
+    def angular(self, tmp_path):
+        kn = tmp_path / "kn" / "web"
+        kn.mkdir(parents=True)
+        (kn / "card.component.html.json").write_text(json.dumps(component(
+            "web/card.component.html", "Card template with a title slot.", nodes=[("card-title", "Element", "")])))
+        (kn / "card.component.ts.json").write_text(json.dumps(component(
+            "web/card.component.ts", "Card component class.", nodes=[("CardComponent", "Class", "")],
+            edges=[("web/card.component.html", "renders")])))
+        (kn / "card.component.scss.json").write_text(json.dumps(component(
+            "web/card.component.scss", "Card styles.")))
+        (kn / "list.component.ts.json").write_text(json.dumps(component(
+            "web/list.component.ts", "List of cards.", edges=[("web/card.component", "imports")])))
+        docs = tmp_path / "docs" / "web"
+        docs.mkdir(parents=True)
+        (docs / "card.component.ts.md").write_text("# Card class\n\n## Inputs\nThe title input.\n")
+        (docs / "card.component.html.md").write_text("# Card template\n\n## Slots\nThe title slot.\n")
+        (docs / "list.component.md").write_text("# List\n\n## Usage\nShows cards.\n")
+        s = KnowledgeStore()
+        s.add_source(SourceSpec(id="code", path=str(tmp_path / "kn")))
+        s.add_source(SourceSpec(id="docs", path=str(tmp_path / "docs"), kind="docs"))
+        return s
+
+    def test_every_file_is_kept(self, angular):
+        assert angular.stats()["components"] == 4
+        assert angular.get_component("web/card.component.html")["summary"] == "Card template with a title slot."
+        assert angular.get_component("web/card.component.ts")["summary"] == "Card component class."
+        assert angular.get_component("card.component.scss")["summary"] == "Card styles."
+
+    def test_the_bare_name_finds_the_code_file(self, angular):
+        comp = angular.get_component("web/card.component")
+        assert comp["path"] == "web/card.component.ts"
+        assert sorted(comp["same_name"]) == ["web/card.component.html", "web/card.component.scss"]
+
+    def test_files_without_a_clash_keep_the_short_key(self, angular):
+        assert angular.resolve_key("web/list.component.ts") == "web/list.component"
+        assert angular.read_doc("web/list.component.ts")["title"] == "List"
+
+    def test_each_file_gets_its_own_doc(self, angular):
+        assert angular.read_doc("web/card.component.ts")["title"] == "Card class"
+        assert angular.read_doc("web/card.component.html")["title"] == "Card template"
+        assert angular.read_doc("web/card.component.scss") is None
+
+    def test_edges_point_at_the_right_file(self, angular):
+        assert angular.neighbors("web/card.component.ts", direction="out")["uses"] == [
+            {"relation": "renders", "path": "web/card.component.html"}]
+        # An import without extension is the code file.
+        assert angular.neighbors("web/list.component.ts", direction="out")["uses"] == [
+            {"relation": "imports", "path": "web/card.component.ts"}]
+
+    def test_symbols_and_search_name_the_right_file(self, angular):
+        assert angular.find_symbol("card-title")[0]["path"] == "web/card.component.html"
+        assert angular.search("template title slot")[0]["path"] == "web/card.component.html"
+
+    def test_ingest_keeps_the_clash(self, angular):
+        angular.ingest_documents("code", [component("web/card.component.html", "New template.")])
+        assert angular.get_component("web/card.component.html")["summary"] == "New template."
+        assert angular.get_component("web/card.component.ts")["summary"] == "Card component class."
+        assert angular.stats()["components"] == 4
 
 
 class TestLoading:
