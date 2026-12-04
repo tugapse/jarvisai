@@ -115,7 +115,7 @@ DONE = {"action": {"tool_name": "null", "agent_target": "USER"}, "response_to_us
 def test_changed_files_are_regenerated_at_turn_end(run, tmp_path):
     service = FakeService()
     result, conn, reg = run(service, [WRITE, DONE])
-    assert result.reason == "awaiting_user"
+    assert result.reason == "done"
     assert service.calls == [{"project": str(tmp_path / "project"), "llm": conn.llm,
                               "files": ["@ROOT/src/app/main.py"], "max_files": 5}]
     # build tools are offered even when no knowledge is loaded yet; query tools are not

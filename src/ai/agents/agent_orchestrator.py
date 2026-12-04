@@ -221,6 +221,7 @@ class AgentOrchestrator(Events):
         """
         self.cancel_event.clear()
         self._awaiting_user: Optional[str] = None
+        self._final_answer: Optional[str] = None  # an answer handed to the user that asks nothing
         self._approval_stop: Optional[tuple] = None
         self._last_message = ""
         self._idle_turns: Dict[str, int] = {}
@@ -325,6 +326,8 @@ class AgentOrchestrator(Events):
 
             if self._awaiting_user is not None:
                 return self._finish("awaiting_user", current_agent, executed, message=self._awaiting_user)
+            if self._final_answer is not None:
+                return self._finish("done", current_agent, executed, message=self._final_answer)
 
             if next_agent == DONE_SIGNAL:
                 func.log(f"Cycle complete for {current_agent}. Clearing memory.", level="WARN")
@@ -748,7 +751,7 @@ class AgentOrchestrator(Events):
                     note = (f"Stopped: {agent} called {tool_name} with the same parameters {repeats} times "
                             f"in a row without progress.")
                     self.emit(AgentEventType.ERROR, agent, note)
-                    return self._hand_to_user(agent, {}, msg or note, config)
+                    return self._hand_to_user(agent, {}, msg or note, config, expects_reply=True)
                 self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": (
                     f"You called {tool_name} with the same parameters {repeats} times in your last steps; "
                     "the result will not change. Use the result you already have, try a different approach, "
@@ -775,10 +778,14 @@ class AgentOrchestrator(Events):
         return validated_target or agent
 
     def _hand_to_user(self, agent: str, action: Dict[str, Any], msg: str, config: Dict[str, Any],
-                      tool_name: Optional[str] = None, params: Optional[Dict[str, Any]] = None) -> str:
+                      tool_name: Optional[str] = None, params: Optional[Dict[str, Any]] = None,
+                      expects_reply: bool = False) -> str:
         """
         Gives control back to the user: asks the question (or delivers the answer) and either waits
         for the reply (blocking UIs) or ends the turn (the next user message is the reply).
+
+        Without a reply the turn ends as ``awaiting_user`` when the agent asked something (or
+        ``expects_reply``: the run was stopped and the user must decide), else as ``done``.
         """
         # A tool call in the same response must still run before handing back to the user
         # (it used to be silently skipped while the agent reported it as done).
@@ -795,10 +802,26 @@ class AgentOrchestrator(Events):
         reply = self.io.request_user_input(agent, prompt).strip() if self.io.blocking_user_input else ""
         if reply:
             self.memory.add_message_to_agent(agent, {"from": "USER", "message": reply, "task": reply})
-        else:
+        elif expects_reply or question or not msg or self.asks_something(msg):
             # Non-blocking UIs, or no reply: end the turn; the next user message is the reply.
             self._awaiting_user = prompt
+        else:
+            # An answer that asks nothing (a report, the result of the task): the turn is done.
+            # A next message still continues the same session.
+            self._final_answer = prompt
         return agent
+
+    @staticmethod
+    def asks_something(text: str) -> bool:
+        """
+        True when a message to the user ends with a question. The plain format has no separate
+        field for questions (an answer and a question both target USER), so the text decides.
+        """
+        lines = [l.strip() for l in (text or "").strip().splitlines() if l.strip()]
+        if not lines:
+            return False
+        last = re.sub(r"""[\s*_`)\]"'»]+$""", "", lines[-1])  # Markdown emphasis, quotes, brackets
+        return last.endswith("?")
 
     def _handle_idle_turn(self, agent: str, msg: str, config: Dict[str, Any]) -> str:
         """

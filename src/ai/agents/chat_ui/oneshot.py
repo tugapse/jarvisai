@@ -189,8 +189,9 @@ def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: 
         if getattr(orchestrator, "_approval_stop", None):
             # Stopped before a tool listed in oneshot_hil_tools: approve it in the interactive chat.
             io.write(f"{R.GREY}  approve and continue: {resume}{R.RESET}")
-        elif reason in ("awaiting_user", "api_error"):
-            # The session is saved: the same conversation continues with --resume.
+        elif reason in ("done", "awaiting_user", "api_error"):
+            # The session is saved: the same conversation continues with --resume (also after a
+            # final answer, which used to end as awaiting_user).
             io.write(f"{R.GREY}  continue: {resume} --msg \"...\"{R.RESET}")
         return result
     finally:
