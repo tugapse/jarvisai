@@ -141,10 +141,10 @@ These are covered in [Knowledge & memory](05-knowledge-memory.md). In short:
 
 | Tool | What it does |
 |------|--------------|
-| `search_knowledge` | Search the project knowledge (components and docs). |
+| `search_knowledge` | Search the project knowledge (components, docs and symbol descriptions). |
 | `get_component` | What one file does: summary, symbols, dependencies. |
 | `knowledge_neighbors` | Files related to one file (imports, used by). |
-| `find_symbol` | Where a class or function is defined. |
+| `find_symbol` | Where a class or function is defined and what it does. |
 | `read_doc` | Read the generated documentation of a file. |
 | `knowledge_status` / `update_knowledge` | Check coverage / regenerate knowledge for files. |
 | `ingest_knowledge` | Register a folder of knowledge or docs for this project. |
