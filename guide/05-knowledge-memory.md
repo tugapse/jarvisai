@@ -93,7 +93,10 @@ every file.
 
 When two files share a name without extension (`card.component.ts` and `card.component.html`),
 their outputs keep the full name (`card.component.ts.md`, `card.component.html.md`) so one doesn't
-overwrite the other.
+overwrite the other. The knowledge tools tell them apart too: `get_component`, `read_doc` and
+`knowledge_neighbors` take the full name (`web/card.component.html`); the bare name
+(`web/card.component`, or an import without extension) means the code file, and `get_component`
+lists the others under `same_name`.
 
 The list of related project files is sent with each call, so dependency edges and doc links point
 at real files.

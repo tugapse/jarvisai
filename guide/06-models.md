@@ -45,8 +45,8 @@ A model config is a JSON file that says which model to load and how:
     "temperature": 0.8,
     "top_p": 0.8,
     "top_k": 50,
-    "presence_penalty": 1.98,
-    "frequency_penalty": 1.7
+    "presence_penalty": 0,
+    "frequency_penalty": 0
   }
 }
 ```
@@ -63,7 +63,7 @@ A model config is a JSON file that says which model to load and how:
 | `temperature` | `0.5` | Randomness. Agents usually do better low (0.1–0.3). |
 | `top_p`, `top_k` | `0.95`, `50` | Sampling limits. |
 | `max_new_tokens` | `2048` | Longest answer. Also the output reserve the Context Sentinel keeps free. |
-| `presence_penalty`, `frequency_penalty` | `1.0` | Discourage repetition. |
+| `presence_penalty`, `frequency_penalty` | provider default | Discourage repetition. `0` turns them off; Qwen 3.5 without thinking asks for `presence_penalty` 1.5. |
 | `n_ctx` | provider default | Context window. Used by the Context Sentinel to know when to compress. |
 | `enable_thinking` | `true` | Let reasoning models think (when the provider supports it). |
 | `format` | — | Output format hint (e.g. JSON), when the provider supports it. |
@@ -147,6 +147,7 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `verbose` | llama.cpp logging. |
 | `enable_thinking` | Passed to the model's chat template on every request (e.g. Qwen 3.x). Only when set: without it the template decides (Qwen 3.5 doesn't think, Qwen 3 does). |
 | `chat_template_kwargs` | Any other chat template variables, e.g. `{"enable_thinking": false}`. Wins over `enable_thinking`. |
+| `presence_penalty`, `frequency_penalty`, `repeat_penalty` | Passed on every request, only when set: without them llama.cpp's defaults apply (0, 0 and 1.0). |
 
 GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
 build and detects the CUDA version from `nvidia-smi`; see [Installation](09-installation.md#gpu-builds) for other GPUs.

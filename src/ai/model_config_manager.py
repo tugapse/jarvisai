@@ -176,8 +176,8 @@ class ModelConfigManager:
                 "temperature": 0.3,
                 "top_p": 0.95,
                 "top_k":50,
-                "presence_penalty": 1.1,
-                "frequency_penalty":1.2,
+                "presence_penalty": 0.0,
+                "frequency_penalty": 0.0,
                 "chat_format":None,
                 "override_system_by_user_template":False
             }

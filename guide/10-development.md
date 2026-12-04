@@ -55,6 +55,7 @@ The command line lives in `src/ai/cli/`, one file per command group:
 |------|----------|
 | `base.py` | Shared options (`-m`, `-md`, `-f`, `-t`, `-o`, debug flags), the help formatter, `DEFAULTS` |
 | `agent.py` | `ai agent` |
+| `voice.py` | `ai voice` (the loop is in `modules/voice/voice_input.py`) |
 | `sessions.py` | `ai sessions list` |
 | `knowledge.py` | `ai knowledge build / list / forget` |
 | `memory.py` | `ai memory list / search / show / forget / restore / conflicts / consolidate` |
@@ -157,8 +158,10 @@ git push origin master develop --follow-tags
 - `release finish -m` writes the tag message twice ("vX.Y.Z vX.Y.Z"); earlier tags have just
   "vX.Y.Z", so while the tag is still local it's recreated with
   `git tag -f -a vX.Y.Z -m "vX.Y.Z" <master commit>`.
-- Publishing a GitHub Release runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the
+- Every push to `master` runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the
   package and adds it to the package index (see [Installation](09-installation.md#installing-as-a-package)).
+  Never push to master with a version that is already published: bump `project.version` first
+  (a republished version overwrites the wheel in the index).
 - The README version badge reads `project.version` from `pyproject.toml` on `master`, so it
   updates itself after the release is pushed.
 
