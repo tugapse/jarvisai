@@ -271,6 +271,15 @@ that is already there keeps its value.
 |---------|---------|-------------|
 | `VOICE_ENABLED` | `false` *auto* | Speak the answers (needs the voice engine). |
 | `VOICE_FILE` | `pt-Spk1_man` | VibeVoice voice file in `assets/voices/` (without `.pt`). |
+| `VOICE_INPUT_URL` | `http://127.0.0.1:8178` | `ai voice`: the jarvis-stt service. |
+| `VOICE_INPUT_TOKEN` | — | Bearer token, when jarvis-stt runs with `--token` (another machine). |
+| `VOICE_INPUT_LANGUAGE` | `pt` | Language you speak: `pt`, `en`, … or `auto` (detects it; slower, loads two models). |
+| `VOICE_INPUT_PROMPT` | `Jarvis, abre o terminal.` | Short hint for the speech-to-text (spelling of names); `""` for none. Keep it short. |
+| `WAKE_MODEL` | `hey_jarvis_v0.1` | Wake word model: an openWakeWord model name or a `.onnx` path. |
+| `WAKE_THRESHOLD` | `0.5` | Score (0–1) that counts as "hey jarvis". Lower wakes more easily, and more often by mistake. |
+| `WAKE_FOLLOW_UP_SECONDS` | `8` | After an answer, listen this long without the wake word (`0` = off). |
+| `WAKE_BEEP` | `true` | Beep on wake and when recording stops. |
+| `WAKE_TARGET` | `chat` | Where what you say goes. Only `chat` for now. |
 
 ### Server
 
