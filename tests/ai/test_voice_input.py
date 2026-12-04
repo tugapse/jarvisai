@@ -6,7 +6,8 @@ import pytest
 from ai.cli import parse_args
 from ai.config import ProgramSetting
 from ai.modules.voice import voice_input
-from ai.modules.voice.voice_input import VoiceLoop, VoiceSettings
+from ai.modules.voice.voice_input import (ROUTER_PROMPT, ROUTER_SESSION, Router, VoiceLoop, VoiceSettings,
+                                          parse_route, prefixed_route)
 
 
 def parse(*argv):
@@ -47,10 +48,12 @@ def test_settings_defaults_then_config_then_options():
                          str(ProgramSetting.VOICE_INPUT_PROMPT): "",
                          str(ProgramSetting.WAKE_BEEP): "false",
                          str(ProgramSetting.WAKE_FOLLOW_UP_SECONDS): 0,
-                         str(ProgramSetting.WAKE_TARGET): "router"})
+                         str(ProgramSetting.WAKE_TARGET): "Router"})
     s = VoiceSettings.from_config(config, parse("voice", "--language", "en"))
     assert (s.url, s.prompt, s.beep, s.follow_up, s.language) == ("http://pi:8178", None, False, 0.0, "en")
-    assert s.target == "chat"  # the router isn't there yet
+    assert s.target == "router"
+    assert VoiceSettings.from_config(config, parse("voice", "--target", "chat")).target == "chat"
+    assert VoiceSettings.from_config(FakeConfig({str(ProgramSetting.WAKE_TARGET): "pipeline"})).target == "chat"
 
 
 class SttError(Exception):
@@ -131,3 +134,114 @@ def test_missing_jarvis_wake_says_how_to_install(monkeypatch):
     monkeypatch.setattr(voice_input, "_import_wake", missing)
     with pytest.raises(voice_input.VoiceInputUnavailable, match="ai install"):
         VoiceLoop(VoiceSettings())
+
+
+# --- router -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, expected", [
+    ("Agente, cria um ficheiro notas.txt", ("agent", "cria um ficheiro notas.txt")),
+    ("agente: abre o terminal", ("agent", "abre o terminal")),
+    ("Jarvis, agente, procura o README", ("agent", "procura o README")),
+    ("Conversa, o que achas de Python?", ("chat", "o que achas de Python?")),
+    ("agente", None),                   # nothing after the routing word
+    ("O agente secreto é quem?", None),  # not the first word
+    ("abre o terminal", None),
+    ("", None),
+])
+def test_prefixed_route(text, expected):
+    assert prefixed_route(text) == expected
+
+
+@pytest.mark.parametrize("reply, route", [
+    ("agent", "agent"), ("Agent.", "agent"), (" chat\n", "chat"), ("agente", "agent"),
+    ("<think>maybe agent?</think>chat", "chat"), ("<think>long thinking cut off", "chat"),
+    ("", "chat"), ("no idea", "chat"),
+])
+def test_parse_route(reply, route):
+    assert parse_route(reply) == route
+
+
+class FakeLLM:
+    def __init__(self, reply="agent", fail=False):
+        self.reply, self.fail, self.calls = reply, fail, []
+        self.system_prompt, self.intercept_tools, self.session_id = "chat prompt", True, "cli-session"
+
+    def chat(self, messages, stream=True, **kwargs):
+        self.calls.append((messages, stream, self.system_prompt, self.intercept_tools, self.session_id))
+        if self.fail:
+            raise ConnectionError("server down")
+        return self.reply
+
+
+def test_router_asks_the_model_and_puts_its_state_back():
+    llm = FakeLLM(reply={"choices": [{"message": {"content": "agent"}}]})
+    assert Router(lambda: llm).choose("abre o terminal") == ("agent", "abre o terminal")
+    messages, stream, prompt, intercept, session = llm.calls[0]
+    assert stream is False and messages[0]["content"] == ROUTER_PROMPT and messages[1]["content"] == "abre o terminal"
+    assert (prompt, intercept, session) == (ROUTER_PROMPT, False, ROUTER_SESSION)
+    assert (llm.system_prompt, llm.intercept_tools, llm.session_id) == ("chat prompt", True, "cli-session")
+
+
+def test_router_prefix_skips_the_model_and_failures_mean_chat():
+    llm = FakeLLM()
+    assert Router(llm).choose("conversa, abre o terminal") == ("chat", "abre o terminal")
+    assert llm.calls == []
+    failing = FakeLLM(fail=True)
+    assert Router(failing).choose("abre o terminal") == ("chat", "abre o terminal")
+    assert failing.system_prompt == "chat prompt"
+
+
+class FakeRouter:
+    def __init__(self, routes):
+        self.routes, self.asked = list(routes), []
+
+    def choose(self, text):
+        self.asked.append(text)
+        return self.routes.pop(0), text
+
+
+def make_router_loop(monkeypatch, script, routes, agent_reasons):
+    chat = FakeChat()
+    listener = FakeListener(script, chat)
+    monkeypatch.setattr(voice_input, "_import_wake", lambda: (listener, FakeStt, SttError))
+    runs, reasons = [], list(agent_reasons)
+
+    def run_agent(text, resume=False):
+        runs.append((text, resume))
+        return reasons.pop(0)
+
+    router = FakeRouter(routes)
+    loop = VoiceLoop(VoiceSettings(target="router"), out=lambda text: None, router=router, run_agent=run_agent)
+    return loop, chat, router, runs
+
+
+def test_router_sends_each_request_where_it_picks(monkeypatch):
+    loop, chat, router, runs = make_router_loop(
+        monkeypatch, ["olá", "abre o terminal", "e tu?"], ["chat", "agent", "chat"], ["done"])
+    loop(chat)
+    assert chat.sent == ["olá", "e tu?"]
+    assert runs == [("abre o terminal", False)]
+
+
+def test_agent_question_takes_the_next_answer_without_the_router(monkeypatch):
+    loop, chat, router, runs = make_router_loop(
+        monkeypatch, ["cria um ficheiro", "notas.txt", None, "outro"], ["agent", "agent"],
+        ["awaiting_user", "done", "done"])
+    loop(chat)
+    assert runs == [("cria um ficheiro", False), ("notas.txt", True), ("outro", False)]
+    assert router.asked == ["cria um ficheiro", "outro"]
+
+
+def test_unanswered_agent_question_is_dropped_after_silence(monkeypatch):
+    loop, chat, router, runs = make_router_loop(
+        monkeypatch, ["cria um ficheiro", None, "olá"], ["agent", "chat"], ["awaiting_user"])
+    loop(chat)
+    assert chat.sent == ["olá"] and router.asked == ["cria um ficheiro", "olá"]
+
+
+def test_chat_target_never_routes(monkeypatch):
+    loop, listener, chat = make_loop(monkeypatch, ["agente, abre o terminal"])
+    loop.router = FakeRouter(["agent"])
+    loop.run_agent = lambda *a, **k: pytest.fail("the chat target must not run the agent")
+    loop(chat)
+    assert chat.sent == ["agente, abre o terminal"]

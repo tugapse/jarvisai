@@ -279,7 +279,7 @@ that is already there keeps its value.
 | `WAKE_THRESHOLD` | `0.5` | Score (0–1) that counts as "hey jarvis". Lower wakes more easily, and more often by mistake. |
 | `WAKE_FOLLOW_UP_SECONDS` | `8` | After an answer, listen this long without the wake word (`0` = off). |
 | `WAKE_BEEP` | `true` | Beep on wake and when recording stops. |
-| `WAKE_TARGET` | `chat` | Where what you say goes. Only `chat` for now. |
+| `WAKE_TARGET` | `chat` | Where what you say goes: `chat`, or `router` (the chat or the agent, picked per request; see [Voice](01-interfaces.md)). `ai voice --target` overrides it. |
 
 ### Server
 
