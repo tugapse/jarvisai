@@ -353,7 +353,8 @@ class Program:
             from ai.modules.voice.base_module import BaseVoiceModule
             if self.modules and isinstance(voice := self.modules["voice"], BaseVoiceModule):
                     voice.collect_audio()
-        except: pass
+        except Exception:  # not bare: Ctrl+C (SystemExit from the signal handler) must get through
+            pass
         self.history.save()
         self.chat.chat_finished()
         func.out("")
@@ -404,6 +405,56 @@ class Program:
         finally:
             # Give the prompt back to the user (the chat waits while running_command is set).
             self.chat.terminate_command()
+
+    def run_agent_turn(self, prompt: str, resume: bool = False) -> str:
+        """
+        One agent run for ``ai voice`` (the router picked the agent), shown like ``ai agent -m``
+        (the chat UI's renderer); its final answer is spoken too, like a chat answer. ``resume``
+        continues the last run's session (the agent had asked something). Returns why the run
+        stopped ('done', 'awaiting_user', ... or 'error').
+        """
+        from ai.agents.chat_ui import renderer as R
+        from ai.agents.chat_ui.oneshot import VoiceAgentIO
+
+        result = None
+        io = getattr(self, "_voice_agent_io", None)
+        try:
+            if getattr(self, "_voice_agent", None) is None:
+                io = self._voice_agent_io = VoiceAgentIO()
+                self._voice_agent = build_orchestrator(self, io=io)
+                self._voice_agent.llm_connector.on_token = io.on_token
+            if not resume or not getattr(self, "_voice_agent_session", None):
+                self._voice_agent_session = str(uuid.uuid4())
+            io.state.start_turn()
+            result = self._voice_agent.run_loop(prompt, self._voice_agent_session)
+            io.flush()
+            reason = getattr(result, "reason", "error")
+            io.write(R.render_turn_summary("done" if reason == "awaiting_user" else reason, io.state))
+        except Exception as e:
+            func.error(f"Agent execution failed: {e}")
+            func.log(traceback.format_exc(), level="ERROR")
+        finally:
+            if io is not None:
+                io.state.busy = False
+        message = getattr(result, "message", "") or ""
+        if message:
+            self.speak(message)
+        return getattr(result, "reason", None) or "error"
+
+    def speak(self, text: str) -> None:
+        """Says ``text`` with the voice module (if it's loaded) and waits until it's been heard."""
+        try:
+            from ai.modules.voice.base_module import BaseVoiceModule
+            voice = self.modules["voice"] if self.modules else None
+            if not isinstance(voice, BaseVoiceModule):
+                return
+            from ai.modules.voice.speech_bridge import SpeechBridge
+            bridge = SpeechBridge(voice)
+            bridge.feed(text)
+            bridge.flush()
+            voice.collect_audio()
+        except Exception as e:
+            func.log(f"Program: couldn't speak the agent's answer: {e}", level="WARNING")
 
     def run(self) -> None:
         """
@@ -477,6 +528,13 @@ class Program:
         """
         func.debug("Program: Initiating aggressive shutdown...", level="DEBUG")
         if not hasattr(self, "config") or self.config is None: return
+
+        voice_agent, self._voice_agent = getattr(self, "_voice_agent", None), None
+        if voice_agent is not None:
+            try:
+                voice_agent.close()  # MCP server processes (e.g. Playwright's browser)
+            except Exception as e:
+                func.debug(f"Program: voice agent close failed: {e}")
 
         if self.llm_initialized and hasattr(self, "models") and hasattr(self.models, "llm"):
             try:

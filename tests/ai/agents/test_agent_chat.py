@@ -1165,3 +1165,22 @@ class TestServerLink:
         assert not link._flush()
         assert link.attach_id is None
         assert link._register() and link.attach_id == "a2"
+
+
+def test_modules_without_get_instance_are_skipped():
+    """The voice module (TTS) is in the registry but isn't a BaseModule: the agent must still start."""
+    import copy
+
+    class VoiceLike:  # like VibeVoiceModule: no get_instance, no tools
+        pass
+
+    modules = MagicMock()
+    modules.items.return_value = [("voice", VoiceLike())]
+    orchestrator = AgentOrchestrator(
+        llm_connector=FakeConnector([]),
+        tool_registry=FakeRegistry(),
+        pipeline_config=copy.deepcopy(PIPELINE),
+        module_registry=modules,
+        io=RecordingIO(),
+    )
+    orchestrator._initialize_modules()
