@@ -137,6 +137,19 @@ class OneShotIO(ChatIO):
         self.out.flush()
 
 
+class VoiceAgentIO(OneShotIO):
+    """
+    OneShotIO for ``ai voice``: the same output, and permissions still asked on the keyboard,
+    but a question to USER isn't read from the terminal. The run ends as ``awaiting_user`` and
+    the next spoken request is the reply.
+    """
+
+    blocking_user_input = False
+
+    def request_user_input(self, agent: str, prompt: str) -> str:
+        return ""  # never called: blocking_user_input is False
+
+
 def _prompt_preview(prompt: str) -> str:
     """The request as echoed at the top of the run; long task templates are shortened."""
     lines = prompt.strip().splitlines() or [""]
