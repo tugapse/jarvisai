@@ -278,6 +278,14 @@ class TestPermissions:
 
 
 class TestBusyAndCancel:
+    def test_a_session_open_in_the_terminal_is_409(self, client, orchestrators):
+        attached = client.app.state.attached_sessions.register("cli-session", "/somewhere")
+        response = run(client, session_id="cli-session")
+        assert response.status_code == 409 and "terminal" in response.json()["detail"]
+        assert orchestrators == []
+        client.app.state.attached_sessions.detach(attached.attach_id)
+        assert run(client, session_id="cli-session").status_code == 200
+
     def test_second_run_chat_and_unload_are_409_while_running(self, client, orchestrators):
         block = threading.Event()
         orchestrators.options = {"block": block}
