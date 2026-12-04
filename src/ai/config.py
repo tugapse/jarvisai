@@ -57,7 +57,7 @@ class ProgramSetting(Enum):
     WAKE_THRESHOLD = "WAKE_THRESHOLD"              # Wake word score that counts as a detection, 0..1 (default 0.5)
     WAKE_FOLLOW_UP_SECONDS = "WAKE_FOLLOW_UP_SECONDS"  # After an answer, listen this long without the wake word (default 8; 0 = off)
     WAKE_BEEP = "WAKE_BEEP"                        # Beep on wake and at the end of recording (default true)
-    WAKE_TARGET = "WAKE_TARGET"                    # Where what you say goes: chat (default); router later
+    WAKE_TARGET = "WAKE_TARGET"                    # Where what you say goes: chat (default) or router (chat/agent)
     VECTOR_MEMORY_ENABLED = "VECTOR_MEMORY_ENABLED"
     # Built-in tool modules (enabled when the key is absent)
     TOOLS_FILESYSTEM_ENABLED = "TOOLS_FILESYSTEM_ENABLED"
