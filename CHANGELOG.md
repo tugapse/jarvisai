@@ -1,5 +1,23 @@
 # Changelog
 
+## [v3.19.0] - 2026-12-04
+
+### Features
+- feat(voice): Talk to the chat with 'ai voice' (wake word + speech to text) — say "hey jarvis", the text goes to the plain chat and the answer is spoken; 8 s follow-up without the wake word; the wake word comes from the jarvis-wake package, the text from a jarvis-stt service (VOICE_INPUT_*, WAKE_* settings)
+- feat(install): Add the Voice Input engine (jarvis-wake)
+
+### Bug Fixes
+- fix(chat): Keep accents and other non-ASCII text in streamed answers
+- fix(agent): End the turn as done when the answer to the user asks nothing
+- fix(knowledge): Keep files that share a name without extension apart in the store
+- fix(models): Pass GGUF sampling penalties to llama.cpp when the config sets them
+
+### Maintenance
+- ci: publish to the package index on every push to master
+- refactor(voice): Remove the unused microphone and the command executor stub
+- docs(voice): Document 'ai voice', its engine and settings
+- docs: Point links to the renamed tugapse/jarvisai repository
+
 ## [v3.18.1] - 2026-12-04
 
 ### Bug Fixes
