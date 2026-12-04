@@ -25,7 +25,8 @@ import ai.functions as func
 from ai.modules.knowledge.docs_loader import DocChunk, parse_markdown
 from ai.modules.knowledge.graph import KnowledgeGraph
 from ai.modules.knowledge.schema import (
-    ComponentDoc, GraphEdge, GraphNode, looks_like_component, parse_component, path_key, relative_key,
+    ComponentDoc, GraphEdge, GraphNode, code_first, file_key, looks_like_component, parse_component, path_key,
+    relative_key,
 )
 from ai.modules.knowledge.sources import SourceSpec
 
@@ -93,6 +94,9 @@ class SourceState:
     components: Dict[str, Component] = field(default_factory=dict)
     docs: Dict[str, DocRecord] = field(default_factory=dict)
     errors: List[str] = field(default_factory=list)
+    # Names without extension shared by several files (card.component for .ts and .html): those
+    # components are keyed by their full name (file_key) instead.
+    clashes: Set[str] = field(default_factory=set)
     loaded_at: float = 0.0
     vector_ready: bool = False
 
@@ -249,6 +253,8 @@ class KnowledgeStore:
         self._stale_lock = threading.Lock()
         self.graph = KnowledgeGraph()
         self._components: Dict[str, Component] = {}
+        self._names: Dict[str, str] = {}             # component key or shared bare name -> component key
+        self._same_name: Dict[str, List[str]] = {}   # bare name -> keys of the files that share it
         self._docs_by_key: Dict[str, List[DocRecord]] = defaultdict(list)
         self._docs_by_component: Dict[str, List[DocRecord]] = defaultdict(list)
         self._doc_component: Dict[Tuple[str, str], Optional[str]] = {}
@@ -332,7 +338,7 @@ class KnowledgeStore:
                 state = SourceState(spec=SourceSpec(id=source_id, path=f"memory://{source_id}", kind="auto"))
             else:
                 state = SourceState(spec=state.spec, components=dict(state.components), docs=dict(state.docs),
-                                    errors=list(state.errors))
+                                    errors=list(state.errors), clashes=set(state.clashes))
         for i, doc in enumerate(documents or []):
             if not isinstance(doc, dict):
                 state.errors.append(f"document {i}: not an object")
@@ -400,7 +406,7 @@ class KnowledgeStore:
             state.errors.append(f"{origin}: {str(e).splitlines()[0]}")
             return
         c = doc.component
-        key = path_key(c.source_path)
+        key = self._component_key(state, c.source_path)
         if not key:
             state.errors.append(f"{origin}: empty source_path")
             return
@@ -419,6 +425,27 @@ class KnowledgeStore:
             side_effects=bool(doc.metadata.has_side_effects),
             content_hash=_hash(json.dumps(data, sort_keys=True, default=str)),
         )
+
+    @staticmethod
+    def _component_key(state: SourceState, source_path: str) -> str:
+        """
+        The key for a component: its path without extension, or its full path when another file of
+        the source shares that name (card.component.ts / card.component.html). The first file of a
+        clash, already stored under the short key, moves to its full key.
+        """
+        base, full = path_key(source_path), file_key(source_path)
+        if not base:
+            return ""
+        if base in state.clashes:
+            return full
+        existing = state.components.get(base)
+        if existing is None or file_key(existing.source_path) == full:
+            return base
+        state.clashes.add(base)
+        del state.components[base]
+        existing.key = file_key(existing.source_path)
+        state.components[existing.key] = existing
+        return full
 
     @staticmethod
     def _add_doc(state: SourceState, text: str, key: str, rel_path: str) -> None:
@@ -442,6 +469,16 @@ class KnowledgeStore:
         for state in self._sources.values():
             for key, comp in state.components.items():
                 components.setdefault(key, comp)
+        # A bare name shared by several files (card.component) still finds one: code first.
+        same_name: Dict[str, List[str]] = defaultdict(list)
+        for key, comp in components.items():
+            base = path_key(comp.source_path)
+            if base != key:
+                same_name[base].append(key)
+        for keys in same_name.values():
+            keys.sort(key=code_first)
+        names = {base: keys[0] for base, keys in same_name.items() if base not in components}
+        names.update({k: k for k in components})
 
         for key, comp in components.items():
             graph.add_node(key, kind="component", name=comp.name, type=comp.type, path=comp.source_path,
@@ -454,7 +491,8 @@ class KnowledgeStore:
                 graph.add_node(sid, kind="symbol", name=name, label=n.label, signature=n.signature, component=key)
                 graph.add_relation(key, STRUCTURAL, sid)
             for e in comp.edges:
-                target = path_key(e.target)
+                full = file_key(e.target)
+                target = names.get(full) or names.get(path_key(full)) or path_key(full)
                 if target and target != key:
                     graph.add_relation(key, (e.relation or "depends_on").lower(), target)
 
@@ -463,8 +501,8 @@ class KnowledgeStore:
         doc_component: Dict[Tuple[str, str], Optional[str]] = {}
         for state in self._sources.values():
             for dkey, doc in state.docs.items():
-                comp_key = self._match_component(dkey, components) or (
-                    self._match_component(doc.source_file_key, components) if doc.source_file_key else None)
+                comp_key = self._match(dkey, names) or (
+                    self._match(doc.source_file_key, names) if doc.source_file_key else None)
                 doc_component[(state.spec.id, dkey)] = comp_key
                 docs_by_key[dkey].append(doc)
                 if comp_key:
@@ -473,7 +511,7 @@ class KnowledgeStore:
                     graph.add_node(dkey, kind="doc", name=doc.title, path=doc.rel_path, source=doc.source_id)
 
         def node_for(k: str) -> str:
-            return self._match_component(k, components) or k
+            return self._match(k, names) or path_key(k)
 
         for state in self._sources.values():
             for dkey, doc in state.docs.items():
@@ -489,6 +527,8 @@ class KnowledgeStore:
 
         self.graph = graph
         self._components = components
+        self._names = names
+        self._same_name = dict(same_name)
         self._docs_by_key = docs_by_key
         self._docs_by_component = docs_by_component
         self._doc_component = doc_component
@@ -497,17 +537,24 @@ class KnowledgeStore:
         self._lex.build(items)
 
     @staticmethod
-    def _match_component(key: Optional[str], components: Dict[str, Component]) -> Optional[str]:
+    def _match(key: Optional[str], names: Dict[str, str]) -> Optional[str]:
+        """
+        The component a doc key or link points to: by its full name first, then without the
+        extension (a single one: 'web/app.module' must not become 'web/app'), exact before suffix.
+        """
         if not key:
             return None
-        if key in components:
-            return key
-        best = None
-        for ck in components:
-            if key.endswith("/" + ck) or ck.endswith("/" + key):
-                if best is None or len(ck) > len(best):
-                    best = ck
-        return best
+        for k in dict.fromkeys((key, path_key(key))):
+            if k in names:
+                return names[k]
+            best = None
+            for name in names:
+                if k.endswith("/" + name) or name.endswith("/" + k):
+                    if best is None or len(name) > len(best):
+                        best = name
+            if best is not None:
+                return names[best]
+        return None
 
     def _schedule_vector_sync(self, source_id: str) -> None:
         if not self.use_vectors:
@@ -558,20 +605,27 @@ class KnowledgeStore:
         Maps a user/agent path ('src/ai/agents/memory_manager.py', '@ROOT/...', 'memory_manager')
         to the key of a known component or doc.
         """
-        q = path_key(path)
-        if not q:
+        full = file_key(path)
+        if not full:
             return None
         allowed = self._allowed(sources)
         with self._lock:
-            keys = set(self._visible_components(allowed))
-            keys.update(k for k, docs in self._docs_by_key.items() if self._visible_docs(docs, allowed))
-            if q in keys:
-                return q
-            suffix = [k for k in keys if q.endswith("/" + k)]
-            if suffix:
-                return max(suffix, key=len)
-            tail = sorted((k for k in keys if k.endswith("/" + q)), key=len)
-            return tail[0] if tail else None
+            visible = self._visible_components(allowed)
+            names = {k: v for k, v in self._names.items() if v in visible}
+            for k, docs in self._docs_by_key.items():
+                if self._visible_docs(docs, allowed):
+                    names.setdefault(k, k)
+            # Full name first ('card.component.html'), then without the extension.
+            for q in dict.fromkeys((full, path_key(full))):
+                if q in names:
+                    return names[q]
+                suffix = [k for k in names if q.endswith("/" + k)]
+                if suffix:
+                    return names[max(suffix, key=len)]
+                tail = sorted((k for k in names if k.endswith("/" + q)), key=len)
+                if tail:
+                    return names[tail[0]]
+            return None
 
     def _component_view(self, comp: Component) -> Dict[str, Any]:
         return {"path": comp.source_path, "name": comp.name, "type": comp.type, "source": comp.source_id,
@@ -612,6 +666,9 @@ class KnowledgeStore:
             })
             if docs:
                 view["doc"] = {"path": docs[0].rel_path, "sections": docs[0].headings}
+            siblings = [self._display(k) for k in self._same_name.get(path_key(comp.source_path), []) if k != key]
+            if siblings:
+                view["same_name"] = siblings
             if view["stale"]:
                 view["note"] = "This file was modified in this session; the knowledge may be outdated."
             return view

@@ -75,12 +75,12 @@ def looks_like_component(data: Any) -> bool:
 _EXT_RE = re.compile(r"\.[A-Za-z0-9]{1,6}$")
 
 
-def path_key(path: str) -> str:
+def file_key(path: str) -> str:
     """
-    Normalizes a source/doc path to the key shared by code, knowledge JSON and docs.
+    Normalizes a path like path_key but keeps the extension: 'ai/web/card.component.html'.
 
-    '/ai/agents/memory_manager.py', 'ai/agents/memory_manager.md' and
-    'ai\\agents\\memory_manager' all become 'ai/agents/memory_manager'.
+    Used for files that share a name without extension (card.component.ts / .html): each keeps
+    its full name as its key.
     """
     if not path:
         return ""
@@ -90,9 +90,28 @@ def path_key(path: str) -> str:
         p = p[len("@ROOT"):]
     while p.startswith("./"):
         p = p[2:]
-    p = re.sub(r"/+", "/", p).strip("/")
-    p = _EXT_RE.sub("", p)
-    return p
+    return re.sub(r"/+", "/", p).strip("/")
+
+
+def path_key(path: str) -> str:
+    """
+    Normalizes a source/doc path to the key shared by code, knowledge JSON and docs.
+
+    '/ai/agents/memory_manager.py', 'ai/agents/memory_manager.md' and
+    'ai\\agents\\memory_manager' all become 'ai/agents/memory_manager'.
+    """
+    return _EXT_RE.sub("", file_key(path))
+
+
+# Extensions that lose to code when a bare name (card.component) matches files that share it.
+_NON_CODE_EXTS = {"html", "htm", "css", "scss", "sass", "less", "json", "md", "markdown", "svg",
+                  "yaml", "yml", "txt", "xml"}
+
+
+def code_first(key: str) -> tuple:
+    """Sort key putting code files before markup, styles and data among files that share a name."""
+    ext = key.rsplit(".", 1)[-1].lower() if "." in key.rsplit("/", 1)[-1] else ""
+    return (ext in _NON_CODE_EXTS, key)
 
 
 def relative_key(path: str, root: str) -> str:
