@@ -4,9 +4,11 @@ KnowledgeBuilder: generates a project's knowledge with the loaded LLM, one call 
 Python port of the `ai-create-code-documentation` / `ai-extract-knowledge` shell engine:
 - docs: Markdown per source file (task `code/create-code-documentation`);
 - knowledge: component JSON per source file (task `code/extract-knowledge`), with the file's
-  doc as extra context when it exists.
+  doc as extra context when it exists;
+- symbols: symbol-by-symbol reference JSON per source file (task `code/extract-symbols`): every
+  class, method and function with its own description, read from the code (the doc is a hint).
 
-Outputs mirror the source tree under <output>/docs and <output>/knowledge. A `.state.json` per
+Outputs mirror the source tree under <output>/docs, <output>/knowledge and <output>/symbols. A `.state.json` per
 kind keeps the source sha and status of every file, so `changed` mode needs no git and failed
 files are retried. The manifest ([source -> target] lines) is sent inline, filtered to the files
 the source refers to (the shell engine only sent its path, which a direct call cannot read).
@@ -24,14 +26,17 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import ai.functions as func
+from ai.modules.knowledge.json_repair import repair as repair_json
 from ai.modules.knowledge.registry import KnowledgeRegistry, project_key, project_slug
-from ai.modules.knowledge.schema import looks_like_component, parse_component
+from ai.modules.knowledge.schema import looks_like_component, parse_component, parse_symbols
 from ai.modules.knowledge.sources import SourceSpec
 
-KINDS = ("docs", "knowledge")
+KINDS = ("docs", "knowledge", "symbols")
+JSON_KINDS = ("knowledge", "symbols")
 TASKS = {
     "docs": ("code/create-code-documentation", ".md"),
     "knowledge": ("code/extract-knowledge", ".json"),
+    "symbols": ("code/extract-symbols", ".json"),
 }
 MODES = ("missing", "changed", "all", "diff", "files")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"}
@@ -93,8 +98,7 @@ class BuildConfig:
         return os.path.basename(self.project.rstrip(os.sep)) or "project"
 
     def source_specs(self) -> List[SourceSpec]:
-        return [SourceSpec(id=f"{self.name}-{kind}", path=self.kind_dir(kind), kind="docs" if kind == "docs" else "knowledge")
-                for kind in KINDS]
+        return [SourceSpec(id=f"{self.name}-{kind}", path=self.kind_dir(kind), kind=kind) for kind in KINDS]
 
 
 def _norm_exts(exts: Iterable[str]) -> List[str]:
@@ -235,12 +239,45 @@ def clean_output(kind: str, text: str) -> str:
     m = _FENCE_RE.match(text)
     if m:
         text = m.group(1).strip()
-    if kind == "knowledge":
+    if kind in JSON_KINDS:
+        raw = text
         start, end = text.find("{"), text.rfind("}")
         if start > 0 or (end != -1 and end < len(text) - 1):
             if start != -1 and end > start:
                 text = text[start:end + 1]
+        text = _repair_json(text, raw[start:] if start != -1 else raw)
     return text + "\n"
+
+
+def _repair_json(text: str, untrimmed: str) -> str:
+    """
+    JSON that doesn't parse goes through json_repair: the repaired text when it parses, else the
+    text as it was (validation then rejects it). The untrimmed variant (from the first '{' to the
+    end) covers output cut off before its last '}'.
+    """
+    try:
+        json.loads(text)
+        return text
+    except ValueError:
+        pass
+    for candidate in dict.fromkeys((text, untrimmed.strip())):
+        repaired = repair_json(candidate)
+        if repaired is not None:
+            return repaired.strip()
+    return text
+
+
+def _schema_error(e: Exception) -> str:
+    """'symbols.3.name: Value error, symbol name is required' rather than pydantic's '1 validation error for ...'."""
+    errors = getattr(e, "errors", None)
+    if callable(errors):
+        try:
+            first = errors()[0]
+            where = ".".join(str(p) for p in first.get("loc", ()))
+            return f"{where}: {first.get('msg', '')}" if where else str(first.get("msg", ""))
+        except Exception:
+            pass
+    return str(e).splitlines()[0]
 
 
 def validate_output(kind: str, text: str) -> Optional[str]:
@@ -257,7 +294,17 @@ def validate_output(kind: str, text: str) -> Optional[str]:
         try:
             parse_component(data)
         except Exception as e:
-            return f"schema: {str(e).splitlines()[0]}"
+            return f"schema: {_schema_error(e)}"
+        return None
+    if kind == "symbols":
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            return f"invalid JSON: {e}"
+        try:
+            parse_symbols(data)
+        except Exception as e:
+            return f"schema: {_schema_error(e)}"
         return None
     if len(text.split()) < 20:
         return "documentation too short"
@@ -522,7 +569,7 @@ class KnowledgeBuilder:
         task = self._template(TASKS[kind][0])
 
         content = source
-        if kind == "knowledge":
+        if kind in JSON_KINDS:
             doc = self.config.target_path("docs", rel)
             if os.path.isfile(doc):
                 content = self._read_text(doc) + DOC_SEPARATOR + source

@@ -75,7 +75,8 @@ class KnowledgeTools(ToolCategory):
     @tool
     def search_knowledge(self, **kwargs) -> Dict[str, Any]:
         """
-        Search the project knowledge base (component summaries and documentation) by meaning.
+        Search the project knowledge base (component summaries, documentation and the descriptions of every
+        class/function) by meaning.
         Use it FIRST to find which files are responsible for something, before smart_search or reading files.
 
         Args:
@@ -83,7 +84,8 @@ class KnowledgeTools(ToolCategory):
             top_k (int, optional): How many components to return. Default 5.
 
         Returns:
-            results: best-first components with path, summary and the most relevant doc sections.
+            results: best-first components with path, summary, the most relevant doc sections and the
+            matching symbols (name, kind, description).
             Files marked stale were changed in this session.
         """
         query = kwargs.get("query") or kwargs.get("search") or kwargs.get("pattern")
@@ -105,6 +107,8 @@ class KnowledgeTools(ToolCategory):
             entry = {"path": display_path(h["path"]), "kind": h["kind"], "summary": _ellipsis(h.get("summary", ""), 400)}
             if h.get("sections"):
                 entry["doc_sections"] = h["sections"]
+            if h.get("symbols"):
+                entry["symbols"] = h["symbols"]
             if h.get("stale"):
                 entry["stale"] = True
             results.append(entry)
@@ -170,13 +174,16 @@ class KnowledgeTools(ToolCategory):
     @tool
     def find_symbol(self, **kwargs) -> Dict[str, Any]:
         """
-        Find where a class, function, method or variable is defined, with its signature.
+        Find where a class, function, method or variable is defined and what it does: its signature
+        and, when described, its description, params, returns, raises, side effects and the calls it makes.
+        Use it to understand a function before reading its file.
 
         Args:
-            name (string): Symbol name, e.g. 'MemoryManager' or 'check_stagnation'.
+            name (string): Symbol name, e.g. 'MemoryManager', 'check_stagnation' or 'MemoryManager.check_stagnation'.
 
         Returns:
-            matches: list of {symbol, kind, signature, path}.
+            matches: list of {symbol, kind, signature, path, description, params, returns, raises, side_effects, calls}
+            (empty fields left out).
         """
         name = kwargs.get("name") or kwargs.get("symbol") or kwargs.get("query")
         if not name:
@@ -260,7 +267,7 @@ class KnowledgeTools(ToolCategory):
             (none)
 
         Returns:
-            Coverage per kind (docs, knowledge) with the missing/outdated/error files, and the loaded sources.
+            Coverage per kind (docs, knowledge, symbols) with the missing/outdated/error files, and the loaded sources.
         """
         from ai.tools.base import get_project_root
         service = getattr(self.store, "service", None)
@@ -272,7 +279,8 @@ class KnowledgeTools(ToolCategory):
             return {"status": "FAILED", "error": str(e)}
         changed = self.store.stale_keys() if hasattr(self.store, "stale_keys") else []
         return {"status": "SUCCESS", **status, "changed_this_session": changed[:20],
-                "sources": [{"id": s["id"], "components": s["components"], "docs": s["docs"]} for s in self.store.list_sources()],
+                "sources": [{"id": s["id"], "components": s["components"], "docs": s["docs"], "symbols": s.get("symbols", 0)}
+                            for s in self.store.list_sources()],
                 "hint": "Use update_knowledge to generate missing or outdated files (a few per call)."}
 
     @tool

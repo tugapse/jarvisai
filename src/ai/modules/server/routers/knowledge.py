@@ -20,7 +20,7 @@ class BuildRequest(BaseModel):
     cwd: Optional[str] = None                # project folder (absolute, or relative to the agent workspace)
     mode: Optional[str] = "changed"          # missing | changed | all | diff[:branch]
     files: Optional[List[str]] = None
-    only: Optional[str] = None               # docs | knowledge
+    only: Optional[str] = None               # docs | knowledge | symbols
     source_root: Optional[str] = None
     extensions: Optional[List[str]] = None   # None: the last build's, config, or every text file; ["all"]: every text file
     max_files: Optional[int] = None
