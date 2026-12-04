@@ -193,17 +193,19 @@ How it behaves:
 
 - A beep when it wakes up, another when it stops recording (`WAKE_BEEP`).
 - While JARVIS speaks it doesn't listen, so it can't wake itself up. You can't interrupt it by
-  voice yet: use `Ctrl+C`.
+  voice yet: `Ctrl+C` stops `ai voice`.
 - The wake word is the pretrained English "hey jarvis" model. It works best said the English way
   ("hey DJAR-vis"); a Portuguese "Jarvis" (with the *j* of *já*) often isn't recognized. If it
   wakes too often or too rarely, change `WAKE_THRESHOLD` (default 0.5).
-- What you say goes to the plain chat (`WAKE_TARGET=chat`, the default).
+- What you say goes to the plain chat (`WAKE_TARGET=chat`, the default), unless it starts with
+  "agente, …": then the rest goes to the agent (the one with tools).
 
 With the router (`ai voice --target router`, or `WAKE_TARGET=router`) each request goes either to
 the chat or to the agent, the one with tools that can open, create, run and search things:
 
 - Start with a routing word to choose yourself: "agente, cria um ficheiro notas.txt" goes to the
-  agent, "conversa, o que achas de Python?" to the chat. The word itself isn't sent.
+  agent, "conversa, o que achas de Python?" to the chat. The word itself isn't sent. (These words
+  work on the `chat` target too; only the router asks the model when there's none.)
 - Otherwise one short call to the model picks (it answers `agent` or `chat`; about half a second
   on a local model). If that call fails, the request goes to the chat. The choice is printed
   (`[ → ] agent`). On the JARVIS server these calls go to their own session (`voice-router`), so
