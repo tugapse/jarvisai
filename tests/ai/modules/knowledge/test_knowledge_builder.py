@@ -29,6 +29,10 @@ class FakeLLM:
         self.calls.append(messages)
         context = messages[3]["content"]
         source = context.split("CURRENT SOURCE: ", 1)[1].split(" |", 1)[0]
+        if "SYMBOL REFERENCE" in messages[1]["content"]:
+            return json.dumps({"source_path": f"/{source}", "symbols": [
+                {"name": "helper", "label": "Function", "signature": "def helper()",
+                 "description": "Returns the answer."}]})
         if "CURRENT TARGET:" in context and ".json" in context.split("\n", 1)[0]:
             if self.bad_json_times > 0:
                 self.bad_json_times -= 1
@@ -141,11 +145,31 @@ class TestOutputChecks:
         assert clean_output("knowledge", 'Here you go: {"a": 1} hope it helps') == '{"a": 1}\n'
         assert clean_output("docs", "```markdown\n# Doc\ntext\n```") == "# Doc\ntext\n"
 
+    def test_clean_output_repairs_llm_json(self):
+        # missing comma, trailing chatter
+        assert json.loads(clean_output("symbols", 'Here: {"source_path": "/a.py"\n "symbols": []} ok')) == \
+            {"source_path": "/a.py", "symbols": []}
+        # cut off before the last closers
+        cut = '{"source_path": "/a.py", "symbols": [{"name": "f", "description": "Does it."}'
+        assert json.loads(clean_output("symbols", cut))["symbols"][0]["name"] == "f"
+        # beyond repair: left as it was, so validation reports it
+        assert clean_output("knowledge", '{"a": "open') == '{"a": "open\n'
+
     def test_validate(self):
         assert validate_output("knowledge", "{bad") .startswith("invalid JSON")
         assert validate_output("knowledge", '{"x": 1}') == "JSON has no 'component' object"
         assert "schema" in validate_output("knowledge", '{"component": {"name": "x"}}')
         assert validate_output("docs", "too short") == "documentation too short"
+
+    def test_validate_symbols(self):
+        ok = {"source_path": "/a.py", "symbols": [{"name": "A.run", "label": "Method", "params": {"x": "y"}}]}
+        assert validate_output("symbols", json.dumps(ok)) is None
+        assert validate_output("symbols", "{bad").startswith("invalid JSON")
+        assert "schema" in validate_output("symbols", '{"symbols": []}')
+        assert validate_output("symbols", '{"source_path": "/a.py", "symbols": [{"name": ""}]}') == \
+            "schema: symbols.0.name: Value error, symbol name is required"
+        assert clean_output("symbols", 'Here: {"source_path": "/a.py", "symbols": []} done') == \
+            '{"source_path": "/a.py", "symbols": []}\n'
 
 
 class TestBuilder:
@@ -188,7 +212,7 @@ class TestBuilder:
         b2 = KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm)
         assert b2.status()["docs"]["outdated"] == 1
         assert b2.run()["done"] == ["app/util.py"]
-        assert len(llm.calls) == calls + 2
+        assert len(llm.calls) == calls + 3   # docs, knowledge, symbols
 
     def test_invalid_output_is_retried_then_recorded(self, project, tmp_path):
         llm = FakeLLM(bad_json_times=4)  # both files fail twice (first try + retry)
@@ -216,7 +240,7 @@ class TestBuilder:
         llm = FakeLLM()
         b2 = KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm)
         assert b2.run(files=["@ROOT/src/app/main.py", "src/app/notes.txt"])["done"] == ["app/main.py"]
-        assert len(llm.calls) == 2
+        assert len(llm.calls) == 3   # docs, knowledge, symbols
 
     def test_too_large_for_context(self, project, tmp_path):
         llm = SimpleNamespace(token_info_count=SimpleNamespace(max_context_window=200, max_output_tokens=100))
@@ -253,7 +277,7 @@ class TestServiceAndRegistry:
         assert report["done"] == ["app/main.py", "app/util.py"]
         entry = registry.get(str(project))
         assert entry["build"]["source_root"] == "src" and entry["build"]["extensions"] == ["py"]
-        assert {s["id"] for s in entry["sources"]} == {"proj-docs", "proj-knowledge"}
+        assert {s["id"] for s in entry["sources"]} == {"proj-docs", "proj-knowledge", "proj-symbols"}
         card = store.get_component("app/main.py")
         assert card["summary"].startswith("Summary of app/main.py") and card["doc"]["path"] == "app/main.md"
         assert store.stale_keys() == []      # regenerated knowledge is current again
@@ -265,7 +289,7 @@ class TestServiceAndRegistry:
         store = module.get_instance()
         assert not store.has_sources()
         loaded = module.ensure_project(str(project))
-        assert len(loaded) == 2 and store.get_component("app/util.py")
+        assert len(loaded) == 3 and store.get_component("app/util.py")
         assert module.ensure_project(str(project)) == []     # already loaded
 
     def test_add_sources_remembers_for_project(self, project, registry, tmp_path):

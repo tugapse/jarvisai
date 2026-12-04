@@ -229,7 +229,7 @@ class TestLoading:
             {"path": "app/main.md", "content": "## Usage\nRun main to start the web server on port 8080."},
             {"bogus": True},
         ])
-        assert res == {"id": "fed", "components": 1, "docs": 1, "errors": 1}
+        assert res == {"id": "fed", "components": 1, "docs": 1, "symbols": 0, "errors": 1}
         card = s.get_component("app/main.py")
         assert card["doc"]["sections"] == ["Usage"]
         # merging into the same source keeps earlier documents

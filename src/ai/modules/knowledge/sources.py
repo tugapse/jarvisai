@@ -3,7 +3,7 @@ Where knowledge comes from. Nothing is read from a fixed folder: sources are lis
 config.json (KNOWLEDGE_SOURCES), in the pipeline JSON ("knowledge"), passed with
 --knowledge, or fed at runtime (ingest_knowledge tool / server API).
 
-An entry is either a path string or {"id": ..., "path": ..., "kind": "auto|knowledge|docs"}.
+An entry is either a path string or {"id": ..., "path": ..., "kind": "auto|knowledge|docs|symbols"}.
 Relative paths resolve against the workspace (the project root).
 """
 
@@ -14,7 +14,7 @@ from typing import Any, Iterable, List, Optional
 
 import ai.functions as func
 
-SOURCE_KINDS = ("auto", "knowledge", "docs")
+SOURCE_KINDS = ("auto", "knowledge", "docs", "symbols")
 
 
 @dataclass(frozen=True)

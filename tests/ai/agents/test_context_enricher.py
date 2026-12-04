@@ -94,6 +94,15 @@ def test_enrich_respects_sources_and_budget(store):
     assert sum(len(x) for x in enricher.enrich({}, "M", "invoices tax database routes")["relevant_components"]) <= 200
 
 
+def test_enrich_names_the_matching_symbols(store):
+    store.ingest_documents("syms", [{"source_path": "/app/billing.py", "symbols": [
+        {"name": "Billing.apply_discount", "label": "Method",
+         "description": "Subtracts loyalty discounts from the invoice total before tax."}]}])
+    enricher = ContextEnricher(knowledge=store, ltm=None, knowledge_top_k=1)
+    line = enricher.enrich({}, "M", "loyalty discounts")["relevant_components"][0]
+    assert line.startswith("app/billing.py - ") and line.endswith("[symbols: Billing.apply_discount]")
+
+
 def test_enrich_noop_without_sources():
     enricher = ContextEnricher(knowledge=KnowledgeStore(), ltm=None)
     assert enricher.enrich({"a": 1}, "M", "task") == {"a": 1}

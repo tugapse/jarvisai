@@ -49,7 +49,7 @@ def register(subparsers, parent):
     build.add_argument("build_knowledge", nargs="?", metavar="SRC", help="Source root (default: src/ if it exists, else .)")
     build.add_argument("--mode", dest="kb_mode", metavar="MODE",
                        help="missing | changed (default) | all | diff[:branch]")
-    build.add_argument("--only", dest="kb_only", choices=["docs", "knowledge"], help="Generate only docs or only knowledge")
+    build.add_argument("--only", dest="kb_only", choices=["docs", "knowledge", "symbols"], help="Generate only docs, knowledge or symbols")
     build.add_argument("--ext", dest="kb_ext", metavar="EXTS", help="Source extensions, comma separated, or 'all' for every text file (default: the last build's, then KNOWLEDGE_EXTENSIONS, then all)")
     build.add_argument("--files", dest="kb_files", metavar="FILES", help="Only these files, comma separated")
     build.add_argument("--max", dest="kb_max", type=int, metavar="N", help="Stop after N files")
@@ -87,7 +87,7 @@ class _JoinMessage(argparse.Action):
 def add_legacy(parser):
     parser.add_argument("--build-knowledge", nargs="?", const="", metavar="SRC", help=SUPPRESS)
     parser.add_argument("--kb-mode", metavar="MODE", help=SUPPRESS)
-    parser.add_argument("--kb-only", choices=["docs", "knowledge"], help=SUPPRESS)
+    parser.add_argument("--kb-only", choices=["docs", "knowledge", "symbols"], help=SUPPRESS)
     parser.add_argument("--kb-ext", metavar="EXTS", help=SUPPRESS)
     parser.add_argument("--kb-files", metavar="FILES", help=SUPPRESS)
     parser.add_argument("--kb-max", type=int, metavar="N", help=SUPPRESS)
@@ -110,7 +110,7 @@ def registry_command(prog, args, directory_manager) -> None:
     if not (getattr(args, "knowledge_list", False) or getattr(args, "knowledge_forget", None)):
         return
     from ai.modules.knowledge.registry import KnowledgeRegistry
-    from ai.modules.knowledge.builder import KnowledgeBuilder, resolve_build_config
+    from ai.modules.knowledge.builder import KINDS, KnowledgeBuilder, resolve_build_config
     registry = KnowledgeRegistry()
     project = os.getcwd()
 
@@ -134,7 +134,7 @@ def registry_command(prog, args, directory_manager) -> None:
         cfg = resolve_build_config(project, registry)
         status = KnowledgeBuilder(cfg).status(limit=5)
         func.out(f"  Build: {cfg.source_root} ({cfg.extensions_label}) -> {cfg.output_dir}")
-        for kind in ("docs", "knowledge"):
+        for kind in KINDS:
             st = status[kind]
             func.out(f"    {kind}: {st['ok']}/{status['source_files']} ok, {st['missing']} missing, "
                      f"{st['outdated']} outdated, {st['error']} failed")

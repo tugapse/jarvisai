@@ -140,6 +140,8 @@ class ContextEnricher:
         lines: List[str] = []
         for hit in kb.search(task, top_k=self.knowledge_top_k, sources=allowed):
             line = f"{display_path(hit['path'])} - {_first_sentence(hit.get('summary', ''))}"
+            if hit.get("symbols"):
+                line += f" [symbols: {', '.join(sym['name'] for sym in hit['symbols'])}]"
             if hit.get("sections"):
                 line += f" [doc: {hit['sections'][0]['heading']}]"
             if hit.get("stale"):

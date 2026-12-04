@@ -2,10 +2,12 @@
 The component knowledge contract.
 
 One JSON document per source file, as produced by the ``code/extract-knowledge`` task
-(assets/templates/user/task/code/extract-knowledge.md). Validation is permissive: unknown
-fields are kept, everything except ``component.source_path`` is optional.
+(assets/templates/user/task/code/extract-knowledge.md), and one symbol reference per source file
+from the ``code/extract-symbols`` task. Validation is permissive: unknown fields are kept,
+everything except ``component.source_path`` (or ``source_path`` and each symbol's ``name``) is optional.
 """
 
+import json
 import os
 import re
 from typing import Any, Dict, List
@@ -62,6 +64,84 @@ class ComponentDoc(_Loose):
     metadata: ComponentMeta = Field(default_factory=ComponentMeta)
 
 
+class Symbol(_Loose):
+    """One class/method/function of a file, as described by the ``code/extract-symbols`` task."""
+    id: str = ""
+    name: str
+    label: str = ""
+    parent: str = ""
+    signature: str = ""
+    description: str = ""
+    params: Dict[str, Any] = Field(default_factory=dict)
+    returns: str = ""
+    raises: List[str] = Field(default_factory=list)
+    side_effects: str = ""
+    calls: List[str] = Field(default_factory=list)
+    docstring_drift: str = ""
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_empty(cls, v: str) -> str:
+        if not v or not str(v).strip():
+            raise ValueError("symbol name is required")
+        return str(v).strip()
+
+    # Only the name is required: a field the model left null or wrote in a near type is kept
+    # as best it can be, never a reason to throw the whole file away.
+    @field_validator("id", "label", "parent", "signature", "description", "returns", "side_effects",
+                     "docstring_drift", mode="before")
+    @classmethod
+    def _text(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, (list, tuple)):
+            return " ".join(str(x) for x in v if x is not None)
+        return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False) if isinstance(v, dict) else str(v)
+
+    @field_validator("raises", "calls", mode="before")
+    @classmethod
+    def _text_list(cls, v: Any) -> List[str]:
+        if v is None or v == "":
+            return []
+        if isinstance(v, (list, tuple)):
+            return [x if isinstance(x, str) else json.dumps(x, ensure_ascii=False) for x in v if x is not None]
+        return [str(v)]
+
+    @field_validator("params", mode="before")
+    @classmethod
+    def _params(cls, v: Any) -> Dict[str, Any]:
+        if isinstance(v, dict):
+            return v
+        if isinstance(v, (list, tuple)):   # ["path: the file", ...] or [{"name": .., "description": ..}]
+            out: Dict[str, Any] = {}
+            for item in v:
+                if isinstance(item, dict) and item.get("name"):
+                    out[str(item["name"])] = item.get("description", "")
+                elif isinstance(item, str) and item.strip():
+                    name, _, desc = item.partition(":")
+                    out[name.strip()] = desc.strip()
+            return out
+        return {}
+
+
+class SymbolsDoc(_Loose):
+    """The symbol reference of one source file (``code/extract-symbols``)."""
+    source_path: str
+    symbols: List[Symbol] = Field(default_factory=list)
+
+    @field_validator("source_path")
+    @classmethod
+    def _not_empty(cls, v: str) -> str:
+        if not v or not str(v).strip():
+            raise ValueError("source_path is required")
+        return str(v).strip()
+
+
+def parse_symbols(data: Dict[str, Any]) -> SymbolsDoc:
+    """Validates one symbols JSON document. Raises pydantic.ValidationError when invalid."""
+    return SymbolsDoc.model_validate(data)
+
+
 def parse_component(data: Dict[str, Any]) -> ComponentDoc:
     """Validates one knowledge JSON document. Raises pydantic.ValidationError when invalid."""
     return ComponentDoc.model_validate(data)
@@ -70,6 +150,12 @@ def parse_component(data: Dict[str, Any]) -> ComponentDoc:
 def looks_like_component(data: Any) -> bool:
     """Cheap check used to tell knowledge JSON apart from other JSON files."""
     return isinstance(data, dict) and isinstance(data.get("component"), dict)
+
+
+def looks_like_symbols(data: Any) -> bool:
+    """Cheap check for symbol JSON (extract-symbols): a source_path and a symbols list, no component."""
+    return (isinstance(data, dict) and isinstance(data.get("symbols"), list)
+            and isinstance(data.get("source_path"), str) and "component" not in data)
 
 
 _EXT_RE = re.compile(r"\.[A-Za-z0-9]{1,6}$")
