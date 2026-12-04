@@ -67,7 +67,7 @@ class TestRunOneShot:
         result = run_one_shot(prog=None, prompt="say ok", session_id="s-user-end", io=io)
 
         text = out.getvalue()
-        assert result.reason == "awaiting_user"
+        assert result.reason == "done"  # "OK" asks nothing
         assert len(conn.requests) == 1
         assert "OK again" not in text
         assert "Done in" in text
@@ -98,7 +98,7 @@ class TestRunOneShot:
         assert len(prompts) == 4  # two empty lines are asked again, then Ctrl+C at the end
         assert reg.executed == [("read_file", {"path": "a"})]
         assert "yes, go ahead" in str(conn.requests[1])
-        assert result.reason == "awaiting_user"
+        assert result.reason == "done"
         assert text.index("Release 1.2.0?") < text.index("Ctrl+C to finish") < text.index("Released.") < text.index("Done in")
 
     @pytest.mark.parametrize("answer", [EOFError, KeyboardInterrupt])
@@ -117,7 +117,7 @@ class TestRunOneShot:
 
         result = run_one_shot(prog=None, prompt="x", session_id="s-empty", io=io)
 
-        assert result.reason == "awaiting_user"
+        assert result.reason == "done"
         assert len(conn.requests) == 1
 
     def test_ctrl_c_while_waiting_does_not_reach_the_app_signal_handler(self):
@@ -162,7 +162,7 @@ class TestRunOneShot:
         result = run_one_shot(prog=None, prompt="release", session_id="s-auto", io=io)
 
         text = out.getvalue()
-        assert result.reason == "awaiting_user"
+        assert result.reason == "done"
         assert reg.executed == [("read_file", {"path": "a"})]
         # "Proceed?" → auto reply; "Done." after a tool → auto reply; "Still done." with no tool → stop.
         assert len(conn.requests) == 4

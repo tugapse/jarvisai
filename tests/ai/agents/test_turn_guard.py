@@ -101,7 +101,7 @@ def system_notes(conn, step):
 
 def test_answer_to_self_is_nudged_then_handed_to_user(run):
     result, io, conn, _, _ = run([answer("It is in a.py"), answer("It is in a.py"), answer("never asked")])
-    assert result.reason == "awaiting_user"
+    assert result.reason == "done"
     assert result.message == "It is in a.py"
     assert len(conn.payloads) == 2                       # third response never requested
     assert any("did not end" in m for m in system_notes(conn, 1))
@@ -110,7 +110,7 @@ def test_answer_to_self_is_nudged_then_handed_to_user(run):
 
 def test_nudge_that_works_ends_normally(run):
     result, _, conn, _, _ = run([answer("It is in a.py"), answer("It is in a.py", target="USER")])
-    assert result.reason == "awaiting_user"
+    assert result.reason == "done"
     assert len(conn.payloads) == 2
 
 
@@ -156,7 +156,7 @@ def test_agent_name_in_tool_name_delegates(tmp_path, monkeypatch):
     result = orch.run_loop("what is in a.py?", session_id=f"s-{uuid.uuid4().hex}")
     assert not [e for e in io.events if e.type == AgentEventType.TOOL_RESULT]   # no UNAUTHORIZED tool call
     assert conn.payloads[1]["messages_received"][-1]["message"] == "read a.py"    # SECRETARY got the task
-    assert result.reason == "awaiting_user" and result.message == "a.py defines f()"
+    assert result.reason == "done" and result.message == "a.py defines f()"
 
 
 TEAM = {"entry_point": "MASTER", "max_iterations": 8, "agents": {

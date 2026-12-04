@@ -220,7 +220,7 @@ class TestUserHandBack:
             {"response_to_user": "Output: hello", "action": {"agent_target": "USER"}},
         ], io=io)
         result = orch.run_loop("go", "s-hand")
-        assert result.reason == "awaiting_user"
+        assert result.reason == "done"
         assert result.message == "Output: hello"
         assert AgentEventType.QUESTION not in io.types()
 
@@ -232,6 +232,27 @@ class TestUserHandBack:
         orch.run_loop("go", "s-q2")
         questions = [e.text for e in io.events if e.type == AgentEventType.QUESTION]
         assert questions == ["Which one?"]
+
+    def test_explicit_question_waits_for_the_user(self):
+        orch, _, _ = make_orchestrator([
+            {"response_to_user": "Found two files.", "action": {"agent_target": "USER", "message_to_target": "Which one?"}},
+        ], io=RecordingIO())
+        result = orch.run_loop("go", "s-q3")
+        assert result.reason == "awaiting_user" and result.message == "Which one?"
+
+    def test_answer_ending_in_a_question_waits_for_the_user(self):
+        """The plain format has no question field: an answer that ends asking something is a question."""
+        orch, _, _ = make_orchestrator([
+            {"response_to_user": "There are two configs.\n\n**Should I merge them?**", "action": {"agent_target": "USER"}},
+        ], io=RecordingIO())
+        result = orch.run_loop("go", "s-q4")
+        assert result.reason == "awaiting_user"
+
+    def test_a_question_mark_inside_the_answer_is_not_a_question(self):
+        orch, _, _ = make_orchestrator([
+            {"response_to_user": "Why did it fail? The path was wrong. Fixed it.", "action": {"agent_target": "USER"}},
+        ], io=RecordingIO())
+        assert orch.run_loop("go", "s-q5").reason == "done"
 
 
 class TestPreview:
@@ -334,7 +355,7 @@ def test_tool_with_user_target_still_runs():
         {"response_to_user": "Renamed it.", "action": {"tool_name": "read_file", "tool_parameters": {"path": "a"}, "agent_target": "USER"}},
     ], io=io, pipeline=PIPELINE)
     result = orch.run_loop("go", "s-user-tool")
-    assert result.reason == "awaiting_user"
+    assert result.reason == "done"
     assert reg.executed == [("read_file", {"path": "a"})]
 
 
