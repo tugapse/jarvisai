@@ -68,6 +68,10 @@ from ai.chat.chat import PrefixCompleter
 MAX_ATTACHMENT_BYTES = 100_000
 PERMISSION_GRACE_SECONDS = 0.4  # answers typed this soon after the panel opens are ignored
 _MENTION_RE = re.compile(r"(?<!\S)@(\S+)")
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+# Permission answers between the web's words and the orchestrator's codes.
+_DECISIONS = {"yes": PERMISSION_YES, "no": PERMISSION_NO, "always": PERMISSION_ALWAYS}
+_DECISION_NAMES = {code: name for name, code in _DECISIONS.items()}
 
 
 class AgentChatCompleter(Completer):
@@ -122,7 +126,7 @@ class AgentChatApp:
 
     def __init__(self, prog, pipeline: str = "default.json", session_id: Optional[str] = None,
                  directory_manager=None, history: Optional[History] = None, full_access: bool = False,
-                 fullscreen: Optional[bool] = None):
+                 fullscreen: Optional[bool] = None, share: bool = False):
         self.prog = prog
         self.fullscreen = fullscreen_enabled(prog) if fullscreen is None else bool(fullscreen)
         self.transcript = Transcript()
@@ -153,11 +157,17 @@ class AgentChatApp:
         self._turn_ended = 0.0
         self._turn_elapsed = 0.0
         self._turn_steps = 0
+        # Shared with the local server, so the web UI can watch and drive this chat (server_link.py).
+        self.share = bool(share)
+        self.link = None
+        self._web_messages: list = []     # messages from the web not started yet (their turn's origin)
+        self._permission_request: Optional[str] = None
 
         # Built-in commands plus the shortcuts pipelines declare ("command": "/name").
         self.commands = {**COMMANDS, **pipeline_shortcuts(directory_manager)}
 
         self.io = ChatIO(self.state, self.write, self.invalidate, self._ask_permission)
+        self.io.mirror = self._mirror
         self.orchestrator = self._build_orchestrator(pipeline)
 
         self.input = TextArea(
@@ -517,7 +527,13 @@ class AgentChatApp:
                 self.state.queued.append(text)
             self.flash("waiting for the interrupted request to stop…", seconds=60)
             return
+        origin = "cli"
+        if text in self._web_messages:
+            self._web_messages.remove(text)
+            origin = "web"
+            self.write(f"{R.GREY}  ↳ from the web UI{R.RESET}")
         self.write(R.render_user_message(text))
+        self._mirror({"type": "user", "text": text, "data": {"origin": origin}})
         prompt = expand_mentions(text)
         self.io.formatter.reset()
         self.state.start_turn()
@@ -571,6 +587,7 @@ class AgentChatApp:
         self.state.tool = ""
         self.worker = None
         self._active_turn = None
+        self._mirror({"type": "done", "reason": reason})
 
     def interrupt(self) -> None:
         """Stops the running turn and gives control back immediately.
@@ -603,7 +620,10 @@ class AgentChatApp:
         self._permission_shown = time.monotonic()
         self.transcript.to_end()  # the request is about what was just shown
         self.permission = (tool, params)
+        request_id = self._permission_request = uuid.uuid4().hex[:12]
+        self._mirror_permission(request_id, tool, params)
         self.invalidate()
+        choice = PERMISSION_NO
         try:
             choice = await self._permission_future
             note = R.render_permission_answer(tool, params, choice)
@@ -613,6 +633,9 @@ class AgentChatApp:
         finally:
             self.permission = None
             self._permission_future = None
+            self._permission_request = None
+            self._mirror({"type": "permission_answered", "request_id": request_id,
+                          "data": {"decision": _DECISION_NAMES.get(choice, "no")}})
             self.invalidate()
 
     def _answer_permission(self, choice: str) -> None:
@@ -630,11 +653,96 @@ class AgentChatApp:
         self.session_id = str(uuid.uuid4())
         self.orchestrator.reset_state()
         self.state.context_pressure = None
+        if self.link is not None:
+            self.link.update(session_id=self.session_id, pipeline=self.pipeline.removesuffix(".json"))
 
     def switch_session(self, session_id: str) -> None:
         self.session_id = session_id
         self.orchestrator.reset_state()
         self.state.context_pressure = None
+        if self.link is not None:
+            self.link.update(session_id=session_id)
+
+    # ---------------------------------------------------------------- web UI (server link)
+
+    def _model_name(self) -> str:
+        try:
+            return str(getattr(self.orchestrator.llm_connector.llm, "model_name", "") or "")
+        except Exception:
+            return ""
+
+    def _mirror(self, event: Dict[str, Any]) -> None:
+        link = self.link
+        if link is not None:
+            link.emit(event)
+
+    def _mirror_permission(self, request_id: str, tool: str, params: Dict[str, Any]) -> None:
+        if self.link is None:
+            return
+        try:
+            from ai.agents.tool_preview import describe_tool_request
+            preview = [_ANSI.sub("", line) for line in describe_tool_request(tool, params)]
+        except Exception:
+            preview = []
+        self._mirror({"type": "permission", "request_id": request_id, "tool": tool, "params": params,
+                      "preview": preview})
+
+    def _connect_link(self) -> None:
+        """Shares this chat with the server running here (in a thread: finding it takes a moment)."""
+        from ai.agents.chat_ui.server_link import ServerLink
+
+        info = {"session_id": self.session_id, "cwd": os.getcwd(),
+                "pipeline": self.pipeline.removesuffix(".json"), "model": self._model_name()}
+        try:
+            link = ServerLink.connect(info, self._on_remote_command)
+        except Exception as e:
+            func.debug(f"Agent chat: cannot share with the server: {e}")
+            return
+        if link is None:
+            return
+        self.link = link
+        if self.session_id != info["session_id"]:  # switched while connecting
+            link.update(session_id=self.session_id)
+        self.write(f"{R.GREY}  shared with the web UI at {link.endpoint} (agent mode){R.RESET}")
+
+    def _on_remote_command(self, command: Dict[str, Any]) -> None:
+        """A command from the web (link thread): run it on the UI loop."""
+        if self.loop is not None:
+            try:
+                self.loop.call_soon_threadsafe(self._remote_command, command)
+            except RuntimeError:
+                pass
+
+    def _remote_command(self, command: Dict[str, Any]) -> None:
+        kind = command.get("type")
+        if kind == "message":
+            self._remote_message(str(command.get("text") or ""))
+        elif kind == "permission":
+            choice = _DECISIONS.get(str(command.get("decision")), PERMISSION_NO)
+            future = self._permission_future
+            if (command.get("request_id") == self._permission_request
+                    and future is not None and not future.done()):
+                future.set_result(choice)
+        elif kind == "cancel":
+            self.interrupt()
+
+    def _remote_message(self, text: str) -> None:
+        """A message typed in the web UI: the next turn, as if typed here (never a /command)."""
+        text = text.strip()
+        if not text:
+            return
+        if self._loading_model is not None or self._compacting:
+            why = f"loading {self._loading_model}" if self._loading_model else "consolidating memory"
+            self._mirror({"type": "error", "agent": None, "text": f"The terminal is {why}; send it again in a moment.",
+                          "data": {}})
+            self._mirror({"type": "done", "reason": "rejected"})
+            return
+        self._web_messages.append(text)
+        if self.state.busy:
+            self.state.queued.append(text)
+            self.invalidate()
+            return
+        self._start_turn(text)
 
     def switch_model(self, model_name: str) -> None:
         """Loads another model config and rebuilds the orchestrator on it (same session).
@@ -783,6 +891,8 @@ class AgentChatApp:
     async def run_async(self, initial_message: Optional[str] = None) -> None:
         self.loop = asyncio.get_running_loop()
         self.io.loop = self.loop
+        if self.share and self.link is None:
+            threading.Thread(target=self._connect_link, daemon=True, name="server-link-connect").start()
         if self.fullscreen:
             await self._run_fullscreen(initial_message)
             return
@@ -813,7 +923,12 @@ class AgentChatApp:
         print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
 
     def run(self, initial_message: Optional[str] = None) -> None:
-        asyncio.run(self.run_async(initial_message))
+        try:
+            asyncio.run(self.run_async(initial_message))
+        finally:
+            if self.link is not None:
+                self.link.close()
+                self.link = None
 
 
 def fullscreen_enabled(prog) -> bool:
@@ -822,8 +937,11 @@ def fullscreen_enabled(prog) -> bool:
 
 
 def run_agent_chat(prog, pipeline: str = "default.json", session_id: Optional[str] = None,
-                   directory_manager=None, initial_message: Optional[str] = None, full_access: bool = False) -> None:
+                   directory_manager=None, initial_message: Optional[str] = None, full_access: bool = False,
+                   share: bool = True) -> None:
     """Entry point used by the CLI (``ai agent`` on an interactive terminal)."""
+    from ai.agents.chat_ui.server_link import share_enabled
+
     app = AgentChatApp(prog, pipeline=pipeline, session_id=session_id, directory_manager=directory_manager,
-                       full_access=full_access)
+                       full_access=full_access, share=share and share_enabled(prog))
     app.run(initial_message)

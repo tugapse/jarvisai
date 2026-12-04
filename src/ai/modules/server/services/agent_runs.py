@@ -141,6 +141,7 @@ class AgentRunService:
         self.modules = modules
         self.totp = totp  # TotpGuard; when enabled, approving TOTP tools needs a code
         self.current: Optional[AgentRun] = None
+        self.attached = None  # AttachedSessionHub: sessions the CLI runs; a run must not take them
         self._lock = threading.Lock()
         if hasattr(brain_hub, "add_cancel_hook"):
             brain_hub.add_cancel_hook(self.cancel_current)  # a forced model swap stops the run
@@ -406,6 +407,9 @@ class AgentRunService:
         from ai.modules.server.brain_hub import ON_BUSY_WAIT
         from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 
+        if self.attached is not None and self.attached.is_attached(session_id):
+            raise AgentApiError(409, "This session is open in the terminal (ai agent); send the message there "
+                                     "through /attached, or close the terminal session first.")
         text = "\n\n".join(part for part in (self.read_task(task) if task else "", prompt or "") if part.strip())
         if not text.strip():
             raise AgentApiError(400, "Send a prompt or a task.")

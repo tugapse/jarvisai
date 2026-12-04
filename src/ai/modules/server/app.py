@@ -87,6 +87,9 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     app.state.auth = auth
     agent_service = AgentRunService(brain_hub, config, modules, totp=auth.totp)
     app.state.agent_service = agent_service
+    from ai.modules.server.services.attached_sessions import AttachedSessionHub
+    app.state.attached_sessions = AttachedSessionHub(agent_service.totp_tools, totp=auth.totp)
+    agent_service.attached = app.state.attached_sessions
 
     @app.post("/api/v1/chat/completions")
     @app.post("/api/v1/chat")
