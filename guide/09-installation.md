@@ -25,7 +25,7 @@
 ## Linux
 
 ```bash
-git clone https://github.com/tugapse/ai.git
+git clone https://github.com/tugapse/jarvisai.git ai
 cd ai
 ./build.sh
 ```

@@ -37,8 +37,8 @@ dependencies = [
 ai = "ai.main:run"
 
 [project.urls]
-"Homepage" = "https://github.com/tugapse/ai.git"
-"Bug Tracker" = "https://github.com/tugapse/ai.git/issues"
+"Homepage" = "https://github.com/tugapse/jarvisai"
+"Bug Tracker" = "https://github.com/tugapse/jarvisai/issues"
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]

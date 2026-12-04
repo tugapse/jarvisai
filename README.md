@@ -65,7 +65,7 @@ framework, and it changes a lot. It's open source in case it's useful or fun for
 ### Install (Linux)
 
 ```bash
-git clone https://github.com/tugapse/ai.git
+git clone https://github.com/tugapse/jarvisai.git ai
 cd ai
 ./build.sh            # creates .venv and installs the base dependencies
 ./run.sh install    # pick the engines you want (GGUF, Ollama, OpenAI, Gemini, server, memory, voice...)
