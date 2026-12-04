@@ -239,9 +239,11 @@ def test_unanswered_agent_question_is_dropped_after_silence(monkeypatch):
     assert chat.sent == ["olá"] and router.asked == ["cria um ficheiro", "olá"]
 
 
-def test_chat_target_never_routes(monkeypatch):
-    loop, listener, chat = make_loop(monkeypatch, ["agente, abre o terminal"])
-    loop.router = FakeRouter(["agent"])
-    loop.run_agent = lambda *a, **k: pytest.fail("the chat target must not run the agent")
+def test_chat_target_never_asks_the_model_but_honours_the_agent_word(monkeypatch):
+    loop, listener, chat = make_loop(monkeypatch, ["agente, abre o terminal", "olá", "conversa, e tu?"])
+    loop.router = types.SimpleNamespace(choose=lambda text: pytest.fail("the chat target must not ask the model"))
+    runs = []
+    loop.run_agent = lambda text, resume=False: runs.append((text, resume)) or "done"
     loop(chat)
-    assert chat.sent == ["agente, abre o terminal"]
+    assert runs == [("abre o terminal", False)]
+    assert chat.sent == ["olá", "e tu?"]
