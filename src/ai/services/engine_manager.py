@@ -67,6 +67,7 @@ class EngineManager:
             EngineType.GEMINI_API: "gemini_api",
             EngineType.GEMINI_VERTEX: "gemini_vertex",
             EngineType.VOICE_ENGINE:"voice_engine",
+            EngineType.VOICE_INPUT:"voice_input",
             EngineType.VECTOR_MEMORY:"vector_memory"
 
         }
