@@ -959,3 +959,209 @@ class TestCompactSession:
         report = orch2.compact_session("s-lean")
         assert report["session"] and not report["summarized"] and not report["pruned"] and not report["ltm"]
         assert len(AgentSessionManager._read_lines(orch2.session_manager.session_path)) == before
+
+
+# ---------------------------------------------------------------- web UI (server link)
+
+class FakeLink:
+    endpoint = "http://127.0.0.1:9999"
+
+    def __init__(self):
+        self.events, self.updates = [], []
+
+    def emit(self, event):
+        self.events.append(event)
+
+    def update(self, **changes):
+        self.updates.append(changes)
+
+    def close(self):
+        pass
+
+
+class TestSharedWithTheWeb:
+    """The chat mirrors its turns to the server link and runs what the web sends."""
+
+    def _run(self, monkeypatch, responses, steps):
+        import ai.agents.agent as agent_mod
+        from ai.agents.chat_ui import app as app_mod
+        from prompt_toolkit.application import create_app_session
+        from prompt_toolkit.history import InMemoryHistory
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+
+        built = {}
+
+        def fake_build(prog, pipeline, io=None, directory_manager=None):
+            orch, conn, reg = make_orchestrator(responses, io=io)
+            built.update(orch=orch, conn=conn)
+            return orch
+
+        monkeypatch.setattr(agent_mod, "build_orchestrator", fake_build)
+        out = []
+
+        async def scenario(chat):
+            run = asyncio.ensure_future(chat.run_async())
+            await asyncio.sleep(0.1)
+            for step in steps:
+                await step(chat)
+            await asyncio.sleep(0.05)
+            chat.exit()
+            await asyncio.wait_for(run, timeout=5)
+
+        with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
+            chat = app_mod.AgentChatApp(MagicMock(), history=InMemoryHistory())
+            chat.write = out.append
+            chat.io.write = out.append
+            chat.link = FakeLink()
+            asyncio.run(scenario(chat))
+        return chat, built, "\n".join(out)
+
+    @staticmethod
+    async def idle(chat):
+        for _ in range(250):
+            if not chat.state.busy and chat.worker is None:
+                return
+            await asyncio.sleep(0.02)
+
+    def test_web_message_runs_as_a_turn_and_is_mirrored(self, monkeypatch):
+        async def send(chat):
+            chat._on_remote_command({"type": "message", "text": "from the browser"})
+            await asyncio.sleep(0.05)
+            await self.idle(chat)
+
+        chat, built, output = self._run(
+            monkeypatch, [{"response_to_user": "Hello web", "action": {"agent_target": "STOP"}}], [send])
+        assert inbox_messages(built["conn"].requests[0]) == ["from the browser"]
+        assert "from the web UI" in output
+        kinds = [e["type"] for e in chat.link.events]
+        assert kinds[0] == "user" and kinds[-1] == "done"
+        assert chat.link.events[0]["data"] == {"origin": "web"}
+        assert any(e["type"] == "message" and "Hello web" in (e.get("text") or "") for e in chat.link.events)
+
+    def test_web_message_is_never_a_command(self, monkeypatch):
+        async def send(chat):
+            chat._on_remote_command({"type": "message", "text": "/exit"})
+            await asyncio.sleep(0.05)
+            await self.idle(chat)
+            assert chat.app.is_running
+
+        chat, built, _ = self._run(
+            monkeypatch, [{"response_to_user": "ok", "action": {"agent_target": "STOP"}}], [send])
+        assert inbox_messages(built["conn"].requests[0]) == ["/exit"]
+
+    def test_web_answers_the_permission(self, monkeypatch):
+        async def send(chat):
+            chat._on_remote_command({"type": "message", "text": "run it"})
+            for _ in range(250):
+                if chat._permission_request:
+                    break
+                await asyncio.sleep(0.02)
+            ask = next(e for e in chat.link.events if e["type"] == "permission")
+            assert ask["tool"] == "execute_command" and ask["request_id"] == chat._permission_request
+            chat._on_remote_command({"type": "permission", "request_id": "wrong", "decision": "yes"})
+            await asyncio.sleep(0.05)
+            assert chat._permission_request == ask["request_id"]  # still open
+            chat._on_remote_command({"type": "permission", "request_id": ask["request_id"], "decision": "yes"})
+            await asyncio.sleep(0.05)
+            await self.idle(chat)
+
+        chat, built, _ = self._run(monkeypatch, [
+            {"action": {"tool_name": "execute_command", "tool_parameters": {"command": "echo hi"}}},
+            {"response_to_user": "ran", "action": {"agent_target": "STOP"}}], [send])
+        answered = [e for e in chat.link.events if e["type"] == "permission_answered"]
+        assert answered and answered[0]["data"] == {"decision": "yes"}
+
+    def test_web_cancel_interrupts(self, monkeypatch):
+        gate = threading.Event()
+
+        async def send(chat):
+            chat._on_remote_command({"type": "message", "text": "slow one"})
+            await asyncio.sleep(0.1)
+            assert chat.state.busy
+            chat._on_remote_command({"type": "cancel"})
+            await asyncio.sleep(0.05)
+            assert not chat.state.busy
+            gate.set()
+
+        def slow(payload):
+            gate.wait(3)
+            return {"response_to_user": "late", "action": {"agent_target": "STOP"}}
+
+        chat, _, _ = self._run(monkeypatch, [slow], [send])
+        assert {"type": "done", "reason": "cancelled"} in chat.link.events
+
+    def test_session_switch_updates_the_link(self, monkeypatch):
+        async def switch(chat):
+            chat.new_session()
+
+        chat, _, _ = self._run(monkeypatch, [], [switch])
+        assert chat.link.updates[-1]["session_id"] == chat.session_id
+
+
+class FakeControl:
+    endpoint = "http://127.0.0.1:9999"
+
+    def __init__(self, inbox=None):
+        self.calls, self.inbox, self.forget = [], list(inbox or []), False
+        self.ids = iter(["a1", "a2", "a3"])
+
+    def _call(self, method, path, body=None, timeout=None, protected=False):
+        self.calls.append((method, path, body))
+        if method == "POST" and path.endswith("/attached"):
+            return {"attach_id": next(self.ids)}
+        if self.forget and "/a1" in path:
+            raise RuntimeError("http://127.0.0.1:9999: Attached session 'a1' not found.")
+        if path.endswith("/events") or method in ("PATCH", "DELETE"):
+            return {"last_seq": 1}
+        if "/inbox" in path:
+            time.sleep(0.05)
+            out, self.inbox = self.inbox, []
+            return out
+        raise AssertionError(path)
+
+
+class TestServerLink:
+    def _link(self, control, commands):
+        from ai.agents.chat_ui.server_link import ServerLink
+        link = ServerLink(control, {"session_id": "s", "cwd": "/w", "pipeline": "default", "model": "m"},
+                          commands.append)
+        assert link._register()
+        return link
+
+    def test_registers_pushes_merged_tokens_and_detaches(self):
+        control = FakeControl()
+        link = self._link(control, [])
+        assert control.calls[0] == ("POST", "/api/v1/agent/attached",
+                                    {"session_id": "s", "cwd": "/w", "pipeline": "default", "model": "m",
+                                     "pid": link.info["pid"]})
+        for event in ({"type": "user", "text": "hi"}, {"type": "token", "text": "a"},
+                      {"type": "token", "text": "b"}, {"type": "done", "reason": "done", "data": {"x": object()}}):
+            link.emit(event)
+        assert link._flush()
+        method, path, body = control.calls[-1]
+        assert path == "/api/v1/agent/attached/a1/events"
+        assert [e["type"] for e in body["events"]] == ["user", "token", "done"]
+        assert body["events"][1]["text"] == "ab" and isinstance(body["events"][2]["data"]["x"], str)
+        link.close()
+        assert control.calls[-1][:2] == ("DELETE", "/api/v1/agent/attached/a1")
+
+    def test_inbox_commands_reach_the_chat(self):
+        commands = []
+        link = self._link(FakeControl(inbox=[{"type": "message", "text": "go"}]), commands)
+        link.start()
+        for _ in range(100):
+            if commands:
+                break
+            time.sleep(0.02)
+        link.close()
+        assert commands == [{"type": "message", "text": "go"}]
+
+    def test_registers_again_when_the_server_forgot_it(self):
+        control = FakeControl()
+        link = self._link(control, [])
+        control.forget = True
+        link.emit({"type": "user", "text": "x"})
+        assert not link._flush()
+        assert link.attach_id is None
+        assert link._register() and link.attach_id == "a2"
