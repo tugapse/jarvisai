@@ -405,6 +405,43 @@ class Program:
             # Give the prompt back to the user (the chat waits while running_command is set).
             self.chat.terminate_command()
 
+    def run_agent_turn(self, prompt: str, resume: bool = False) -> str:
+        """
+        One agent run for ``ai voice`` (the router picked the agent). The agent prints its own
+        steps; its final answer is spoken too, like a chat answer. ``resume`` continues the last
+        run's session (the agent had asked something). Returns why the run stopped
+        ('done', 'awaiting_user', ... or 'error').
+        """
+        result = None
+        try:
+            if not self.agent:
+                self.agent = build_orchestrator(self)
+            if not resume or not getattr(self, "_voice_agent_session", None):
+                self._voice_agent_session = str(uuid.uuid4())
+            result = self.agent.run_loop(prompt, self._voice_agent_session)
+        except Exception as e:
+            func.error(f"Agent execution failed: {e}")
+            func.log(traceback.format_exc(), level="ERROR")
+        message = getattr(result, "message", "") or ""
+        if message:
+            self.speak(message)
+        return getattr(result, "reason", None) or "error"
+
+    def speak(self, text: str) -> None:
+        """Says ``text`` with the voice module (if it's loaded) and waits until it's been heard."""
+        try:
+            from ai.modules.voice.base_module import BaseVoiceModule
+            voice = self.modules["voice"] if self.modules else None
+            if not isinstance(voice, BaseVoiceModule):
+                return
+            from ai.modules.voice.speech_bridge import SpeechBridge
+            bridge = SpeechBridge(voice)
+            bridge.feed(text)
+            bridge.flush()
+            voice.collect_audio()
+        except Exception as e:
+            func.log(f"Program: couldn't speak the agent's answer: {e}", level="WARNING")
+
     def run(self) -> None:
         """
         Starts the main operational loop of the JARVIS program.

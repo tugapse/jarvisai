@@ -1,4 +1,4 @@
-"""``ai voice``: talk to the chat. "hey jarvis", say something, hear the answer."""
+"""``ai voice``: talk to the chat (or, with the router, the agent). "hey jarvis", say something, hear the answer."""
 from ai.cli.base import SUPPRESS, add_command
 
 NAME = "voice"
@@ -15,12 +15,13 @@ VOICE_INPUT_LANGUAGE, WAKE_THRESHOLD, WAKE_FOLLOW_UP_SECONDS, WAKE_BEEP (guide/0
   ai voice -md gemma.json          with another model
   ai voice --language auto         let speech-to-text detect the language
   ai voice --no-tts                answers only printed
+  ai voice --target router         the chat or the agent (tools), picked per request
 """
 
 DEFAULTS = {
     "voice_mode": False, "voice_url": None, "voice_language": None, "voice_threshold": None,
     "voice_follow_up": None, "voice_device": None, "voice_no_beep": False, "voice_no_tts": False,
-    "voice_audio_file": None,
+    "voice_audio_file": None, "voice_target": None,
 }
 
 LEGACY = {}
@@ -43,6 +44,9 @@ def register(subparsers, parent):
                         help="Microphone (sounddevice index or name; default: the system's)")
     parser.add_argument("--no-beep", dest="voice_no_beep", action="store_true",
                         help="No beep on wake and at the end of recording")
+    parser.add_argument("--target", dest="voice_target", choices=("chat", "router"),
+                        help="chat: everything to the chat (default WAKE_TARGET or chat); router: the "
+                             "chat or the agent, picked per request (\"agente, ...\" forces the agent)")
     parser.add_argument("--no-tts", dest="modules", action="store_const", const=[],
                         help="Only print the answers (don't load the voice engine)")
     # Testing: read a wav (16 kHz mono is best) instead of the microphone; exits when it ends.
