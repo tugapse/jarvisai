@@ -45,7 +45,7 @@ framework, and it changes a lot. It's open source in case it's useful or fun for
 - **Agents** that read and edit files, search code, run shell commands, search the web and send
   desktop notifications. Risky actions ask for your approval first.
 - **Remember**: project knowledge generated from your code, plus long-term memory between sessions.
-- **Talk**: text-to-speech voice (VibeVoice), including Portuguese.
+- **Talk**: text-to-speech voice (VibeVoice), including Portuguese. And `ai voice`: say "hey jarvis" and talk (a wake word plus a separate speech-to-text service, [jarvis-stt](https://github.com/tugapse/jarvis-stt)).
 - **Brain Server**: run the models on one machine and use them from the terminal on another, or from
   the web UI on your phone or tablet.
 - **Extend** it with your own Python tools and MCP servers (`ai mcp`).
