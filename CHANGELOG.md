@@ -1,5 +1,21 @@
 # Changelog
 
+## [v3.20.0] - 2026-12-04
+
+### Features
+- feat(voice): Route each spoken request to the chat or the agent (WAKE_TARGET=router)
+- feat(voice): Honour 'agente, ...' on the chat target too
+- feat(voice): Show the agent's runs in 'ai voice' with the chat UI's renderer
+
+### Bug Fixes
+- fix(voice): Silence Triton FP-fusion warning printed mid-answer by the TTS
+- fix(voice): Let Ctrl+C stop 'ai voice' while an answer is being spoken
+- fix(agent): Skip modules without get_instance (the voice module) when registering tools
+
+### Maintenance
+- docs(voice): Document the voice router and 'ai voice --target'
+- docs(agents): Say the Librarian can read files but has no shell or web tools
+
 ## [v3.19.0] - 2026-12-04
 
 ### Features
