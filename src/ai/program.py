@@ -415,20 +415,7 @@ class Program:
         if not self.llm:
             raise RuntimeError("LLM failed to initialize. Cannot start chat loop.")
 
-        EventBinder.bind_core_events(
-            chat=self.chat,
-            llm=self.llm,
-            start_chat_callback=self.start_chat,
-            output_requested_callback=lambda: (
-                self.active_executor.output_requested() if self.active_executor else None
-            ),
-            llm_stream_finished_callback=lambda _: None,  
-        )
-        self.chat.add_event(Chat.EVENT_AGENT_RUN_REQUESTED, self._handle_agent_run_requested)
-        # /save, /load, /list (and a clear message for unknown commands)
-        from ai.chat.chat_command_interceptor import ChatCommandInterceptor
-        self.command_interceptor = ChatCommandInterceptor(
-            self.chat, os.path.join(func.get_root_directory(), "sessions", "chat"))
+        self._bind_chat()
 
         from ai.agents.chat_ui.screen import alt_screen, fullscreen_setting, is_interactive
 
@@ -447,6 +434,41 @@ class Program:
                 self._print_chat_recap()
             if self.modules: self.modules.shutdown()
             self.shutdown()
+
+    def run_voice(self, voice_loop) -> None:
+        """
+        Same chat, driven by voice instead of the keyboard (``ai voice``). ``voice_loop(chat)``
+        blocks: it listens and sends each utterance with ``chat.send_chat``, which runs a whole
+        turn (answer spoken included) before it returns. Inline, not on the alternate screen.
+        """
+        func.log("Program: Voice interface active.")
+        if not self.llm:
+            raise RuntimeError("LLM failed to initialize. Cannot start chat loop.")
+        self._bind_chat()
+        try:
+            voice_loop(self.chat)
+        except KeyboardInterrupt:
+            func.log("\nProgram: Shutdown initiated.")
+        finally:
+            if self.modules: self.modules.shutdown()
+            self.shutdown()
+
+    def _bind_chat(self) -> None:
+        """Wires the chat events (send → start_chat, /commands, agent runs)."""
+        EventBinder.bind_core_events(
+            chat=self.chat,
+            llm=self.llm,
+            start_chat_callback=self.start_chat,
+            output_requested_callback=lambda: (
+                self.active_executor.output_requested() if self.active_executor else None
+            ),
+            llm_stream_finished_callback=lambda _: None,  
+        )
+        self.chat.add_event(Chat.EVENT_AGENT_RUN_REQUESTED, self._handle_agent_run_requested)
+        # /save, /load, /list (and a clear message for unknown commands)
+        from ai.chat.chat_command_interceptor import ChatCommandInterceptor
+        self.command_interceptor = ChatCommandInterceptor(
+            self.chat, os.path.join(func.get_root_directory(), "sessions", "chat"))
 
     def shutdown(self) -> None:
         """

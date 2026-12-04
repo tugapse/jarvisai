@@ -62,7 +62,9 @@ class StreamOrchestrator:
 
     def _sanitize(self, token: str) -> str:
         """
-        Sanitizes a raw token by normalizing Unicode and removing non-printable characters.
+        Sanitizes a raw token by normalizing Unicode and removing control characters (keeping
+        newline and tab). Accents, emoji and other non-ASCII text are kept: the old ASCII-only
+        filter turned "Olá" into "Ol" on screen, in the history and in the spoken answer.
 
         Args:
             token: The raw string token received from the stream.
@@ -71,7 +73,7 @@ class StreamOrchestrator:
             The sanitized string token.
         """
         sanitized = unicodedata.normalize('NFKC', token)
-        sanitized = re.sub(r'[^\x20-\x7E\n\t]', '', sanitized)
+        sanitized = re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', '', sanitized)
         return sanitized
 
     def run(self, stream_generator) -> StreamResult:
