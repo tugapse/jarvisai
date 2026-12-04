@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.18.1] - 2026-12-04
+
+### Bug Fixes
+- chore(frontend): jarvis-web v0.2.1 — a session open in a terminal is listed once, titled with its first request; the agent's raw plain output (`____@` sections) is replaced by its message instead of shown as text
+
 ## [v3.18.0] - 2026-12-04
 
 ### Features
