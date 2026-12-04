@@ -390,7 +390,12 @@ The state is saved after every step, so a session can be resumed later, even aft
 
 In the chat, `/resume` and `/session` do the same; `/clear` starts a new one.
 
-Server/web sessions are kept separately, in `<root>/sessions/server/`.
+Agent runs from the web UI save to the same place, per folder, so a session can go back and forth
+between the terminal and the browser. While `ai agent` is open, the web UI can follow it live and
+send it messages (see [Server](07-server.md#terminal-sessions-in-the-web-ui)); `--no-share` turns
+that off.
+
+Server/web chat sessions are kept separately, in `<root>/sessions/server/`.
 
 ---
 

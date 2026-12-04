@@ -305,6 +305,7 @@ class CliArgs:
                 session_id=args.session_id,
                 directory_manager=directory_manager,
                 full_access=getattr(args, "full_access", False),
+                share=not getattr(args, "no_share", False),
             )
         except ValueError as e:
             func.error(f"{e} Aborting.")

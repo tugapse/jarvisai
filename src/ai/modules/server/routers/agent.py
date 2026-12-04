@@ -14,6 +14,8 @@ from pydantic import BaseModel
 
 from ai.modules.server.routers.auth import require_device
 from ai.modules.server.services.agent_runs import AgentApiError, AgentRunService
+from ai.modules.server.services.attached_sessions import AttachedSessionHub
+from ai.modules.server.services.auth import LOCAL_DEVICE_ID
 
 router = APIRouter(prefix="/api/v1/agent", dependencies=[Depends(require_device)])
 HEARTBEAT_SECONDS = 5
@@ -284,6 +286,132 @@ async def cancel(run_id: str, request: Request):
     service = _service(request)
     _call(service.cancel, run_id)
     _audit(request, "agent_cancel", run_id=run_id)
+    return {"status": "cancelling"}
+
+
+# --- sessions attached from this machine's CLI (see services/attached_sessions.py) ---------
+
+class AttachRequest(BaseModel):
+    session_id: str
+    cwd: str
+    pipeline: Optional[str] = None
+    model: Optional[str] = None
+    pid: Optional[int] = None
+
+
+class AttachUpdate(BaseModel):
+    session_id: Optional[str] = None
+    pipeline: Optional[str] = None
+    model: Optional[str] = None
+
+
+class AttachEvents(BaseModel):
+    events: list = []
+
+
+class AttachMessage(BaseModel):
+    text: str
+
+
+def _hub(request: Request) -> AttachedSessionHub:
+    hub: Optional[AttachedSessionHub] = getattr(request.app.state, "attached_sessions", None)
+    if hub is None:
+        raise HTTPException(status_code=503, detail="Attached sessions not configured.")
+    return hub
+
+
+def _cli_hub(request: Request) -> AttachedSessionHub:
+    """The hub, for routes only this machine's CLI (the ``local-cli`` device) may call."""
+    device = getattr(request.state, "device", None) or {}
+    if device.get("device_id") != LOCAL_DEVICE_ID:
+        raise HTTPException(status_code=403, detail="Only the CLI on the server's machine can attach a session.")
+    return _hub(request)
+
+
+@router.post("/attached", status_code=201)
+async def attach(payload: AttachRequest, request: Request):
+    """CLI: attaches a running ``ai agent`` session; returns ``{attach_id}``."""
+    session = _call(_cli_hub(request).register, payload.session_id, payload.cwd, payload.pipeline,
+                    payload.model, payload.pid)
+    _audit(request, "agent_attach", attach_id=session.attach_id, session_id=session.session_id, cwd=session.cwd)
+    return {"attach_id": session.attach_id}
+
+
+@router.patch("/attached/{attach_id}")
+async def attach_update(attach_id: str, payload: AttachUpdate, request: Request):
+    """CLI: the session switched (``/new``, ``/resume``), or its pipeline or model changed."""
+    session = _call(_cli_hub(request).update, attach_id, payload.session_id, payload.pipeline, payload.model)
+    return session.info()
+
+
+@router.post("/attached/{attach_id}/events")
+async def attach_events(attach_id: str, payload: AttachEvents, request: Request):
+    """CLI: appends events (also a heartbeat); returns ``{last_seq}``."""
+    return {"last_seq": _call(_cli_hub(request).push, attach_id, payload.events)}
+
+
+@router.get("/attached/{attach_id}/inbox")
+async def attach_inbox(attach_id: str, request: Request, wait: float = 25):
+    """CLI: long-polls the web's commands: ``[{type: message|permission|cancel, ...}]``."""
+    hub = _cli_hub(request)
+    return await asyncio.to_thread(_call, hub.take_inbox, attach_id, wait)
+
+
+@router.delete("/attached/{attach_id}")
+async def detach(attach_id: str, request: Request):
+    """CLI: the session closed."""
+    _cli_hub(request).detach(attach_id)
+    _audit(request, "agent_detach", attach_id=attach_id)
+    return {"status": "ok"}
+
+
+@router.get("/attached")
+async def attached(request: Request):
+    """
+    Sessions running in this machine's CLI: ``[{attach_id, session_id, cwd, pipeline, model, pid,
+    started, busy, last_seq, pending_permissions}]``, newest first.
+    """
+    return _hub(request).list()
+
+
+@router.get("/attached/{attach_id}/events")
+async def attached_events(attach_id: str, request: Request, after: int = 0):
+    """
+    Replays an attached session's events with ``seq > after`` and streams new ones (same shape as
+    ``/runs/{id}/events``) until the CLI detaches (``[DONE]``). 404 when it is not attached.
+    """
+    session = _call(_hub(request).get, attach_id)
+    return StreamingResponse(_stream(session, after), media_type="text/event-stream")
+
+
+@router.post("/attached/{attach_id}/message")
+async def attached_message(attach_id: str, payload: AttachMessage, request: Request):
+    """Sends the next message to the CLI session (409 while it runs a turn)."""
+    _call(_hub(request).send_message, attach_id, payload.text)
+    _audit(request, "agent_attached_message", attach_id=attach_id)
+    return {"status": "sent"}
+
+
+@router.post("/attached/{attach_id}/permission")
+async def attached_permission(attach_id: str, payload: PermissionAnswer, request: Request):
+    """Answers a ``permission`` event of the CLI session (TOTP rules as for a run)."""
+    try:
+        decision = _hub(request).answer_permission(attach_id, payload.request_id, payload.decision, payload.totp)
+    except AgentApiError as e:
+        auth = getattr(request.app.state, "auth", None)
+        if e.status == 401 and auth is not None:
+            auth.fail(request.client.host if request.client else "", 401, e.detail, kind="totp")
+        raise HTTPException(status_code=e.status, detail=e.detail)
+    _audit(request, "agent_attached_permission", attach_id=attach_id, request_id=payload.request_id,
+           decision=decision, totp=bool(payload.totp) or None)
+    return {"status": "ok"}
+
+
+@router.post("/attached/{attach_id}/cancel")
+async def attached_cancel(attach_id: str, request: Request):
+    """Interrupts the CLI session's current turn."""
+    _call(_hub(request).cancel, attach_id)
+    _audit(request, "agent_attached_cancel", attach_id=attach_id)
     return {"status": "cancelling"}
 
 

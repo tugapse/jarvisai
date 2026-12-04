@@ -1,5 +1,15 @@
 # Changelog
 
+## [v3.18.0] - 2026-12-04
+
+### Features
+- feat(agent): Share ai agent chats with the local server so the web UI can follow and drive them — the web UI's agent page lists the `ai agent` chats running on the server's machine and opens one live (turn in progress, approvals, cancel, next message); the terminal still runs every turn; `POST /runs` refuses a session open in a terminal (409); `/api/v1/agent/attached` routes; `ai agent --no-share` / `AGENT_SHARE_SESSION`
+
+### Maintenance
+- chore(frontend): jarvis-web v0.2.0 — follow and drive terminal sessions from the agent page
+- chore(models): Raise default n_ctx to 42000
+- docs: Regenerate docs data
+
 ## [v3.17.1] - 2026-12-03
 
 ###  Bug Fixes

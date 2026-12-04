@@ -155,6 +155,22 @@ The web UI runs the same pipelines, tasks and tools as `ai agent`:
 - Pipelines can be listed, created and edited from the UI (validated before saving).
 - Chat sessions from the web are stored in `<root>/sessions/server/`.
 
+### Terminal sessions in the web UI
+
+An `ai agent` chat started on the server's machine is **shared with the server**. The web UI's
+agent page lists it under *Running in a terminal*: open it to watch the turn live, send the next
+message, answer approvals or cancel the turn. The terminal still runs every turn, and you can keep
+typing there too. Messages sent from the web show up in the terminal as "from the web UI".
+
+- One side runs a session at a time. While the terminal has it, `POST /runs` with that
+  `session_id` is refused (409).
+- Close the terminal and the web UI continues the same session on the server. `ai agent --resume`
+  later picks up what was done on the web. Both sides save sessions in the same place, per folder.
+- The CLI talks to the server with the local token (below), so this works only on the server's
+  machine. Approvals sent from the web follow `SERVER_TOTP_*` like a web run's.
+- A terminal that stops answering for 30 s drops out of the list.
+- Opt out with `ai agent --no-share` or `"AGENT_SHARE_SESSION": false`.
+
 ## Sharing one model
 
 The server tracks who's using the loaded model. When a request needs a different model config:
@@ -265,7 +281,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
-| Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel` |
+| Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel` |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
@@ -283,6 +299,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |
 | `USE_LOCAL_SERVER` | `auto` | CLI side: `auto` sends local models to a server running on this machine; `never` always loads them in the CLI (same as `--local`). |
+| `AGENT_SHARE_SESSION` | `true` | CLI side: an `ai agent` chat is shared with a server running on this machine, so the web UI can watch and drive it; `false` = same as `--no-share`. |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes. |
 | `SERVER_TOTP_TOOLS` | `execute_command`, `delete_file` | Tools that need a code. |
 

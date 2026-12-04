@@ -46,6 +46,8 @@ class ChatIO(AgentIO):
         self.loop = loop
         self._pending_permission: Optional[concurrent.futures.Future] = None
         self.formatter = TranscriptFormatter()
+        # Gets every event as a dict (the web run event shape), for the server link.
+        self.mirror: Optional[Callable[[dict], None]] = None
         self.last_answer = ""  # text of the latest answer (not narration), shown again on exit
 
     # ---------------------------------------------------------------- events
@@ -53,6 +55,9 @@ class ChatIO(AgentIO):
     def emit(self, event: AgentEvent) -> None:
         state = self.state
         t = event.type
+        if self.mirror is not None:
+            self.mirror({"type": getattr(t, "value", str(t)), "agent": event.agent, "text": event.text,
+                         "data": event.data or {}})
 
         if t == AgentEventType.STATUS:
             state.agent = event.agent or state.agent
@@ -95,6 +100,8 @@ class ChatIO(AgentIO):
 
     def on_token(self, token: str) -> None:
         """Per-token callback from the LLM connector."""
+        if self.mirror is not None:
+            self.mirror({"type": "token", "text": str(token)})
         self.state.tokens += 1
         self.state.turn_tokens += 1
         self.invalidate()
