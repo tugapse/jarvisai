@@ -353,7 +353,8 @@ class Program:
             from ai.modules.voice.base_module import BaseVoiceModule
             if self.modules and isinstance(voice := self.modules["voice"], BaseVoiceModule):
                     voice.collect_audio()
-        except: pass
+        except Exception:  # not bare: Ctrl+C (SystemExit from the signal handler) must get through
+            pass
         self.history.save()
         self.chat.chat_finished()
         func.out("")

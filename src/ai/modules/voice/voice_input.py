@@ -259,16 +259,26 @@ class VoiceLoop:
                 follow_up = s.follow_up
 
     def dispatch(self, chat, text: str) -> None:
-        """Hands the text to its target: the chat, or what the router picks (chat or agent)."""
-        if self.settings.target == "router" and self.router is not None and self.run_agent is not None:
-            resume = self.agent_waiting
-            route, text = ("agent", text) if resume else self.router.choose(text)
+        """Hands the text to its target: the chat, or what the router picks (chat or agent).
+        On either target a leading "agente, ..." sends the rest to the agent."""
+        if self.run_agent is None:
+            chat.send_chat(text)
+            return
+        resume = self.agent_waiting
+        if resume:
+            route = "agent"
+        elif self.settings.target == "router" and self.router is not None:
+            route, text = self.router.choose(text)
+        else:
+            # the chat target still honours "agente, ..." (no model call): the rest is the chat's
+            route, text = prefixed_route(text) or ("chat", text)
+        if route == "agent" or self.settings.target == "router":
             self._out(f"{Color.DIM}[ → ] {route}{Color.RESET}")
-            self.agent_waiting = False
-            if route == "agent":
-                # the whole run; its final answer (or its question) is spoken
-                self.agent_waiting = self.run_agent(text, resume=resume) == "awaiting_user"
-                return
+        self.agent_waiting = False
+        if route == "agent":
+            # the whole run; its final answer (or its question) is spoken
+            self.agent_waiting = self.run_agent(text, resume=resume) == "awaiting_user"
+            return
         chat.send_chat(text)  # runs the whole turn, the spoken answer included
 
 
