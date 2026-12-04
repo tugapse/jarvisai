@@ -10,6 +10,7 @@ The ways to talk to JARVIS, and when to use each.
 | [One-shot agent](#one-shot-agent) | `./run.sh agent -m "..."` | A single agent task from a script or another terminal |
 | [Web UI](#web-ui) | `./run.sh server`, then a browser | Phone, tablet, or another PC |
 | [Voice](#voice) | `"VOICE_ENABLED": true` | Hearing the answers |
+| [Talking to JARVIS](#talking-to-jarvis-ai-voice) | `./run.sh voice` | "Hey jarvis", hands-free |
 
 All commands and options: [Command-line reference](#command-line-reference).
 
@@ -158,7 +159,49 @@ Spanish…) are in [microsoft/VibeVoice `demo/voices/streaming_model`](https://g
 put the `.pt` file in `assets/voices/` and set `VOICE_FILE` to its name. If the chosen voice isn't
 found, the first available one is used.
 
-It's text-to-speech only: JARVIS doesn't listen yet.
+To talk to JARVIS as well, see the next section.
+
+## Talking to JARVIS (`ai voice`)
+
+The plain chat, by voice: say **"hey jarvis"**, then what you want. JARVIS answers out loud (with
+the voice engine above) and in the terminal. For 8 seconds after an answer you can go on without
+the wake word. `Ctrl+C` stops it.
+
+```bash
+./run.sh voice                     # Portuguese, default model, spoken answers
+./run.sh voice -md gemma.json      # another model
+./run.sh voice --language auto     # let speech-to-text detect the language
+./run.sh voice --no-tts            # answers only printed
+```
+
+It takes two pieces that live outside JARVIS, so JARVIS itself carries no Whisper or CUDA:
+
+- **jarvis-wake** (the *Voice Input* engine in `./run.sh install`): the microphone, the
+  "hey jarvis" wake word ([openWakeWord](https://github.com/dscripka/openWakeWord), on the CPU)
+  and the end of what you say (Silero VAD: 1 s of silence, 20 s at most). Light: onnxruntime,
+  sounddevice, numpy. Its models are downloaded on first use; they are CC BY-NC-SA (personal use).
+- **jarvis-stt**: the speech-to-text service (faster-whisper with a European Portuguese model). It
+  has its own install, offered by `./run.sh install` after the engine:
+  ```bash
+  pipx install --pip-args="--extra-index-url https://tugapse.github.io/python-index/" "jarvis-stt[cuda]"
+  jarvis-stt service install       # Linux: a systemd user service on port 8178
+  ```
+  It can run on another machine (`jarvis-stt service install --host 0.0.0.0 --token ...`); point
+  `VOICE_INPUT_URL` (and `VOICE_INPUT_TOKEN`) at it.
+
+How it behaves:
+
+- A beep when it wakes up, another when it stops recording (`WAKE_BEEP`).
+- While JARVIS speaks it doesn't listen, so it can't wake itself up. You can't interrupt it by
+  voice yet: use `Ctrl+C`.
+- The wake word is the pretrained English "hey jarvis" model. It works best said the English way
+  ("hey DJAR-vis"); a Portuguese "Jarvis" (with the *j* of *já*) often isn't recognized. If it
+  wakes too often or too rarely, change `WAKE_THRESHOLD` (default 0.5).
+- What you say goes to the plain chat. A router that lets the model pick the chat, an agent or a
+  pipeline comes later (`WAKE_TARGET`).
+
+To check the wake word on its own: `jarvis-wake test` shows the live score as you speak.
+Settings: [Configuration → Voice](08-configuration.md#voice).
 
 ---
 
@@ -168,7 +211,7 @@ Every command also has its own help: `ai COMMAND --help` (e.g. `ai knowledge bui
 
 ```
 ai [OPTIONS]                 chat, or one-shot with -m / -t / -f ...
-ai COMMAND [OPTIONS]         agent, sessions, knowledge, models, tools, server, install, config
+ai COMMAND [OPTIONS]         agent, voice, sessions, knowledge, models, tools, server, install, config
 ai COMMAND --help            help for one command
 ```
 
@@ -177,6 +220,7 @@ ai COMMAND --help            help for one command
 | Command | What it does |
 | :--- | :--- |
 | `ai agent` | Agent chat; with `-m`/`-t`, one turn then exit. Options: `--resume [ID]` (`-r`), `--pipeline NAME` (`-ppl`), `--session-id ID`, `--knowledge PATH` (`-kb`, repeatable), `--full-access` / `--yes` (tools run without asking, see [Full access](03-agents.md#full-access---full-access---yes)). Takes the options below too. |
+| `ai voice` | Talk to the chat: "hey jarvis", then speak; answers spoken and printed. Options: `--language pt\|en\|auto`, `--url URL`, `--threshold 0..1`, `--follow-up SECONDS`, `--device MIC`, `--no-beep`, `--no-tts`, `-md MODEL` (see [Talking to JARVIS](#talking-to-jarvis-ai-voice)). |
 | `ai sessions list` | Saved agent sessions of this folder. |
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs\|knowledge`, `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |

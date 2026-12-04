@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from ai.modules.knowledge.schema import path_key
+from ai.modules.knowledge.schema import file_key, path_key
 
 SECTION_WORDS = 350
 SECTION_OVERLAP = 50
@@ -96,7 +96,8 @@ def _overview_source(lines: List[str]) -> Optional[str]:
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 2 or set(cells[0]) <= set(":- ") or cells[0].lower() in ("component", "entity"):
             continue
-        key = path_key(_strip_link_syntax(cells[1]))
+        # With the extension: the store falls back to the name without it (see KnowledgeStore._match).
+        key = file_key(_strip_link_syntax(cells[1]))
         return key or None
     return None
 
@@ -149,8 +150,8 @@ def parse_markdown(text: str, doc_key: str = "") -> ParsedDoc:
 
     links: List[str] = []
     for target in _LINK_RE.findall(text):
-        key = path_key(target)
-        if key and key != doc_key and key not in links:
+        key = file_key(target)  # the store matches it with or without the extension
+        if key and doc_key not in (key, path_key(key)) and key not in links:
             links.append(key)
 
     return ParsedDoc(title=title, chunks=chunks, links=links, source_file_key=_overview_source(lines))

@@ -8,6 +8,7 @@ class EngineType(Enum):
     OLLAMA = "ollama"
     GGUF = "gguf"    
     VOICE_ENGINE = "voice_engine" # Voice modeule
+    VOICE_INPUT = "voice_input" # Wake word + speech-to-text client (jarvis-wake), for `ai voice`
     VECTOR_MEMORY = "vector_memory" # Long term memory module
     GEMINI_API = "gemini_api" # Google Gemini API
     GEMINI_VERTEX = "gemini_vertex" # Google Gemini Vertex AI
