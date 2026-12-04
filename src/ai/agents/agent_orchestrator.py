@@ -953,8 +953,10 @@ class AgentOrchestrator(Events):
             elif module_name == "knowledge":
                 self._initialize_knowledge(mod)
                 continue  # tools registered there, only when sources exist
-            else:
+            elif hasattr(mod, "get_instance"):
                 instance = mod.get_instance()
+            else:
+                instance = None  # e.g. the voice module (TTS): no tools, no instance to ask
 
             provider = mod if isinstance(mod, ToolCategory) else getattr(instance, "tools", None) if instance else None
             if provider is not None:
