@@ -1,4 +1,6 @@
 import os
+# Triton 3.9 warns (mid-answer, from the TTS thread) when this is unset; 1 keeps today's behaviour.
+os.environ.setdefault("TRITON_DEFAULT_FP_FUSION", "1")
 import torch
 import copy
 import numpy as np
