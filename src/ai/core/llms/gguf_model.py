@@ -51,6 +51,11 @@ class GGUFImageLLM(BaseModel):
     # token prompt on gemma4 E4B needed ~170 MB more with flash attention. Model property: gpu_headroom_mb.
     GPU_HEADROOM_MB = 384
 
+    # Sampling penalties create_chat_completion accepts. Passed only when the model config (or the
+    # request) sets them: ModelParams defaults them to 1.0, which would change every model that
+    # leaves them out (llama.cpp uses 0.0 for presence/frequency and 1.0 for repeat).
+    PENALTY_KEYS = ("presence_penalty", "frequency_penalty", "repeat_penalty")
+
     def __init__(
         self,
         model_name: str,
@@ -93,8 +98,26 @@ class GGUFImageLLM(BaseModel):
         }
 
         func.debug(f"[GGUF Engine] Config loaded. Base max_new_tokens: {self.options.get('max_new_tokens')}, Context window (n_ctx): {self._n_ctx}")
-    
+
+        # The model properties arrive here as kwargs, so a penalty in kwargs is one the config set.
+        self.penalties = self.config_penalties(kwargs)
         self._load_llm_params(**kwargs)
+
+    @classmethod
+    def config_penalties(cls, kwargs: dict) -> Dict[str, float]:
+        """
+        Takes the sampling penalties out of the model properties (they are not Llama arguments).
+
+        Returns:
+            The penalties the config sets, as floats ({} when it sets none).
+        """
+        return {k: float(kwargs.pop(k)) for k in cls.PENALTY_KEYS if kwargs.get(k) is not None}
+
+    def request_penalties(self, options: dict) -> Dict[str, float]:
+        """The config penalties, overridden by those a request passes in its options."""
+        penalties = dict(getattr(self, "penalties", {}))
+        penalties.update({k: float(options[k]) for k in self.PENALTY_KEYS if options.get(k) is not None})
+        return penalties
 
     def _load_llm_params(self, **kwargs) -> None:
         """
@@ -259,7 +282,8 @@ class GGUFImageLLM(BaseModel):
                     temperature=gen_options.get("temperature", 0.7),
                     top_p=gen_options.get("top_p", 0.95),
                     top_k=gen_options.get("top_k", 40),
-                    stop=["System Response:", "User:"] 
+                    stop=["System Response:", "User:"],
+                    **gen_options.get("penalties", {}),
                 )
 
                 full_response = ""
@@ -393,6 +417,7 @@ class GGUFImageLLM(BaseModel):
 
         current_options = self.options.copy()
         current_options.update(options)
+        current_options["penalties"] = self.request_penalties(options)
         applied_max_new_tokens = current_options.get("max_new_tokens", 1024)
 
         raw_text_for_counting = "\n".join(
@@ -445,6 +470,7 @@ class GGUFImageLLM(BaseModel):
                 temperature=current_options.get("temperature", 0.7),
                 top_p=current_options.get("top_p", 0.95),
                 top_k=current_options.get("top_k", 40),
+                **current_options.get("penalties", {}),
             )
 
         text = output["choices"][0]["message"]["content"]
