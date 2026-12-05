@@ -25,7 +25,7 @@ One entry for every:
 - top-level function;
 - module-level constant or variable (UPPER_CASE names, exported values, configuration tuples/dicts): these are easy to forget, list them too.
 
-Include private/internal symbols (`_name`, `#name`, `private`) too, with a shorter description. Skip local variables inside function bodies and imports. List entries in source order, each class immediately followed by its members.
+Include private/internal symbols (`_name`, `#name`, `private`) too, with a shorter description. Skip local variables inside function bodies and imports. List entries in source order, each class immediately followed by its members. A file that defines nothing (an empty `__init__.py`, a file of imports only) gives `"symbols": []`.
 
 ## WHAT TO WRITE FOR EACH SYMBOL
 
