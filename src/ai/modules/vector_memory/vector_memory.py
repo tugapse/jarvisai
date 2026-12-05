@@ -3,6 +3,8 @@ import time
 import re
 import json
 import hashlib
+import importlib.util
+import sys
 import threading
 from pathlib import Path
 from typing import Any, List, Optional, Dict, Iterable
@@ -230,19 +232,29 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
     """
     def __init__(self, model_name: str = DEFAULT_EMBEDDING_MODEL):
         """
-        Initializes the embedding provider by loading the specified sentence transformer model.
+        Sets up the provider; the model itself loads on the first embed (see ``model``), so a
+        command that never embeds (e.g. ``ai knowledge build``) doesn't pay the ~3 s import.
 
         :param model_name: The name of the sentence transformer model to use.
         :raises ImportError: If sentence-transformers is not installed.
         """
-        try:
-            from sentence_transformers import SentenceTransformer
-        except ImportError as e:
-            raise ImportError("sentence-transformers is not installed. Run: ai install (Long Term Memory).") from e
-
-        func.log(f"Loading embedding model: {model_name}")
+        if not _module_available("sentence_transformers"):
+            raise ImportError("sentence-transformers is not installed. Run: ai install (Long Term Memory).")
         self.model_name = model_name
-        self.model = load_pretrained(SentenceTransformer, model_name, default_org="sentence-transformers")
+        self._model = None
+        self._model_lock = threading.Lock()
+
+    @property
+    def model(self):
+        """The SentenceTransformer, loaded the first time it is needed."""
+        if self._model is None:
+            with self._model_lock:
+                if self._model is None:
+                    from sentence_transformers import SentenceTransformer
+                    func.log(f"Loading embedding model: {self.model_name}")
+                    self._model = load_pretrained(SentenceTransformer, self.model_name,
+                                                  default_org="sentence-transformers")
+        return self._model
 
     def embed(self, text: str) -> List[float]:
         """
@@ -258,6 +270,16 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
         if not texts:
             return []
         return [v.tolist() for v in self.model.encode(list(texts), batch_size=32)]
+
+
+def _module_available(name: str) -> bool:
+    """True when ``name`` can be imported, without importing it."""
+    if name in sys.modules:
+        return True
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
 
 
 _EMBEDDERS: Dict[Any, EmbeddingProvider] = {}
