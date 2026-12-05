@@ -1,0 +1,1345 @@
+{
+  "source_path": "/ai/agents/agent_orchestrator.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/agent_orchestrator.py#MCP_ADMIN_TOOLS",
+      "label": "Constant",
+      "name": "MCP_ADMIN_TOOLS",
+      "parent": "",
+      "signature": "MCP_ADMIN_TOOLS = (\"list_mcp_servers\", \"enable_mcp_server\")",
+      "description": "A tuple containing the names of MCP admin tools that are given to every agent.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#ALWAYS_GATED_TOOLS",
+      "label": "Constant",
+      "name": "ALWAYS_GATED_TOOLS",
+      "parent": "",
+      "signature": "ALWAYS_GATED_TOOLS = tuple(MCP_ALWAYS_GATED)",
+      "description": "A tuple containing tools that always require explicit user approval, regardless of configuration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#NO_TOOL_NAMES",
+      "label": "Constant",
+      "name": "NO_TOOL_NAMES",
+      "parent": "",
+      "signature": "NO_TOOL_NAMES = (\"\", \"NULL\", \"NONE\", \"N/A\", \"-\")",
+      "description": "A tuple of strings representing tool names that signify no tool was called.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#MAX_ITERATIONS",
+      "label": "Constant",
+      "name": "MAX_ITERATIONS",
+      "parent": "",
+      "signature": "MAX_ITERATIONS = 300",
+      "description": "The maximum number of execution turns allowed in a pipeline run, defaulting to 300.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#MANAGER_AGENT_ROLE",
+      "label": "Constant",
+      "name": "MANAGER_AGENT_ROLE",
+      "parent": "",
+      "signature": "MANAGER_AGENT_ROLE = \"management\"",
+      "description": "The string defining the role of the management agent within the pipeline.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#STOP_SIGNAL",
+      "label": "Constant",
+      "name": "STOP_SIGNAL",
+      "parent": "",
+      "signature": "STOP_SIGNAL = \"STOP\"",
+      "description": "A signal string used to indicate that the pipeline execution should stop immediately.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#MASTER_AGENT",
+      "label": "Constant",
+      "name": "MASTER_AGENT",
+      "parent": "",
+      "signature": "MASTER_AGENT = \"MASTER\"",
+      "description": "The name of the master agent, typically used as the pipeline's entry point.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#USER_TARGET",
+      "label": "Constant",
+      "name": "USER_TARGET",
+      "parent": "",
+      "signature": "USER_TARGET = \"USER\"",
+      "description": "A target alias indicating that the next action should be directed to the human user.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#SELF_TARGET",
+      "label": "Constant",
+      "name": "SELF_TARGET",
+      "parent": "",
+      "signature": "SELF_TARGET = \"SELF\"",
+      "description": "An alias that resolves to the name of the agent that produced the response.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#DONE_SIGNAL",
+      "label": "Constant",
+      "name": "DONE_SIGNAL",
+      "parent": "",
+      "signature": "DONE_SIGNAL = \"DONE\"",
+      "description": "A signal string indicating that the agent has completed its task and the pipeline should proceed to the next defined entry point.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#MAX_IDLE_SELF_TURNS",
+      "label": "Constant",
+      "name": "MAX_IDLE_SELF_TURNS",
+      "parent": "",
+      "signature": "MAX_IDLE_SELF_TURNS = 1",
+      "description": "The maximum number of consecutive turns an agent can take without calling a tool or targeting another agent before control is handed to the user.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#STAGNATION_STOP",
+      "label": "Constant",
+      "name": "STAGNATION_STOP",
+      "parent": "",
+      "signature": "STAGNATION_STOP = 5",
+      "description": "The number of identical tool calls (same tool + parameters) within the last 5 that will cause the run to stop due to stagnation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#GATED_TOOLS",
+      "label": "Constant",
+      "name": "GATED_TOOLS",
+      "parent": "",
+      "signature": "GATED_TOOLS = [\"execute_command\"]",
+      "description": "A fallback list of tools that require explicit user authorization if the configuration does not specify HIL_TOOLS.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#_WRAPPER_TAG_RE",
+      "label": "Constant",
+      "name": "_WRAPPER_TAG_RE",
+      "parent": "",
+      "signature": "_WRAPPER_TAG_RE = re.compile(r\"</?response_to_user\\s*>|<!?\\[?CDATA\\[|\\]\\]>\", re.IGNORECASE)",
+      "description": "A compiled regular expression used to strip common wrapper tags like <response_to_user> or CDATA wrappers from text.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#_strip_wrapper_tags",
+      "label": "Function",
+      "name": "_strip_wrapper_tags",
+      "parent": "",
+      "signature": "def _strip_wrapper_tags(text: Any) -> str:",
+      "description": "Removes specific wrapper tags, such as <response_to_user> or CDATA markers, from input text to clean the content.",
+      "params": {
+        "text": "The input text which may contain wrapper tags."
+      },
+      "returns": "The cleaned string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#get_hil_tools",
+      "label": "Function",
+      "name": "get_hil_tools",
+      "parent": "",
+      "signature": "def get_hil_tools() -> List[str]:",
+      "description": "Retrieves the list of tools that require human approval by checking the current program configuration for the HIL_TOOLS setting, falling back to GATED_TOOLS if not configured.",
+      "params": {},
+      "returns": "A list of tool names requiring human approval.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#TurnResult",
+      "label": "Class",
+      "name": "TurnResult",
+      "parent": "",
+      "signature": "class TurnResult:",
+      "description": "Holds the outcome summary of a single execution run loop, detailing the reason for termination, the active agent, the final message, and the total iterations performed.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator",
+      "label": "Class",
+      "name": "AgentOrchestrator",
+      "parent": "Events",
+      "signature": "class AgentOrchestrator(Events):",
+      "description": "Orchestrates the entire multi-agent execution lifecycle, managing routing between agents, persisting state across turns, and handling context limits via the ContextSentinel.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.all_projects",
+      "label": "Property",
+      "name": "all_projects",
+      "parent": "AgentOrchestrator",
+      "signature": "def all_projects(self) -> bool:",
+      "description": "Determines if the pipeline is configured to operate across all projects, meaning it accesses knowledge and memory from every project, not just the current one.",
+      "params": {},
+      "returns": "True if the pipeline scope is set to 'all', False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.close",
+      "label": "Method",
+      "name": "AgentOrchestrator.close",
+      "parent": "AgentOrchestrator",
+      "signature": "def close(self):",
+      "description": "Shuts down external resources managed by the orchestrator, such as MCP server processes, ensuring a clean exit.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Closes MCP bridge resources.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.reset_state",
+      "label": "Method",
+      "name": "AgentOrchestrator.reset_state",
+      "parent": "AgentOrchestrator",
+      "signature": "def reset_state(self):",
+      "description": "Clears all in-memory state associated with the agents, preparing the orchestrator for a completely fresh session run.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Resets internal state variables like memory and counters.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.run_loop",
+      "label": "Method",
+      "name": "AgentOrchestrator.run_loop",
+      "parent": "AgentOrchestrator",
+      "signature": "def run_loop(self, user_prompt: str, session_id: str) -> TurnResult:",
+      "description": "Executes the main multi-agent pipeline loop. It first attempts to load a saved session; if none exists, it starts fresh. It iterates through agents, processes responses, manages context, and commits state until a termination condition is met.",
+      "params": {
+        "user_prompt": "The initial or ongoing prompt provided by the user.",
+        "session_id": "The unique identifier used to track the session state."
+      },
+      "returns": "A TurnResult object detailing the loop's termination reason.",
+      "raises": [],
+      "side_effects": "Mutates internal state, interacts with I/O, and calls session manager.",
+      "calls": [
+        "AgentOrchestrator._get_saved_session",
+        "AgentOrchestrator._initialize_modules",
+        "AgentOrchestrator._assemble_agent_tools",
+        "AgentOrchestrator._prepare_payload",
+        "ContextSentinel.enforce_limits",
+        "AgentOrchestrator._capped_messages",
+        "AgentOrchestrator._capped_history",
+        "LLMConnector.send_request",
+        "AgentOrchestrator._process_agent_response",
+        "AgentSessionManager.commit",
+        "AgentOrchestrator._capture_state",
+        "AgentOrchestrator._finish"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.emit",
+      "label": "Method",
+      "name": "AgentOrchestrator.emit",
+      "parent": "AgentOrchestrator",
+      "signature": "def emit(self, event_type: AgentEventType, agent: Optional[str] = None, text: str = \"\", **data):",
+      "description": "Sends an event through the I/O channel, either directly or by publishing an activity status update to the ProcessManager.",
+      "params": {
+        "event_type": "The type of event being emitted (e.g., STATUS, INFO).",
+        "agent": "The agent associated with the event, if applicable.",
+        "text": "The textual content of the event.",
+        "data": "Arbitrary keyword arguments containing event-specific data."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Interacts with AgentIO and ProcessManager.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._publish_activity",
+      "label": "Method",
+      "name": "AgentOrchestrator._publish_activity",
+      "parent": "AgentOrchestrator",
+      "signature": "def _publish_activity(self, agent: Optional[str], text: str, data: dict) -> None:",
+      "description": "Mirrors the STATUS event into the ProcessManager, updating the global activity state with iteration progress if iteration data is present.",
+      "params": {
+        "agent": "The agent involved in the activity.",
+        "text": "The status message text.",
+        "data": "A dictionary containing iteration and max_iterations data."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates ProcessManager state.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.cancel",
+      "label": "Method",
+      "name": "AgentOrchestrator.cancel",
+      "parent": "AgentOrchestrator",
+      "signature": "def cancel(self):",
+      "description": "Requests the running loop to stop at the next safe point by setting an internal event flag and, if available, setting a stop event on the LLM connector's underlying model.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets internal thread events and potentially stops the LLM generation stream.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_mcp",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_mcp",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_mcp(self) -> None:",
+      "description": "Initializes the MCPBridge, loads configured MCP servers from system and user configurations, and registers the MCP admin tools with the tool registry.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Initializes MCPBridge and registers tools in ToolRegistry.",
+      "calls": [
+        "DirectoryManager.get_system_dir",
+        "MCPBridge.load_from_configs",
+        "MCPAdminTools.register_category"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.close",
+      "label": "Method",
+      "name": "AgentOrchestrator.close",
+      "parent": "AgentOrchestrator",
+      "signature": "def close(self):",
+      "description": "Shuts down external resources (like Playwright's browser) managed by the MCP bridge if it exists.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Closes the MCP bridge.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.reset_state",
+      "label": "Method",
+      "name": "AgentOrchestrator.reset_state",
+      "parent": "AgentOrchestrator",
+      "signature": "def reset_state(self):",
+      "description": "Clears all in-memory state, resetting the memory manager, tool authorization sets, and error counters for a new session.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Resets internal state variables.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.run_loop",
+      "label": "Method",
+      "name": "AgentOrchestrator.run_loop",
+      "parent": "AgentOrchestrator",
+      "signature": "def run_loop(self, user_prompt: str, session_id: str) -> TurnResult:",
+      "description": "Executes the main multi-agent pipeline loop. It loads a session if available, otherwise starts fresh. It iterates, updates context, calls the LLM, processes the response to determine the next agent, and commits the state.",
+      "params": {
+        "user_prompt": "The initial or ongoing prompt from the user.",
+        "session_id": "The unique identifier for the current session."
+      },
+      "returns": "A TurnResult describing the loop's termination reason.",
+      "raises": [],
+      "side_effects": "Mutates internal state, interacts with I/O, and calls session manager.",
+      "calls": [
+        "AgentOrchestrator._get_saved_session",
+        "AgentOrchestrator._initialize_modules",
+        "AgentOrchestrator._assemble_agent_tools",
+        "AgentOrchestrator._prepare_payload",
+        "ContextSentinel.enforce_limits",
+        "AgentOrchestrator._capped_messages",
+        "AgentOrchestrator._capped_history",
+        "LLMConnector.send_request",
+        "AgentOrchestrator._process_agent_response",
+        "AgentSessionManager.commit",
+        "AgentOrchestrator._capture_state",
+        "AgentOrchestrator._finish"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._finish",
+      "label": "Method",
+      "name": "AgentOrchestrator._finish",
+      "parent": "AgentOrchestrator",
+      "signature": "def _finish(self, reason: str, agent: Optional[str], executed: int, message: Optional[str] = None) -> TurnResult:",
+      "description": "Constructs and returns the final TurnResult object after the run loop terminates, recording the episode if necessary and triggering knowledge updates if the run was successful or awaiting user input.",
+      "params": {
+        "reason": "The reason for loop termination (e.g., 'done', 'cancelled').",
+        "agent": "The agent active at termination.",
+        "executed": "The total number of iterations executed.",
+        "message": "The final message content, if applicable."
+      },
+      "returns": "A TurnResult object.",
+      "raises": [],
+      "side_effects": "Calls _record_episode and _auto_update_knowledge.",
+      "calls": [
+        "AgentOrchestrator._record_episode",
+        "AgentOrchestrator._auto_update_knowledge"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._get_saved_session",
+      "label": "Method",
+      "name": "AgentOrchestrator._get_saved_session",
+      "parent": "AgentOrchestrator",
+      "signature": "def _get_saved_session(self, session_id: str, user_prompt: str)->tuple[int, str]:",
+      "description": "Checks for an existing session state using the session ID. If found, it applies the state and returns the starting iteration and current agent. If not found, it resets the state and returns iteration 0 with the pipeline's entry point agent.",
+      "params": {
+        "session_id": "The ID of the session to load.",
+        "user_prompt": "The current user prompt."
+      },
+      "returns": "A tuple containing the starting iteration count and the initial agent name.",
+      "raises": [],
+      "side_effects": "Mutates internal state based on loaded session.",
+      "calls": [
+        "AgentSessionManager.get_session",
+        "AgentOrchestrator._apply_state",
+        "AgentOrchestrator.reset_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.compact_session",
+      "label": "Method",
+      "name": "AgentOrchestrator.compact_session",
+      "parent": "AgentOrchestrator",
+      "signature": "def compact_session(self, session_id: str) -> Dict[str, Any]:",
+      "description": "Compresses the session state by forcing the ContextSentinel to prune history, running LTM reflection to consolidate memories, and committing the lean state.",
+      "params": {
+        "session_id": "The ID of the session to be compacted."
+      },
+      "returns": "A dictionary summarizing the compaction process (e.g., summaries, pruning counts, insights).",
+      "raises": [],
+      "side_effects": "Mutates session state via session_manager.commit.",
+      "calls": [
+        "AgentSessionManager.get_session",
+        "AgentOrchestrator._apply_state",
+        "ContextSentinel.enforce_limits",
+        "AgentOrchestrator._consolidate_memory",
+        "AgentSessionManager.commit",
+        "AgentOrchestrator._capture_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._consolidate_memory",
+      "label": "Method",
+      "name": "AgentOrchestrator._consolidate_memory",
+      "parent": "AgentOrchestrator",
+      "signature": "def _consolidate_memory(self) -> Dict[str, Any]:",
+      "description": "Triggers the consolidation process on the vector memory instance, resolving groups of similar long-term memories.",
+      "params": {},
+      "returns": "A dictionary detailing the consolidation results (e.g., changed, superseded counts).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator.vector_memory.consolidate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._capture_state",
+      "label": "Method",
+      "name": "AgentOrchestrator._capture_state",
+      "parent": "AgentOrchestrator",
+      "signature": "def _capture_state(self, next_agent: str, iteration: int,user_request: str) -> Dict[str, Any]:",
+      "description": "Serializes the current state of the orchestrator, including memory contents and orchestration metadata, for later persistence.",
+      "params": {
+        "next_agent": "The agent scheduled for the next turn.",
+        "iteration": "The iteration number following the current turn.",
+        "user_request": "The current user request."
+      },
+      "returns": "A dictionary containing the serialized state.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._apply_state",
+      "label": "Method",
+      "name": "AgentOrchestrator._apply_state",
+      "parent": "AgentOrchestrator",
+      "signature": "def _apply_state(self, state: Dict[str, Any]):",
+      "description": "Restores the pipeline state by injecting serialized data from a saved session dictionary back into the active memory and orchestrator components.",
+      "params": {
+        "state": "The dictionary containing the saved session state."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates internal state variables (memory, auto_authorized_tools).",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._allowed_tools",
+      "label": "Method",
+      "name": "AgentOrchestrator._allowed_tools",
+      "parent": "AgentOrchestrator",
+      "signature": "def _allowed_tools(self, agent_name: str) -> List[str]:",
+      "description": "Determines and returns the complete list of tool names an agent is permitted to use, combining its specific allow-list with all available MCP tools.",
+      "params": {
+        "agent_name": "The name of the agent whose allowed tools are being checked."
+      },
+      "returns": "A de-duplicated list of tool names.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator.mcp_bridge.server_schemas.keys",
+        "AgentOrchestrator.mcp_bridge.server_schemas.keys"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._assemble_agent_tools",
+      "label": "Method",
+      "name": "AgentOrchestrator._assemble_agent_tools",
+      "parent": "AgentOrchestrator",
+      "signature": "def _assemble_agent_tools(self, agent_name: str) -> Dict[str, Callable]:",
+      "description": "Gathers the specific set of tools available to an agent by intersecting its allowed tools with the entire repository of available tools.",
+      "params": {
+        "agent_name": "The name of the agent."
+      },
+      "returns": "A dictionary mapping allowed tool names to their callable functions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator._allowed_tools",
+        "ToolRegistry.get_all_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._categories_enabled",
+      "label": "Method",
+      "name": "AgentOrchestrator._categories_enabled",
+      "parent": "AgentOrchestrator",
+      "signature": "def _categories_enabled(self) -> bool:",
+      "description": "Checks if the pipeline configuration has enabled the use of tool categories.",
+      "params": {},
+      "returns": "True if category usage is enabled in the configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator._setting"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._uses_categories",
+      "label": "Method",
+      "name": "AgentOrchestrator._uses_categories",
+      "parent": "AgentOrchestrator",
+      "signature": "def _uses_categories(self, active_tools: Dict[str, Callable]) -> bool:",
+      "description": "Determines if the agent's active tool set includes any tools that belong to a category, provided category usage is enabled.",
+      "params": {
+        "active_tools": "A dictionary of tools currently available to the agent."
+      },
+      "returns": "True if at least one active tool belongs to a category.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolCatalog.category_for"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._tool_descriptions",
+      "label": "Method",
+      "name": "AgentOrchestrator._tool_descriptions",
+      "parent": "AgentOrchestrator",
+      "signature": "def _tool_descriptions(self, active_tools: Dict[str, Callable], agent_mem: AgentMemory) -> str:",
+      "description": "Generates the text description of available tools for the LLM. It provides full descriptions for all tools if categories are disabled, or uses the ToolCatalog to describe categories and open ones if categories are enabled.",
+      "params": {
+        "active_tools": "The dictionary of tools available to the agent.",
+        "agent_mem": "The agent's memory object."
+      },
+      "returns": "A string containing the formatted tool descriptions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolCatalog.describe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._open_tools",
+      "label": "Method",
+      "name": "AgentOrchestrator._open_tools",
+      "parent": "AgentOrchestrator",
+      "signature": "def _open_tools(self, agent: str, params: Dict[str, Any]) -> bool:",
+      "description": "Executes the tool to unlock categories for the specified agent. It records the result and emits a TOOL_RESULT event, returning True if the operation was successful.",
+      "params": {
+        "agent": "The agent whose categories are being unlocked.",
+        "params": "Parameters passed to the open_tools action."
+      },
+      "returns": "True if the tool execution succeeded, False otherwise.",
+      "raises": [],
+      "side_effects": "Mutates AgentMemory by recording the tool result and updating open categories.",
+      "calls": [
+        "ToolCatalog.open",
+        "AgentOrchestrator.memory.record_tool_result",
+        "AgentOrchestrator.emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._open_category_of",
+      "label": "Method",
+      "name": "AgentOrchestrator._open_category_of",
+      "parent": "AgentOrchestrator",
+      "signature": "def _open_category_of(self, agent: str, tool_name: str) -> None:",
+      "description": "If a closed category tool is called directly, this method executes the tool and ensures that the corresponding category is added to the agent's list of open categories in memory.",
+      "params": {
+        "agent": "The agent making the call.",
+        "tool_name": "The name of the tool belonging to a closed category."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates AgentMemory by adding a category to open_categories.",
+      "calls": [
+        "ToolCatalog.category_for"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._prepare_payload",
+      "label": "Method",
+      "name": "AgentOrchestrator._prepare_payload",
+      "parent": "AgentOrchestrator",
+      "signature": "def _prepare_payload(self, user_prompt: str, agent: str) -> Dict[str, Any]:",
+      "description": "Constructs the complete data payload sent to the LLM. It gathers the objective, agent notes, capped message history, recent tool outcomes, and injects context from knowledge and context enrichers.",
+      "params": {
+        "user_prompt": "The current user prompt.",
+        "agent": "The agent for whom the payload is being prepared."
+      },
+      "returns": "A dictionary structured for the LLM request.",
+      "raises": [
+        "ValueError when agent memory is not found."
+      ],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator._labor_objective",
+        "AgentOrchestrator._capped_messages",
+        "AgentOrchestrator._capped_history",
+        "AgentOrchestrator._format_recent_outcomes",
+        "ContextEnricher.enrich",
+        "AgentOrchestrator.knowledge.tools.set_scope"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._capped_history",
+      "label": "Method",
+      "name": "AgentOrchestrator._capped_history",
+      "parent": "AgentOrchestrator",
+      "signature": "def _capped_history(self, history: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:",
+      "description": "Formats the conversation history for the LLM payload. It ensures that the most recent tool results are kept in full detail, while older results are summarized to respect context limits.",
+      "params": {
+        "history": "The full history of messages.",
+        "current": "The messages generated in the current turn."
+      },
+      "returns": "A list of messages formatted for the payload.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentOrchestrator._capped_messages"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._capped_messages",
+      "label": "Method",
+      "name": "AgentOrchestrator._capped_messages",
+      "parent": "AgentOrchestrator",
+      "signature": "def _capped_messages(self, messages: List[Dict[str, Any]], limit: Optional[int] = None) -> List[Dict[str, Any]]:",
+      "description": "Caps the size of messages in the payload. If a character limit is provided, it truncates oversized tool results; otherwise, it calculates a limit based on the context sentinel's available token window.",
+      "params": {
+        "messages": "The list of messages to be capped.",
+        "limit": "An optional explicit character limit."
+      },
+      "returns": "A list of messages with tool results potentially truncated.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.payload_limits.cap_tool_result",
+        "ContextSentinel.current_limits"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._prompt_overhead",
+      "label": "Method",
+      "name": "AgentOrchestrator._prompt_overhead",
+      "parent": "AgentOrchestrator",
+      "signature": "def _prompt_overhead(self, agent_config: Dict[str, Any]) -> int:",
+      "description": "Calculates the total character overhead sent to the LLM, which includes the agent's prompt file content and the size of the tool descriptions.",
+      "params": {
+        "agent_config": "The configuration dictionary for the agent."
+      },
+      "returns": "The total character overhead size.",
+      "raises": [],
+      "side_effects": "Reads file sizes from disk via DirectoryManager.",
+      "calls": [
+        "DirectoryManager.get_system_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._labor_objective",
+      "label": "Method",
+      "name": "AgentOrchestrator._labor_objective",
+      "parent": "AgentOrchestrator",
+      "signature": "def _labor_objective(mem: AgentMemory) -> str:",
+      "description": "Determines the primary task for a non-manager agent by examining its recent messages. It prioritizes the last non-system message or falls back to the agent's current task state, defaulting to 'Continue.' if no task is found.",
+      "params": {
+        "mem": "The agent's memory object."
+      },
+      "returns": "A string representing the agent's current objective.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._process_agent_response",
+      "label": "Method",
+      "name": "AgentOrchestrator._process_agent_response",
+      "parent": "AgentOrchestrator",
+      "signature": "def _process_agent_response(self, response: Dict[str, Any], agent: str, config: Dict[str, Any]) -> str:",
+      "description": "Analyzes the LLM response to determine the next step in the pipeline. It extracts the intended tool call, target agent, and status. It handles response formatting errors, updates memory, and routes control to the next agent or the user.",
+      "params": {
+        "response": "The raw response dictionary from the LLM connector.",
+        "agent": "The agent that generated the response.",
+        "config": "The configuration dictionary for the current agent."
+      },
+      "returns": "The name of the next agent to execute, or the current agent if no transition occurs.",
+      "raises": [],
+      "side_effects": "Mutates AgentMemory by updating history and notes.",
+      "calls": [
+        "AgentOrchestrator._resolve_target_alias",
+        "AgentOrchestrator._hand_to_user",
+        "AgentOrchestrator._handle_idle_turn",
+        "AgentOrchestrator._validate_target",
+        "AgentOrchestrator._handle_tool_execution"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._hand_to_user",
+      "label": "Method",
+      "name": "AgentOrchestrator._hand_to_user",
+      "parent": "AgentOrchestrator",
+      "signature": "def _hand_to_user(self, agent: str, action: Dict[str, Any], msg: str, config: Dict[str, Any], tool_name: Optional[str] = None, params: Optional[Dict[str, Any]] = None, expects_reply: bool = False) -> str:",
+      "description": "Transitions control to the user. It either prompts the user for input (blocking or non-blocking) or sets the state to await user input, depending on whether the agent asked a question or provided a final answer.",
+      "params": {
+        "agent": "The agent that handed control back.",
+        "action": "The LLM action dictionary.",
+        "msg": "The message content.",
+        "config": "The agent's configuration.",
+        "tool_name": "The tool name if a tool call was made before handing over.",
+        "params": "The parameters for the tool call.",
+        "expects_reply": "Flag indicating if the run was stopped and requires a decision."
+      },
+      "returns": "The agent name that should be active next (usually the current agent).",
+      "raises": [],
+      "side_effects": "Interacts with AgentIO to request user input and mutates AgentMemory.",
+      "calls": [
+        "AgentOrchestrator._handle_tool_execution",
+        "AgentOrchestrator.io.request_user_input",
+        "AgentOrchestrator.memory.add_message_to_agent"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator.asks_something",
+      "label": "staticmethod",
+      "name": "AgentOrchestrator.asks_something",
+      "parent": "AgentOrchestrator",
+      "signature": "def asks_something(text: str) -> bool:",
+      "description": "Checks if the provided text ends with a question mark after stripping markdown and whitespace, indicating the agent is asking the user for input.",
+      "params": {
+        "text": "The message content to check."
+      },
+      "returns": "True if the text ends with a question, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._handle_idle_turn",
+      "label": "Method",
+      "name": "AgentOrchestrator._handle_idle_turn",
+      "parent": "AgentOrchestrator",
+      "signature": "def _handle_idle_turn(self, agent: str, msg: str, config: Dict[str, Any]) -> str:",
+      "description": "Handles a response where the agent calls no tool and targets itself. It tracks the number of idle turns; if the limit is exceeded, it hands control to the user; otherwise, it provides a system hint to the agent.",
+      "params": {
+        "agent": "The agent that responded.",
+        "msg": "The response message.",
+        "config": "The agent's configuration."
+      },
+      "returns": "The agent name, which is returned if the turn continues, or the agent name if it transitions to user input.",
+      "raises": [],
+      "side_effects": "Mutates internal idle turn counters and AgentMemory.",
+      "calls": [
+        "AgentOrchestrator._hand_to_user",
+        "AgentOrchestrator.memory.add_message_to_agent"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._mcp_server_of_command",
+      "label": "Method",
+      "name": "AgentOrchestrator._mcp_server_of_command",
+      "parent": "AgentOrchestrator",
+      "signature": "def _mcp_server_of_command(self, name: str) -> Optional[str]:",
+      "description": "Searches the MCP bridge's server schemas to determine which connected MCP server hosts a specific command name.",
+      "params": {
+        "name": "The command name to search for."
+      },
+      "returns": "The name of the hosting MCP server, or None if not found.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._handle_tool_execution",
+      "label": "Method",
+      "name": "AgentOrchestrator._handle_tool_execution",
+      "parent": "AgentOrchestrator",
+      "signature": "def _handle_tool_execution(self, tool_name: str, params: Dict[str, Any], agent: str, config: Dict[str, Any]) -> bool:",
+      "description": "Executes a requested tool, first checking for MCP command routing. It then enforces authorization via the gatekeeper. If authorized, it executes the tool, records the result, and marks relevant knowledge as stale.",
+      "params": {
+        "tool_name": "The name of the tool to execute.",
+        "params": "The parameters for the tool.",
+        "agent": "The agent attempting to use the tool.",
+        "config": "The agent's configuration."
+      },
+      "returns": "True if the tool executed successfully, False otherwise.",
+      "raises": [],
+      "side_effects": "Mutates AgentMemory by recording tool results and marking knowledge stale. May trigger knowledge updates.",
+      "calls": [
+        "AgentOrchestrator._mcp_server_of_command",
+        "AgentOrchestrator._gatekeeper",
+        "AgentOrchestrator.tool_registry.execute_tool",
+        "AgentOrchestrator.memory.record_tool_result",
+        "AgentOrchestrator._mark_knowledge_stale",
+        "AgentOrchestrator._register_knowledge_query_tools",
+        "AgentOrchestrator.context_enricher.invalidate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_modules",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_modules",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_modules(self):",
+      "description": "Initializes all registered modules (like LTM and Knowledge). It sets up the vector memory based on scope, initializes the knowledge store with pipeline sources, and constructs the ContextEnricher to bridge knowledge and memory.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Initializes self.vector_memory, self.knowledge, and self.context_enricher.",
+      "calls": [
+        "AgentOrchestrator._initialize_ltm",
+        "AgentOrchestrator._initialize_knowledge",
+        "AgentOrchestrator._register_tool_provider"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._current_config",
+      "label": "staticmethod",
+      "name": "_current_config",
+      "parent": "AgentOrchestrator",
+      "signature": "def _current_config() -> Any:",
+      "description": "Safely retrieves the current program configuration object.",
+      "params": {},
+      "returns": "The current ProgramConfig object or None if retrieval fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._setting",
+      "label": "staticmethod",
+      "name": "_setting",
+      "parent": "AgentOrchestrator",
+      "signature": "def _setting(config: Any, key: ProgramSetting, default: Any) -> Any:",
+      "description": "Safely retrieves a configuration value from the config object, applying a default if the key is missing or the config object is invalid.",
+      "params": {
+        "config": "The configuration object.",
+        "key": "The ProgramSetting key.",
+        "default": "The default value to use."
+      },
+      "returns": "The configuration value or the provided default.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._int_setting",
+      "label": "classmethod",
+      "name": "_int_setting",
+      "parent": "AgentOrchestrator",
+      "signature": "def _int_setting(cls, config: Any, key: ProgramSetting, default: int) -> int:",
+      "description": "Safely retrieves a configuration value and ensures it is cast to an integer, falling back to the default if casting fails.",
+      "params": {
+        "config": "The configuration object.",
+        "key": "The ProgramSetting key.",
+        "default": "The default integer value."
+      },
+      "returns": "The configuration value as an integer.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_ltm",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_ltm",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_ltm(self, mod: Any, config: Any) -> None:",
+      "description": "Initializes the Long-Term Memory system. It either initializes a multi-scope memory for all projects or initializes a single-scope memory based on the session ID and project root.",
+      "params": {
+        "mod": "The module instance for vector memory.",
+        "config": "The current program configuration."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets self.vector_memory to the initialized LTM instance.",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.resolve_ltm_scope",
+        "ai.tools.base.get_project_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_all_ltm",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_all_ltm",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_all_ltm(self, mod: Any) -> None:",
+      "description": "Initializes a MultiScopeMemory instance, allowing the orchestrator to access and manage the memory across all registered projects.",
+      "params": {
+        "mod": "The module instance for vector memory."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets self.vector_memory to the MultiScopeMemory instance.",
+      "calls": [
+        "ai.modules.vector_memory.multi_scope.MultiScopeMemory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_all_knowledge",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_all_knowledge",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_all_knowledge(self, mod: Any) -> None:",
+      "description": "Initializes a MultiProjectKnowledge instance, loading knowledge from every registered project to be available globally across all sessions.",
+      "params": {
+        "mod": "The module instance for knowledge."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets self.knowledge to the MultiProjectKnowledge instance.",
+      "calls": [
+        "ai.modules.knowledge.multi.MultiProjectKnowledge.from_registry"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._initialize_knowledge",
+      "label": "Method",
+      "name": "AgentOrchestrator._initialize_knowledge",
+      "parent": "AgentOrchestrator",
+      "signature": "def _initialize_knowledge(self, mod: Any) -> None:",
+      "description": "Loads the knowledge specific to the current project and pipeline sources. It registers knowledge tools, ensuring query tools are only registered if sources are present.",
+      "params": {
+        "mod": "The module instance for knowledge."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets self.knowledge to the project-specific knowledge store.",
+      "calls": [
+        "ai.tools.base.get_project_root",
+        "AgentOrchestrator._register_knowledge_query_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._register_tool_provider",
+      "label": "Method",
+      "name": "AgentOrchestrator._register_tool_provider",
+      "parent": "AgentOrchestrator",
+      "signature": "def _register_tool_provider(self, module_name: str, provider: Any) -> None:",
+      "description": "Registers tools from a module. If the provider is a ToolCategory, it registers the entire category; otherwise, it registers each individual tool function.",
+      "params": {
+        "module_name": "The name of the module providing the tools.",
+        "provider": "The tool provider object (ToolCategory or instance with get_tools)."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Registers tools into the ToolRegistry.",
+      "calls": [
+        "ToolRegistry.register_category",
+        "ToolRegistry.register_tool"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._register_knowledge_query_tools",
+      "label": "Method",
+      "name": "AgentOrchestrator._register_knowledge_query_tools",
+      "parent": "AgentOrchestrator",
+      "signature": "def _register_knowledge_query_tools(self) -> None:",
+      "description": "Re-registers the knowledge tools. It registers build tools regardless of source availability, and registers query tools only if the knowledge store has loaded sources.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Registers tools into the ToolRegistry.",
+      "calls": [
+        "AgentOrchestrator.knowledge.tools.get_build_tools",
+        "AgentOrchestrator.knowledge.tools.get_tools",
+        "ToolRegistry.register_tool"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._mark_knowledge_stale",
+      "label": "Method",
+      "name": "AgentOrchestrator._mark_knowledge_stale",
+      "parent": "AgentOrchestrator",
+      "signature": "def _mark_knowledge_stale(self, tool_name: str, params: Dict[str, Any], result: Any) -> None:",
+      "description": "Flags knowledge documents as potentially outdated if the agent successfully wrote or patched files. It records the changed file paths and invalidates the context enricher if knowledge was modified.",
+      "params": {
+        "tool_name": "The name of the tool that performed the write operation.",
+        "params": "The parameters of the tool call.",
+        "result": "The result returned by the tool."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates internal state (_turn_changed) and invalidates ContextEnricher.",
+      "calls": [
+        "ai.agents.payload_limits.paths_from_params",
+        "AgentOrchestrator.knowledge.mark_stale",
+        "AgentOrchestrator.context_enricher.invalidate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._auto_update_knowledge",
+      "label": "Method",
+      "name": "AgentOrchestrator._auto_update_knowledge",
+      "parent": "AgentOrchestrator",
+      "signature": "def _auto_update_knowledge(self) -> None:",
+      "description": "Automatically regenerates the knowledge base for files that were modified during the current turn, provided the configuration enables auto-updates and the knowledge service supports it.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Triggers knowledge rebuilding via the knowledge service and invalidates the context enricher.",
+      "calls": [
+        "ai.tools.base.get_project_root",
+        "AgentOrchestrator.knowledge.service.build"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._record_episode",
+      "label": "Method",
+      "name": "AgentOrchestrator._record_episode",
+      "parent": "AgentOrchestrator",
+      "signature": "def _record_episode(self, reason: str, message: str) -> None:",
+      "description": "Records the completed run as an 'episode' memory in LTM. If enough new memories have accumulated, it triggers a reflection and consolidation process on the LTM.",
+      "params": {
+        "reason": "The termination reason of the run.",
+        "message": "The final message of the run."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Adds a memory to LTM and potentially triggers LTM reflection.",
+      "calls": [
+        "AgentOrchestrator.vector_memory.add_memory",
+        "AgentOrchestrator._consolidate_memory",
+        "AgentOrchestrator.vector_memory.expire_old"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._format_recent_outcomes",
+      "label": "Method",
+      "name": "AgentOrchestrator._format_recent_outcomes",
+      "parent": "AgentOrchestrator",
+      "signature": "def _format_recent_outcomes(self, outcomes: list, length=1500) -> list:",
+      "description": "Formats the list of recent tool results into a structure suitable for the LLM context, truncating the JSON serialization of the result to the specified length.",
+      "params": {
+        "outcomes": "A list of tool result records.",
+        "length": "The maximum character length for each result."
+      },
+      "returns": "A list of dictionaries containing the tool name and its serialized, capped result.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.payload_limits.cap_tool_result",
+        "json.dumps"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._response_format",
+      "label": "Method",
+      "name": "AgentOrchestrator._response_format",
+      "parent": "AgentOrchestrator",
+      "signature": "def _response_format(self, agent_config: Dict[str, Any]) -> str:",
+      "description": "Resolves the required response format (XML or plain) for the current agent based on its configuration and global pipeline settings.",
+      "params": {
+        "agent_config": "The configuration dictionary for the agent."
+      },
+      "returns": "The determined response format string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.response_format.resolve"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._handle_format_error",
+      "label": "Method",
+      "name": "AgentOrchestrator._handle_format_error",
+      "parent": "AgentOrchestrator",
+      "signature": "def _handle_format_error(self, agent: str, error: str, fmt: str = response_format.DEFAULT_FORMAT) -> bool:",
+      "description": "Manages repeated parsing failures from the LLM. It increments a counter and, if the limit (3) is reached, halts the loop; otherwise, it injects a system message reminding the agent to correct its output.",
+      "params": {
+        "agent": "The agent that failed to produce valid output.",
+        "error": "The error message from the LLM connector.",
+        "fmt": "The expected response format."
+      },
+      "returns": "True if the loop should continue after injecting a reminder, False if it must halt.",
+      "raises": [],
+      "side_effects": "Mutates format_error_count and AgentMemory.",
+      "calls": [
+        "AgentOrchestrator.emit",
+        "AgentOrchestrator.memory.add_message_to_agent"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._gatekeeper",
+      "label": "Method",
+      "name": "AgentOrchestrator._gatekeeper",
+      "parent": "AgentOrchestrator",
+      "signature": "def _gatekeeper(self, tool: str, params: Dict[str, Any], agent: Optional[str] = None) -> bool:",
+      "description": "Acts as the authorization gatekeeper for tool execution. It checks if the tool requires approval (based on configuration, MCP status, or code declaration). If approval is needed, it prompts the user via AgentIO; if the user denies or if the run is one-shot and no one can be asked, it stops the run.",
+      "params": {
+        "tool": "The name of the tool being called.",
+        "params": "The parameters associated with the tool call.",
+        "agent": "The agent requesting the tool."
+      },
+      "returns": "True if the tool is authorized to run, False otherwise.",
+      "raises": [],
+      "side_effects": "Mutates self.auto_authorized_tools and sets self._approval_stop if approval is required but unavailable.",
+      "calls": [
+        "AgentOrchestrator.cancel_event.is_set",
+        "AgentOrchestrator._oneshot_hil_tools",
+        "ai.agents.approval_scope.is_allowed",
+        "AgentOrchestrator.io.request_permission",
+        "AgentOrchestrator.emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._declared_hil",
+      "label": "Method",
+      "name": "AgentOrchestrator._declared_hil",
+      "parent": "AgentOrchestrator",
+      "signature": "def _declared_hil(self, tool: str) -> bool:",
+      "description": "Checks if the tool itself declares in its code that it requires human approval (e.g., via a decorator or attribute).",
+      "params": {
+        "tool": "The name of the tool."
+      },
+      "returns": "True if the tool explicitly requires approval, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolRegistry.requires_approval"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._oneshot_hil_tools",
+      "label": "Method",
+      "name": "AgentOrchestrator._oneshot_hil_tools",
+      "parent": "AgentOrchestrator",
+      "signature": "def _oneshot_hil_tools(self) -> Optional[List[str]]:",
+      "description": "Returns the list of tools designated as requiring human approval specifically for a one-shot run, or None if the run is not in one-shot mode.",
+      "params": {},
+      "returns": "A list of tool names or None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._targets_for_prompt",
+      "label": "staticmethod",
+      "name": "_targets_for_prompt",
+      "parent": "AgentOrchestrator",
+      "signature": "def _targets_for_prompt(agent: str, config: Dict[str, Any]) -> List[str]:",
+      "description": "Generates the list of targets an agent can see in its prompt, ensuring SELF_TARGET is always listed first, followed by other allowed targets.",
+      "params": {
+        "agent": "The current agent's name.",
+        "config": "The agent's configuration dictionary."
+      },
+      "returns": "A list of target names.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._resolve_target_alias",
+      "label": "staticmethod",
+      "name": "_resolve_target_alias",
+      "parent": "AgentOrchestrator",
+      "signature": "def _resolve_target_alias(target: str, agent: str) -> str:",
+      "description": "Translates the SELF_TARGET alias into the actual name of the agent that generated the response.",
+      "params": {
+        "target": "The target string from the LLM response.",
+        "agent": "The agent that produced the response."
+      },
+      "returns": "The resolved agent name.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/agent_orchestrator.py#AgentOrchestrator._validate_target",
+      "label": "Method",
+      "name": "AgentOrchestrator._validate_target",
+      "parent": "AgentOrchestrator",
+      "signature": "def _validate_target(self, target: str, is_empty: bool, agent: str, config: Dict[str, Any]) -> str:",
+      "description": "Validates the target specified in the LLM response against the agent's allowed targets. If the target is invalid or empty, it logs a system message and defaults to the current agent.",
+      "params": {
+        "target": "The target agent name from the LLM response.",
+        "is_empty": "Boolean indicating if the action/target field was empty.",
+        "agent": "The current agent.",
+        "config": "The current agent's configuration."
+      },
+      "returns": "The validated target agent name, or the current agent if validation fails.",
+      "raises": [],
+      "side_effects": "Mutates AgentMemory by logging system messages.",
+      "calls": [
+        "AgentOrchestrator.memory.add_message_to_agent"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

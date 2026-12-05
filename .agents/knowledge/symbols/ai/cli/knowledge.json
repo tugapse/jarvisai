@@ -1,0 +1,268 @@
+{
+  "source_path": "/ai/cli/knowledge.py",
+  "symbols": [
+    {
+      "id": "ai/cli/knowledge.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"knowledge\"",
+      "description": "The name used for the knowledge command in the CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"Build, list or forget the project knowledge of this folder; ask about all your projects\"",
+      "description": "A brief help string describing the knowledge command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#QUERY_PIPELINE",
+      "label": "Constant",
+      "name": "QUERY_PIPELINE",
+      "parent": "",
+      "signature": "QUERY_PIPELINE = \"knowledge.json\"",
+      "description": "The default file name used for the knowledge pipeline.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#DEFAULT_EXPORT",
+      "label": "Constant",
+      "name": "DEFAULT_EXPORT",
+      "parent": "",
+      "signature": "DEFAULT_EXPORT = \".agents/knowledge\"",
+      "description": "The default directory where knowledge is copied after a build.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Project knowledge: one component JSON and one Markdown doc per source file,...\"\"\"",
+      "description": "A detailed description of the project knowledge component, including usage examples for build, list, forget, and query commands.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"build_knowledge\": None, \"kb_mode\": \"changed\", \"kb_only\": None, \"kb_ext\": None, \"kb_files\": None, \"kb_max\": 0, \"kb_force\": False, \"kb_yes\": False, \"kb_export\": None, \"knowledge_list\": False, \"knowledge_forget\": None}",
+      "description": "A dictionary containing default values for various build and knowledge management options.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {\"--build-knowledge\": \"ai knowledge build\", \"--kb-mode\": \"ai knowledge build --mode\", \"--kb-only\": \"ai knowledge build --only\", \"--kb-ext\": \"ai knowledge build --ext\", \"--kb-files\": \"ai knowledge build --files\", \"--kb-max\": \"ai knowledge build --max\", \"--kb-force\": \"ai knowledge build --force\", \"--knowledge-list\": \"ai knowledge list\", \"--knowledge-forget\": \"ai knowledge forget\"}",
+      "description": "A dictionary mapping legacy command-line arguments to their modern equivalents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the 'knowledge' command and its subcommands ('build', 'list', 'forget', 'query') with the main parser.",
+      "params": {
+        "subparsers": "The main argument parser object.",
+        "parent": "The parent parser object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.cli.base.add_command",
+        "ai.cli.base.add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#_JoinMessage",
+      "label": "Class",
+      "name": "_JoinMessage",
+      "parent": "",
+      "signature": "class _JoinMessage(argparse.Action):",
+      "description": "A custom argparse action designed to collect multiple input words provided after the 'ai knowledge query' command into a single message string.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#_JoinMessage.__call__",
+      "label": "Method",
+      "name": "_JoinMessage.__call__",
+      "parent": "_JoinMessage",
+      "signature": "def __call__(self, parser, namespace, values, option_string=None):",
+      "description": "Executes the custom action by joining the provided values into a single string and storing it in the namespace as 'msg' if the string is not empty.",
+      "params": {
+        "parser": "The parser object.",
+        "namespace": "The namespace object.",
+        "values": "The list of values provided by the user.",
+        "option_string": "The option string (optional)."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#_kinds_arg",
+      "label": "Function",
+      "name": "_kinds_arg",
+      "parent": "",
+      "signature": "def _kinds_arg(value: str):",
+      "description": "Acts as a custom type checker for argparse, parsing a comma-separated string of kind identifiers (e.g., 'docs,knowledge') into a list of strings by calling parse_kinds from the builder module.",
+      "params": {
+        "value": "The comma-separated string of kinds."
+      },
+      "returns": "A list of kind strings.",
+      "raises": [
+        "argparse.ArgumentTypeError when parsing fails due to a ValueError from parse_kinds"
+      ],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.knowledge.builder.parse_kinds"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds several legacy command-line arguments to a given parser for backward compatibility, using SUPPRESS to hide them from standard help output.",
+      "params": {
+        "parser": "The argparse parser object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#registry_command",
+      "label": "Function",
+      "name": "registry_command",
+      "parent": "",
+      "signature": "def registry_command(prog, args, directory_manager) -> None:",
+      "description": "Handles the 'list' and 'forget' subcommands. If 'list' is active, it retrieves and displays registered knowledge sources and their build status for the current directory. If 'forget' is active, it removes a specified source ID from the registry.",
+      "params": {
+        "prog": "The program object.",
+        "args": "The parsed arguments.",
+        "directory_manager": "The directory manager object."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Reads and writes state to the knowledge registry, interacts with stdout/stderr for output.",
+      "calls": [
+        "ai.modules.knowledge.registry.KnowledgeRegistry.remove_source",
+        "ai.modules.knowledge.registry.KnowledgeRegistry.get",
+        "ai.modules.knowledge.builder.resolve_build_config",
+        "ai.modules.knowledge.builder.KnowledgeBuilder.status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#build",
+      "label": "Function",
+      "name": "build",
+      "parent": "",
+      "signature": "def build(prog, args, directory_manager) -> None:",
+      "description": "Handles the 'build' subcommand. It first previews which files need processing based on arguments. If files are found, it prompts the user for confirmation unless the --yes flag is set. If confirmed, it executes the knowledge generation process via the service, which iteratively processes files and renders a final report. It exits with status 2 if the build fails.",
+      "params": {
+        "prog": "The program object.",
+        "args": "The parsed arguments.",
+        "directory_manager": "The directory manager object."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Reads source files from disk, writes knowledge and documentation via the service layer, interacts with stdout/stdin for progress reporting and confirmation.",
+      "calls": [
+        "ai.cli.knowledge_view.busy.stop",
+        "ai.cli.knowledge_view.busy.start",
+        "ai.cli.knowledge_view.busy.update",
+        "ai.modules.knowledge.builder.service.preview",
+        "ai.cli.knowledge.confirm",
+        "ai.modules.knowledge.builder.service.build",
+        "ai.cli.knowledge_view.render_summary",
+        "ai.cli.knowledge_view.render_done",
+        "ai.cli.knowledge_view.render_nothing_to_do",
+        "ai.cli.knowledge_view.render_export",
+        "ai.cli.knowledge_view.render_live",
+        "ai.cli.knowledge_view.render_progress",
+        "ai.functions.func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/knowledge.py#confirm",
+      "label": "Function",
+      "name": "confirm",
+      "parent": "",
+      "signature": "def confirm(question: str, ask=input, interactive=None) -> bool:",
+      "description": "Displays a user-provided question and prompts for a 'y' or 'yes' confirmation. It returns False immediately if the environment lacks a terminal for interaction, handling EOFError and KeyboardInterrupt gracefully.",
+      "params": {
+        "question": "The question string to display to the user.",
+        "ask": "The function used to prompt the user (defaults to input).",
+        "interactive": "A boolean indicating if the environment is interactive."
+      },
+      "returns": "True if the user confirms with 'y' or 'yes', False otherwise.",
+      "raises": [],
+      "side_effects": "Reads from standard input.",
+      "calls": [
+        "ai.agents.chat_ui.renderer.R.RED",
+        "ai.agents.chat_ui.renderer.R.GREY"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

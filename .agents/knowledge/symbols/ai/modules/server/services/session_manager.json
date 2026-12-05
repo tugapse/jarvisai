@@ -1,0 +1,258 @@
+{
+  "source_path": "/ai/modules/server/services/session_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionError",
+      "label": "Class",
+      "name": "SessionError",
+      "parent": "",
+      "signature": "class SessionError(Exception):",
+      "description": "Base exception class used for all errors related to session management operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionNotFoundError",
+      "label": "Class",
+      "name": "SessionNotFoundError",
+      "parent": "SessionError",
+      "signature": "class SessionNotFoundError(SessionError):",
+      "description": "Exception raised specifically when a requested session file cannot be found at the specified path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#InvalidPathError",
+      "label": "Class",
+      "name": "InvalidPathError",
+      "parent": "SessionError",
+      "signature": "class InvalidPathError(SessionError):",
+      "description": "Exception raised when a provided path attempts to access or escape the designated root session directory, preventing directory traversal.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionAccessError",
+      "label": "Class",
+      "name": "SessionAccessError",
+      "parent": "SessionError",
+      "signature": "class SessionAccessError(SessionError):",
+      "description": "Exception raised when general Input/Output errors occur during session file handling, such as read/write failures.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager",
+      "label": "Class",
+      "name": "SessionManager",
+      "parent": "",
+      "signature": "class SessionManager:",
+      "description": "Manages the entire lifecycle of application sessions, including loading, saving, listing, and deleting sessions persisted as JSON files within a defined root directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.__init__",
+      "label": "Constructor",
+      "name": "SessionManager.__init__",
+      "parent": "SessionManager",
+      "signature": "def __init__(self, root_dir: Path, logger: Optional[Any] = None):",
+      "description": "Initializes the session manager by setting the base directory for session storage and optionally accepting a logger callback.",
+      "params": {
+        "root_dir": "The base directory where sessions are stored.",
+        "logger": "Optional logger/callback for debug/info messages. If provided, it should be callable accepting a string."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Resolves the provided root_dir path to an absolute path and stores it.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager._log",
+      "label": "Method",
+      "name": "SessionManager._log",
+      "parent": "SessionManager",
+      "signature": "def _log(self, message: str) -> None:",
+      "description": "Logs a given string message if a logger callback has been provided during initialization. It catches exceptions during logging to ensure the main flow is not interrupted.",
+      "params": {
+        "message": "The string message to log."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Calls the logger callback if present.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager._resolve_session_path",
+      "label": "Method",
+      "name": "SessionManager._resolve_session_path",
+      "parent": "SessionManager",
+      "signature": "def _resolve_session_path(self, session_path: str) -> Path:",
+      "description": "Resolves a session path string into an absolute Path object, strictly ensuring that the resulting path remains within the instance's root directory to prevent directory traversal attacks.",
+      "params": {
+        "session_path": "The path string representing the session relative to the root directory."
+      },
+      "returns": "The resolved Path object pointing to the .json file.",
+      "raises": [
+        "InvalidPathError: If the resolved path attempts to escape the root session directory."
+      ],
+      "side_effects": "Logs an access attempt if the path is deemed invalid.",
+      "calls": [
+        "SessionManager._log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.list_sessions",
+      "label": "Method",
+      "name": "SessionManager.list_sessions",
+      "parent": "SessionManager",
+      "signature": "def list_sessions(self, session_folder: Optional[str] = None) -> List[Dict]:",
+      "description": "Scans the session storage directory, optionally filtered by a sub-folder, to collect metadata for all JSON session files. It sorts the results by modification time, newest first, and skips files that fail JSON decoding.",
+      "params": {
+        "session_folder": "Optional string specifying a sub-folder within the root_dir to search."
+      },
+      "returns": "A list of dictionaries, where each dictionary contains metadata for a session.",
+      "raises": [],
+      "side_effects": "Reads all .json files recursively within the search root directory.",
+      "calls": [
+        "SessionManager._log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.load_session",
+      "label": "Method",
+      "name": "SessionManager.load_session",
+      "parent": "SessionManager",
+      "signature": "def load_session(self, session_path: str) -> Dict:",
+      "description": "Loads the complete content of a specific session file identified by its path. It first validates the path against directory traversal and appends the relative filename to the loaded content before returning the full session dictionary.",
+      "params": {
+        "session_path": "The path string identifying the session file."
+      },
+      "returns": "A dictionary containing the full content of the session.",
+      "raises": [
+        "InvalidPathError: If the path attempts to escape the root directory.",
+        "SessionNotFoundError: If the specified session file does not exist.",
+        "SessionError: If the session file is corrupted (JSON decoding error).",
+        "SessionAccessError: If there are general IO errors reading the file."
+      ],
+      "side_effects": "Reads the session file from disk.",
+      "calls": [
+        "SessionManager._resolve_session_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.save_session",
+      "label": "Method",
+      "name": "SessionManager.save_session",
+      "parent": "SessionManager",
+      "signature": "def save_session(self, session_path: str, data: Dict) -> None:",
+      "description": "Writes or overwrites session data to the specified path. It ensures that the necessary parent directories exist before serializing the provided data dictionary into a formatted JSON file.",
+      "params": {
+        "session_path": "The path string where the session should be saved.",
+        "data": "The dictionary containing the session data to write."
+      },
+      "returns": "None",
+      "raises": [
+        "InvalidPathError: If the path attempts to escape the root directory.",
+        "SessionAccessError: If there are general IO errors writing the file."
+      ],
+      "side_effects": "Creates necessary directories and writes data to disk.",
+      "calls": [
+        "SessionManager._resolve_session_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.update_session_content",
+      "label": "Method",
+      "name": "SessionManager.update_session_content",
+      "parent": "SessionManager",
+      "signature": "def update_session_content(self, session_path: str, content: Dict) -> None:",
+      "description": "Updates the session content, either by overwriting the entire session with a new dictionary or by replacing only the 'messages' key if the input content is a bare list. It validates the path and ensures the content structure is correct.",
+      "params": {
+        "session_path": "The path string identifying the session file to update.",
+        "content": "The new dictionary content to write to the session, or a bare list of messages."
+      },
+      "returns": "None",
+      "raises": [
+        "SessionNotFoundError: If the specified session file does not exist.",
+        "InvalidPathError: If the input content is neither a valid session dictionary nor a bare list of messages.",
+        "SessionAccessError: If there are general IO errors writing the file."
+      ],
+      "side_effects": "Reads and writes the session file to disk.",
+      "calls": [
+        "SessionManager._resolve_session_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.update_session_title",
+      "label": "Method",
+      "name": "SessionManager.update_session_title",
+      "parent": "SessionManager",
+      "signature": "def update_session_title(self, session_path: str, title: str) -> Dict:",
+      "description": "Modifies only the 'session_title' field within an existing session file. It reads the current data, updates the title, and writes the modified structure back to the file, returning a confirmation dictionary.",
+      "params": {
+        "session_path": "The path string identifying the session file.",
+        "title": "The new title string for the session."
+      },
+      "returns": "A dictionary confirming the status and the new title.",
+      "raises": [
+        "SessionNotFoundError: If the specified session file does not exist.",
+        "SessionError: If the session file is corrupted during the update.",
+        "SessionAccessError: If there are general IO errors during the update."
+      ],
+      "side_effects": "Reads and writes the session file to disk.",
+      "calls": [
+        "SessionManager._resolve_session_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/session_manager.py#SessionManager.delete_session",
+      "label": "Method",
+      "name": "SessionManager.delete_session",
+      "parent": "SessionManager",
+      "signature": "def delete_session(self, session_path: str) -> None:",
+      "description": "Removes the session file corresponding to the given path from the file system. It first validates the path to ensure it is within the allowed root directory.",
+      "params": {
+        "session_path": "The path string identifying the session file to delete."
+      },
+      "returns": "None",
+      "raises": [
+        "SessionNotFoundError: If the specified session file does not exist.",
+        "SessionAccessError: If there are general IO errors during deletion."
+      ],
+      "side_effects": "Deletes the specified file from the file system.",
+      "calls": [
+        "SessionManager._resolve_session_path"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

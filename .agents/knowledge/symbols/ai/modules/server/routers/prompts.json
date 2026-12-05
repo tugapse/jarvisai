@@ -1,0 +1,159 @@
+{
+  "source_path": "/ai/modules/server/routers/prompts.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/routers/prompts.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter()",
+      "description": "An instance of APIRouter used to define and group REST API endpoints for prompt management.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#get_prompts",
+      "label": "Function",
+      "name": "get_prompts",
+      "parent": "",
+      "signature": "async def get_prompts(request: Request, prompt_folder: Optional[str] = None)",
+      "description": "Retrieves a list of saved prompts, optionally filtering the results by a specified sub-folder. It checks if the prompt manager is configured in the application state before proceeding.",
+      "params": {
+        "request": "The FastAPI Request object containing application state.",
+        "prompt_folder": "Optional string specifying a sub-folder to filter prompts by."
+      },
+      "returns": "A dictionary containing the list of prompts under the key 'prompts'.",
+      "raises": [
+        "HTTPException 500 if the prompt manager is not configured.",
+        "HTTPException 400 if the provided prompt folder path is invalid.",
+        "HTTPException 500 if any other error occurs during prompt loading."
+      ],
+      "side_effects": "Reads the state of the application to access the prompt_manager.",
+      "calls": [
+        "request.app.state.prompt_manager.list_prompts"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#get_prompt_content",
+      "label": "Function",
+      "name": "get_prompt_content",
+      "parent": "",
+      "signature": "async def get_prompt_content(request: Request, prompt_path: str)",
+      "description": "Retrieves the full content of a specific prompt file identified by its full path. It handles cases where the prompt is missing or the path is invalid.",
+      "params": {
+        "request": "The FastAPI Request object containing application state.",
+        "prompt_path": "The full path to the prompt file."
+      },
+      "returns": "The content of the specified prompt.",
+      "raises": [
+        "HTTPException 500 if the prompt manager is not configured.",
+        "HTTPException 404 if the specified prompt is not found.",
+        "HTTPException 400 if the prompt path is invalid.",
+        "HTTPException 500 if any other error occurs during loading."
+      ],
+      "side_effects": "Reads the state of the application to access the prompt_manager.",
+      "calls": [
+        "request.app.state.prompt_manager.read_prompt"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#get_model_configs",
+      "label": "Function",
+      "name": "get_model_configs",
+      "parent": "",
+      "signature": "async def get_model_configs(request: Request, folder: Optional[str] = None)",
+      "description": "Lists all known model configurations available to the server, optionally restricting the list to configurations within a specific subfolder. It relies on the 'brain_hub' object present in the application state.",
+      "params": {
+        "request": "The FastAPI Request object containing application state.",
+        "folder": "Optional models subfolder to filter configurations by."
+      },
+      "returns": "A list of dictionaries, each containing key, model_name, model_type, and loadable status.",
+      "raises": [
+        "HTTPException 500 if the 'brain_hub' object is not configured in the application state."
+      ],
+      "side_effects": "Reads the state of the application to access the brain_hub.",
+      "calls": [
+        "getattr(request.app.state, \"brain_hub\", None).list_model_configs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#create_prompt",
+      "label": "Function",
+      "name": "create_prompt",
+      "parent": "",
+      "signature": "async def create_prompt(request: Request, payload: PromptCreateRequest)",
+      "description": "Creates a new prompt file after ensuring the caller has the necessary device authentication. It validates the path and content before instructing the prompt manager to create the entry.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "payload": "The data structure containing the prompt path and content for creation."
+      },
+      "returns": "The result returned by the prompt creation operation.",
+      "raises": [
+        "HTTPException 500 if the prompt manager is not configured.",
+        "HTTPException 400 if the provided prompt path is invalid.",
+        "HTTPException 500 if access is denied or any other error occurs during creation."
+      ],
+      "side_effects": "Requires successful authentication via require_device; modifies the prompt system state.",
+      "calls": [
+        "request.app.state.prompt_manager.create_prompt"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#update_prompt_content",
+      "label": "Function",
+      "name": "update_prompt_content",
+      "parent": "",
+      "signature": "async def update_prompt_content(request: Request, prompt_path: str, payload: PromptUpdateRequest)",
+      "description": "Updates or overwrites the content of an existing prompt file, provided the caller is authenticated. It handles cases where the target prompt does not exist or the path is invalid.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "prompt_path": "The path to the prompt file to be updated.",
+        "payload": "The data structure containing the new content for the prompt."
+      },
+      "returns": "The result returned by the prompt update operation.",
+      "raises": [
+        "HTTPException 500 if the prompt manager is not configured.",
+        "HTTPException 404 if the prompt file is not found.",
+        "HTTPException 400 if the provided prompt path is invalid.",
+        "HTTPException 500 if access is denied or any other error occurs during update."
+      ],
+      "side_effects": "Requires successful authentication via require_device; modifies the prompt file content.",
+      "calls": [
+        "request.app.state.prompt_manager.update_prompt"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/prompts.py#delete_prompt",
+      "label": "Function",
+      "name": "delete_prompt",
+      "parent": "",
+      "signature": "async def delete_prompt(request: Request, prompt_path: str)",
+      "description": "Deletes a specific prompt file after verifying the caller has the necessary device authentication. It returns a success message upon successful deletion.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "prompt_path": "The path to the prompt file to be deleted."
+      },
+      "returns": "A dictionary confirming the deletion status and message.",
+      "raises": [
+        "HTTPException 500 if the prompt manager is not configured.",
+        "HTTPException 404 if the prompt file to delete is not found.",
+        "HTTPException 400 if the provided prompt path is invalid.",
+        "HTTPException 500 if access is denied or any other error occurs during deletion."
+      ],
+      "side_effects": "Requires successful authentication via require_device; deletes the specified prompt file.",
+      "calls": [
+        "request.app.state.prompt_manager.delete_prompt"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

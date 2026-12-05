@@ -1,0 +1,35 @@
+{
+  "component": {
+    "name": "event_binder",
+    "source_path": "/ai/services/event_binder.py",
+    "doc_path": "/ai/services/event_binder.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, EventBinder, acts as the central event routing mechanism for the application, specifically connecting core chat lifecycle events and LLM streaming events to predefined callback functions. It initializes bindings by registering listeners on the Chat and BaseModel instances. Its primary role is decoupling event emission from event handling logic, ensuring modularity in the system architecture."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/event_binder.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/event_binder.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/event_binder.py",
+      "target": "/ai/services/event_binder.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

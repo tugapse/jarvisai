@@ -1,0 +1,61 @@
+{
+  "component": {
+    "name": "agent.py",
+    "source_path": "/ai/agents/agent.py",
+    "doc_path": "/ai/agents/agent.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the high-level facade for the agentic workflow, responsible for orchestrating the initialization of all core services. It manages the loading of pipeline configurations, instantiates the LLMConnector and ToolRegistry, and ultimately delegates the execution to the AgentOrchestrator. Its primary role is to provide a clean entry point for running an agentic session based on a defined configuration.",
+    "semantic_summary": "This component serves as the high-level facade for the agentic workflow, responsible for orchestrating the initialization of all core services. It manages the loading of pipeline configurations, instantiates the LLMConnector and ToolRegistry, and ultimately delegates the execution to the AgentOrchestrator. Its primary role is to provide a clean entry point for running an agentic session based on a defined configuration."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/agents/llm_connector.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/agents/agent_orchestrator.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/core/events.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent.py",
+      "target": "/ai/tools/tool_loader.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "uuid"
+    ],
+    "has_side_effects": true
+  }
+}

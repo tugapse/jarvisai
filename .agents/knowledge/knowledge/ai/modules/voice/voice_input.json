@@ -1,0 +1,53 @@
+{
+  "component": {
+    "name": "voice_input",
+    "source_path": "/ai/modules/voice/voice_input.py",
+    "doc_path": "/ai/modules/voice/voice_input.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module orchestrates the entire voice interaction pipeline, managing the flow from audio capture to final response dispatch. It handles configuration loading via VoiceSettings, utilizes a Router for decision-making between chat and agent modes, and manages the listening loop via VoiceLoop. It interfaces with external STT services and relies on internal routing logic defined by prefixes and LLM classification."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/voice/voice_input.py",
+      "target": "/ai/modules/voice/voice_input.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/voice_input.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/voice_input.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/voice_input.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "VOICE_INPUT_URL",
+      "VOICE_INPUT_TOKEN",
+      "VOICE_INPUT_LANGUAGE",
+      "VOICE_INPUT_PROMPT",
+      "WAKE_MODEL",
+      "WAKE_THRESHOLD",
+      "WAKE_FOLLOW_UP_SECONDS",
+      "WAKE_BEEP",
+      "WAKE_TARGET",
+      "VOICE_INPUT_DEVICE",
+      "VOICE_INPUT_AUDIO_FILE"
+    ],
+    "external_dependencies": [
+      "jarvis-stt",
+      "jarvis-wake"
+    ],
+    "has_side_effects": true
+  }
+}

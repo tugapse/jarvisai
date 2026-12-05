@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "Events",
+    "source_path": "/ai/core/events.py",
+    "doc_path": "/ai/core/events.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements an event management system for the AI architecture, allowing various parts of the system to communicate asynchronously. It provides methods to register named events, subscribe specific callable listeners to these events, and broadcast events by triggering them with associated data. Its core responsibility is decoupling components by providing a centralized mechanism for event notification and lifecycle management within the system."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/events.py",
+      "target": "/ai/core/events.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "transcript",
+    "source_path": "/ai/agents/chat_ui/transcript.py",
+    "doc_path": "/ai/agents/chat_ui/transcript.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements the core logic for managing a scrollable transcript display, designed for chat UI applications. It handles thread-safe appending of new text lines, managing line limits, and wrapping content based on specified display width. The Transcript class controls view state, including scroll position and visibility, while TranscriptControl integrates this logic with prompt_toolkit for rendering and mouse event handling."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/transcript.py",
+      "target": "/ai/agents/chat_ui/transcript.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading",
+      "typing",
+      "prompt_toolkit.formatted_text",
+      "prompt_toolkit.layout.controls",
+      "prompt_toolkit.mouse_events",
+      "prompt_toolkit.utils"
+    ],
+    "has_side_effects": false
+  }
+}

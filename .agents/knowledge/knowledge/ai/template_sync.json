@@ -1,0 +1,31 @@
+{
+  "component": {
+    "name": "template_sync",
+    "source_path": "/ai/template_sync.py",
+    "doc_path": "/ai/template_sync.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component is responsible for synchronizing system-wide default template files from a shipped source directory into a runtime configuration directory. It uses SHA256 hashing to detect changes between the shipped version and the existing local copy. If a local file differs from the shipped version and its hash does not match the recorded manifest, it is backed up before being overwritten by the newer source file. The process updates a manifest file to track the hashes of all synchronized templates."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/template_sync.py",
+      "target": "/ai/template_sync.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "hashlib",
+      "json",
+      "logging",
+      "os",
+      "shutil",
+      "time",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

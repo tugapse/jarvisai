@@ -1,0 +1,32 @@
+{
+  "component": {
+    "name": "setup.py",
+    "source_path": "/ai/cli/setup.py",
+    "doc_path": "/ai/cli/setup.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary CLI entry point for managing AI engine installations and configuration resets. It registers the 'ai install' and 'ai config' subcommands, defining the CLI structure. The core logic handles engine installation by checking if the script is frozen or running normally, executing the installer via subprocess or dynamic import. It is responsible for determining the project root and ensuring necessary dependencies like 'install_engines.py' are present."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/setup.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/setup.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "subprocess",
+      "pathlib",
+      "importlib.util"
+    ],
+    "has_side_effects": true
+  }
+}

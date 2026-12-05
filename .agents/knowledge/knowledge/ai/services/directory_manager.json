@@ -1,0 +1,35 @@
+{
+  "component": {
+    "name": "DirectoryManager",
+    "source_path": "/ai/services/directory_manager.py",
+    "doc_path": "/ai/services/directory_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, DirectoryManager, is responsible for orchestrating the creation and retrieval of all necessary file system paths for the AI application. It segregates paths into system, user, and legacy data structures, ensuring directories like logs, tools, and configuration exist before use. It intelligently resolves user directories by checking for specific marker subdirectories within the root or legacy paths. The class also handles specialized paths like PID storage using environment variables or temporary system directories."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/directory_manager.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/directory_manager.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "XDG_RUNTIME_DIR",
+      "USERNAME"
+    ],
+    "external_dependencies": [
+      "os",
+      "shutil",
+      "tempfile"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,271 @@
+{
+  "source_path": "/ai/cli/models.py",
+  "symbols": [
+    {
+      "id": "src/ai/cli/models.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"models\"",
+      "description": "Defines the name of the CLI command group for model configurations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"List the model configs or generate a new one\"",
+      "description": "Provides a brief description of the model configuration CLI command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Model configs live in user/models/ (yours, win) and system/models/ (shipped). ...\"\"\"",
+      "description": "Contains detailed usage instructions and descriptions for the various subcommands under 'ai models'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"list_models\": False, \"generate_config\": None, \"model_type\": None, \"force\": False, \"load_model\": None, \"unload_model\": False, \"model_status\": False, \"server_target\": None, \"on_busy\": \"wait\"}",
+      "description": "Stores default values for arguments used across the model CLI commands.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {\"--list-models\": \"ai models list\", \"-l\": \"ai models list\", \"--generate-config\": \"ai models generate\", \"--model-type\": \"ai models generate NAME --type\"}",
+      "description": "Maps legacy command-line flags to modern 'ai models' commands for backward compatibility.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#_TYPES",
+      "label": "Constant",
+      "name": "_TYPES",
+      "parent": "",
+      "signature": "_TYPES = [t.value for t in ModelType]",
+      "description": "Creates a list containing the string values of all defined ModelType enumerations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Sets up the structure for the 'models' command group by creating the main parser and attaching subcommands like list, generate, status, load, and unload.",
+      "params": {
+        "subparsers": "The subparsers object used to build the CLI structure.",
+        "parent": "The parent object for command registration."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "add_command",
+        "add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#_add_server_option",
+      "label": "Function",
+      "name": "_add_server_option",
+      "parent": "",
+      "signature": "def _add_server_option(parser):",
+      "description": "Attaches the optional '--server' argument to a given parser, allowing specification of a server target by port or URL.",
+      "params": {
+        "parser": "The parser object to which the server option should be added."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds arguments to a parser to support legacy command-line flags like --list-models and --generate-config.",
+      "params": {
+        "parser": "The parser object to which legacy arguments should be added."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#list_models",
+      "label": "Function",
+      "name": "list_models",
+      "parent": "",
+      "signature": "def list_models(out=None) -> int:",
+      "description": "Prints all available model configurations by walking user and system directories. It prioritizes user models, marking any system model that is overridden by a user model as hidden. It returns the total count of listed models.",
+      "params": {
+        "out": "The output stream or function to write results to, defaults to ai.functions.out."
+      },
+      "returns": "the total number of model configurations found and listed",
+      "raises": [],
+      "side_effects": "reads the file system by walking directories and reading JSON files",
+      "calls": [
+        "ModelOrchestrator.config_folders",
+        "os.walk",
+        "json.load"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#generate_config",
+      "label": "Function",
+      "name": "generate_config",
+      "parent": "",
+      "signature": "def generate_config(prog, args, directory_manager) -> None:",
+      "description": "Generates a new default model configuration file if one does not exist for the specified type. It determines the target user directory, checks for existing files (unless --force is used), and saves the generated structure.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed arguments containing configuration generation flags.",
+        "directory_manager": "The service responsible for managing model directories."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit when config already exists and --force is not set",
+        "SystemExit upon failure during generation or saving"
+      ],
+      "side_effects": "creates directories, writes a new JSON configuration file to the user models directory",
+      "calls": [
+        "directory_manager.get_user_models_directory",
+        "func.ensure_directory_exists",
+        "ModelConfigManager.generate_default_config",
+        "ModelConfigManager.save_config",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#list_command",
+      "label": "Function",
+      "name": "list_command",
+      "parent": "",
+      "signature": "def list_command(prog, args, directory_manager) -> None:",
+      "description": "Checks if the --list-models flag was set in the arguments; if so, it calls list_models to display all available model configurations and exits.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed arguments containing the --list-models flag.",
+        "directory_manager": "The directory management service."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit after displaying the status message"
+      ],
+      "side_effects": "",
+      "calls": [
+        "list_models"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#_print_status",
+      "label": "Function",
+      "name": "_print_status",
+      "parent": "",
+      "signature": "def _print_status(control, out) -> None:",
+      "description": "Prints the current status of the JARVIS server, including its endpoint, PID, loaded model name, and available configurations to load.",
+      "params": {
+        "control": "The ServerControl instance connected to the JARVIS server.",
+        "out": "The output stream or function to write status information to."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "control.status",
+        "control.endpoint",
+        "control.server.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#server_command",
+      "label": "Function",
+      "name": "server_command",
+      "parent": "",
+      "signature": "def server_command(prog, args, directory_manager) -> None:",
+      "description": "Handles server-related commands (status, load, unload) by first finding the target server instance. It then executes the requested action, either printing status, loading a model (respecting on_busy settings), or unloading the current model.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed arguments containing server control flags.",
+        "directory_manager": "The directory management service."
+      },
+      "returns": "",
+      "raises": [
+        "ServerControlError when the target server cannot be found or accessed"
+      ],
+      "side_effects": "communicates with the remote or local JARVIS server",
+      "calls": [
+        "ServerControl.find",
+        "_print_status",
+        "control.load",
+        "control.unload",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/models.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (generate_config, list_command, server_command)",
+      "description": "A tuple containing references to the primary functions responsible for model configuration maintenance operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "source_path": "/ai/core/llms/hf/hf_loader.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/hf/hf_loader.py#HFModelLoaderMixin",
+      "label": "Class",
+      "name": "HFModelLoaderMixin",
+      "parent": "",
+      "signature": "class HFModelLoaderMixin:",
+      "description": "Mixin class that encapsulates the logic for initializing and loading large language models from the Hugging Face Hub. It manages quantization, device placement, and caching.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/hf/hf_loader.py#HFModelLoaderMixin._load_llm_params",
+      "label": "Method",
+      "name": "HFModelLoaderMixin._load_llm_params",
+      "parent": "HFModelLoaderMixin",
+      "signature": "def _load_llm_params(self, **kwargs):",
+      "description": "Loads the base LLM parameters, initializes PyTorch CUDA, and sets up the environment for model loading. It logs preparation start and configures loading arguments based on quantization settings.",
+      "params": {
+        "kwargs": "Additional keyword arguments passed to the superclass method."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.torch_lib, self.tokenizer, self.model, and internal state variables like self.quantization_bits.",
+      "calls": [
+        "super()._load_llm_params",
+        "self.init_pytorch_cuda",
+        "func.log",
+        "func.debug",
+        "load_pretrained"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "source_path": "/ai/main.py",
+  "symbols": [
+    {
+      "id": "src/ai/main.py#get_project_version",
+      "label": "Function",
+      "name": "get_project_version",
+      "parent": "",
+      "signature": "def get_project_version() -> str:",
+      "description": "Reads the project version from the pyproject.toml file, attempting to locate it relative to the current execution context or within a bundled environment. It extracts the version string using regex, falling back to '0.0.0-dev' if the file or the version key is missing.",
+      "params": {},
+      "returns": "The project version string or a fallback identifier.",
+      "raises": [],
+      "side_effects": "Reads the pyproject.toml file from disk or bundle path.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#__version__",
+      "label": "Variable",
+      "name": "__version__",
+      "parent": "",
+      "signature": "__version__ = get_project_version()",
+      "description": "Stores the determined project version string, calculated by calling get_project_version().",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "get_project_version"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#__logo",
+      "label": "Variable",
+      "name": "__logo",
+      "parent": "",
+      "signature": "__logo = func.get_logo_asci()",
+      "description": "Stores the ASCII logo string obtained by calling func.get_logo_asci().",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "func.get_logo_asci"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#check_dependencies",
+      "label": "Function",
+      "name": "check_dependencies",
+      "parent": "",
+      "signature": "def check_dependencies():",
+      "description": "Performs a diagnostic boot check to ensure required external Python modules are available. It checks for 'colorama', 'prompt_toolkit', and 'requests'; if any are missing, it prints an error message and terminates the program with exit code 1.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Prints to console; calls sys.exit(1) if dependencies are missing.",
+      "calls": [
+        "importlib.util.find_spec"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#hack_warnings",
+      "label": "Function",
+      "name": "hack_warnings",
+      "parent": "",
+      "signature": "def hack_warnings():",
+      "description": "Configures the runtime environment to suppress noise from third-party libraries. It sets environment variables TQDM_DISABLE, BITSANDBYTES_NOWELCOME, and TRANSFORMERS_VERBOSITY, and configures logging filters for 'huggingface_hub' and 'torch.utils._pytree'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Modifies os.environ; configures logging levels and adds a custom logging filter.",
+      "calls": [
+        "_TorchPytreeEnumNoise"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#_TorchPytreeEnumNoise",
+      "label": "Class",
+      "name": "_TorchPytreeEnumNoise",
+      "parent": "",
+      "signature": "class _TorchPytreeEnumNoise(logging.Filter):",
+      "description": "A logging filter designed to suppress a specific deprecation warning related to 'register_constant()' occurring within torch's pytree logging mechanism.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#_TorchPytreeEnumNoise.filter",
+      "label": "Method",
+      "name": "_TorchPytreeEnumNoise.filter",
+      "parent": "_TorchPytreeEnumNoise",
+      "signature": "def filter(self, record: logging.LogRecord) -> bool:",
+      "description": "Filters log records, returning False if the message contains 'register_constant()', thereby dropping the specified warning.",
+      "params": {
+        "record": "The logging record object"
+      },
+      "returns": "True if the record should be processed, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#load_args",
+      "label": "Function",
+      "name": "load_args",
+      "parent": "",
+      "signature": "def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:",
+      "description": "Parses command-line arguments using argparse, generating a descriptive help message that includes the current project version and usage instructions. It returns both the ArgumentParser object and the resulting Namespace object.",
+      "params": {},
+      "returns": "A tuple containing the ArgumentParser and the parsed Namespace.",
+      "raises": [],
+      "side_effects": "Prints the logo if '-h' or '--help' is present; relies on ai.cli.parse_args for actual parsing.",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#_instance_mode",
+      "label": "Function",
+      "name": "_instance_mode",
+      "parent": "",
+      "signature": "def _instance_mode(args, maintenance_keys) -> str:",
+      "description": "Determines the operational mode of the running instance by checking specific attributes on the parsed arguments. It prioritizes 'server', then checks for any maintenance keys, then checks for 'agent' or 'resume'/'pipeline', defaulting to 'chat'.",
+      "params": {
+        "args": "The parsed command-line arguments Namespace",
+        "maintenance_keys": "A list of argument keys that indicate maintenance mode"
+      },
+      "returns": "A string representing the instance mode ('server', 'maintenance', 'agent', or 'chat').",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#signal_exit_code",
+      "label": "Function",
+      "name": "signal_exit_code",
+      "parent": "",
+      "signature": "def signal_exit_code(signum: int, serving: bool = False) -> int:",
+      "description": "Calculates the appropriate system exit code based on the received signal number and whether the process is running as a server. It returns 0 if serving (normal stop), or 128 + signal number if not serving (interrupted).",
+      "params": {
+        "signum": "The signal number received",
+        "serving": "Boolean indicating if the process is running as a server (default False)"
+      },
+      "returns": "The calculated integer exit code.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/main.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run():",
+      "description": "Executes the main orchestration sequence for the JARVIS system. It parses arguments, performs dependency and warning checks, loads configuration, initializes the Program and managers, sets up signal handlers for graceful shutdown, and then delegates control based on the determined operational mode (maintenance, server, or interactive chat/agent).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Interacts with filesystem (via config loading); modifies global state (logging, environment); controls process termination via sys.exit; registers signal handlers.",
+      "calls": [
+        "load_args",
+        "check_dependencies",
+        "hack_warnings",
+        "ProgramConfig.load",
+        "Program.load_config",
+        "DirectoryManager",
+        "ProcessManager.set_state",
+        "ProcessManager.start",
+        "func.log",
+        "prog.shutdown",
+        "gc.collect",
+        "signal_exit_code",
+        "cli_args_processor.parse_args",
+        "prog.init_config",
+        "prog.init_program",
+        "prog.run"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

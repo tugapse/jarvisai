@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "agent",
+    "source_path": "/ai/cli/agent.py",
+    "doc_path": "/ai/cli/agent.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the command-line interface structure for the AI agent pipeline, enabling interactive chat, one-shot tasks, and session resumption. It registers the 'agent' command using an external parser structure and defines default execution parameters like session ID and pipeline selection. It handles both modern and legacy command-line flags for backward compatibility."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/agent.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

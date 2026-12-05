@@ -1,0 +1,193 @@
+{
+  "source_path": "/ai/system_service/launcher.py",
+  "symbols": [
+    {
+      "id": "ai/system_service/launcher.py#ENV_PASSTHROUGH",
+      "label": "Constant",
+      "name": "ENV_PASSTHROUGH",
+      "parent": "",
+      "signature": "ENV_PASSTHROUGH = (\"PATH\", \"LD_LIBRARY_PATH\", \"CUDA_HOME\", \"CUDA_PATH\", \"CUDA_VISIBLE_DEVICES\", \"HF_HOME\", \"HF_HUB_CACHE\", \"XDG_CACHE_HOME\", \"OLLAMA_HOST\", \"AI_ENGINE_STATUS_FILE\")",
+      "description": "A tuple containing names of environment variables that are copied to the service environment if they exist in the current process's environment.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#ENV_FILE_VARS",
+      "label": "Constant",
+      "name": "ENV_FILE_VARS",
+      "parent": "",
+      "signature": "ENV_FILE_VARS = (\"GEMINI_API_KEY\", \"AI_API_KEY\", \"AI_API_BASE_URL\", \"AI_AZURE_ENDPOINT\", \"AI_API_VERSION\", \"GOOGLE_APPLICATION_CREDENTIALS\", \"GOOGLE_CLOUD_PROJECT\", \"HF_TOKEN\", \"OPENAI_API_KEY\")",
+      "description": "A tuple containing names of credential variable names that must be explicitly provided to the service environment and are never copied automatically.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#RUNTIME_ENV",
+      "label": "Constant",
+      "name": "RUNTIME_ENV",
+      "parent": "",
+      "signature": "RUNTIME_ENV = {\"TQDM_DISABLE\": \"1\", \"PYTHONUNBUFFERED\": \"1\", \"PYTHONUTF8\": \"1\", \"JARVIS_SERVICE\": \"1\"}",
+      "description": "A dictionary containing hardcoded environment settings that are applied to all service runs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#Launch",
+      "label": "Class",
+      "name": "Launch",
+      "parent": "",
+      "signature": "class Launch(dataclasses.dataclass):",
+      "description": "Data structure holding the necessary components to launch the JARVIS service, including the executable, arguments, and environment configuration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#Launch.command",
+      "label": "Property",
+      "name": "Launch.command",
+      "parent": "Launch",
+      "signature": "def command(self) -> List[str]:",
+      "description": "Returns the complete command list by combining the executable and its arguments.",
+      "params": {},
+      "returns": "a list of strings representing the full command",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#main_script",
+      "label": "Function",
+      "name": "main_script",
+      "parent": "",
+      "signature": "def main_script() -> str:",
+      "description": "Determines and returns the absolute path to the main entry point file, 'ai/main.py', regardless of whether the code is run from a source checkout or site-packages.",
+      "params": {},
+      "returns": "the absolute path to main.py",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#is_frozen",
+      "label": "Function",
+      "name": "is_frozen",
+      "parent": "",
+      "signature": "def is_frozen() -> bool:",
+      "description": "Checks if the current Python execution environment is a frozen executable by inspecting the sys module.",
+      "params": {},
+      "returns": "True if running as a frozen executable, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#interpreter",
+      "label": "Function",
+      "name": "interpreter",
+      "parent": "",
+      "signature": "def interpreter(windowless: bool = False, platform: str = sys.platform) -> str:",
+      "description": "Returns the path to the current Python executable, adjusting it to use 'pythonw.exe' on Windows when windowless mode is requested and the environment is not frozen.",
+      "params": {
+        "windowless": "If True, attempts to use pythonw.exe on Windows to prevent a console window from opening.",
+        "platform": "The operating system platform (e.g., 'win32', 'linux')."
+      },
+      "returns": "the path to the appropriate Python executable",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#base_command",
+      "label": "Function",
+      "name": "base_command",
+      "parent": "",
+      "signature": "def base_command(windowless: bool = False, platform: str = sys.platform) -> List[str]:",
+      "description": "Constructs the base command list required to start JARVIS. If the environment is frozen, it uses sys.executable; otherwise, it uses the interpreter path, the faulthandler flag, and the path to main.py.",
+      "params": {
+        "windowless": "If True, specifies the windowless execution mode.",
+        "platform": "The operating system platform."
+      },
+      "returns": "a list of strings representing the base command",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "interpreter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#service_launch",
+      "label": "Function",
+      "name": "service_launch",
+      "parent": "",
+      "signature": "def service_launch(root: Optional[str] = None, platform: str = sys.platform, environ: Optional[Dict[str, str]] = None) -> Launch:",
+      "description": "Generates a Launch object detailing how to start the service command ('service run'). It determines the root directory, constructs the command by appending 'service run', and filters environment variables based on ENV_PASSTHROUGH.",
+      "params": {
+        "root": "Optional root directory path.",
+        "platform": "The operating system platform.",
+        "environ": "The current environment dictionary, defaulting to os.environ."
+      },
+      "returns": "a fully populated Launch object",
+      "raises": [],
+      "side_effects": "reads the environment variables from os.environ if none is provided",
+      "calls": [
+        "base_command"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#server_command",
+      "label": "Function",
+      "name": "server_command",
+      "parent": "",
+      "signature": "def server_command(platform: str = sys.platform) -> List[str]:",
+      "description": "Constructs the command list for starting a plain 'ai server' execution, which does not involve running the full service logic.",
+      "params": {
+        "platform": "The operating system platform."
+      },
+      "returns": "a list of strings representing the server command",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "base_command"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/launcher.py#missing_env_vars",
+      "label": "Function",
+      "name": "missing_env_vars",
+      "parent": "",
+      "signature": "def missing_env_vars(environ: Optional[Dict[str, str]] = None) -> List[str]:",
+      "description": "Filters the list of credential variables (ENV_FILE_VARS) to return only those that are present in the provided or current environment.",
+      "params": {
+        "environ": "The environment dictionary to check against, defaulting to os.environ."
+      },
+      "returns": "a list of environment variable names that must be sourced externally",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

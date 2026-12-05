@@ -1,0 +1,37 @@
+{
+  "component": {
+    "name": "SpeechBridge",
+    "source_path": "/ai/modules/voice/speech_bridge.py",
+    "doc_path": "/ai/modules/voice/speech_bridge.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a text-to-speech interface manager, responsible for receiving raw text input and preparing it for voice synthesis. It performs crucial preprocessing steps, including stripping markdown, intelligently chunking text based on sentence boundaries, and transforming file paths to ensure natural spoken output. It manages state transitions, particularly for handling code blocks, and delegates the final synthesis to an injected voice module."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/voice/speech_bridge.py",
+      "target": "/ai/modules/voice/speech_bridge.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/speech_bridge.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/speech_bridge.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "random",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

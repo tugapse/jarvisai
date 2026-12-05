@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "MIMETypeFixerMiddleware",
+    "source_path": "/ai/modules/server/middleware.py",
+    "doc_path": "/ai/modules/server/middleware.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements an ASGI middleware responsible for inspecting incoming HTTP requests targeting static assets. Its primary role is to ensure that the 'Content-Type' header is correctly set based on the requested file extension (.js, .css, .png, etc.). It intercepts requests, determines the correct MIME type, and injects the header into the scope if it is missing, ensuring proper browser rendering of static content."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/middleware.py",
+      "target": "/ai/modules/server/middleware.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/middleware.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

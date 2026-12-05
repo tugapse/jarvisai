@@ -1,0 +1,17 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/__init__.py",
+    "doc_path": "/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the package initializer for the repository, defining the overall package structure and namespace. Its primary role is to expose core components from submodules, allowing external code to access them directly via the package name. It contains no specific implementation logic but rather defines the entry points and organization of the package contents."
+  },
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "source_path": "/ai/modules/vector_memory/vector_memory_module.py",
+  "symbols": [
+    {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule",
+      "label": "Class",
+      "name": "VectorMemoryModule",
+      "parent": "",
+      "signature": "class VectorMemoryModule(BaseModule):",
+      "description": "Module wrapper that manages the lifecycle of the VectorMemory system. It allows the memory instance to be initialized and re-targeted based on session context when the module registry calls initialize.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule.__init__",
+      "label": "Constructor",
+      "name": "VectorMemoryModule.__init__",
+      "parent": "VectorMemoryModule",
+      "signature": "def __init__(self, db_path: str, **kwargs):",
+      "description": "Initializes the module wrapper by setting the database path and storing any additional keyword arguments. It also initializes a threading lock for thread safety.",
+      "params": {
+        "db_path": "Path to the persistent database directory.",
+        "kwargs": "Additional arguments for VectorMemory (weights, llm_importance, etc.)."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule.initialize",
+      "label": "Method",
+      "name": "VectorMemoryModule.initialize",
+      "parent": "VectorMemoryModule",
+      "signature": "def initialize(self, session_id: str, llm: Optional[BaseModel], scope_key: Optional[str] = None):",
+      "description": "Initializes or re-targets the underlying VectorMemory instance. If an instance exists with the same scope key, it updates the session ID and LLM reference instead of recreating it. If no matching instance exists, it attempts to create a new VectorMemory instance using the provided configuration.",
+      "params": {
+        "session_id": "The unique ID for the current session.",
+        "llm": "The LLM instance used for reflection.",
+        "scope_key": "Key naming the memory collection (see resolve_ltm_scope)."
+      },
+      "returns": "",
+      "raises": [
+        "Exception when VectorMemory fails to start"
+      ],
+      "side_effects": "Mutates self._instance and self._is_initialized; acquires and releases self._lock.",
+      "calls": [
+        "func.log",
+        "func.error",
+        "VectorMemory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule.get_instance",
+      "label": "Method",
+      "name": "VectorMemoryModule.get_instance",
+      "parent": "VectorMemoryModule",
+      "signature": "def get_instance(self) -> Optional[VectorMemory]:",
+      "description": "Returns the active VectorMemory instance if it has been successfully initialized; otherwise, it returns None.",
+      "params": {},
+      "returns": "The initialized VectorMemory instance or None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule.shutdown",
+      "label": "Method",
+      "name": "VectorMemoryModule.shutdown",
+      "parent": "VectorMemoryModule",
+      "signature": "def shutdown(self):",
+      "description": "Performs cleanup operations for the vector memory module by explicitly setting the instance and initialization flag to None.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self._instance and self._is_initialized.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

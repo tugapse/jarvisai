@@ -1,4 +1,5 @@
 .*
+!.agents
 !.gitignore
 !.gitattributes
 installed_engines.json

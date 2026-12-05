@@ -1,0 +1,127 @@
+{
+  "component": {
+    "name": "ModelOrchestrator",
+    "source_path": "/ai/services/model_orchestrator.py",
+    "doc_path": "/ai/services/model_orchestrator.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ModelOrchestrator class serves as the central service layer for managing the entire lifecycle of language models within the application. It is responsible for locating, loading, configuring, and maintaining the state of the active LLM instance by coordinating interactions between configuration, file system management, and the core engine. It handles complex state transitions, including graceful shutdown of previous models and implementing GPU memory fallback mechanisms during loading."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/services/model_orchestrator.py#ModelOrchestrator",
+      "label": "Class",
+      "name": "ModelOrchestrator",
+      "signature": "class ModelOrchestrator"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#__init__",
+      "label": "Method",
+      "name": "__init__",
+      "signature": "def __init__(self, config: ProgramConfig)"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#config_folders",
+      "label": "Method",
+      "name": "config_folders",
+      "signature": "def config_folders() -> list"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#find_config_file",
+      "label": "Method",
+      "name": "find_config_file",
+      "signature": "def find_config_file(model_config_name: Optional[str]) -> Optional[str]"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#list_config_files",
+      "label": "Method",
+      "name": "list_config_files",
+      "signature": "def list_config_files() -> Dict[str, str]"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#load",
+      "label": "Method",
+      "name": "load",
+      "signature": "def load(self, model_config_name: str, system_prompt: str, tool_registry:Optional[ToolRegistry] = None, model_config_data: Optional[dict] = None, raise_errors: bool = False, gpu_fallback: bool = False, use_server: bool = False) -> BaseModel"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#_load_via_server",
+      "label": "Method",
+      "name": "_load_via_server",
+      "signature": "def _load_via_server(model_config_name: str, model_config_data: dict, system_prompt: str, tool_registry: Optional[ToolRegistry], finder=None) -> Optional[BaseModel]"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#_init_model_params",
+      "label": "Method",
+      "name": "_init_model_params",
+      "signature": "def _init_model_params(self)"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#get_params",
+      "label": "Method",
+      "name": "get_params",
+      "signature": "def get_params() -> Dict[str, Any]"
+    },
+    {
+      "id": "/ai/services/model_orchestrator.py#get_chat_name",
+      "label": "Method",
+      "name": "get_chat_name",
+      "signature": "def get_chat_name() -> str"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/services/engine_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/core/llms/load_errors.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/tools/tool_registry.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/services/gpu_advisor.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/services/local_server.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/model_orchestrator.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

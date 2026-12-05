@@ -1,0 +1,139 @@
+{
+  "source_path": "/ai/modules/server/server_module.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule",
+      "label": "Class",
+      "name": "JarvisServerModule",
+      "parent": "",
+      "signature": "class JarvisServerModule(BaseModule):",
+      "description": "Service that wraps the JARVIS Brain Server, managing its lifecycle, including initialization of the FastAPI application and running the server in a background thread.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule.__init__",
+      "label": "Constructor",
+      "name": "JarvisServerModule.__init__",
+      "parent": "JarvisServerModule",
+      "signature": "def __init__(self, host: str = \"0.0.0.0\", port: int = 8000, **kwargs):",
+      "description": "Initializes the Server Module configuration by setting the binding host, port, and storing any additional keyword arguments.",
+      "params": {
+        "host": "IP to bind the server to (default: \"0.0.0.0\")",
+        "port": "Port for the API (default: 8000)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule.initialize",
+      "label": "Method",
+      "name": "JarvisServerModule.initialize",
+      "parent": "JarvisServerModule",
+      "signature": "def initialize(self, config: Any, orchestrator: Any, history_manager: HistoryManager):",
+      "description": "Initializes the Brain Server by creating or retrieving the BrainHub, building the FastAPI application, setting up Uvicorn configuration, and publishing a local CLI token.",
+      "params": {
+        "config": "The global configuration object",
+        "orchestrator": "The existing model manager for the Main PC",
+        "history_manager": "Optional history manager"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "sets self._brain_hub, self._fastapi_app, and self._uvicorn_server; registers atexit handler",
+      "calls": [
+        "BrainHub",
+        "create_app",
+        "self._publish_local_token"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule.start",
+      "label": "Method",
+      "name": "JarvisServerModule.start",
+      "parent": "JarvisServerModule",
+      "signature": "def start(self):",
+      "description": "Starts the server by creating and running a daemonized thread targeting the Uvicorn server's run method, blocking the current thread until the server stops.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "starts a new thread, potentially blocking the caller",
+      "calls": [
+        "self._uvicorn_server.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule._publish_local_token",
+      "label": "Method",
+      "name": "JarvisServerModule._publish_local_token",
+      "parent": "JarvisServerModule",
+      "signature": "def _publish_local_token(self) -> None:",
+      "description": "Publishes a local CLI token for unpaired use by writing it to a file based on the process ID, and registers a cleanup function using atexit.",
+      "params": {},
+      "returns": "None",
+      "raises": [
+        "Exception when writing the local CLI token"
+      ],
+      "side_effects": "writes to the file system, registers atexit handler",
+      "calls": [
+        "local_token_path",
+        "remove_stale_tokens",
+        "self._fastapi_app.state.auth.publish_local_token"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule._remove_local_token",
+      "label": "Method",
+      "name": "JarvisServerModule._remove_local_token",
+      "parent": "JarvisServerModule",
+      "signature": "def _remove_local_token(self) -> None:",
+      "description": "Removes the local CLI token file if it was successfully created during initialization.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "removes a file from the file system",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule.get_instance",
+      "label": "Method",
+      "name": "JarvisServerModule.get_instance",
+      "parent": "JarvisServerModule",
+      "signature": "def get_instance(self) -> Optional[BrainHub]:",
+      "description": "Returns the currently active BrainHub instance managed by the server module.",
+      "params": {},
+      "returns": "the BrainHub instance, or None if not initialized",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/server_module.py#JarvisServerModule.shutdown",
+      "label": "Method",
+      "name": "JarvisServerModule.shutdown",
+      "parent": "JarvisServerModule",
+      "signature": "def shutdown(self):",
+      "description": "Gracefully stops the API server by setting an exit flag on the Uvicorn server, removes the local token, and unloads the BrainHub's models to release VRAM.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "sets self._uvicorn_server.should_exit to True, removes the local token file, sets self._brain_hub and self._fastapi_app to None",
+      "calls": [
+        "self._remove_local_token",
+        "self._brain_hub.unload_brain"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

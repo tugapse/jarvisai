@@ -1,0 +1,303 @@
+{
+  "source_path": "/ai/system_service/base.py",
+  "symbols": [
+    {
+      "id": "ai/system_service/base.py#ServiceError",
+      "label": "Class",
+      "name": "ServiceError",
+      "parent": "",
+      "signature": "class ServiceError(Exception):",
+      "description": "Represents an error that occurred during a service operation, intended to convey a user-friendly message.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceStatus",
+      "label": "Type",
+      "name": "ServiceStatus",
+      "parent": "",
+      "signature": "@dataclass\nclass ServiceStatus:",
+      "description": "A data structure holding the current operational status of a managed service on a specific platform.",
+      "params": {
+        "installed": "Boolean indicating if the service definition is registered.",
+        "enabled": "Boolean indicating if the service is configured to start automatically on boot or login (default False).",
+        "active": "Boolean indicating if the service is currently running (default False).",
+        "state": "String representing the platform-specific status (e.g., 'active', 'failed') (default 'not installed').",
+        "pid": "Optional integer representing the process ID of the running service.",
+        "since": "Optional string indicating when the service started.",
+        "definition": "Optional string containing the service definition file or task name.",
+        "details": "A list of tuples providing additional status details."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#Runner",
+      "label": "Type",
+      "name": "Runner",
+      "parent": "",
+      "signature": "Callable[..., subprocess.CompletedProcess]",
+      "description": "A type alias defining a callable that executes a command and returns a subprocess.CompletedProcess object.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend",
+      "label": "Class",
+      "name": "ServiceBackend",
+      "parent": "ABC",
+      "signature": "class ServiceBackend(ABC):",
+      "description": "Abstract base class defining the contract for managing the Brain Server lifecycle on various operating systems (e.g., systemd, Task Scheduler).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.kind",
+      "label": "Property",
+      "name": "ServiceBackend.kind",
+      "parent": "ServiceBackend",
+      "signature": "kind = \"\"",
+      "description": "A static attribute used to identify the specific type of backend implementation (e.g., \"systemd user service\").",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.__init__",
+      "label": "Constructor",
+      "name": "ServiceBackend.__init__",
+      "parent": "ServiceBackend",
+      "signature": "def __init__(self, runner: Optional[Runner] = None):",
+      "description": "Initializes the backend, setting the command runner to a custom callable if provided, otherwise defaulting to subprocess.run.",
+      "params": {
+        "runner": "An optional callable conforming to Runner type, used to execute platform commands."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.run",
+      "label": "Method",
+      "name": "ServiceBackend.run",
+      "parent": "ServiceBackend",
+      "signature": "def run(self, command: Sequence[str], check: bool = True) -> subprocess.CompletedProcess:",
+      "description": "Executes a platform command using the configured runner. If the 'check' flag is true and the command returns a non-zero exit code, it raises a ServiceError capturing stderr/stdout.",
+      "params": {
+        "command": "A sequence of strings representing the command and its arguments.",
+        "check": "If True, raises ServiceError if the command fails (default True)."
+      },
+      "returns": "The subprocess.CompletedProcess object returned by the runner.",
+      "raises": [
+        "ServiceError when the command fails and check is True",
+        "ServiceError when the executable specified in the command is not found"
+      ],
+      "side_effects": "Executes an external process via self._runner.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.available",
+      "label": "Method",
+      "name": "ServiceBackend.available",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef available(self) -> Optional[str]:",
+      "description": "Returns a string describing the backend if it is applicable to the current environment; returns None otherwise.",
+      "params": {},
+      "returns": "Optional[str] describing the backend, or None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.render",
+      "label": "Method",
+      "name": "ServiceBackend.render",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef render(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Generates the service definition string (e.g., systemd unit file or task XML) required for the given launch configuration, without performing any installation.",
+      "params": {
+        "launch": "The Launch object containing service configuration.",
+        "boot": "Boolean indicating if the service should be configured for boot startup (default False)."
+      },
+      "returns": "The generated service definition string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.install",
+      "label": "Method",
+      "name": "ServiceBackend.install",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef install(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Registers the service definition on the platform and enables autostart if necessary; returns the location where the definition was written.",
+      "params": {
+        "launch": "The Launch object containing service configuration.",
+        "boot": "Boolean indicating if the service should be configured for boot startup (default False)."
+      },
+      "returns": "A string indicating where the service definition was written.",
+      "raises": [],
+      "side_effects": "Writes/registers the service definition on the operating system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.uninstall",
+      "label": "Method",
+      "name": "ServiceBackend.uninstall",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef uninstall(self) -> None:",
+      "description": "Stops the service and removes its associated definition from the operating system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Removes the service definition from the operating system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.start",
+      "label": "Method",
+      "name": "ServiceBackend.start",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef start(self) -> None: ...",
+      "description": "Starts the managed service on the platform.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts the external service process.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.stop",
+      "label": "Method",
+      "name": "ServiceBackend.stop",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef stop(self) -> None: ...",
+      "description": "Stops the running managed service on the platform.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Stops the external service process.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.restart",
+      "label": "Method",
+      "name": "ServiceBackend.restart",
+      "parent": "ServiceBackend",
+      "signature": "def restart(self) -> None:",
+      "description": "Restarts the service by first calling stop() and subsequently calling start().",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Stops and then starts the external service process.",
+      "calls": [
+        "ServiceBackend.stop",
+        "ServiceBackend.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.enable",
+      "label": "Method",
+      "name": "ServiceBackend.enable",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef enable(self) -> None:",
+      "description": "Configures the service to start automatically upon system boot or user login, and starts it immediately.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Modifies system configuration to enable autostart and starts the service.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.disable",
+      "label": "Method",
+      "name": "ServiceBackend.disable",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef disable(self) -> None:",
+      "description": "Disables the service from starting automatically on boot or login, while preserving its definition.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Modifies system configuration to prevent autostart.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.status",
+      "label": "Method",
+      "name": "ServiceBackend.status",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef status(self) -> ServiceStatus: ...",
+      "description": "Retrieves the current operational state of the service and returns it encapsulated in a ServiceStatus object.",
+      "params": {},
+      "returns": "A ServiceStatus object reflecting the service's current state.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.logs",
+      "label": "Method",
+      "name": "ServiceBackend.logs",
+      "parent": "ServiceBackend",
+      "signature": "@abstractmethod\ndef logs(self, lines: int = 100, follow: bool = False) -> int:",
+      "description": "Retrieves and prints the specified number of recent log lines, with an option to continuously follow the log stream.",
+      "params": {
+        "lines": "The maximum number of log lines to retrieve (default 100).",
+        "follow": "If True, the method will continuously follow the log output."
+      },
+      "returns": "An exit code from the logging operation.",
+      "raises": [],
+      "side_effects": "Prints log lines to standard output.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/base.py#ServiceBackend.notes",
+      "label": "Method",
+      "name": "ServiceBackend.notes",
+      "parent": "ServiceBackend",
+      "signature": "def notes(self, launch: Launch, boot: bool = False) -> List[str]:",
+      "description": "Provides supplementary information or notes that the user should be aware of after the service has been installed.",
+      "params": {
+        "launch": "The Launch object containing service configuration.",
+        "boot": "Boolean indicating if the service should be configured for boot startup (default False)."
+      },
+      "returns": "A list of strings containing supplementary notes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "source_path": "/ai/modules/base_module.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/base_module.py#ModuleTools",
+      "label": "Class",
+      "name": "ModuleTools",
+      "parent": "",
+      "signature": "class ModuleTools:",
+      "description": "Container that holds module-specific tools, allowing modules to define and expose their own set of callable functions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ModuleTools.__init__",
+      "label": "Constructor",
+      "name": "ModuleTools.__init__",
+      "parent": "ModuleTools",
+      "signature": "def __init__(self):",
+      "description": "Initializes the ModuleTools container by setting up an empty dictionary to store registered tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ModuleTools.register_tool",
+      "label": "Method",
+      "name": "ModuleTools.register_tool",
+      "parent": "ModuleTools",
+      "signature": "def register_tool(self, name: str, func: Any):",
+      "description": "Registers a callable function or object under a unique name within the tool container.",
+      "params": {
+        "name": "The unique name under which the tool will be registered.",
+        "func": "The callable function or object to be registered as a tool."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ModuleTools.get_tools",
+      "label": "Method",
+      "name": "ModuleTools.get_tools",
+      "parent": "ModuleTools",
+      "signature": "def get_tools(self) -> dict:",
+      "description": "Returns all the tools that have been registered within the container as a dictionary.",
+      "params": {},
+      "returns": "A dictionary containing all registered tools.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule",
+      "label": "Class",
+      "name": "BaseModule",
+      "parent": "",
+      "signature": "class BaseModule:",
+      "description": "Fundamental blueprint for all JARVIS modules, enforcing a consistent lifecycle for pluggable components.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule.__init__",
+      "label": "Constructor",
+      "name": "BaseModule.__init__",
+      "parent": "BaseModule",
+      "signature": "def __init__(self, module_name: str, **kwargs):",
+      "description": "Initializes the BaseModule by setting its unique name, storing any provided keyword arguments, and setting up internal state flags.",
+      "params": {
+        "module_name": "A unique string identifier for this module.",
+        "kwargs": "Additional keyword arguments passed to the module upon creation."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule.initialize",
+      "label": "Method",
+      "name": "BaseModule.initialize",
+      "parent": "BaseModule",
+      "signature": "def initialize(self, *args, **kwargs):",
+      "description": "Sets up the module's internal logic or engine; this method is intended to be overridden by subclasses to contain specific setup logic. It checks if the module is already initialized and logs a warning if it is.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls func.log to record initialization status",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule.get_instance",
+      "label": "Method",
+      "name": "BaseModule.get_instance",
+      "parent": "BaseModule",
+      "signature": "def get_instance(self) -> Any:",
+      "description": "Returns the active instance or engine managed by the module. It checks the initialization state; if not initialized, it calls func.error and returns nothing usable.",
+      "params": {},
+      "returns": "The active instance of the module's engine, or nothing if not initialized.",
+      "raises": [
+        "func.error when the module has not been initialized"
+      ],
+      "side_effects": "calls func.error if initialization check fails",
+      "calls": [
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule.is_active",
+      "label": "Property",
+      "name": "BaseModule.is_active",
+      "parent": "BaseModule",
+      "signature": "@property\ndef is_active(self) -> bool:",
+      "description": "Determines if the module is currently active, which requires both the module to be initialized and an instance to be set.",
+      "params": {},
+      "returns": "Boolean indicating the active state of the module.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#BaseModule.shutdown",
+      "label": "Method",
+      "name": "BaseModule.shutdown",
+      "parent": "BaseModule",
+      "signature": "def shutdown(self):",
+      "description": "Performs standard cleanup logic by logging the shutdown event and resetting both the instance and the initialization state to false.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "resets self._instance and self._is_initialized",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule",
+      "label": "Class",
+      "name": "ToolModule",
+      "parent": "BaseModule",
+      "signature": "class ToolModule(BaseModule, ToolCategory):",
+      "description": "A specialized module designed to expose a specific category of agent tools. It inherits from BaseModule and ToolCategory, allowing agents to discover its category and description.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.__init__",
+      "label": "Constructor",
+      "name": "ToolModule.__init__",
+      "parent": "ToolModule",
+      "signature": "def __init__(self, module_name: str, tool_functions, description: str = \"\", category: str = \"\", **kwargs):",
+      "description": "Initializes the ToolModule, setting its name (derived from category or module_name), description, and storing the list of tool functions provided.",
+      "params": {
+        "module_name": "The unique name for the module.",
+        "tool_functions": "A collection of functions intended to be registered as tools.",
+        "description": "A descriptive string for the module (default is empty).",
+        "category": "The category name for the module (default is empty).",
+        "kwargs": "Additional keyword arguments passed to the module upon creation."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.get_category_tools",
+      "label": "Method",
+      "name": "ToolModule.get_category_tools",
+      "parent": "ToolModule",
+      "signature": "def get_category_tools(self):",
+      "description": "Returns the list of functions that this module is responsible for exposing as tools.",
+      "params": {},
+      "returns": "A list of the tool functions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.initialize",
+      "label": "Method",
+      "name": "ToolModule.initialize",
+      "parent": "ToolModule",
+      "signature": "def initialize(self, *args, **kwargs):",
+      "description": "Initializes the tool module by iterating over its stored functions and registering each one with the internal tool container. It then sets itself as the active instance and marks the module as initialized.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "registers tools via self.tools.register_tool, sets self._instance and self._is_initialized",
+      "calls": [
+        "self.tools.register_tool",
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.get_instance",
+      "label": "Method",
+      "name": "ToolModule.get_instance",
+      "parent": "ToolModule",
+      "signature": "def get_instance(self):",
+      "description": "Retrieves the module instance, automatically calling initialize() if the module has not been initialized yet to ensure tools are registered before access.",
+      "params": {},
+      "returns": "The active instance of the module.",
+      "raises": [],
+      "side_effects": "may call self.initialize() if not initialized",
+      "calls": [
+        "self.initialize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.tool_names",
+      "label": "Property",
+      "name": "ToolModule.tool_names",
+      "parent": "ToolModule",
+      "signature": "@property\ndef tool_names(self):",
+      "description": "Returns a list containing the names of all tool functions associated with this module.",
+      "params": {},
+      "returns": "A list of strings representing tool names.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/base_module.py#ToolModule.shutdown",
+      "label": "Method",
+      "name": "ToolModule.shutdown",
+      "parent": "ToolModule",
+      "signature": "def shutdown(self):",
+      "description": "Cleans up the tool module by resetting its internal tool container to an empty state before calling the parent's shutdown method.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "resets self.tools to a new ModuleTools instance",
+      "calls": [
+        "self.tools.__init__",
+        "super.shutdown"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

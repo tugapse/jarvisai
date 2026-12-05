@@ -1,0 +1,17 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/agents/chat_ui/__init__.py",
+    "doc_path": "/ai/agents/chat_ui/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the primary entry point and package initializer for the interactive prompt_toolkit chat interface within the agent orchestrator system. Its role is structural, defining the package boundary for the chat UI components rather than containing specific runtime logic. It serves as the central point for accessing the chat interface functionality from other parts of the application."
+  },
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "server_control",
+    "source_path": "/ai/services/server_control.py",
+    "doc_path": "/ai/services/server_control.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the ServerControl class, which acts as a client interface for interacting with a local JARVIS server instance via its API. It handles locating the correct server, managing authentication using local tokens, and executing core operations like checking health, loading, and unloading models. The component enforces strict server selection logic, raising errors if zero or multiple servers are active without explicit targeting."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/server_control.py",
+      "target": "/ai/services/local_server.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": false
+  }
+}

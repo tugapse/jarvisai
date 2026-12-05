@@ -1,0 +1,29 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/modules/tools_shell/tools.py",
+    "doc_path": "/ai/modules/tools_shell/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the `execute_command` tool, designed to run arbitrary, non-interactive shell commands within the project environment. It handles command substitution for the project root (`@ROOT`) and ensures execution occurs in a specified working directory with a defined timeout. The core logic relies on `_run_non_interactive` to manage process isolation, environment setup, and robustly terminate processes upon timeout, preventing interactive blocking."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_shell/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "LC_ALL",
+      "LANG",
+      "LANGUAGE"
+    ],
+    "external_dependencies": [
+      "subprocess"
+    ],
+    "has_side_effects": true
+  }
+}

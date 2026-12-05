@@ -1,0 +1,55 @@
+{
+  "source_path": "/ai/services/prompt_loader.py",
+  "symbols": [
+    {
+      "id": "/ai/services/prompt_loader.py#DEFAULT_SYSTEM_PROMPT",
+      "label": "Constant",
+      "name": "DEFAULT_SYSTEM_PROMPT",
+      "parent": "",
+      "signature": "DEFAULT_SYSTEM_PROMPT = \"You are a helpful AI assistant.\"",
+      "description": "Stores the hardcoded fallback string used as the system prompt when all other loading mechanisms fail or result in empty content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/prompt_loader.py#PromptLoader",
+      "label": "Class",
+      "name": "PromptLoader",
+      "parent": "",
+      "signature": "class PromptLoader:",
+      "description": "Manages loading and processing of system prompt files by checking explicit paths, configuration directories, and built-in defaults.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/prompt_loader.py#PromptLoader.load_system_prompt",
+      "label": "Method",
+      "name": "PromptLoader.load_system_prompt",
+      "parent": "PromptLoader",
+      "signature": "def load_system_prompt(config: ProgramConfig, system_file_setting: str) -> str:",
+      "description": "Reads and processes the content of a system prompt file by attempting to load it from an explicit path, user templates, system templates, or a built-in default. It then injects templates into the content before returning the final string.",
+      "params": {
+        "config": "The application configuration object containing path settings.",
+        "system_file_setting": "The string specifying the prompt file name or path."
+      },
+      "returns": "The processed and template-injected system prompt content as a string.",
+      "raises": [],
+      "side_effects": "Reads files from the file system; logs messages to the console/logger.",
+      "calls": [
+        "func.log",
+        "func.debug",
+        "func.read_file",
+        "TemplateInjection.replace_system_template"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

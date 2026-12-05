@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "attached_sessions",
+    "source_path": "/ai/modules/server/services/attached_sessions.py",
+    "doc_path": "/ai/modules/server/services/attached_sessions.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages the state and lifecycle of agent sessions attached from an external CLI process to a server. It handles session registration, tracking events (like user input or system updates), and managing communication queues between the CLI and the server via an inbox. It enforces session timeouts and manages permission responses, acting as the primary interface for remote CLI interaction with running agent processes."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/attached_sessions.py",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading",
+      "time",
+      "uuid",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

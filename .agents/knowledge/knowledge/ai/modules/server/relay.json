@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "relay.py",
+    "source_path": "/ai/modules/server/relay.py",
+    "doc_path": "/ai/modules/server/relay.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides core logic for managing Brain Server URLs when the system operates in relay mode. It contains functions to normalize URL strings, ensuring proper formatting by prepending schemes if necessary. Crucially, it implements self-relay detection, which prevents infinite request loops by comparing the target URL's host and port against the local server's configuration and known network interfaces."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/relay.py",
+      "target": "/ai/modules/server/relay.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "socket",
+      "urllib.parse"
+    ],
+    "has_side_effects": true
+  }
+}

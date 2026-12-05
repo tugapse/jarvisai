@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "PromptManager",
+    "source_path": "/ai/modules/server/services/prompt_manager.py",
+    "doc_path": "/ai/modules/server/services/prompt_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, PromptManager, is responsible for the complete lifecycle management of prompt files within a secure, predefined root directory. It enforces strict path validation using _resolve_prompt_path to prevent directory traversal attacks during loading, saving, and listing operations. It provides methods to read, write, list, and delete prompt content, abstracting file system interactions behind controlled interfaces."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/prompt_manager.py",
+      "target": "/ai/modules/server/services/prompt_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "pathlib",
+      "typing",
+      "os"
+    ],
+    "has_side_effects": true
+  }
+}

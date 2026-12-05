@@ -1,0 +1,100 @@
+{
+  "source_path": "/ai/extras/output_printer.py",
+  "symbols": [
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter",
+      "label": "Class",
+      "name": "OutputPrinter",
+      "parent": "",
+      "signature": "class OutputPrinter:",
+      "description": "Service that manages how LLM output tokens are printed to the console based on the configured print mode. It handles buffering for 'line' and 'every_x_tokens' modes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter.__init__",
+      "label": "Constructor",
+      "name": "OutputPrinter.__init__",
+      "parent": "OutputPrinter",
+      "signature": "def __init__(self, print_mode: str = \"token\", tokens_per_print: int = 5):",
+      "description": "Initializes the OutputPrinter with a specific printing mode and token limit. It sets up internal buffers and calculates the effective token limit.",
+      "params": {
+        "print_mode": "The mode to use for printing ('token', 'line', 'every_x_tokens', 'line_or_x_tokens').",
+        "tokens_per_print": "The number of tokens to buffer before printing in token-based modes."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter.process_and_print",
+      "label": "Method",
+      "name": "OutputPrinter.process_and_print",
+      "parent": "OutputPrinter",
+      "signature": "def process_and_print(self, token_to_display: str) -> None:",
+      "description": "Processes a single formatted token by first determining the output string based on the configured mode, and then prints it immediately if a string is returned.",
+      "params": {
+        "token_to_display": "The string representation of the token to process."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "calls func.out to display the token to the console",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter.flush_buffers",
+      "label": "Method",
+      "name": "OutputPrinter.flush_buffers",
+      "parent": "OutputPrinter",
+      "signature": "def flush_buffers(self) -> None:",
+      "description": "Prints any remaining content held in the internal buffers at the end of the stream, based on the configured print mode. It then clears the relevant buffer.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "calls func.out to display remaining buffered content",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter.process_token",
+      "label": "Method",
+      "name": "OutputPrinter.process_token",
+      "parent": "OutputPrinter",
+      "signature": "def process_token(self, token_to_display: str) -> str:",
+      "description": "Processes a single token according to the configured print mode. It returns the token immediately for 'token' mode, or a buffered string if a newline or token limit is reached in other modes, otherwise returns None.",
+      "params": {
+        "token_to_display": "The string representation of the token."
+      },
+      "returns": "The string ready to be printed, or None if nothing is ready to be printed yet.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/extras/output_printer.py#OutputPrinter.flush",
+      "label": "Method",
+      "name": "OutputPrinter.flush",
+      "parent": "OutputPrinter",
+      "signature": "def flush(self) -> str | None:",
+      "description": "Returns any remaining content held in the internal buffers at the end of the stream. This method is intended for the caller to capture the final text.",
+      "params": {},
+      "returns": "The remaining buffered string, or None if buffers are empty.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

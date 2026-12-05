@@ -1,0 +1,239 @@
+{
+  "source_path": "/ai/modules/server/services/frontend.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/services/frontend.py#FrontendError",
+      "label": "Class",
+      "name": "FrontendError",
+      "parent": "",
+      "signature": "class FrontendError(Exception):",
+      "description": "Represents an error encountered when an archive or folder cannot be used as a valid frontend source.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#cache_root",
+      "label": "Function",
+      "name": "cache_root",
+      "description": "Determines and returns the root path where frontend versions are cached by querying the system directory manager.",
+      "params": {},
+      "returns": "The Path object pointing to the frontend cache root.",
+      "raises": [],
+      "side_effects": "calls DirectoryManager().get_system_dir() to determine system path.",
+      "calls": [
+        "DirectoryManager.get_system_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#read_version",
+      "label": "Function",
+      "name": "read_version",
+      "description": "Reads and parses the 'version.json' file located inside a specified frontend folder to retrieve version metadata.",
+      "params": {
+        "folder": "The Path object pointing to the frontend directory containing version.json"
+      },
+      "returns": "A dictionary containing version metadata, or an empty dictionary if reading fails.",
+      "raises": [],
+      "side_effects": "reads a file from the filesystem.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#_safe_members",
+      "label": "Function",
+      "name": "_safe_members",
+      "description": "Validates members of a tar archive to ensure none of them attempt to traverse outside the intended target directory.",
+      "params": {
+        "archive": "The tarfile.TarFile object to inspect"
+      },
+      "returns": "A list of archive members that passed safety checks.",
+      "raises": [
+        "FrontendError when an unsafe path (starting with / or containing '..') is found in the archive.",
+        "FrontendError when the member is not a file or directory."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#archive_version",
+      "label": "Function",
+      "name": "archive_version",
+      "description": "Extracts the 'version.json' file from a compressed tar archive to retrieve its version information.",
+      "params": {
+        "tar_path": "The Path object pointing to the frontend archive (.tar.gz)"
+      },
+      "returns": "A dictionary containing version information, including the 'version' key.",
+      "raises": [
+        "FrontendError if the archive does not contain a 'version.json' at its root.",
+        "FrontendError if the loaded version.json is not a dictionary or lacks a 'version' key."
+      ],
+      "side_effects": "reads the contents of a tar archive.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#extract",
+      "label": "Function",
+      "name": "extract",
+      "description": "Extracts a frontend archive into a specified cache location, reusing existing versions if present, and performing an atomic replacement.",
+      "params": {
+        "tar_path": "The Path object pointing to the archive to extract",
+        "root": "Optional Path object specifying the cache root; defaults to cache_root()"
+      },
+      "returns": "A tuple containing the Path to the extracted folder and the version metadata dictionary.",
+      "raises": [
+        "FrontendError if the version in the archive is invalid (contains slashes or is reserved).",
+        "FrontendError if the archive does not contain an index.html at its root.",
+        "Exception if any error occurs during extraction or replacement."
+      ],
+      "side_effects": "creates temporary directories, writes files to disk, and atomically replaces directories using os.replace.",
+      "calls": [
+        "_safe_members",
+        "archive_version",
+        "shutil.rmtree",
+        "os.replace"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#cached_versions",
+      "label": "Function",
+      "name": "cached_versions",
+      "description": "Scans the frontend cache directory to find all valid versioned folders, returning them sorted by modification time, newest first.",
+      "params": {
+        "root": "Optional Path object specifying the cache root; defaults to cache_root()"
+      },
+      "returns": "A list of dictionaries, each describing a cached version (containing version, path, api_level, built_at, mtime).",
+      "raises": [],
+      "side_effects": "reads directory contents and file metadata from the filesystem.",
+      "calls": [
+        "read_version"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#prune",
+      "label": "Function",
+      "name": "prune",
+      "description": "Removes older, less frequently used frontend versions from the cache based on a specified retention count.",
+      "params": {
+        "keep": "The number of newest versions to retain (default: KEEP_VERSIONS)",
+        "protect": "A tuple of version identifiers to explicitly prevent pruning",
+        "root": "Optional Path object specifying the cache root"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "deletes directories from the filesystem.",
+      "calls": [
+        "cached_versions",
+        "shutil.rmtree"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#_setting",
+      "label": "Function",
+      "name": "_setting",
+      "description": "Safely retrieves a configuration value for a given ProgramSetting key from a configuration object.",
+      "params": {
+        "config": "The configuration dictionary or None",
+        "key": "The ProgramSetting object defining the configuration key"
+      },
+      "returns": "The string representation of the configuration value, or None if not found or empty.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#resolve",
+      "label": "Function",
+      "name": "resolve",
+      "description": "Determines the correct frontend source to serve based on a strict priority order: local directory, pinned cache version, bundled archive, legacy directory, or none.",
+      "params": {
+        "config": "Optional configuration object",
+        "bundled": "The Path object pointing to the bundled tar archive (default: BUNDLED_TAR)",
+        "legacy": "The Path object pointing to the legacy directory (default: LEGACY_DIR)",
+        "root": "Optional Path object specifying the cache root"
+      },
+      "returns": "A tuple containing the Path to the serving folder and a dictionary detailing the version and source used.",
+      "raises": [],
+      "side_effects": "reads configuration, extracts archives, and checks filesystem state.",
+      "calls": [
+        "_setting",
+        "read_version",
+        "extract",
+        "prune",
+        "func.out",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#API_LEVEL",
+      "label": "Constant",
+      "name": "API_LEVEL",
+      "description": "Defines the minimum API level required for a frontend version to be considered compatible with the current server build.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#KEEP_VERSIONS",
+      "label": "Constant",
+      "name": "KEEP_VERSIONS",
+      "description": "Sets the maximum number of historical frontend versions to retain in the cache.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#PACKAGE_DIR",
+      "label": "Constant",
+      "name": "PACKAGE_DIR",
+      "description": "Represents the absolute path to the directory containing this module file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#BUNDLED_TAR",
+      "label": "Constant",
+      "name": "BUNDLED_TAR",
+      "description": "The Path object pointing to the bundled frontend archive file (frontend.tar.gz) located relative to the package directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/frontend.py#LEGACY_DIR",
+      "label": "Constant",
+      "name": "LEGACY_DIR",
+      "description": "The Path object pointing to the legacy frontend directory located relative to the package directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

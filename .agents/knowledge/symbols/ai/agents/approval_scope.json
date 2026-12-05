@@ -1,0 +1,156 @@
+{
+  "source_path": "/ai/agents/approval_scope.py",
+  "symbols": [
+    {
+      "id": "src/ai/agents/approval_scope.py#SHELL_TOOLS",
+      "label": "Constant",
+      "name": "SHELL_TOOLS",
+      "parent": "",
+      "signature": "SHELL_TOOLS = (\"execute_command\",)",
+      "description": "A tuple containing names of tools that are considered shell tools, such as execute_command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#FILE_TOOLS",
+      "label": "Constant",
+      "name": "FILE_TOOLS",
+      "parent": "",
+      "signature": "FILE_TOOLS = (\"write_file\", \"patch_file\", \"delete_file\")",
+      "description": "A tuple containing names of tools that are considered file manipulation tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#_SHELL_OPERATORS",
+      "label": "Constant",
+      "name": "_SHELL_OPERATORS",
+      "parent": "",
+      "signature": "_SHELL_OPERATORS = re.compile(r\"[;&|<>`\\n]|\\$\\(\")",
+      "description": "A compiled regular expression used to detect shell operators within a command string, preventing prefix memory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#_SUBCOMMAND",
+      "label": "Constant",
+      "name": "_SUBCOMMAND",
+      "parent": "",
+      "signature": "_SUBCOMMAND = re.compile(r\"^[A-Za-z][\\w.:-]*$\")",
+      "description": "A compiled regular expression used to validate if a token is a valid subcommand.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#_path",
+      "label": "Function",
+      "name": "_path",
+      "parent": "",
+      "signature": "def _path(params: Dict[str, Any]) -> Optional[str]:",
+      "description": "Resolves a raw path string from parameters (checking for 'path' or 'filepath') into a canonical, absolute path. It handles the '@ROOT' prefix by prepending '.' to the rest of the string before normalization.",
+      "params": {
+        "params": "A dictionary containing path information, expected to have 'path' or 'filepath' keys."
+      },
+      "returns": "the absolute, normalized path string, or None if the input is invalid or empty.",
+      "raises": [],
+      "side_effects": "mutates the path by calling os.path.normpath and os.path.abspath.",
+      "calls": [
+        "os.path.normpath",
+        "os.path.abspath"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#command_prefix",
+      "label": "Function",
+      "name": "command_prefix",
+      "parent": "",
+      "signature": "def command_prefix(command: Any) -> Optional[str]:",
+      "description": "Determines a memoryable prefix for a given command string. It returns None if the command is not a string, is empty, or contains shell operators. If valid, it splits the command using shlex and returns the first token, optionally followed by the second token if it matches the subcommand regex.",
+      "params": {
+        "command": "The command string to analyze."
+      },
+      "returns": "a space-separated string representing the command prefix (e.g., 'git status'), or None if it cannot be remembered.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "shlex.split"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#rule_for",
+      "label": "Function",
+      "name": "rule_for",
+      "parent": "",
+      "signature": "def rule_for(tool: str, params: Dict[str, Any], never_remember: Iterable[str] = ()) -> Optional[str]:",
+      "description": "Generates the specific rule string that an 'always' permission grant applies to for a given tool call. It returns None if the tool is in the never_remember list. For shell tools, it uses command_prefix; for file tools, it uses _path to determine the directory scope; otherwise, it returns the tool name itself.",
+      "params": {
+        "tool": "The name of the tool being called.",
+        "params": "A dictionary containing parameters relevant to the tool call.",
+        "never_remember": "An iterable of tool names that should never generate a rule."
+      },
+      "returns": "the formatted rule string (e.g., 'tool|cmd:prefix' or 'tool|dir:path'), or None if the rule cannot be determined.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "command_prefix",
+        "_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#is_allowed",
+      "label": "Function",
+      "name": "is_allowed",
+      "parent": "",
+      "signature": "def is_allowed(tool: str, params: Dict[str, Any], rules: Iterable[str]) -> bool:",
+      "description": "Checks if a specific tool call is covered by any of the provided permission rules. It first checks for a direct tool match. If the tool is a shell tool, it checks for exact or program-only prefix rules. If it is a file tool, it checks if the call's folder matches any allowed directory rule, allowing for recursive subdirectory matches.",
+      "params": {
+        "tool": "The name of the tool being called.",
+        "params": "A dictionary containing parameters for the tool call.",
+        "rules": "An iterable collection of existing permission rule strings."
+      },
+      "returns": "True if the call is covered by a rule, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "command_prefix",
+        "_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/agents/approval_scope.py#describe",
+      "label": "Function",
+      "name": "describe",
+      "parent": "",
+      "signature": "def describe(rule: Optional[str]) -> str:",
+      "description": "Generates a short, user-friendly description based on a permission rule string. It interprets the rule structure to state whether the approval covers the entire tool, specific commands, or specific directories.",
+      "params": {
+        "rule": "The rule string generated by rule_for, or None."
+      },
+      "returns": "a descriptive string explaining the scope of the rule.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

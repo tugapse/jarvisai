@@ -1,0 +1,49 @@
+{
+  "component": {
+    "name": "knowledge.py",
+    "source_path": "/ai/modules/server/routers/knowledge.py",
+    "doc_path": "/ai/modules/server/routers/knowledge.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component functions as a REST API router for managing the agent's knowledge base, handling ingestion, searching, and build job orchestration. It exposes endpoints to list loaded sources, ingest new documents via path or direct content, and initiate/monitor knowledge build processes. It relies heavily on state management within the request context to access knowledge modules and build services."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/knowledge/sources.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/services/knowledge_builds.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/knowledge.py",
+      "target": "/ai/modules/knowledge/builder.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "KNOWLEDGE_ENABLED",
+      "SERVER_AGENT_WORKDIR"
+    ],
+    "external_dependencies": [
+      "fastapi",
+      "pydantic"
+    ],
+    "has_side_effects": true
+  }
+}

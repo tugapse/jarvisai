@@ -1,0 +1,47 @@
+{
+  "source_path": "/ai/core/llms/hf/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/hf/__init__.py#HFEngineMixin",
+      "label": "Class",
+      "name": "HFEngineMixin",
+      "parent": "",
+      "signature": "class HFEngineMixin:",
+      "description": "Mixin class providing core engine functionality for Hugging Face models. It is exposed as a public entry point for the HF LLM integration package.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/hf/__init__.py#HFModelLoaderMixin",
+      "label": "Class",
+      "name": "HFModelLoaderMixin",
+      "parent": "",
+      "signature": "class HFModelLoaderMixin:",
+      "description": "Mixin class providing utility for loading Hugging Face models. It is exposed as a public entry point for the HF LLM integration package.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/hf/__init__.py#HFPipelineMixin",
+      "label": "Class",
+      "name": "HFPipelineMixin",
+      "parent": "",
+      "signature": "class HFPipelineMixin:",
+      "description": "Mixin class that abstracts the high-level pipeline for Hugging Face models. It is exposed as a public entry point for the HF LLM integration package.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

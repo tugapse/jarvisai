@@ -1,0 +1,166 @@
+{
+  "source_path": "/ai/cli/__init__.py",
+  "symbols": [
+    {
+      "id": "src/ai/cli/__init__.py#COMMAND_MODULES",
+      "label": "Variable",
+      "name": "COMMAND_MODULES",
+      "parent": "",
+      "signature": "COMMAND_MODULES = [agent, voice, sessions, knowledge, memory, models, tools, mcp, server, service, setup]",
+      "description": "A list defining the order in which command modules are processed. This order dictates the sequence of command registration and default argument merging during argument parsing.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#all_defaults",
+      "label": "Function",
+      "name": "all_defaults",
+      "parent": "",
+      "signature": "def all_defaults() -> dict:",
+      "description": "Aggregates default argument values from all registered command modules. It starts with the defaults defined in ai.cli.base and then updates them with defaults from every module listed in COMMAND_MODULES.",
+      "params": {},
+      "returns": "a dictionary containing the merged default arguments",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#legacy_flags",
+      "label": "Function",
+      "name": "legacy_flags",
+      "parent": "",
+      "signature": "def legacy_flags() -> dict:",
+      "description": "Collects all legacy top-level flags defined across all command modules. It iterates through COMMAND_MODULES and merges their respective LEGACY dictionaries into a single dictionary.",
+      "params": {},
+      "returns": "a dictionary mapping legacy flag names to their associated values",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#build_parser",
+      "label": "Function",
+      "name": "build_parser",
+      "parent": "",
+      "signature": "def build_parser(version: str = \"\", description: str = \"\") -> argparse.ArgumentParser:",
+      "description": "Constructs and configures the main argument parser for the JARVIS CLI. It initializes the parser with a custom help formatter, adds general options like version and help, sets up subparsers, registers commands from all modules in COMMAND_MODULES, applies common options, and finally adds legacy flags.",
+      "params": {
+        "version": "The version string to display in the help message",
+        "description": "A description to be used for the main program help message"
+      },
+      "returns": "an argparse.ArgumentParser instance configured for the CLI",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "JarvisHelpFormatter",
+        "common_parent",
+        "add_common_options"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#_legacy_used",
+      "label": "Function",
+      "name": "_legacy_used",
+      "parent": "",
+      "signature": "def _legacy_used(argv: Sequence[str], command: Optional[str]) -> List[str]:",
+      "description": "Determines which legacy top-level flags were present in the provided command-line arguments. It scans the arguments up to the point of the specified command (if present) and checks if each token matches a known legacy flag.",
+      "params": {
+        "argv": "The sequence of command-line arguments",
+        "command": "The name of the command being executed, used to limit the search scope"
+      },
+      "returns": "a list of names of the legacy flags that were used",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "legacy_flags"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#warn_legacy",
+      "label": "Function",
+      "name": "warn_legacy",
+      "parent": "",
+      "signature": "def warn_legacy(used: List[str], stream=None) -> None:",
+      "description": "Prints a warning message to the specified stream if any legacy flags were detected. It formats the list of used flags and their corresponding replacements using the legacy_flags function.",
+      "params": {
+        "used": "A list of legacy flag names that were used",
+        "stream": "The stream to write the warning to, defaults to sys.stderr"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes to sys.stderr or a provided stream",
+      "calls": [
+        "legacy_flags"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#parse_args",
+      "label": "Function",
+      "name": "parse_args",
+      "parent": "",
+      "signature": "def parse_args(argv: Optional[Sequence[str]] = None, version: str = \"\", description: str = \"\", warn: bool = True) -> Tuple[argparse.ArgumentParser, argparse.Namespace]:",
+      "description": "Parses command-line arguments to populate the expected 'args' namespace object. It builds the parser, parses the arguments, merges default values from all modules into the resulting args object if they were not explicitly provided, and issues a legacy flag warning if warn is true.",
+      "params": {
+        "argv": "Optional sequence of arguments to parse; defaults to sys.argv[1:]",
+        "version": "The version string to display",
+        "description": "The description for the main help message",
+        "warn": "Boolean flag determining whether legacy flag warnings should be displayed"
+      },
+      "returns": "a tuple containing the configured argparse.ArgumentParser and the populated argparse.Namespace object",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "build_parser",
+        "all_defaults",
+        "_legacy_used",
+        "warn_legacy"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#run_maintenance",
+      "label": "Function",
+      "name": "run_maintenance",
+      "parent": "",
+      "signature": "def run_maintenance(prog, args, directory_manager) -> None:",
+      "description": "Executes pre-model maintenance handlers across all command modules. It iterates through COMMAND_MODULES and calls any function assigned to the MAINTENANCE attribute. Execution stops for a module once a handler returns, indicating it has handled the run.",
+      "params": {
+        "prog": "Program object",
+        "args": "The parsed arguments namespace",
+        "directory_manager": "The directory management object"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/__init__.py#run_after_model",
+      "label": "Function",
+      "name": "run_after_model",
+      "parent": "",
+      "signature": "def run_after_model(prog, args, directory_manager) -> None:",
+      "description": "Executes post-model handlers across all command modules. It iterates through COMMAND_MODULES and calls any function assigned to the AFTER_MODEL attribute after the model has been successfully loaded.",
+      "params": {
+        "prog": "Program object",
+        "args": "The parsed arguments namespace",
+        "directory_manager": "The directory management object"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

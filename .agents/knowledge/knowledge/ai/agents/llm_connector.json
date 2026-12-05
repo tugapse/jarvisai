@@ -1,0 +1,58 @@
+{
+  "component": {
+    "name": "LLMConnector",
+    "source_path": "/ai/agents/llm_connector.py",
+    "doc_path": "/ai/agents/llm_connector.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "LLMConnector acts as the primary communication and prompt management bridge between high-level agents and language models. It handles loading system prompt templates, injecting tool descriptions, target agent options, and format rules, and formatting chat messages. The component executes model calls with stream-drop retry handling for LLMAPIError, manages tool interception flags during streaming, and routes the generated model outputs to parsers like ResponseParser for structured XML or raw text processing."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/agents/response_format.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/agents/xml_response_parser.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/chat/chat.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/direct.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/core/llms/api_retry.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

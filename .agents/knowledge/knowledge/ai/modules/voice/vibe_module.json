@@ -1,0 +1,39 @@
+{
+  "component": {
+    "name": "VibeVoiceModule",
+    "source_path": "/ai/modules/voice/vibe_module.py",
+    "doc_path": "/ai/modules/voice/vibe_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements the VibeVoice text-to-speech model, managing the entire lifecycle from hardware detection to audio synthesis. It initializes by detecting CUDA/CPU availability and locating voice profiles within a relative 'assets/voices' directory. The core functionality involves loading model weights and embeddings, followed by running inference using the VibeVoice processor to convert text into a NumPy audio waveform."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/voice/vibe_module.py",
+      "target": "/ai/modules/voice/base_module.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/voice/vibe_module.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/voice/vibe_module.py",
+      "target": "/ai/core/hf_cache.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TRITON_DEFAULT_FP_FUSION"
+    ],
+    "external_dependencies": [
+      "torch",
+      "numpy",
+      "vibevoice"
+    ],
+    "has_side_effects": true
+  }
+}

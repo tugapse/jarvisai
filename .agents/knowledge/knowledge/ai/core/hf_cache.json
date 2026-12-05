@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "hf_cache",
+    "source_path": "/ai/core/hf_cache.py",
+    "doc_path": "/ai/core/hf_cache.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements a local-first resolution strategy for Hugging Face models, prioritizing local disk caches over remote downloads. It determines if a model ID corresponds to a direct local path or a complete snapshot within various configured cache directories. The component manages offline mode checks, raising a specific error if offline mode is forced and no local copy is found. It also provides a high-level loading function that attempts to repair stale local caches by retrying the load from the remote hub if an OSError occurs."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/hf_cache.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "HF_HUB_OFFLINE",
+      "TRANSFORMERS_OFFLINE",
+      "HF_HUB_CACHE",
+      "HUGGINGFACE_HUB_CACHE",
+      "HF_HOME",
+      "XDG_CACHE_HOME"
+    ],
+    "external_dependencies": [
+      "json",
+      "os",
+      "dataclasses",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

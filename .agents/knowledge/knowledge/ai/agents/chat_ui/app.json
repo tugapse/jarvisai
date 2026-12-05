@@ -1,0 +1,100 @@
+{
+  "component": {
+    "name": "app.py",
+    "source_path": "/ai/agents/chat_ui/app.py",
+    "doc_path": "/ai/agents/chat_ui/app.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary controller for the interactive agent chat application, managing the entire user session lifecycle from initialization to termination. It orchestrates UI rendering using prompt_toolkit, handles user input, manages asynchronous state transitions (like permission requests), and coordinates with the agent orchestrator. It bridges CLI interaction with background threading for turn execution and supports optional web UI synchronization via a server link."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/commands.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/header.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/renderer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/screen.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/transcript.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/chat_ui/server_link.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/agent.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/agent_io.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/services/prompt_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/app.py",
+      "target": "/ai/agents/session_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "prompt_toolkit",
+      "asyncio",
+      "threading",
+      "re",
+      "time",
+      "uuid"
+    ],
+    "has_side_effects": true
+  }
+}

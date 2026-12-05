@@ -1,0 +1,38 @@
+{
+  "component": {
+    "name": "vector_memory_module",
+    "source_path": "/ai/modules/vector_memory/vector_memory_module.py",
+    "doc_path": "/ai/modules/vector_memory/vector_memory_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as a managed wrapper for the core VectorMemory system, providing a controlled interface for initialization and lifecycle management. It handles thread-safe instantiation, allowing existing instances to be re-targeted for new sessions without full recreation. Its primary role is to bridge the module registry with the persistent vector storage capabilities, ensuring proper context setup before retrieval.",
+    "graph_edges": [
+      {
+        "source": "/ai/modules/vector_memory/vector_memory_module.py",
+        "target": "/ai/modules/base_module.py",
+        "relation": "depends_on"
+      },
+      {
+        "source": "/ai/modules/vector_memory/vector_memory_module.py",
+        "target": "/ai/core/llms/base_llm.py",
+        "relation": "depends_on"
+      },
+      {
+        "source": "/ai/modules/vector_memory/vector_memory_module.py",
+        "target": "/ai/modules/vector_memory/vector_memory.py",
+        "relation": "depends_on"
+      },
+      {
+        "source": "/ai/modules/vector_memory/vector_memory_module.py",
+        "target": "/ai/functions.py",
+        "relation": "depends_on"
+      }
+    ],
+    "metadata": {
+      "environment_variables": [],
+      "external_dependencies": [],
+      "has_side_effects": true
+    }
+  }
+}

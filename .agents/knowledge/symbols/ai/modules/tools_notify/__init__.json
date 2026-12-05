@@ -1,0 +1,35 @@
+{
+  "source_path": "/ai/modules/tools_notify/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/modules/tools_notify/__init__.py#TOOLS",
+      "label": "Variable",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [send_notification]",
+      "description": "A list containing callable references to the tools available within the tools_notify module, specifically including the send_notification function.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_notify/__init__.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "parent": "",
+      "signature": "def create_module() -> ToolModule:",
+      "description": "Constructs and returns a configured ToolModule instance for notifications. It initializes the module with the name \"tools_notify\", the predefined list of available tools (TOOLS), and sets the category to \"notify\".",
+      "params": {},
+      "returns": "an instance of ToolModule",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolModule.__init__"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "schema",
+    "source_path": "/ai/modules/knowledge/schema.py",
+    "doc_path": "/ai/modules/knowledge/schema.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the Pydantic data models for structuring and validating knowledge artifacts, including component metadata, symbol references, and graph structures. It provides utility functions for path normalization, such as `file_key` and `path_key`, which create canonical keys for knowledge ingestion. Its primary role is to enforce data contracts for knowledge extraction tasks."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/schema.py",
+      "target": "/ai/modules/knowledge/schema.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "pydantic",
+      "re",
+      "os",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

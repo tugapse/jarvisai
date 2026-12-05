@@ -1,0 +1,1064 @@
+{
+  "source_path": "/ai/agents/chat_ui/app.py",
+  "symbols": [
+    {
+      "id": "ai/agents/chat_ui/app.py#MAX_ATTACHMENT_BYTES",
+      "label": "Constant",
+      "name": "MAX_ATTACHMENT_BYTES",
+      "parent": "",
+      "signature": "MAX_ATTACHMENT_BYTES = 100_000",
+      "description": "Defines the maximum size in bytes for an attached file before it is truncated in the chat interface.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#PERMISSION_GRACE_SECONDS",
+      "label": "Constant",
+      "name": "PERMISSION_GRACE_SECONDS",
+      "parent": "",
+      "signature": "PERMISSION_GRACE_SECONDS = 0.4",
+      "description": "Sets the time window (in seconds) during which permission answers are considered too immediate to be valid.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#_MENTION_RE",
+      "label": "Constant",
+      "name": "_MENTION_RE",
+      "parent": "",
+      "signature": "_MENTION_RE = re.compile(r\"(?<!\\S)@(\\S+)\")",
+      "description": "A compiled regular expression used to find file mentions starting with '@' within text.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#_ANSI",
+      "label": "Constant",
+      "name": "_ANSI",
+      "parent": "",
+      "signature": "_ANSI = re.compile(r\"\\x1b\\[[0-9;]*m\")",
+      "description": "A compiled regular expression used to match ANSI escape codes for styling text.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#_DECISIONS",
+      "label": "Constant",
+      "name": "_DECISIONS",
+      "parent": "",
+      "signature": "_DECISIONS = {\"yes\": PERMISSION_YES, \"no\": PERMISSION_NO, \"always\": PERMISSION_ALWAYS}",
+      "description": "Maps user-friendly decision strings ('yes', 'no', 'always') to their corresponding permission constants.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#_DECISION_NAMES",
+      "label": "Constant",
+      "name": "_DECISION_NAMES",
+      "parent": "",
+      "signature": "_DECISION_NAMES = {code: name for name, code in _DECISIONS.items()}",
+      "description": "A reverse map translating permission constants back to their string names.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatCompleter",
+      "label": "Class",
+      "name": "AgentChatCompleter",
+      "parent": "",
+      "signature": "class AgentChatCompleter(Completer):",
+      "description": "Provides completion suggestions for both chat commands (starting with '/') and file mentions (starting with '@').",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatCompleter.__init__",
+      "label": "Constructor",
+      "name": "AgentChatCompleter.__init__",
+      "parent": "AgentChatCompleter",
+      "signature": "def __init__(self, commands: Dict[str, Any]):",
+      "description": "Initializes the completer by storing the available commands and setting up the file completer.",
+      "params": {
+        "commands": "A dictionary mapping command names to their definitions."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatCompleter.get_completions",
+      "label": "Method",
+      "name": "AgentChatCompleter.get_completions",
+      "parent": "AgentChatCompleter",
+      "signature": "def get_completions(self, document: Document, complete_event) -> Iterable[Completion]:",
+      "description": "Generates completion suggestions based on the current text in the input buffer. It shows all commands if the prompt is empty, filters by command name if it starts with '/', or suggests files if the word starts with '@'.",
+      "params": {
+        "document": "The current state of the input document.",
+        "complete_event": "The event indicating completion is requested."
+      },
+      "returns": "An iterable of Completion objects.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#expand_mentions",
+      "label": "Function",
+      "name": "expand_mentions",
+      "parent": "",
+      "signature": "def expand_mentions(text: str, max_bytes: int = MAX_ATTACHMENT_BYTES) -> str:",
+      "description": "Scans the input text for file mentions (e.g., @filename). For each valid, existing file, it reads its content and appends it to the text, respecting a maximum byte limit. If no files are found or read, the original text is returned.",
+      "params": {
+        "text": "The input string potentially containing file mentions.",
+        "max_bytes": "The maximum size allowed for attached file content (default: MAX_ATTACHMENT_BYTES)."
+      },
+      "returns": "The original text appended with the contents of any attached files.",
+      "raises": [
+        "OSError when reading a file"
+      ],
+      "side_effects": "Reads files from the filesystem.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp",
+      "label": "Class",
+      "name": "AgentChatApp",
+      "parent": "",
+      "signature": "class AgentChatApp:",
+      "description": "Manages the entire interactive chat session, coordinating UI rendering, user input handling, orchestrator interaction, and session state persistence.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.__init__",
+      "label": "Constructor",
+      "name": "AgentChatApp.__init__",
+      "parent": "AgentChatApp",
+      "signature": "def __init__(self, prog, pipeline: str = \"default.json\", session_id: Optional[str] = None, directory_manager=None, history: Optional[History] = None, full_access: bool = False, fullscreen: Optional[bool] = None, share: bool = False):",
+      "description": "Initializes the chat application by setting up core components like Transcript, Header, and ChatIO. It constructs the orchestrator using the specified pipeline and sets up the input area and application layout.",
+      "params": {
+        "prog": "The program object containing configuration.",
+        "pipeline": "The JSON file defining the agent pipeline (default: \"default.json\").",
+        "session_id": "Optional unique identifier for the chat session.",
+        "directory_manager": "Optional manager for file system operations.",
+        "history": "Optional history object for input tracking.",
+        "full_access": "If true, tools run without requiring explicit permission.",
+        "fullscreen": "Determines if the application runs in fullscreen terminal mode.",
+        "share": "If true, attempts to establish a link to share the session with a web UI."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Initializes state, creates UI components, and builds the orchestrator.",
+      "calls": [
+        "ChatIO",
+        "Header",
+        "Transcript",
+        "AgentChatCompleter",
+        "self._build_orchestrator"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._build_orchestrator",
+      "label": "Method",
+      "name": "AgentChatApp._build_orchestrator",
+      "parent": "AgentChatApp",
+      "signature": "def _build_orchestrator(self, pipeline: str):",
+      "description": "Constructs and returns the agent orchestrator instance by calling the external build_orchestrator function, injecting the current ChatIO instance and directory manager.",
+      "params": {
+        "pipeline": "The pipeline configuration string."
+      },
+      "returns": "The initialized orchestrator object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "build_orchestrator"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._make_history",
+      "label": "Method",
+      "name": "AgentChatApp._make_history",
+      "parent": "AgentChatApp",
+      "signature": "def _make_history(self) -> History:",
+      "description": "Attempts to create a persistent file history for the input buffer by locating a user-specific history path via the directory manager. If this fails, it defaults to an in-memory history.",
+      "params": {},
+      "returns": "A History object.",
+      "raises": [],
+      "side_effects": "Creates directories on the filesystem if history is persisted.",
+      "calls": [
+        "DirectoryManager"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._input_height",
+      "label": "Method",
+      "name": "AgentChatApp._input_height",
+      "parent": "AgentChatApp",
+      "signature": "def _input_height(self) -> Dimension:",
+      "description": "Calculates the required height dimension for the input area, adjusting based on whether the input buffer is currently in a completion state.",
+      "params": {},
+      "returns": "A Dimension object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._build_application",
+      "label": "Method",
+      "name": "AgentChatApp._build_application",
+      "parent": "AgentChatApp",
+      "signature": "def _build_application(self) -> Application:",
+      "description": "Constructs the main prompt_toolkit Application instance. It dynamically builds the layout (HSplit) based on the fullscreen setting, incorporating conditional containers for live output, permission panels, and the input area.",
+      "params": {},
+      "returns": "The configured prompt_toolkit Application instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._key_bindings",
+      "label": "Method",
+      "name": "AgentChatApp._key_bindings",
+      "parent": "AgentChatApp",
+      "signature": "def _key_bindings(self, busy, in_permission) -> KeyBindings:",
+      "description": "Defines and returns the set of key bindings for the chat application. It handles submission (Enter), completion (Ctrl+Space, Tab), interruption (Esc, Ctrl+C), and permission selection (Y/N/A).",
+      "params": {
+        "busy": "A Condition object indicating if the agent is currently busy.",
+        "in_permission": "A Condition object indicating if a permission prompt is active."
+      },
+      "returns": "A KeyBindings object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._apply_completion",
+      "label": "Method",
+      "name": "AgentChatApp._apply_completion",
+      "parent": "AgentChatApp",
+      "signature": "def _apply_completion(buf, completion) -> None:",
+      "description": "Applies a selected completion to the input buffer. If the completion ends with a path separator, it resets the completion state to allow continued browsing within that directory.",
+      "params": {
+        "buf": "The input TextArea buffer.",
+        "completion": "The selected Completion object."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._terminal_size",
+      "label": "Method",
+      "name": "AgentChatApp._terminal_size",
+      "parent": "AgentChatApp",
+      "signature": "def _terminal_size(self):",
+      "description": "Retrieves the current terminal size from the application output stream. If retrieval fails, it returns a default size based on the renderer's terminal width.",
+      "params": {},
+      "returns": "A Size object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._header_height",
+      "label": "Method",
+      "name": "AgentChatApp._header_height",
+      "parent": "AgentChatApp",
+      "signature": "def _header_height(self) -> int:",
+      "description": "Calculates the required height for the header component based on the current terminal dimensions.",
+      "params": {},
+      "returns": "The calculated height in rows.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._header_text",
+      "label": "Method",
+      "name": "AgentChatApp._header_text",
+      "parent": "AgentChatApp",
+      "signature": "def _header_text(self):",
+      "description": "Renders the header text, displaying the current model name, pipeline identifier, session ID prefix, and current working directory, formatted with ANSI codes.",
+      "params": {},
+      "returns": "Formatted text string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._header_status",
+      "label": "Method",
+      "name": "AgentChatApp._header_status",
+      "parent": "AgentChatApp",
+      "signature": "def _header_status(self) -> HeaderStatus:",
+      "description": "Gathers the current state information (busy status, phase, task, etc.) from the application state and permission status to construct the HeaderStatus object.",
+      "params": {},
+      "returns": "A HeaderStatus object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._permission_choices",
+      "label": "Method",
+      "name": "AgentChatApp._permission_choices",
+      "parent": "AgentChatApp",
+      "signature": "def _permission_choices(self):",
+      "description": "Retrieves the list of possible user choices (e.g., Yes, No, Always) for the currently pending permission request, if one exists.",
+      "params": {},
+      "returns": "A list of choice objects.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R.permission_choices"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._permission_text",
+      "label": "Method",
+      "name": "AgentChatApp._permission_text",
+      "parent": "AgentChatApp",
+      "signature": "def _permission_text(self):",
+      "description": "Renders the panel displaying the details of the required tool execution and its parameters, based on the current permission state.",
+      "params": {},
+      "returns": "Formatted text string representing the permission panel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R.render_permission_panel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._live_text",
+      "label": "Method",
+      "name": "AgentChatApp._live_text",
+      "parent": "AgentChatApp",
+      "signature": "def _live_text(self):",
+      "description": "Renders the live output area. If a permission request is active, it shows the tool preview; otherwise, it displays the agent's current thinking status.",
+      "params": {},
+      "returns": "Formatted text string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R.render_permission",
+        "R.render_live_line"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._status_text",
+      "label": "Method",
+      "name": "AgentChatApp._status_text",
+      "parent": "AgentChatApp",
+      "signature": "def _status_text(self):",
+      "description": "Generates the status bar content, which includes the model name, session ID, pipeline name, and any active hints or status messages.",
+      "params": {},
+      "returns": "Formatted text string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R.render_status_bar"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.write",
+      "label": "Method",
+      "name": "AgentChatApp.write",
+      "parent": "AgentChatApp",
+      "signature": "def write(self, text: str) -> None:",
+      "description": "Appends committed output text to the conversation transcript. If running in fullscreen mode, it updates the transcript; otherwise, it prints directly to stdout.",
+      "params": {
+        "text": "The text content to be written to the chat."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates the transcript or writes to stdout.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._captured_line",
+      "label": "Method",
+      "name": "AgentChatApp._captured_line",
+      "parent": "AgentChatApp",
+      "signature": "def _captured_line(self, line: str) -> None:",
+      "description": "Handles lines of output generated by external processes (like stderr) when running in fullscreen mode by appending them to the transcript.",
+      "params": {
+        "line": "The captured line of output."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates the transcript.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.invalidate",
+      "label": "Method",
+      "name": "AgentChatApp.invalidate",
+      "parent": "AgentChatApp",
+      "signature": "def invalidate(self) -> None:",
+      "description": "Triggers a redraw of the application interface to reflect current state changes.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Invalidates the prompt_toolkit application.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.flash",
+      "label": "Method",
+      "name": "AgentChatApp.flash",
+      "parent": "AgentChatApp",
+      "signature": "def flash(self, hint: str, seconds: float = 2.0) -> None:",
+      "description": "Displays a temporary hint message to the user, which is visible for a specified duration before automatically clearing.",
+      "params": {
+        "hint": "The message to display.",
+        "seconds": "The duration in seconds the hint should be visible (default: 2.0)."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Updates internal state and invalidates the UI.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.submit",
+      "label": "Method",
+      "name": "AgentChatApp.submit",
+      "parent": "AgentChatApp",
+      "signature": "def submit(self, text: str) -> None:",
+      "description": "Processes user input text. If the text starts with '/', it routes to a registered command handler. If the agent is busy, the message is queued; otherwise, a new turn is started.",
+      "params": {
+        "text": "The raw text input from the user."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "May queue messages, start a new thread for the agent turn, or execute a command handler.",
+      "calls": [
+        "self.write",
+        "cmd.handler",
+        "self._start_turn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._start_turn",
+      "label": "Method",
+      "name": "AgentChatApp._start_turn",
+      "parent": "AgentChatApp",
+      "signature": "def _start_turn(self, text: str) -> None:",
+      "description": "Initiates a new agent turn. It checks for pre-existing interrupted turns, writes the user message, expands any file mentions, updates the state, and spawns a new daemon thread to run the turn loop.",
+      "params": {
+        "text": "The user message to start the turn with."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Spawns a new thread to execute the agent's run_loop.",
+      "calls": [
+        "expand_mentions",
+        "self.io.formatter.reset",
+        "self.state.start_turn",
+        "self._run_turn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._run_turn",
+      "label": "Method",
+      "name": "AgentChatApp._run_turn",
+      "parent": "AgentChatApp",
+      "signature": "def _run_turn(self, prompt: str, turn_id: int) -> None:",
+      "description": "Executes the core agent loop by calling the orchestrator's run_loop with the provided prompt. It handles exceptions during execution and ensures the result is safely passed back to the UI thread upon completion.",
+      "params": {
+        "prompt": "The processed user prompt after mention expansion.",
+        "turn_id": "The unique ID of the turn being executed."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls the orchestrator, potentially blocking the thread until the turn is complete.",
+      "calls": [
+        "self.orchestrator.run_loop",
+        "self.loop.call_soon_threadsafe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._turn_finished",
+      "label": "Method",
+      "name": "AgentChatApp._turn_finished",
+      "parent": "AgentChatApp",
+      "signature": "def _turn_finished(self, result, turn_id: Optional[int] = None) -> None:",
+      "description": "Called from the UI thread after an agent turn completes. It handles the result, checks if the turn was interrupted, calls _end_turn, and then checks the queue to process the next waiting message.",
+      "params": {
+        "result": "The result object returned by the orchestrator.",
+        "turn_id": "The ID of the turn that finished (optional)."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Updates state, calls _end_turn, and potentially starts the next turn.",
+      "calls": [
+        "self._end_turn",
+        "self._start_turn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._end_turn",
+      "label": "Method",
+      "name": "AgentChatApp._end_turn",
+      "parent": "AgentChatApp",
+      "signature": "def _end_turn(self, reason: str) -> None:",
+      "description": "Finalizes a completed turn by recording the reason, updating turn statistics (elapsed time, steps), flushing IO, writing a summary to the transcript, and resetting the busy state.",
+      "params": {
+        "reason": "A string describing why the turn ended (e.g., 'success', 'cancelled')."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Updates internal state variables and writes to the transcript.",
+      "calls": [
+        "self.io.flush",
+        "self.write"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.interrupt",
+      "label": "Method",
+      "name": "AgentChatApp.interrupt",
+      "parent": "AgentChatApp",
+      "signature": "def interrupt(self) -> None:",
+      "description": "Stops any currently running agent turn immediately. It cancels the orchestrator and pending IO operations, detaches the worker thread, and transitions the state to 'cancelled'.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Cancels the orchestrator and IO, and sets the state to cancelled.",
+      "calls": [
+        "self.orchestrator.cancel",
+        "self.io.cancel_pending",
+        "self._end_turn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.exit",
+      "label": "Method",
+      "name": "AgentChatApp.exit",
+      "parent": "AgentChatApp",
+      "signature": "def exit(self) -> None:",
+      "description": "Gracefully shuts down the application. If a turn is active, it cancels the orchestrator and pending IO before exiting the prompt_toolkit application.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Cancels running processes and exits the application loop.",
+      "calls": [
+        "self.orchestrator.cancel",
+        "self.io.cancel_pending",
+        "self.app.exit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._ask_permission",
+      "label": "Method",
+      "name": "AgentChatApp._ask_permission",
+      "parent": "AgentChatApp",
+      "signature": "async def _ask_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Asynchronously prompts the user for permission to execute a tool. It sets up a future, displays the permission panel, awaits user input, and then cleans up the permission state upon resolution.",
+      "params": {
+        "tool": "The name of the tool requiring permission.",
+        "params": "The parameters associated with the tool call."
+      },
+      "returns": "The user's decision ('yes', 'no', or 'always').",
+      "raises": [],
+      "side_effects": "Sets the permission state, creates an asyncio Future, and updates the UI.",
+      "calls": [
+        "self._mirror_permission",
+        "self.invalidate",
+        "self._permission_future.set_result"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._answer_permission",
+      "label": "Method",
+      "name": "AgentChatApp._answer_permission",
+      "parent": "AgentChatApp",
+      "signature": "def _answer_permission(self, choice: str) -> None:",
+      "description": "Resolves the pending permission future with the user's choice, but only if the choice is not 'no' and the input was not typed too quickly after the panel appeared (respecting PERMISSION_GRACE_SECONDS).",
+      "params": {
+        "choice": "The decision string ('yes', 'no', 'always')."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets the result of the permission future.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.new_session",
+      "label": "Method",
+      "name": "AgentChatApp.new_session",
+      "parent": "AgentChatApp",
+      "signature": "def new_session(self) -> None:",
+      "description": "Resets the current chat session by generating a new unique session ID, resetting the orchestrator's state, and updating the shared link if one exists.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates session ID and orchestrator state.",
+      "calls": [
+        "self.orchestrator.reset_state",
+        "self.link.update"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.switch_session",
+      "label": "Method",
+      "name": "AgentChatApp.switch_session",
+      "parent": "AgentChatApp",
+      "signature": "def switch_session(self, session_id: str) -> None:",
+      "description": "Changes the current session ID and resets the orchestrator state. It also updates the shared link if it is active.",
+      "params": {
+        "session_id": "The ID of the session to switch to."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates session ID and orchestrator state.",
+      "calls": [
+        "self.orchestrator.reset_state",
+        "self.link.update"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._model_name",
+      "label": "Method",
+      "name": "AgentChatApp._model_name",
+      "parent": "AgentChatApp",
+      "signature": "def _model_name(self) -> str:",
+      "description": "Safely retrieves the name of the currently active LLM model from the orchestrator's connector, returning an empty string if the model name is unavailable.",
+      "params": {},
+      "returns": "The model name string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._mirror",
+      "label": "Method",
+      "name": "AgentChatApp._mirror",
+      "parent": "AgentChatApp",
+      "signature": "def _mirror(self, event: Dict[str, Any]) -> None:",
+      "description": "Sends a structured event dictionary to the connected web UI link, if one exists.",
+      "params": {
+        "event": "The event dictionary to be mirrored."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sends data over the network link.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._mirror_permission",
+      "label": "Method",
+      "name": "AgentChatApp._mirror_permission",
+      "parent": "AgentChatApp",
+      "signature": "def _mirror_permission(self, request_id: str, tool: str, params: Dict[str, Any]) -> None:",
+      "description": "Mirrors a permission request to the web UI, first generating a preview of the tool request using external helper functions.",
+      "params": {
+        "request_id": "Unique ID for the permission request.",
+        "tool": "The name of the tool.",
+        "params": "The tool parameters."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sends data over the network link.",
+      "calls": [
+        "describe_tool_request"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._connect_link",
+      "label": "Method",
+      "name": "AgentChatApp._connect_link",
+      "parent": "AgentChatApp",
+      "signature": "def _connect_link(self) -> None:",
+      "description": "Attempts to establish a connection link to the remote server instance. It gathers necessary session and configuration info and uses ServerLink.connect to create the link, storing it in self.link.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Creates and stores a network link object.",
+      "calls": [
+        "ServerLink.connect",
+        "self._on_remote_command"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._on_remote_command",
+      "label": "Method",
+      "name": "AgentChatApp._on_remote_command",
+      "parent": "AgentChatApp",
+      "signature": "def _on_remote_command(self, command: Dict[str, Any]) -> None:",
+      "description": "Receives a command from the web UI thread and safely schedules its execution on the main UI event loop.",
+      "params": {
+        "command": "The command dictionary received from the remote link."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Schedules a callback on the asyncio loop.",
+      "calls": [
+        "self.loop.call_soon_threadsafe",
+        "self._remote_command"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._remote_command",
+      "label": "Method",
+      "name": "AgentChatApp._remote_command",
+      "parent": "AgentChatApp",
+      "signature": "def _remote_command(self, command: Dict[str, Any]) -> None:",
+      "description": "Processes a command received from the web UI. It handles incoming messages by starting a new turn or resolves a pending permission request based on the command type.",
+      "params": {
+        "command": "The command dictionary from the web UI."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "May start a new turn or resolve a future.",
+      "calls": [
+        "self._remote_message",
+        "self._permission_future.set_result",
+        "self.interrupt"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._remote_message",
+      "label": "Method",
+      "name": "AgentChatApp._remote_message",
+      "parent": "AgentChatApp",
+      "signature": "def _remote_message(self, text: str) -> None:",
+      "description": "Handles a message originating from the web UI. It queues the message if the agent is busy or starts a new turn immediately if the agent is idle, while respecting current loading/compacting states.",
+      "params": {
+        "text": "The message text from the web UI."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "May queue messages or start a new thread.",
+      "calls": [
+        "self._mirror",
+        "self.state.queued.append",
+        "self._start_turn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.switch_model",
+      "label": "Method",
+      "name": "AgentChatApp.switch_model",
+      "parent": "AgentChatApp",
+      "signature": "def switch_model(self, model_name: str) -> None:",
+      "description": "Initiates the process to switch the active LLM model. It validates the model configuration, sets a loading state, and spawns a background thread to handle the model loading and orchestrator rebuilding.",
+      "params": {
+        "model_name": "The name of the model to switch to."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets the loading state and spawns a thread.",
+      "calls": [
+        "ModelOrchestrator.find_config_file",
+        "self._load_model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._load_model",
+      "label": "Method",
+      "name": "AgentChatApp._load_model",
+      "parent": "AgentChatApp",
+      "signature": "def _load_model(self, name: str) -> None:",
+      "description": "Runs in a background thread to load a new model configuration. It attempts to load the model using the program's configuration and rebuilds the orchestrator. Upon completion, it safely updates the state and notifies the UI thread.",
+      "params": {
+        "name": "The name of the model to load."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Modifies the global model state and orchestrator instance.",
+      "calls": [
+        "PromptLoader.load_system_prompt",
+        "models.load",
+        "self._build_orchestrator",
+        "self.loop.call_soon_threadsafe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.compact",
+      "label": "Method",
+      "name": "AgentChatApp.compact",
+      "parent": "AgentChatApp",
+      "signature": "def compact(self) -> None:",
+      "description": "Initiates the session compaction process. It sets the compaction flag, displays a waiting message, and spawns a background thread to run the context compression and memory consolidation.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets the compaction state and spawns a thread.",
+      "calls": [
+        "self._run_compact"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._run_compact",
+      "label": "Method",
+      "name": "AgentChatApp._run_compact",
+      "parent": "AgentChatApp",
+      "signature": "def _run_compact(self, orchestrator, session_id: str) -> None:",
+      "description": "Executes the session compaction logic by calling the orchestrator's compact_session method. It handles any errors and schedules the final state update and UI invalidation on the main loop.",
+      "params": {
+        "orchestrator": "The agent orchestrator instance.",
+        "session_id": "The ID of the session to compact."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls the orchestrator's compaction method.",
+      "calls": [
+        "orchestrator.compact_session",
+        "self.loop.call_soon_threadsafe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._compact_summary",
+      "label": "Method",
+      "name": "AgentChatApp._compact_summary",
+      "parent": "AgentChatApp",
+      "signature": "def _compact_summary(report: Dict[str, Any]) -> str:",
+      "description": "Generates a human-readable summary string based on the report returned by the compaction process, detailing context summarization and memory consolidation status.",
+      "params": {
+        "report": "The dictionary containing the results of the compaction."
+      },
+      "returns": "A summary string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.show_history",
+      "label": "Method",
+      "name": "AgentChatApp.show_history",
+      "parent": "AgentChatApp",
+      "signature": "def show_history(self, limit: int = 8) -> bool:",
+      "description": "Retrieves the conversation transcript for the current session using the AgentSessionManager. If a session exists, it writes the transcript to the console and returns True; otherwise, it returns False.",
+      "params": {
+        "limit": "The maximum number of entries to retrieve from the session history (default: 8)."
+      },
+      "returns": "True if history was found and displayed, False otherwise.",
+      "raises": [],
+      "side_effects": "Writes the transcript to the console.",
+      "calls": [
+        "AgentSessionManager.get_session",
+        "AgentSessionManager.extract_transcript",
+        "self.write"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.switch_pipeline",
+      "label": "Method",
+      "name": "AgentChatApp.switch_pipeline",
+      "parent": "AgentChatApp",
+      "signature": "def switch_pipeline(self, pipeline: str) -> None:",
+      "description": "Switches the active agent pipeline. It builds a new orchestrator with the specified pipeline, closes the old one, updates the instance state, and initiates a new session.",
+      "params": {
+        "pipeline": "The new pipeline configuration string."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Closes the old orchestrator and creates a new one.",
+      "calls": [
+        "self._build_orchestrator",
+        "self.orchestrator.close",
+        "self.new_session"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.banner",
+      "label": "Method",
+      "name": "AgentChatApp.banner",
+      "parent": "AgentChatApp",
+      "signature": "def banner(self) -> str:",
+      "description": "Generates the initial banner string displayed at the start of the chat session, showing the model, pipeline, session ID, and current working directory.",
+      "params": {},
+      "returns": "The formatted banner string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.run_async",
+      "label": "Method",
+      "name": "AgentChatApp.run_async",
+      "parent": "AgentChatApp",
+      "signature": "async def run_async(self, initial_message: Optional[str] = None) -> None:",
+      "description": "The asynchronous entry point for running the chat. It initializes the event loop, attempts to connect the web link if sharing is enabled, and either runs in fullscreen mode or runs the standard prompt_toolkit application.",
+      "params": {
+        "initial_message": "An optional message to start the chat with."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Starts the asyncio event loop or the prompt_toolkit loop.",
+      "calls": [
+        "self._connect_link",
+        "self._run_fullscreen",
+        "self.app.run_async",
+        "self.orchestrator.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp._run_fullscreen",
+      "label": "Method",
+      "name": "AgentChatApp._run_fullscreen",
+      "parent": "AgentChatApp",
+      "signature": "async def _run_fullscreen(self, initial_message: Optional[str]) -> None:",
+      "description": "Runs the chat session specifically within the alternate terminal screen. It captures stderr output, displays the banner and history, and then runs the application loop, ensuring the terminal is restored upon exit.",
+      "params": {
+        "initial_message": "An optional message to start the chat with."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Switches the terminal to alternate screen mode.",
+      "calls": [
+        "alt_screen",
+        "capture_output",
+        "self.show_history",
+        "self.app.run_async",
+        "self.orchestrator.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#AgentChatApp.run",
+      "label": "Method",
+      "name": "AgentChatApp.run",
+      "parent": "AgentChatApp",
+      "signature": "def run(self, initial_message: Optional[str] = None) -> None:",
+      "description": "Synchronously runs the chat session by executing the asynchronous run_async method using asyncio.run(). It ensures the network link is closed upon completion.",
+      "params": {
+        "initial_message": "An optional message to start the chat with."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Runs the main asynchronous loop and closes the network link.",
+      "calls": [
+        "asyncio.run",
+        "self.link.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#fullscreen_enabled",
+      "label": "Function",
+      "name": "fullscreen_enabled",
+      "parent": "",
+      "signature": "def fullscreen_enabled(prog) -> bool:",
+      "description": "Determines if the application should run in fullscreen mode. It checks if the TUI_FULLSCREEN setting is enabled in the program configuration and if the environment supports interactive terminal drawing.",
+      "params": {
+        "prog": "The program object."
+      },
+      "returns": "True if fullscreen mode is enabled and supported, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "fullscreen_setting",
+        "is_interactive"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/app.py#run_agent_chat",
+      "label": "Function",
+      "name": "run_agent_chat",
+      "parent": "",
+      "signature": "def run_agent_chat(prog, pipeline: str = \"default.json\", session_id: Optional[str] = None, directory_manager=None, initial_message: Optional[str] = None, full_access: bool = False, share: bool = True) -> None:",
+      "description": "Serves as the primary entry point for the CLI. It initializes the AgentChatApp, configuring sharing based on the program's capabilities, and then runs the application loop.",
+      "params": {
+        "prog": "The program object.",
+        "pipeline": "The agent pipeline configuration (default: \"default.json\").",
+        "session_id": "Optional session ID.",
+        "directory_manager": "Optional directory manager instance.",
+        "initial_message": "The initial message to send to the agent.",
+        "full_access": "Flag to bypass permission checks for tools.",
+        "share": "Flag to enable web UI sharing."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Initializes and runs the AgentChatApp.",
+      "calls": [
+        "share_enabled"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

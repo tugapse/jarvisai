@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "color",
+    "source_path": "/ai/color.py",
+    "doc_path": "/ai/color.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as a centralized repository for ANSI escape codes, defining constants for terminal text coloring and styling attributes. It provides utility functions, specifically `format_text` and `pformat_text`, to apply these codes to strings. Its primary role is to abstract terminal presentation logic, allowing other parts of the application to output styled text consistently by prepending style codes and appending a reset code."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/color.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

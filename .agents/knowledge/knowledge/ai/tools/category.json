@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "category",
+    "source_path": "/ai/tools/category.py",
+    "doc_path": "/ai/tools/category.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines the abstract contract, ToolCategory, which serves as the blueprint for grouping agent tools. It enforces strict validation rules on any class implementing this contract, ensuring proper naming, description length, and tool metadata. The core logic revolves around validating category attributes and inspecting the functions returned by get_category_tools() against predefined structural requirements for agent consumption."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/category.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "inspect",
+      "re",
+      "abc",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

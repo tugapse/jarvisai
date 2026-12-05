@@ -1,0 +1,254 @@
+{
+  "source_path": "/ai/core/llms/jarvis.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/jarvis.py#PROVIDER",
+      "label": "Constant",
+      "name": "PROVIDER",
+      "parent": "",
+      "signature": "PROVIDER = \"Jarvis\"",
+      "description": "A constant string identifying this implementation as the Jarvis provider.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel",
+      "label": "Class",
+      "name": "JarvisAiModel",
+      "parent": "",
+      "signature": "class JarvisAiModel(BaseModel):",
+      "description": "Service that acts as a drop-in client interface tailored specifically to communicate with a custom FastAPI backend endpoint for LLM interactions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.__init__",
+      "label": "Constructor",
+      "name": "JarvisAiModel.__init__",
+      "parent": "JarvisAiModel",
+      "signature": "def __init__(self, model_name: Optional[str] = None, system_prompt: str = \"\", api_key: Optional[str] = None, **kargs: Any):",
+      "description": "Initializes the custom API endpoint model interface by reading configuration from environment variables or provided arguments. It sets up the base URL, server model name, and establishes a retry policy based on the timeout configuration.",
+      "params": {
+        "model_name": "The name of the LLM model to use (defaults to AI_MODEL_NAME, else \"default\").",
+        "system_prompt": "The initial system prompt to guide the model's behavior.",
+        "api_key": "Optional API key for authentication (though not explicitly used in this interface).",
+        "kargs": "Additional keyword arguments for configuration (the model JSON's model_properties): base_url (else AI_API_BASE_URL), server_model (the server's model config file name, else AI_SERVER_MODEL, else model_name), session_id, timeout, etc."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Reads environment variables (AI_MODEL_NAME, AI_API_BASE_URL, AI_SERVER_MODEL); Mutates self attributes based on input.",
+      "calls": [
+        "func.log",
+        "RetryPolicy.from_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.chat",
+      "label": "Method",
+      "name": "JarvisAiModel.chat",
+      "parent": "JarvisAiModel",
+      "signature": "def chat(self, messages: List[Dict[str, str]], images=[],stream: bool = True, options={} ) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:",
+      "description": "Executes a chat completion request to the custom backend endpoint. It first checks for and injects a system prompt, then attaches images if present, constructs the payload, and either runs a synchronous or streaming request based on the 'stream' flag.",
+      "params": {
+        "messages": "A list of message dictionaries containing conversation history.",
+        "images": "Images for the last user message (PIL images, file paths or data URLs), sent as data URLs.",
+        "stream": "If True, returns a generator for streaming responses; otherwise, returns the full response string.",
+        "options": "Additional options dictionary passed to the backend."
+      },
+      "returns": "The final text response, a dictionary response, or a generator yielding chunks.",
+      "raises": [],
+      "side_effects": "Mutates the 'messages' list by inserting a system prompt or modifying it to include image data URLs.",
+      "calls": [
+        "JarvisAiModel._attach_images",
+        "JarvisAiModel.request_sampling",
+        "JarvisAiModel._run_streaming_chat",
+        "JarvisAiModel._run_sync_chat"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._CONFIG_ONLY_KEYS",
+      "label": "Constant",
+      "name": "_CONFIG_ONLY_KEYS",
+      "parent": "JarvisAiModel",
+      "signature": "_CONFIG_ONLY_KEYS = (\"num_ctx\", \"max_length\", \"do_sample\", \"quantization_bits\", \"use_system_prompt\")",
+      "description": "A tuple containing keys that are only present in the full model configuration and should not be sent as per-request overrides.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.request_sampling",
+      "label": "Method",
+      "name": "JarvisAiModel.request_sampling",
+      "parent": "JarvisAiModel",
+      "signature": "def request_sampling(cls, options: Optional[Dict[str, Any]]) -> Dict[str, Any]:",
+      "description": "Constructs a dictionary of request-specific sampling settings (like temperature or top_p) from the provided options. It filters out configuration keys that are only relevant to the model's static configuration.",
+      "params": {
+        "options": "A dictionary containing potential sampling settings."
+      },
+      "returns": "A dictionary containing only the valid, non-config-only sampling fields.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.MAX_IMAGES",
+      "label": "Constant",
+      "name": "MAX_IMAGES",
+      "parent": "JarvisAiModel",
+      "signature": "MAX_IMAGES = 4",
+      "description": "The maximum number of images allowed per message, as enforced by the Jarvis backend.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._attach_images",
+      "label": "Method",
+      "name": "JarvisAiModel._attach_images",
+      "parent": "JarvisAiModel",
+      "signature": "def _attach_images(self, messages: List[Dict[str, Any]], images: list) -> List[Dict[str, Any]]:",
+      "description": "Modifies a copy of the message list by converting provided images into data URLs and attaching them to the last user message. It validates that the image count does not exceed the server limit and that a user message exists.",
+      "params": {
+        "messages": "The list of message dictionaries.",
+        "images": "A list of image objects or paths."
+      },
+      "returns": "A new list of message dictionaries with images embedded as data URLs.",
+      "raises": [
+        "ValueError when the number of images exceeds MAX_IMAGES",
+        "ValueError when no user message is found in the message list"
+      ],
+      "side_effects": "Mutates the provided message list copy by adding an 'images' key containing data URLs.",
+      "calls": [
+        "JarvisAiModel.image_to_data_url",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._raise_for_status",
+      "label": "Method",
+      "name": "JarvisAiModel._raise_for_status",
+      "parent": "JarvisAiModel",
+      "signature": "def _raise_for_status(response: httpx.Response) -> None:",
+      "description": "Checks an HTTP response for errors. If an error is present, it attempts to extract a detailed reason from the JSON body provided by the FastAPI server and raises an httpx.HTTPStatusError containing this detailed message.",
+      "params": {
+        "response": "The httpx.Response object received from the API call."
+      },
+      "returns": "None",
+      "raises": [
+        "httpx.HTTPStatusError when the response is an error status code"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._timeout",
+      "label": "Method",
+      "name": "JarvisAiModel._timeout",
+      "parent": "JarvisAiModel",
+      "signature": "def _timeout(self) -> httpx.Timeout:",
+      "description": "Generates and returns an httpx.Timeout object configured using the retry policy's timeout and connect timeout settings.",
+      "params": {},
+      "returns": "An httpx.Timeout object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._run_sync_chat",
+      "label": "Method",
+      "name": "JarvisAiModel._run_sync_chat",
+      "parent": "JarvisAiModel",
+      "signature": "def _run_sync_chat(self, payload: Dict[str, Any]) -> str:",
+      "description": "Sends a non-streaming POST request to the endpoint and returns the complete text response. It uses call_with_retry to handle transient errors, and upon success, triggers a 'token' event with the final content.",
+      "params": {
+        "payload": "The request payload containing chat parameters."
+      },
+      "returns": "The final text content as a string.",
+      "raises": [
+        "LLMAPIError when the server cannot be reached or returns an error",
+        "LLMAPIError when an unexpected structure is returned by the server"
+      ],
+      "side_effects": "Triggers the BaseModel.STREAMING_FINISHED_EVENT upon completion.",
+      "calls": [
+        "call_with_retry",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._open_stream",
+      "label": "Method",
+      "name": "JarvisAiModel._open_stream",
+      "parent": "JarvisAiModel",
+      "signature": "def _open_stream(self, payload: Dict[str, Any]) -> Generator[str, None, None]:",
+      "description": "Establishes a streaming POST connection to the endpoint and yields content chunks line by line from the server's Server-Sent Events (SSE). It stops iteration if the stop generation event is set or if the server sends a '[DONE]' marker.",
+      "params": {
+        "payload": "The request payload containing chat parameters."
+      },
+      "returns": "A generator yielding string content chunks.",
+      "raises": [
+        "LLMAPIError when the server reports an error in-band during streaming"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._run_streaming_chat",
+      "label": "Method",
+      "name": "JarvisAiModel._run_streaming_chat",
+      "parent": "JarvisAiModel",
+      "signature": "def _run_streaming_chat(self, payload: Dict[str, Any]) -> Generator[str, None, None]:",
+      "description": "Manages the streaming chat flow by repeatedly calling _open_stream using stream_with_retry. It yields each received content chunk and triggers a 'token' event for each chunk, accumulating the full content before signaling stream completion.",
+      "params": {
+        "payload": "The request payload containing chat parameters."
+      },
+      "returns": "A generator yielding string content chunks.",
+      "raises": [
+        "LLMAPIError when the server cannot be reached or reports an error status",
+        "LLMAPIError when an error is reported mid-stream"
+      ],
+      "side_effects": "Triggers the BaseModel.STREAMING_FINISHED_EVENT upon completion.",
+      "calls": [
+        "stream_with_retry",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.clean_cache",
+      "label": "Method",
+      "name": "JarvisAiModel.clean_cache",
+      "parent": "JarvisAiModel",
+      "signature": "def clean_cache(self) -> None:",
+      "description": "Forces the Python garbage collector to run, clearing memory buffers associated with the model instance.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the process memory state by calling gc.collect().",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

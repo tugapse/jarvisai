@@ -1,0 +1,50 @@
+{
+  "component": {
+    "name": "launcher.py",
+    "source_path": "/ai/system_service/launcher.py",
+    "doc_path": "/ai/system_service/launcher.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module is the primary entry point for launching the JARVIS service, handling the logic to determine the correct execution environment whether the code is running as a frozen executable or a standard Python script. It constructs command lists and initializes a Launch object by inspecting system state and environment variables. Its core responsibility is abstracting the startup mechanism to ensure the service runs correctly in various deployment contexts."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/system_service/launcher.py",
+      "target": "/ai/main.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_ASSISTANT_DIRECTORY",
+      "PATH",
+      "LD_LIBRARY_PATH",
+      "CUDA_HOME",
+      "CUDA_PATH",
+      "CUDA_VISIBLE_DEVICES",
+      "HF_HOME",
+      "HF_HUB_CACHE",
+      "XDG_CACHE_HOME",
+      "OLLAMA_HOST",
+      "AI_ENGINE_STATUS_FILE",
+      "GEMINI_API_KEY",
+      "AI_API_KEY",
+      "AI_API_BASE_URL",
+      "AI_AZURE_ENDPOINT",
+      "AI_API_VERSION",
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "GOOGLE_CLOUD_PROJECT",
+      "HF_TOKEN",
+      "OPENAI_API_KEY"
+    ],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "dataclasses",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

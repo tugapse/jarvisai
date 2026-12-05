@@ -1,0 +1,29 @@
+{
+  "component": {
+    "name": "base",
+    "source_path": "/ai/tools/base.py",
+    "doc_path": "/ai/tools/base.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides foundational infrastructure for defining and managing agent tools within the system. It handles tool discovery via decorators, enforces strict path resolution to prevent file system escapes, and sanitizes absolute paths back into a project-relative, LLM-consumable format. It centralizes the definition of the project root, which dictates the security boundaries for all tool operations."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/base.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "PROJECT_ROOT"
+    ],
+    "external_dependencies": [
+      "json",
+      "os",
+      "types"
+    ],
+    "has_side_effects": true
+  }
+}

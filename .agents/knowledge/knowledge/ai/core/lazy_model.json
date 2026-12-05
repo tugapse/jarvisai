@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "LazyModel",
+    "source_path": "/ai/core/lazy_model.py",
+    "doc_path": "/ai/core/lazy_model.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the LazyModel class, which acts as a proxy for a primary program model. It defers the actual instantiation and loading of the model until the first attribute access or assignment is attempted. Upon access, the internal loading function is executed; if it returns None, a RuntimeError is raised. Attribute writes are automatically forwarded to the underlying model instance."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/lazy_model.py",
+      "target": "/ai/core/lazy_model.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

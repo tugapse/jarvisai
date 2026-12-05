@@ -1,0 +1,43 @@
+{
+  "component": {
+    "name": "windows_task",
+    "source_path": "/ai/system_service/windows_task.py",
+    "doc_path": "/ai/system_service/windows_task.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the ServiceBackend interface to manage an AI server process using the Windows Task Scheduler, specifically targeting the 'JARVIS' task. It handles the creation, installation, status querying, and lifecycle management of the scheduled task via system commands like 'schtasks'. The class distinguishes between standard user logon triggers and elevated boot triggers when rendering the necessary XML definition for installation."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/system_service/windows_task.py",
+      "target": "/ai/system_service/runner.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/system_service/windows_task.py",
+      "target": "/ai/system_service/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/system_service/windows_task.py",
+      "target": "/ai/system_service/launcher.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "USERNAME",
+      "USERDOMAIN"
+    ],
+    "external_dependencies": [
+      "subprocess",
+      "tempfile",
+      "time",
+      "pathlib",
+      "xml.sax.saxutils",
+      "json"
+    ],
+    "has_side_effects": true
+  }
+}

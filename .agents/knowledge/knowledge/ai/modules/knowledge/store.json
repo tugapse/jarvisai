@@ -1,0 +1,61 @@
+{
+  "component": {
+    "name": "store.py",
+    "source_path": "/ai/modules/knowledge/store.py",
+    "doc_path": "/ai/modules/knowledge/store.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements the core KnowledgeStore, acting as an in-memory repository for structural knowledge derived from component JSON, symbol JSON, and Markdown documents. It manages the ingestion, indexing, and retrieval of knowledge across multiple sources, supporting both lexical (BM25) and semantic (vector) search capabilities. It orchestrates the building of a KnowledgeGraph and maintains state regarding source validity and staleness for agent interaction."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/docs_loader.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/graph.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/schema.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/sources.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/knowledge/tools.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ai.functions",
+      "ai.modules.knowledge.docs_loader",
+      "ai.modules.knowledge.graph",
+      "ai.modules.knowledge.schema",
+      "ai.modules.knowledge.sources",
+      "ai.modules.knowledge.tools",
+      "ai.modules.vector_memory.vector_memory"
+    ],
+    "has_side_effects": true
+  }
+}

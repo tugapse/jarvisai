@@ -1,0 +1,43 @@
+{
+  "source_path": "/ai/modules/server/relay.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/relay.py#normalize_relay_url",
+      "label": "Function",
+      "name": "normalize_relay_url",
+      "parent": "",
+      "signature": "def normalize_relay_url(url: Optional[str]) -> Optional[str]:",
+      "description": "Normalizes the Brain Server URL for relay mode by stripping whitespace and removing trailing slashes. If the input string is empty, it returns None. If the URL lacks a scheme, it prepends \"http://\" before returning the normalized string.",
+      "params": {
+        "url": "The optional URL string for the Brain Server"
+      },
+      "returns": "The normalized URL string, or None if the input was empty.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/relay.py#is_self_relay",
+      "label": "Function",
+      "name": "is_self_relay",
+      "parent": "",
+      "signature": "def is_self_relay(relay_url: str, host: str, port) -> bool:",
+      "description": "Determines if the provided relay_url points back to the current server instance, which would cause a request loop. It parses the URL to check if the port matches the local port and if the hostname is recognized as local.",
+      "params": {
+        "relay_url": "The URL to check against the current server",
+        "host": "The host identifier of the current server",
+        "port": "The port number of the current server"
+      },
+      "returns": "True if the relay_url points to the current server instance, False otherwise.",
+      "raises": [
+        "ValueError when urlparse fails to parse the relay_url"
+      ],
+      "side_effects": "Reads system hostnames and IP addresses using socket functions to build a set of local hostnames.",
+      "calls": [
+        "urlparse.urlparse"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

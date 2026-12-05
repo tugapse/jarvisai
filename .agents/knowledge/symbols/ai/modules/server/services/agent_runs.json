@@ -1,0 +1,911 @@
+{
+  "source_path": "/ai/modules/server/services/agent_runs.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentApiError",
+      "label": "Class",
+      "name": "AgentApiError",
+      "parent": "",
+      "signature": "class AgentApiError(Exception):",
+      "description": "Represents an error that the agent server refuses to process; stores the corresponding HTTP status code and a detailed message.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#WebAgentIO",
+      "label": "Class",
+      "name": "WebAgentIO",
+      "parent": "",
+      "signature": "class WebAgentIO(AgentIO):",
+      "description": "Manages communication between the agent orchestrator and the web client. It emits events to the run's log and waits for permission responses from the HTTP interface.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.tool_preview.describe_tool_request"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#WebAgentIO.__init__",
+      "label": "Constructor",
+      "name": "WebAgentIO.__init__",
+      "parent": "WebAgentIO",
+      "signature": "def __init__(self, run: \"AgentRun\"):",
+      "description": "Initializes the WebAgentIO interface by storing a reference to the specific AgentRun instance it will interact with.",
+      "params": {
+        "run": "The AgentRun instance this IO interface will manage."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#WebAgentIO.emit",
+      "label": "Method",
+      "name": "WebAgentIO.emit",
+      "parent": "WebAgentIO",
+      "signature": "def emit(self, event: AgentEvent) -> None:",
+      "description": "Sends an AgentEvent to the associated AgentRun's event log, formatting the event data for serialization.",
+      "params": {
+        "event": "The AgentEvent object to be logged."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#WebAgentIO.request_permission",
+      "label": "Method",
+      "name": "WebAgentIO.request_permission",
+      "parent": "WebAgentIO",
+      "signature": "def request_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Requests user permission for a specific tool execution. It sets up a waiter, logs the request, blocks until a decision is received (or times out), and returns the final decision.",
+      "params": {
+        "tool": "The name of the tool requiring permission.",
+        "params": "A dictionary of parameters for the tool."
+      },
+      "returns": "The final decision string ('yes', 'no', or 'always').",
+      "raises": [],
+      "side_effects": "sets a waiter in the run's pending dictionary and notifies the run's condition variable upon response or timeout.",
+      "calls": [
+        "ai.agents.tool_preview.describe_tool_request"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun",
+      "label": "Class",
+      "name": "AgentRun",
+      "parent": "",
+      "signature": "class AgentRun:",
+      "description": "Holds the complete state for a single agent execution session. It manages the event log, tracks pending permissions, and holds a reference to the orchestrator.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.__init__",
+      "label": "Constructor",
+      "name": "AgentRun.__init__",
+      "parent": "AgentRun",
+      "signature": "def __init__(self, session_id: str, totp_tools: Optional[set] = None, pipeline: str = \"default\", cwd: str = \"\", model: Optional[str] = None, prompt: str = \"\"):",
+      "description": "Initializes a new AgentRun instance with session metadata, setting up internal state tracking for events, pending requests, and run status.",
+      "params": {
+        "session_id": "Unique identifier for the session.",
+        "totp_tools": "Optional set of tools requiring TOTP approval.",
+        "pipeline": "The name of the pipeline to use (default: 'default').",
+        "cwd": "The initial working directory for the run.",
+        "model": "The model ID to use for the run.",
+        "prompt": "The initial prompt for the run."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.needs_totp",
+      "label": "Method",
+      "name": "AgentRun.needs_totp",
+      "parent": "AgentRun",
+      "signature": "def needs_totp(self, tool: str) -> bool:",
+      "description": "Checks if a given tool name is present in the set of tools configured to require TOTP approval for this run.",
+      "params": {
+        "tool": "The name of the tool to check."
+      },
+      "returns": "True if the tool requires TOTP, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.last_seq",
+      "label": "Property",
+      "name": "AgentRun.last_seq",
+      "parent": "AgentRun",
+      "signature": "@property\ndef last_seq(self) -> int:",
+      "description": "Returns the sequence number of the last recorded event in the run's log.",
+      "params": {},
+      "returns": "The count of events recorded.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.put",
+      "label": "Method",
+      "name": "AgentRun.put",
+      "parent": "AgentRun",
+      "signature": "def put(self, event: Optional[dict]) -> None:",
+      "description": "Appends a new event to the run's log. If the event is None, it signals that the log is complete and the run is closed. Notifies waiting threads.",
+      "params": {
+        "event": "The event dictionary to append, or None to close the log."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the internal event list and sets the closed flag; notifies all waiting threads.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.events_after",
+      "label": "Method",
+      "name": "AgentRun.events_after",
+      "parent": "AgentRun",
+      "signature": "def events_after(self, after: int, timeout: float) -> tuple:",
+      "description": "Retrieves events from the log that occur after a specified sequence number, waiting up to a timeout if necessary. Returns the list of events and a flag indicating if the log is fully closed.",
+      "params": {
+        "after": "The sequence number to start reading from (default 0).",
+        "timeout": "Maximum time to wait for new events."
+      },
+      "returns": "A tuple containing the list of subsequent events and a boolean indicating if the log is closed.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRun.cancel",
+      "label": "Method",
+      "name": "AgentRun.cancel",
+      "parent": "AgentRun",
+      "signature": "def cancel(self) -> None:",
+      "description": "Stops the running orchestrator if one is active. It also unblocks any pending permission requests by setting their decision to 'no' and notifying the waiters.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "calls the orchestrator's cancel method and sets the decision for all pending permission waiters to 'no'.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService",
+      "label": "Class",
+      "name": "AgentRunService",
+      "parent": "",
+      "signature": "class AgentRunService:",
+      "description": "Serves as the primary interface for managing agent execution sessions. It handles starting new runs, listing available resources, and managing the state of the currently active run.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.__init__",
+      "label": "Constructor",
+      "name": "AgentRunService.__init__",
+      "parent": "AgentRunService",
+      "signature": "def __init__(self, brain_hub, config, modules=None, totp=None):",
+      "description": "Initializes the service by accepting dependencies like the BrainHub, configuration, and optional modules/TOTP guards. It registers a cancel hook with the brain hub.",
+      "params": {
+        "brain_hub": "The BrainHub instance managing the LLM state.",
+        "config": "The application configuration object.",
+        "modules": "Optional modules to inject into the run.",
+        "totp": "Optional TotpGuard instance for TOTP checks."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "registers a cancel hook with brain_hub.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.busy",
+      "label": "Property",
+      "name": "AgentRunService.busy",
+      "parent": "AgentRunService",
+      "signature": "@property\ndef busy(self) -> bool:",
+      "description": "Checks if an agent run is currently active and has not yet finished.",
+      "params": {},
+      "returns": "True if a run is active and not finished, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.list_pipelines",
+      "label": "Method",
+      "name": "AgentRunService.list_pipelines",
+      "parent": "AgentRunService",
+      "signature": "def list_pipelines() -> List[dict]:",
+      "description": "Scans both system and user pipeline directories to find all available pipelines. It loads pipeline definitions from JSON files, prioritizing user definitions over system ones.",
+      "params": {},
+      "returns": "A list of dictionaries, each representing an available pipeline.",
+      "raises": [],
+      "side_effects": "reads files from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.tasks_directory",
+      "label": "Method",
+      "name": "AgentRunService.tasks_directory",
+      "parent": "AgentRunService",
+      "signature": "def tasks_directory() -> str:",
+      "description": "Returns the absolute path to the directory where user-defined task templates (Markdown files) are stored.",
+      "params": {},
+      "returns": "The path to the user task directory.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.list_tasks",
+      "label": "Method",
+      "name": "AgentRunService.list_tasks",
+      "parent": "AgentRunService",
+      "signature": "def list_tasks(cls) -> List[dict]:",
+      "description": "Walks the user task folder and returns a list of all task templates found, using the relative path within the task folder as the name.",
+      "params": {},
+      "returns": "A list of dictionaries, each representing a task template.",
+      "raises": [],
+      "side_effects": "reads the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.read_task",
+      "label": "Method",
+      "name": "AgentRunService.read_task",
+      "parent": "AgentRunService",
+      "signature": "def read_task(cls, name: str) -> str:",
+      "description": "Reads the content of a specific task template file identified by its name. It constructs the full path based on the user task directory.",
+      "params": {
+        "name": "The name of the task template (e.g., 'my_task.md')."
+      },
+      "returns": "The full content of the task file as a string.",
+      "raises": [
+        "AgentApiError: 404 if the task is not found."
+      ],
+      "side_effects": "reads a file from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.workspace_root",
+      "label": "Method",
+      "name": "AgentRunService.workspace_root",
+      "parent": "AgentRunService",
+      "signature": "def workspace_root(self) -> str:",
+      "description": "Determines and returns the root directory for agent runs. It checks for a configured server-wide workspace, falling back to a default location next to system directories, and ensures this directory exists.",
+      "params": {},
+      "returns": "The absolute path to the agent workspace root.",
+      "raises": [],
+      "side_effects": "creates the workspace directory if it does not exist.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService._workspace_path",
+      "label": "Method",
+      "name": "AgentRunService._workspace_path",
+      "parent": "AgentRunService",
+      "signature": "def _workspace_path(self, relative: Optional[str]) -> str:",
+      "description": "Resolves a relative path against the service's workspace root. It enforces that the resulting path remains strictly within the defined workspace boundary.",
+      "params": {
+        "relative": "The path relative to the workspace root."
+      },
+      "returns": "The absolute path within the workspace.",
+      "raises": [
+        "AgentApiError: 400 if the path leaves the workspace."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.list_workspace",
+      "label": "Method",
+      "name": "AgentRunService.list_workspace",
+      "parent": "AgentRunService",
+      "signature": "def list_workspace(self, relative: Optional[str]) -> dict:",
+      "description": "Lists the contents (files and directories) of a specified path within the agent workspace. It ensures the path is valid and returns entries sorted by type (directories first).",
+      "params": {
+        "relative": "The path relative to the workspace root to list."
+      },
+      "returns": "A dictionary containing the path and a list of entries.",
+      "raises": [
+        "AgentApiError: 404 if the folder is not found.",
+        "AgentApiError: 400 if the path is not a directory."
+      ],
+      "side_effects": "reads the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.make_workspace_dir",
+      "label": "Method",
+      "name": "AgentRunService.make_workspace_dir",
+      "parent": "AgentRunService",
+      "signature": "def make_workspace_dir(self, relative: str) -> str:",
+      "description": "Creates a new directory within the agent workspace at the specified relative path. It prevents creation if the path already exists or if the path is invalid.",
+      "params": {
+        "relative": "The relative path of the directory to create."
+      },
+      "returns": "The absolute path of the newly created directory.",
+      "raises": [
+        "AgentApiError: 400 if the path is empty.",
+        "AgentApiError: 409 if the directory already exists.",
+        "AgentApiError: 400 if the path is refused by security checks."
+      ],
+      "side_effects": "creates directories on the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.resolve_cwd",
+      "label": "Method",
+      "name": "AgentRunService.resolve_cwd",
+      "parent": "AgentRunService",
+      "signature": "def resolve_cwd(self, cwd: Optional[str], must_exist: bool = True) -> str:",
+      "description": "Determines the canonical, safe path for a run's working directory. If the input is relative, it resolves it within the workspace; if absolute, it validates it against system and server data folder restrictions.",
+      "params": {
+        "cwd": "The requested working directory path.",
+        "must_exist": "If True, ensures the directory is created if it doesn't exist."
+      },
+      "returns": "The absolute, validated path for the run's working directory.",
+      "raises": [
+        "AgentApiError: 400 if the path leaves the workspace or is invalid.",
+        "AgentApiError: 400 if the path is refused by security checks."
+      ],
+      "side_effects": "creates directories if `must_exist` is True.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.refused_reason",
+      "label": "Method",
+      "name": "AgentRunService.refused_reason",
+      "parent": "AgentRunService",
+      "signature": "def refused_reason(self, path: str) -> Optional[str]:",
+      "description": "Checks a given absolute path against a list of forbidden locations. It returns a descriptive string if the path falls under the filesystem root, system folders, or server data folders, otherwise returns None.",
+      "params": {
+        "path": "The absolute path to check."
+      },
+      "returns": "A string describing the refusal reason, or None if the path is acceptable.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.list_folder",
+      "label": "Method",
+      "name": "AgentRunService.list_folder",
+      "parent": "AgentRunService",
+      "signature": "def list_folder(self, path: str, hidden: bool = False) -> dict:",
+      "description": "Lists the contents of any specified absolute folder. It returns structured data including the path, its parent, and a list of entries, sorted with directories first.",
+      "params": {
+        "path": "The absolute path of the folder to list.",
+        "hidden": "If True, includes hidden files/directories."
+      },
+      "returns": "A dictionary containing the path, parent, and entries.",
+      "raises": [
+        "AgentApiError: 400 if path is not absolute or not a directory.",
+        "AgentApiError: 404 if the path does not exist.",
+        "AgentApiError: 403 if the path cannot be read."
+      ],
+      "side_effects": "reads the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.make_folder",
+      "label": "Method",
+      "name": "AgentRunService.make_folder",
+      "parent": "AgentRunService",
+      "signature": "def make_folder(self, path: str) -> str:",
+      "description": "Creates a directory at the specified absolute path, including any necessary parent directories. It checks for existence and security restrictions before creation.",
+      "params": {
+        "path": "The absolute path of the directory to create."
+      },
+      "returns": "The absolute path of the newly created folder.",
+      "raises": [
+        "AgentApiError: 400 if the path is not absolute.",
+        "AgentApiError: 409 if the directory already exists.",
+        "AgentApiError: 400 if the path is refused by security checks.",
+        "AgentApiError: 403 if permission is denied during creation."
+      ],
+      "side_effects": "creates directories on the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.recent_folders",
+      "label": "Method",
+      "name": "AgentRunService.recent_folders",
+      "parent": "AgentRunService",
+      "signature": "def recent_folders(self, limit: int = 20) -> List[dict]:",
+      "description": "Retrieves a list of recently used agent session directories. It scans the session storage root, finds directories associated with saved sessions, and sorts them by last modification time.",
+      "params": {
+        "limit": "The maximum number of recent folders to return (default 20)."
+      },
+      "returns": "A list of dictionaries, each containing the path and its last updated timestamp.",
+      "raises": [],
+      "side_effects": "reads the file system.",
+      "calls": [
+        "ai.agents.session_manager.AgentSessionManager.list_all_projects"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.workspace_info",
+      "label": "Method",
+      "name": "AgentRunService.workspace_info",
+      "parent": "AgentRunService",
+      "signature": "def workspace_info(self) -> dict:",
+      "description": "Provides comprehensive information about the agent workspace, including the default root, user home directory, a list of recent folders, and filesystem roots.",
+      "params": {},
+      "returns": "A dictionary containing workspace metadata.",
+      "raises": [],
+      "side_effects": [],
+      "calls": [
+        "ai.modules.server.brain_hub.BrainHub._filesystem_roots"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService._session_dir",
+      "label": "Method",
+      "name": "AgentRunService._session_dir",
+      "parent": "AgentRunService",
+      "signature": "def _session_dir(self, cwd: Optional[str]) -> str:",
+      "description": "Resolves the directory path where sessions for a given working directory should be stored, using the secure path resolution logic.",
+      "params": {
+        "cwd": "The working directory path."
+      },
+      "returns": "The resolved, safe directory path for sessions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.resolve_cwd"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.list_sessions",
+      "label": "Method",
+      "name": "AgentRunService.list_sessions",
+      "parent": "AgentRunService",
+      "signature": "def list_sessions(self, cwd: Optional[str] = None) -> List[Dict[str, Any]]:",
+      "description": "Lists all saved agent sessions within a specified working directory. It uses the session manager to retrieve detailed session information.",
+      "params": {
+        "cwd": "Optional working directory to scope the search."
+      },
+      "returns": "A list of dictionaries, each representing a saved session.",
+      "raises": [],
+      "side_effects": "reads the file system.",
+      "calls": [
+        "ai.agents.session_manager.AgentSessionManager.list_sessions_detailed"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.read_session",
+      "label": "Method",
+      "name": "AgentRunService.read_session",
+      "parent": "AgentRunService",
+      "signature": "def read_session(self, session_id: str, cwd: Optional[str] = None) -> Dict[str, Any]:",
+      "description": "Retrieves the full transcript of a saved session. It validates the session ID and ensures it exists within the specified working directory before loading the state.",
+      "params": {
+        "session_id": "The unique ID of the session to load.",
+        "cwd": "Optional working directory context."
+      },
+      "returns": "A dictionary containing the session ID and the full transcript.",
+      "raises": [
+        "AgentApiError: 400 if the session ID is invalid.",
+        "AgentApiError: 404 if the session is not found in the specified context."
+      ],
+      "side_effects": "reads session data from the file system.",
+      "calls": [
+        "ai.agents.session_manager.AgentSessionManager.list_sessions_detailed",
+        "ai.agents.session_manager.AgentSessionManager.get_session",
+        "ai.agents.session_manager.AgentSessionManager.extract_transcript"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.workdir",
+      "label": "Method",
+      "name": "AgentRunService.workdir",
+      "parent": "AgentRunService",
+      "signature": "def workdir(self, cwd: Optional[str]) -> str:",
+      "description": "Resolves and returns the canonical working directory path for a given input path, using the secure path resolution logic.",
+      "params": {
+        "cwd": "The requested working directory path."
+      },
+      "returns": "The absolute, validated path for the run's working directory.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.resolve_cwd"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.start",
+      "label": "Method",
+      "name": "AgentRunService.start",
+      "parent": "AgentRunService",
+      "signature": "def start(self, prompt: str, pipeline: Optional[str] = None, task: Optional[str] = None, model: Optional[str] = None, session_id: Optional[str] = None, cwd: Optional[str] = None, on_busy: Optional[str] = None) -> AgentRun:",
+      "description": "Validates all input parameters (prompt, pipeline, task, model) and initiates a new agent run. It acquires a lock, checks for existing runs or knowledge building, loads the specified model if necessary, builds the run object, and starts it in a new daemon thread.",
+      "params": {
+        "prompt": "The initial text prompt for the agent run.",
+        "pipeline": "Optional name of the pipeline to execute.",
+        "task": "Optional name of a task template to load.",
+        "model": "Optional model ID to use for the run.",
+        "session_id": "Optional ID to associate with the run's session.",
+        "cwd": "Optional working directory for the run.",
+        "on_busy": "Behavior to use if the model is busy (e.g., 'wait', 'fail', 'force')."
+      },
+      "returns": "The newly created AgentRun instance.",
+      "raises": [
+        "AgentApiError: 409 if another run is already in progress.",
+        "AgentApiError: 409 if knowledge building is active.",
+        "AgentApiError: 404 if the pipeline or model is not found.",
+        "AgentApiError: 400 if the input prompt or task is empty."
+      ],
+      "side_effects": "starts a new background thread; modifies the service's current run state.",
+      "calls": [
+        "AgentRunService.list_pipelines",
+        "AgentRunService.read_task",
+        "AgentRunService.workdir",
+        "ai.agents.agent.build_orchestrator",
+        "ai.modules.server.brain_hub.BrainHub.get_brain"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService._build_run",
+      "label": "Method",
+      "name": "AgentRunService._build_run",
+      "parent": "AgentRunService",
+      "signature": "def _build_run(self, build_orchestrator, session_id, pipeline, workdir, prompt) -> AgentRun:",
+      "description": "Constructs a new AgentRun instance and initializes its orchestrator. It sets up the WebAgentIO interface, links the orchestrator to the run's event logging mechanism, and logs the run start event.",
+      "params": {
+        "build_orchestrator": "The function used to build the orchestrator.",
+        "session_id": "The session ID for the run.",
+        "pipeline": "The pipeline name.",
+        "workdir": "The working directory for the run.",
+        "prompt": "The initial prompt."
+      },
+      "returns": "The fully initialized AgentRun object.",
+      "raises": [
+        "AgentApiError: 400 if the orchestrator construction fails due to a ValueError."
+      ],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.agent.build_orchestrator"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService._run",
+      "label": "Method",
+      "name": "AgentRunService._run",
+      "parent": "AgentRunService",
+      "signature": "def _run(self, run: AgentRun, text: str, workdir: str) -> None:",
+      "description": "Executes the agent run in a dedicated thread. It changes the current working directory to the run's workspace, executes the orchestrator's run loop, and ensures that the working directory and orchestrator are properly restored and closed in a finally block.",
+      "params": {
+        "run": "The AgentRun instance to execute.",
+        "text": "The user prompt text.",
+        "workdir": "The working directory for the run."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "modifies the global working directory (`os.chdir`) and the `tool_base.PROJECT_ROOT` during execution, which must be reverted.",
+      "calls": [
+        "ai.tools.base.tool_base.PROJECT_ROOT",
+        "run.orchestrator.run_loop",
+        "run.put",
+        "run.orchestrator.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.get",
+      "label": "Method",
+      "name": "AgentRunService.get",
+      "parent": "AgentRunService",
+      "signature": "def get(self, run_id: str) -> AgentRun:",
+      "description": "Retrieves the currently active AgentRun instance, provided its ID matches the ID of the active run. Raises an error if no run is active or if the IDs do not match.",
+      "params": {
+        "run_id": "The ID of the run to retrieve."
+      },
+      "returns": "The active AgentRun instance.",
+      "raises": [
+        "AgentApiError: 404 if the run ID does not match the current active run."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.totp_tools",
+      "label": "Method",
+      "name": "AgentRunService.totp_tools",
+      "parent": "AgentRunService",
+      "signature": "def totp_tools(self) -> set:",
+      "description": "Determines the set of tools that require TOTP approval for the current run. It checks configuration flags (`SERVER_TOTP_ENABLED`) and the service's TOTP guard status.",
+      "params": {},
+      "returns": "A set of tool names requiring TOTP.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.answer_permission",
+      "label": "Method",
+      "name": "AgentRunService.answer_permission",
+      "parent": "AgentRunService",
+      "signature": "def answer_permission(self, run_id: str, request_id: str, decision: str, totp: Optional[str] = None) -> None:",
+      "description": "Resolves a pending permission request for a specific run. If the decision is 'yes' and the tool requires TOTP, it verifies the provided code against the TOTP guard. It then sets the decision and notifies the waiting thread.",
+      "params": {
+        "run_id": "The ID of the run associated with the request.",
+        "request_id": "The ID of the permission request.",
+        "decision": "The user's decision ('yes', 'no', or 'always').",
+        "totp": "Optional TOTP code if the tool requires it."
+      },
+      "returns": "None",
+      "raises": [
+        "AgentApiError: 404 if the request ID is not found.",
+        "AgentApiError: 400 if the decision string is invalid.",
+        "AgentApiError: 401 if TOTP is required but missing or incorrect."
+      ],
+      "side_effects": "modifies the state of the pending request in the AgentRun.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.current_info",
+      "label": "Method",
+      "name": "AgentRunService.current_info",
+      "parent": "AgentRunService",
+      "signature": "def current_info(self) -> dict:",
+      "description": "Returns information about the current agent run. If no run is active, it returns information about the last completed run; otherwise, it returns details of the active run, including any pending permissions.",
+      "params": {},
+      "returns": "A dictionary containing the status of the active or last run.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.cancel",
+      "label": "Method",
+      "name": "AgentRunService.cancel",
+      "parent": "AgentRunService",
+      "signature": "def cancel(self, run_id: str) -> None:",
+      "description": "Cancels a specific agent run identified by its ID by calling the run's internal cancel method.",
+      "params": {
+        "run_id": "The ID of the run to cancel."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "calls the AgentRun.cancel method.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#AgentRunService.cancel_current",
+      "label": "Method",
+      "name": "AgentRunService.cancel_current",
+      "parent": "AgentRunService",
+      "signature": "def cancel_current(self) -> None:",
+      "description": "Cancels the currently active agent run if one exists.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "calls the cancel method on the current AgentRun instance.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#PERMISSION_TIMEOUT",
+      "label": "Constant",
+      "name": "PERMISSION_TIMEOUT",
+      "parent": "",
+      "signature": "PERMISSION_TIMEOUT = 600",
+      "description": "The maximum duration, in seconds, that a tool request will wait for a user permission response before timing out and being denied.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#DEFAULT_TOTP_TOOLS",
+      "label": "Constant",
+      "name": "DEFAULT_TOTP_TOOLS",
+      "parent": "",
+      "signature": "DEFAULT_TOTP_TOOLS = [\"execute_command\", \"delete_file\"]",
+      "description": "A default list of tool names that are configured to require TOTP approval if the server-wide TOTP feature is enabled.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_ANSI",
+      "label": "Constant",
+      "name": "_ANSI",
+      "parent": "",
+      "signature": "_ANSI = re.compile(r\"\\x1b\\[[0-9;]*m\")",
+      "description": "A compiled regular expression used to match ANSI escape codes, typically for stripping formatting from tool previews.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_DECISIONS",
+      "label": "Constant",
+      "name": "_DECISIONS",
+      "parent": "",
+      "signature": "_DECISIONS = {\"yes\": PERMISSION_YES, \"no\": PERMISSION_NO, \"always\": PERMISSION_ALWAYS}",
+      "description": "A mapping dictionary that translates string decision inputs ('yes', 'no', 'always') into their corresponding permission constants.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_WINDOWS_HIDDEN",
+      "label": "Constant",
+      "name": "_WINDOWS_HIDDEN",
+      "parent": "",
+      "signature": "_WINDOWS_HIDDEN = 0x2 | 0x4",
+      "description": "A bitmask used on Windows to identify files or directories marked as hidden or system files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_under",
+      "label": "Function",
+      "name": "_under",
+      "parent": "",
+      "signature": "def _under(path: str, folder: str) -> bool:",
+      "description": "Checks if a given path is identical to or resides within a specified folder. It performs case-insensitive comparison on Windows systems.",
+      "params": {
+        "path": "The path to check.",
+        "folder": "The reference folder."
+      },
+      "returns": "True if the path is the folder or inside it, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_filesystem_roots",
+      "label": "Function",
+      "name": "_filesystem_roots",
+      "parent": "",
+      "signature": "def _filesystem_roots() -> List[str]:",
+      "description": "Determines the starting points for file system browsing. On Unix-like systems, it returns the root directory ('/'). On Windows, it returns a list of all available drive letters.",
+      "params": {},
+      "returns": "A list of root paths for file system traversal.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_system_folders",
+      "label": "Function",
+      "name": "_system_folders",
+      "parent": "",
+      "signature": "def _system_folders() -> List[str]:",
+      "description": "Returns a list of absolute paths corresponding to critical system directories that agent runs are forbidden from accessing.",
+      "params": {},
+      "returns": "A list of absolute paths to system folders.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_scan",
+      "label": "Function",
+      "name": "_scan",
+      "parent": "",
+      "signature": "def _scan(path: str, hidden: bool, follow_links: bool) -> List[dict]:",
+      "description": "Recursively scans a directory to list its contents. It returns a list of dictionaries containing the name, type (file/dir), modification time, and size (if file). It sorts entries to place directories first.",
+      "params": {
+        "path": "The directory to scan.",
+        "hidden": "If True, includes hidden files/directories.",
+        "follow_links": "If True, follows symbolic links."
+      },
+      "returns": "A list of dictionaries describing the directory entries.",
+      "raises": [],
+      "side_effects": "reads the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_inside",
+      "label": "Function",
+      "name": "_inside",
+      "parent": "",
+      "signature": "def _inside(root: str, relative: str) -> Optional[str]:",
+      "description": "Safely joins a root path and a relative path. It returns the resulting absolute path only if the resulting path is guaranteed to be within the specified root directory, preventing path traversal attacks.",
+      "params": {
+        "root": "The base directory.",
+        "relative": "The path segment to append."
+      },
+      "returns": "The absolute path if it stays within the root, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/agent_runs.py#_jsonable",
+      "label": "Function",
+      "name": "_jsonable",
+      "parent": "",
+      "signature": "def _jsonable(value: Any) -> Any:",
+      "description": "Converts arbitrary Python objects into a JSON-safe format. It recursively handles strings, numbers, lists, and dictionaries, converting complex types to strings if necessary.",
+      "params": {
+        "value": "The value to serialize."
+      },
+      "returns": "A JSON-serializable representation of the input value.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

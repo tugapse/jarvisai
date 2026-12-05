@@ -1,0 +1,110 @@
+{
+  "component": {
+    "name": "app",
+    "source_path": "/ai/modules/server/app.py",
+    "doc_path": "/ai/modules/server/app.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the core bootstrapping module for the FastAPI server application, responsible for initializing and wiring all major services, routers, and middleware. It configures dependency injection by storing managers like SessionManager, PromptManager, and ChatService in app.state. It defines critical API endpoints for chat completions, health checks, model loading/unloading, and server shutdown. It enforces security via custom middleware for network access and CORS.",
+    "semantic_summary": "This component serves as the core bootstrapping module for the FastAPI server application, responsible for initializing and wiring all major services, routers, and middleware. It configures dependency injection by storing managers like SessionManager, PromptManager, and ChatService in app.state. It defines critical API endpoints for chat completions, health checks, model loading/unloading, and server shutdown. It enforces security via custom middleware for network access and CORS."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/schemas.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/middleware.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/session_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/prompt_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/brain_hub.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/frontend.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/sessions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/prompts.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/agent.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/knowledge.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/client_access.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "SERVER_ALLOWED_ORIGINS",
+      "CLIENT_HEADER",
+      "CLIENT_ID_TTL"
+    ],
+    "external_dependencies": [
+      "fastapi",
+      "pathlib",
+      "json",
+      "asyncio",
+      "contextvars",
+      "urllib.parse"
+    ],
+    "has_side_effects": true
+  }
+}

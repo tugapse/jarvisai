@@ -1,0 +1,308 @@
+{
+  "source_path": "/ai/system_service/windows_task.py",
+  "symbols": [
+    {
+      "id": "ai/system_service/windows_task.py#TASK",
+      "label": "Constant",
+      "name": "TASK",
+      "parent": "",
+      "signature": "TASK = \"JARVIS\"",
+      "description": "Defines the constant string used as the name for the Windows Task Scheduler task, which is \"JARVIS\".",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#_STATUS_SCRIPT",
+      "label": "Constant",
+      "name": "_STATUS_SCRIPT",
+      "parent": "",
+      "signature": "_STATUS_SCRIPT = (\"$ErrorActionPreference='Stop';\"...)",
+      "description": "A string containing a PowerShell script template used to query the status of the JARVIS scheduled task. It accepts the task name as a format argument.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#current_user",
+      "label": "Function",
+      "name": "current_user",
+      "parent": "",
+      "signature": "def current_user(environ: Optional[Dict[str, str]] = None) -> str:",
+      "description": "Determines the current user's identity on the system. It first checks the provided environment dictionary, falling back to the system's USERNAME and USERDOMAIN environment variables if available, or deriving it from the home directory.",
+      "params": {
+        "environ": "Optional dictionary containing environment variables"
+      },
+      "returns": "A string representing the user's domain\\username or just the username.",
+      "raises": [],
+      "side_effects": "Reads environment variables from the operating system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend",
+      "label": "Class",
+      "name": "WindowsTaskBackend",
+      "parent": "ServiceBackend",
+      "signature": "class WindowsTaskBackend(ServiceBackend):",
+      "description": "Service backend implementation that manages the AI server process using the Windows Task Scheduler. It handles task creation, querying, and lifecycle management for the 'JARVIS' task.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.__init__",
+      "label": "Constructor",
+      "name": "WindowsTaskBackend.__init__",
+      "parent": "WindowsTaskBackend",
+      "signature": "def __init__(self, runner=None, root: Optional[str] = None, user: Optional[str] = None):",
+      "description": "Initializes the backend by setting up necessary paths and determining the user context. It initializes the parent ServiceBackend and calculates the root directory using the provided runner.",
+      "params": {
+        "runner": "The runner instance for the service",
+        "root": "Optional root path for the service",
+        "user": "Optional username to use for the task"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "service_runner.ai_root",
+        "current_user"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.log_path",
+      "label": "Property",
+      "name": "WindowsTaskBackend.log_path",
+      "parent": "WindowsTaskBackend",
+      "signature": "def log_path(self) -> str:",
+      "description": "Returns the full file path where the service log file is expected to be located, constructed using the service's root directory and the predefined log name.",
+      "params": {},
+      "returns": "The absolute path to the service log file.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "service_runner.logs_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.schtasks",
+      "label": "Method",
+      "name": "WindowsTaskBackend.schtasks",
+      "parent": "WindowsTaskBackend",
+      "signature": "def schtasks(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:",
+      "description": "Executes the Windows 'schtasks' command with the provided arguments. It wraps the subprocess call to return a CompletedProcess object, respecting the 'check' flag for error handling.",
+      "params": {
+        "args": "Arguments passed to schtasks (e.g., /Query, /TN, TASK)",
+        "check": "If True, raises ServiceError if the command returns a non-zero exit code."
+      },
+      "returns": "A subprocess.CompletedProcess object from the schtasks execution.",
+      "raises": [
+        "ServiceError when check is True and schtasks fails"
+      ],
+      "side_effects": "Executes external system command 'schtasks'.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.available",
+      "label": "Method",
+      "name": "WindowsTaskBackend.available",
+      "parent": "WindowsTaskBackend",
+      "signature": "def available(self) -> Optional[str]:",
+      "description": "Checks if the Windows Task Scheduler task exists by querying it via 'schtasks'. If the query fails with a ServiceError, it returns a specific message indicating that 'schtasks' itself was not found.",
+      "params": {},
+      "returns": "A string indicating 'schtasks was not found.' if the command is missing, or None if the task exists.",
+      "raises": [],
+      "side_effects": "Executes the 'schtasks /Query /?' command.",
+      "calls": [
+        "WindowsTaskBackend.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.render",
+      "label": "Method",
+      "name": "WindowsTaskBackend.render",
+      "parent": "WindowsTaskBackend",
+      "signature": "def render(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Constructs the complete XML definition required by the Windows Task Scheduler. It dynamically generates either a <BootTrigger> or a <LogonTrigger> based on the 'boot' flag, ensuring proper user and argument escaping.",
+      "params": {
+        "launch": "An object defining the executable and arguments to run.",
+        "boot": "Boolean flag; True generates a boot trigger, False generates a logon trigger."
+      },
+      "returns": "A string containing the XML definition for the task.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "subprocess.list2cmdline"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.install",
+      "label": "Method",
+      "name": "WindowsTaskBackend.install",
+      "parent": "WindowsTaskBackend",
+      "signature": "def install(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Installs the task by first rendering the XML definition, writing it to a temporary file, and then executing 'schtasks /Create'. If 'boot' is True and creation fails, it raises a ServiceError indicating the need for administrator elevation. The temporary file is always cleaned up.",
+      "params": {
+        "launch": "An object defining the executable and arguments to run.",
+        "boot": "Boolean flag; True for boot trigger, False for standard logon trigger."
+      },
+      "returns": "A string confirming the successful installation of the task.",
+      "raises": [
+        "ServiceError when boot is True and task creation fails without elevation"
+      ],
+      "side_effects": "Creates and writes to a temporary file, and executes the 'schtasks /Create' command.",
+      "calls": [
+        "WindowsTaskBackend.render",
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.uninstall",
+      "label": "Method",
+      "name": "WindowsTaskBackend.uninstall",
+      "parent": "WindowsTaskBackend",
+      "signature": "def uninstall(self) -> None:",
+      "description": "Removes the scheduled task by first ending it if it is running, and then deleting the task definition entirely using 'schtasks'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes 'schtasks /End' and 'schtasks /Delete' commands.",
+      "calls": [
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.start",
+      "label": "Method",
+      "name": "WindowsTaskBackend.start",
+      "parent": "WindowsTaskBackend",
+      "signature": "def start(self) -> None:",
+      "description": "Programmatically starts the scheduled task by executing the 'schtasks /Run' command for the defined task name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes the 'schtasks /Run' command.",
+      "calls": [
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.stop",
+      "label": "Method",
+      "name": "WindowsTaskBackend.stop",
+      "parent": "WindowsTaskBackend",
+      "signature": "def stop(self) -> None:",
+      "description": "Stops the running scheduled task by issuing the 'schtasks /End' command. This command is followed by a 2-second sleep to allow the supervisor process to release any held ports.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes 'schtasks /End' and pauses execution for 2 seconds.",
+      "calls": [
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.restart",
+      "label": "Method",
+      "name": "WindowsTaskBackend.restart",
+      "parent": "WindowsTaskBackend",
+      "signature": "def restart(self) -> None:",
+      "description": "Restarts the scheduled task by first ending it, pausing for 2 seconds to ensure port release, and then calling the start method.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes 'schtasks /End', pauses execution, and executes 'schtasks /Run'.",
+      "calls": [
+        "self.schtasks",
+        "self.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.enable",
+      "label": "Method",
+      "name": "WindowsTaskBackend.enable",
+      "parent": "WindowsTaskBackend",
+      "signature": "def enable(self) -> None:",
+      "description": "Enables the scheduled task by running 'schtasks /Change /ENABLE' and then immediately starts the task.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes 'schtasks /Change' and 'schtasks /Run'.",
+      "calls": [
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.disable",
+      "label": "Method",
+      "name": "WindowsTaskBackend.disable",
+      "parent": "WindowsTaskBackend",
+      "signature": "def disable(self) -> None:",
+      "description": "Disables the scheduled task by first ending it if running, and then running 'schtasks /Change /DISABLE'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes 'schtasks /End' and 'schtasks /Change'.",
+      "calls": [
+        "self.schtasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.status",
+      "label": "Method",
+      "name": "WindowsTaskBackend.status",
+      "parent": "WindowsTaskBackend",
+      "signature": "def status(self) -> ServiceStatus:",
+      "description": "Queries the current state of the JARVIS task. It first attempts to run a PowerShell script to retrieve detailed JSON status. If PowerShell fails, it falls back to checking task existence via 'schtasks'. If the task is active, it reads restart counts from the service runner state.",
+      "params": {},
+      "returns": "A ServiceStatus object containing installation status, active state, and detailed metadata.",
+      "raises": [],
+      "side_effects": "Executes external commands (PowerShell, schtasks) and reads shared state via service_runner.read_state.",
+      "calls": [
+        "self.run",
+        "self.schtasks",
+        "service_runner.read_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/windows_task.py#WindowsTaskBackend.logs",
+      "label": "Method",
+      "name": "WindowsTaskBackend.logs",
+      "parent": "WindowsTaskBackend",
+      "signature": "def logs(self, lines: int = 100, follow: bool = False) -> int:",
+      "description": "Reads and prints log entries from the task's log file. It can either print the last 'lines' entries and return 0, or enter a continuous loop to stream new lines if 'follow' is True, stopping on KeyboardInterrupt.",
+      "params": {
+        "lines": "The maximum number of lines to display if not following the log (default 100).",
+        "follow": "If True, streams new log lines in real-time."
+      },
+      "returns": "0 if logs are read or streaming is interrupted.",
+      "raises": [],
+      "side_effects": "Reads from the file system (log file) and prints output to stdout.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

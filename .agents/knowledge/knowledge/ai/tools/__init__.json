@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/__init__.py",
+    "doc_path": "/ai/tools/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the public interface for the agent tools package, exposing core components necessary for defining and managing tools. It makes the `@tool` decorator, the `ToolCategory` contract, and `ToolCategoryError` available for consumption across the repository. Its primary role is to aggregate and expose the API surface of the tools subsystem."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/__init__.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/__init__.py",
+      "target": "/ai/tools/category.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

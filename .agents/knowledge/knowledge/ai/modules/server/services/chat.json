@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "chat.py",
+    "source_path": "/ai/modules/server/services/chat.py",
+    "doc_path": "/ai/modules/server/services/chat.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the core orchestration service for all chat interactions within the application. It manages the entire lifecycle, from routing user requests to the correct session file via ChatSessionRouter, to acquiring necessary model leases from BrainHub. It handles message formatting, image decoding, and delegates the final execution to ChatResponseHandler, supporting both streaming and synchronous LLM responses."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/services/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/brain_hub.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/exceptions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/modules/server/schemas.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/services/prompt_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/chat.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "PIL"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "component": {
+    "name": "BaseModel",
+    "source_path": "/ai/core/llms/base_llm.py",
+    "doc_path": "/ai/core/llms/base_llm.json",
+    "type": "model"
+  },
+  "vector_memory": {
+    "semantic_summary": "Abstract base class architecture for managing LLM inference lifecycle, execution state, context window parameters, and system prompt enrichment. Handles token usage tracking via TokenCountInfo, PyTorch CUDA initialization, GPU VRAM cache cleaning, and thread-safe generation shutdown. Provides streaming response sentinel buffering to intercept raw tool call execution tags using ToolRegistry, as well as image base64 data URL formatting for vision-capable models."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/entities/model_enums.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/base_llm.py",
+      "target": "/ai/tools/tool_registry.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "torch",
+      "PIL"
+    ],
+    "has_side_effects": true
+  }
+}

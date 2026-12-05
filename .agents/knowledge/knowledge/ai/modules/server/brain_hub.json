@@ -1,0 +1,55 @@
+{
+  "component": {
+    "name": "BrainHub",
+    "source_path": "/ai/modules/server/brain_hub.py",
+    "doc_path": "/ai/modules/server/brain_hub.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "Central orchestrator for managing loaded LLM instances, concurrency locks, session history JSON files, idle model unloading, and remote relay forwarding. Coordinates model swapping policies (wait, fail, force) under busy conditions, manages execution leases via ModelLease context managers, and persists session memory updates. Delegates local model lifecycle execution to ModelOrchestrator and process state updates to ProcessManager while supporting remote inference delegation via Jarvis relay configurations."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/modules/server/exceptions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/services/engine_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/services/history_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/services/process_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

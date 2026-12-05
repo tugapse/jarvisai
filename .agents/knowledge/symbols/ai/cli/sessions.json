@@ -1,0 +1,149 @@
+{
+  "source_path": "/ai/cli/sessions.py",
+  "symbols": [
+    {
+      "id": "/ai/cli/sessions.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"sessions\"",
+      "description": "A constant string identifying the 'sessions' command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"List the saved agent sessions of this folder\"",
+      "description": "A constant string providing a brief help message for the 'sessions' command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Saved agent sessions belong to the folder they were started in.\\n\\n  ai sessions list                 sessions of this folder\\n  ai agent --resume [ID]           continue one\\n\"\"\"",
+      "description": "A constant string providing a detailed description of saved agent sessions and related commands.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"list_sessions\": False}",
+      "description": "A dictionary defining default argument values for the sessions command, setting list_sessions to False.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {\"--list-sessions\": \"ai sessions list\", \"-ls\": \"ai sessions list\"}",
+      "description": "A dictionary mapping legacy command-line flags to their modern equivalent command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the main 'sessions' command parser with the provided subparsers object. It then attaches actions to this parser.",
+      "params": {
+        "subparsers": "The command parser object to register the command under",
+        "parent": "The parent object context"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.cli.base.add_command",
+        "ai.cli.base.add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds legacy command-line arguments (--list-sessions and -ls) to the provided parser.",
+      "params": {
+        "parser": "The command parser object to which arguments are added"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#list_sessions",
+      "label": "Function",
+      "name": "list_sessions",
+      "parent": "",
+      "signature": "def list_sessions(prog, args, directory_manager) -> None:",
+      "description": "Lists all active agent sessions found in the current working directory if the list_sessions flag is set. It reports 'No agent sessions found' if the list is empty, or prints details for each session found before exiting cleanly.",
+      "params": {
+        "prog": "The program name",
+        "args": "The parsed command-line arguments",
+        "directory_manager": "The directory manager object"
+      },
+      "returns": "None",
+      "raises": [
+        "SystemExit when sessions are listed or when no sessions are found"
+      ],
+      "side_effects": "Calls os.getcwd() to determine the session directory; prints output via func.out; terminates the process via sys.exit(0).",
+      "calls": [
+        "ai.agents.session_manager.AgentSessionManager.list_sessions",
+        "ai.functions.func.out",
+        "sys.exit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sessions.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (list_sessions,)",
+      "description": "A tuple containing functions that are subject to maintenance review.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

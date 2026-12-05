@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "tools_shell",
+    "source_path": "/ai/modules/tools_shell/__init__.py",
+    "doc_path": "/ai/modules/tools_shell/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the registration point for the 'tools_shell' functionality, exposing the `execute_command` function as a usable shell tool. It initializes a `ToolModule` instance, defining its purpose as running non-interactive shell commands within the project context. The tool's activation state is controlled externally via the `TOOLS_SHELL_ENABLED` configuration setting."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/tools_shell/__init__.py",
+      "target": "/ai/modules/base_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/tools_shell/__init__.py",
+      "target": "/ai/modules/tools_shell/tools.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_SHELL_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

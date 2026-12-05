@@ -1,0 +1,63 @@
+{
+  "component": {
+    "name": "direct.py",
+    "source_path": "/ai/direct.py",
+    "doc_path": "/ai/direct.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary execution handler for direct, single-query interactions with a Language Model (LLM). It orchestrates the entire request lifecycle, managing input message preparation, streaming token processing, and output handling. Key responsibilities include sanitizing tokens, managing console and file output, and integrating UI components like the printer and animation handler based on runtime flags."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/services/ui_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/direct.py",
+      "target": "/ai/extras/think_parser.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "re",
+      "unicodedata",
+      "time",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

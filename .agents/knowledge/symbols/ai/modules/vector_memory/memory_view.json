@@ -1,0 +1,233 @@
+{
+  "source_path": "/ai/modules/vector_memory/memory_view.py",
+  "symbols": [
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#RESET",
+      "label": "Constant",
+      "name": "RESET",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to reset text formatting (color, bolding) to the terminal default.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#BOLD",
+      "label": "Constant",
+      "name": "BOLD",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply bold text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#GREY",
+      "label": "Constant",
+      "name": "GREY",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply grey text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#GREEN",
+      "label": "Constant",
+      "name": "GREEN",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply green text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#RED",
+      "label": "Constant",
+      "name": "RED",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply red text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#YELLOW",
+      "label": "Constant",
+      "name": "YELLOW",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply yellow text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#CYAN",
+      "label": "Constant",
+      "name": "CYAN",
+      "parent": "",
+      "signature": "",
+      "description": "ANSI escape code used to apply cyan text formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#STATUS_COLORS",
+      "label": "Constant",
+      "name": "STATUS_COLORS",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary mapping memory status strings to their corresponding ANSI color codes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#_clip",
+      "label": "Function",
+      "name": "_clip",
+      "parent": "",
+      "signature": "def _clip(text: str, width: int) -> str:",
+      "description": "Truncates a given string to a specified width, ensuring it ends with an ellipsis if truncated.",
+      "params": {
+        "text": "The string to be potentially truncated",
+        "width": "The maximum allowed length of the resulting string"
+      },
+      "returns": "the clipped string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#render_row",
+      "label": "Function",
+      "name": "render_row",
+      "parent": "",
+      "signature": "def render_row(record: Dict[str, Any], width: int = 100, show_status: bool = False) -> str:",
+      "description": "Formats a single memory record dictionary into a displayable ANSI string. It prepends a short ID and date, displays the type, and appends status and staleness tags if requested or applicable.",
+      "params": {
+        "record": "A dictionary containing memory record data",
+        "width": "The maximum display width for the content area, defaulting to 100",
+        "show_status": "Boolean flag indicating whether to display status tags for the record"
+      },
+      "returns": "the formatted ANSI string representation of the memory row",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "short_id",
+        "memory_date"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#render_list",
+      "label": "Function",
+      "name": "render_list",
+      "parent": "",
+      "signature": "def render_list(records: List[Dict[str, Any]], title: str = \"Memories\", width: int = 100, show_status: bool = False) -> str:",
+      "description": "Generates a formatted string listing multiple memory records. It returns a 'No memories' message if the input list is empty, otherwise it constructs a title line followed by a row for each record.",
+      "params": {
+        "records": "A list of memory record dictionaries",
+        "title": "The title to display above the list, defaulting to 'Memories'",
+        "width": "The maximum display width for the content area, defaulting to 100",
+        "show_status": "Boolean flag indicating whether to display status tags for the records"
+      },
+      "returns": "the formatted ANSI string representation of the memory list, or a 'No memories' message",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "render_row"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#render_detail",
+      "label": "Function",
+      "name": "render_detail",
+      "parent": "",
+      "signature": "def render_detail(record: Dict[str, Any]) -> str:",
+      "description": "Constructs a detailed, multi-line ANSI string view for a single memory record. It lists key-value pairs for metadata (ID, type, status, dates, source) and conditionally appends rows for superseded or stale status, concluding with the full content.",
+      "params": {
+        "record": "A dictionary containing the full memory record data"
+      },
+      "returns": "the formatted ANSI string detailing the memory record",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "short_id",
+        "memory_date"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#render_groups",
+      "label": "Function",
+      "name": "render_groups",
+      "parent": "",
+      "signature": "def render_groups(groups: List[List[Dict[str, Any]]], width: int = 100) -> str:",
+      "description": "Generates a formatted string displaying groups of similar memories, typically for conflict resolution. It iterates through the provided groups, printing a header for each, and renders every record within that group using render_row.",
+      "params": {
+        "groups": "A list where each element is a list of memory record dictionaries belonging to a group",
+        "width": "The maximum display width for the content area, defaulting to 100"
+      },
+      "returns": "the formatted ANSI string representing the memory groups, or a message indicating no groups",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "render_row"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/memory_view.py#render_consolidation",
+      "label": "Function",
+      "name": "render_consolidation",
+      "parent": "",
+      "signature": "def render_consolidation(report: Dict[str, Any], dry_run: bool = False) -> str:",
+      "description": "Renders a summary report of memory consolidation results. It checks if any groups exist or if any changes occurred. If changes are present, it iterates through the details, showing 'before' (red) and 'after' (green) content for each change, and concludes with a summary based on the dry_run flag.",
+      "params": {
+        "report": "A dictionary containing the consolidation report data, including groups and details",
+        "dry_run": "Boolean flag indicating if the report is a simulation (default False)"
+      },
+      "returns": "the formatted ANSI string summarizing the consolidation process",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_clip"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

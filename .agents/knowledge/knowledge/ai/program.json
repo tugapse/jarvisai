@@ -1,0 +1,133 @@
+{
+  "component": {
+    "name": "program",
+    "source_path": "/ai/program.py",
+    "doc_path": "/ai/program.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as the central orchestrator for the JARVIS application, managing the entire lifecycle from configuration loading to agentic loop execution. It coordinates initialization of core services like ModelOrchestrator, HistoryManager, and UIOrchestrator. Its primary role is driving the chat interaction loop, which involves LLM inference, tool execution via the ToolRegistry, and managing state transitions for both standard chat and autonomous agent runs. It handles lazy LLM loading and integrates knowledge retrieval via VectorMemoryModule."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/core/llms/api_retry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/agents/agent.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/modules/vector_memory/vector_memory_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/modules/vector_memory/vector_memory.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/tools/tool_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/session_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/prompt_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/config_helper.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/event_binder.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/history_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/module_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/ui_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/stream_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/services/process_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/core/lazy_model.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

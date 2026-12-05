@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "__init__",
+    "source_path": "/ai/__init__.py",
+    "doc_path": "/ai/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the package initializer for the AI subsystem, defining the namespace structure for all related components. Its primary role is to expose core AI abstractions and entry points to external consumers. It strictly defines the package boundary without containing detailed implementation logic or runtime flow control."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/__init__.py",
+      "target": "/ai/__init__.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

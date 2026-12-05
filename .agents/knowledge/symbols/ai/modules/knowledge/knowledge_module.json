@@ -1,0 +1,141 @@
+{
+  "source_path": "/ai/modules/knowledge/knowledge_module.py",
+  "symbols": [
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule",
+      "label": "Class",
+      "name": "KnowledgeModule",
+      "parent": "",
+      "signature": "class KnowledgeModule(BaseModule):",
+      "description": "Module wrapper for the KnowledgeStore, managing the loading, registration, and lifecycle of knowledge sources based on configuration, project context, and runtime needs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeModule.__init__",
+      "parent": "KnowledgeModule",
+      "signature": "def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False, config_sources: Optional[Iterable[Any]] = None, registry: Optional[KnowledgeRegistry] = None, config: Any = None, **kwargs):",
+      "description": "Initializes the KnowledgeModule by setting up paths, vector usage flags, and configuration sources. It sets up internal state variables like the lock and project tracking set.",
+      "params": {
+        "db_path": "Optional database path",
+        "use_vectors": "Flag indicating whether vector storage should be used (default False)",
+        "config_sources": "Iterable of initial source entries",
+        "registry": "Optional KnowledgeRegistry instance",
+        "config": "Configuration object",
+        "kwargs": "Additional keyword arguments"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.initialize",
+      "label": "Method",
+      "name": "KnowledgeModule.initialize",
+      "parent": "KnowledgeModule",
+      "signature": "def initialize(self, *args, **kwargs):",
+      "description": "Initializes the knowledge service if it has not been initialized. It acquires a lock, creates a KnowledgeStore instance, instantiates KnowledgeService using the store and registry, and links the service back to the store. If config_sources were provided during initialization, it immediately calls add_sources.",
+      "params": {
+        "args": "Positional arguments",
+        "kwargs": "Keyword arguments"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Acquires a lock; initializes internal state (self._instance, self.service, self._is_initialized); potentially calls add_sources.",
+      "calls": [
+        "KnowledgeStore.__init__",
+        "KnowledgeService.__init__",
+        "self.add_sources"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.get_instance",
+      "label": "Method",
+      "name": "KnowledgeModule.get_instance",
+      "parent": "KnowledgeModule",
+      "signature": "def get_instance(self) -> KnowledgeStore:",
+      "description": "Returns the initialized KnowledgeStore instance. If the module has not been initialized, it first calls initialize() to ensure the store is available.",
+      "params": {},
+      "returns": "The KnowledgeStore instance",
+      "raises": [],
+      "side_effects": "May trigger initialization if not already done.",
+      "calls": [
+        "KnowledgeModule.initialize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.add_sources",
+      "label": "Method",
+      "name": "KnowledgeModule.add_sources",
+      "parent": "KnowledgeModule",
+      "signature": "def add_sources(self, entries: Iterable[Any], base_dir: Optional[str] = None, project: Optional[str] = None, remember: bool = True) -> List[SourceSpec]:",
+      "description": "Resolves and loads source entries, skipping any that have already been loaded from the same path. It attempts to add each resolved source to the KnowledgeStore, logging errors but continuing execution upon failure. If 'remember' is true and a project or base_dir is specified, the successfully loaded specs are registered in the KnowledgeRegistry.",
+      "params": {
+        "entries": "Iterable of source entries (paths or dicts)",
+        "base_dir": "Optional base directory for resolution",
+        "project": "Optional project identifier for registry",
+        "remember": "Boolean indicating whether to register sources in the registry (default True)"
+      },
+      "returns": "A list of SourceSpec objects that were successfully loaded",
+      "raises": [],
+      "side_effects": "Mutates the KnowledgeStore by adding sources; may mutate the KnowledgeRegistry by adding sources.",
+      "calls": [
+        "KnowledgeModule.get_instance",
+        "resolve_sources",
+        "KnowledgeStore.has_source_path",
+        "KnowledgeStore.add_source",
+        "func.error",
+        "self.registry.add_sources"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.ensure_project",
+      "label": "Method",
+      "name": "KnowledgeModule.ensure_project",
+      "parent": "KnowledgeModule",
+      "signature": "def ensure_project(self, project: str) -> List[SourceSpec]:",
+      "description": "Loads sources that are registered for a specific project key but have not yet been loaded into the KnowledgeStore. It retrieves the project's specs from the registry, filters out already present ones, and attempts to add the missing specs to the store, logging warnings or errors as appropriate. It tracks the project key in self._projects_loaded to prevent redundant loading.",
+      "params": {
+        "project": "The project identifier whose sources should be loaded"
+      },
+      "returns": "A list of SourceSpec objects that were newly loaded for the project",
+      "raises": [],
+      "side_effects": "Mutates the KnowledgeStore by adding sources; updates self._projects_loaded.",
+      "calls": [
+        "KnowledgeModule.get_instance",
+        "project_key",
+        "self.registry.sources",
+        "KnowledgeStore.has_source_path",
+        "KnowledgeStore.add_source",
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/knowledge_module.py#KnowledgeModule.shutdown",
+      "label": "Method",
+      "name": "KnowledgeModule.shutdown",
+      "parent": "KnowledgeModule",
+      "signature": "def shutdown(self):",
+      "description": "Resets the module's state by clearing the internal KnowledgeStore instance, the service instance, and resetting the initialization flag.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Resets self._instance, self.service, and self._is_initialized to None/False.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

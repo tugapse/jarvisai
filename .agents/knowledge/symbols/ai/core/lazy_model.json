@@ -1,0 +1,102 @@
+{
+  "source_path": "/ai/core/lazy_model.py",
+  "symbols": [
+    {
+      "id": "ai/core/lazy_model.py#LazyModel",
+      "label": "Class",
+      "name": "LazyModel",
+      "parent": "",
+      "signature": "class LazyModel:",
+      "description": "A proxy object that defers the actual loading of the primary program model until the first attribute access or assignment occurs. It ensures that attribute writes are correctly propagated to the underlying model once it is loaded.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/lazy_model.py#LazyModel.__init__",
+      "label": "Constructor",
+      "name": "LazyModel.__init__",
+      "parent": "LazyModel",
+      "signature": "def __init__(self, load):",
+      "description": "Initializes the LazyModel by storing the model loading function provided. This function is responsible for creating and returning the actual model instance upon first access.",
+      "params": {
+        "load": "The function responsible for loading the actual model instance"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "sets the internal _load attribute",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/lazy_model.py#LazyModel._model",
+      "label": "Method",
+      "name": "LazyModel._model",
+      "parent": "LazyModel",
+      "signature": "def _model(self):",
+      "description": "Executes the stored loading function to retrieve the actual model instance. If the loading function returns None, it raises a RuntimeError to indicate that no model was successfully initialized.",
+      "params": {},
+      "returns": "the loaded model instance",
+      "raises": [
+        "RuntimeError when the loaded model is None"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/lazy_model.py#LazyModel.__getattr__",
+      "label": "Method",
+      "name": "LazyModel.__getattr__",
+      "parent": "LazyModel",
+      "signature": "def __getattr__(self, name):",
+      "description": "Intercepts attribute access attempts that are not defined on the LazyModel itself. It retrieves the requested attribute from the underlying loaded model instance.",
+      "params": {
+        "name": "the name of the attribute being accessed"
+      },
+      "returns": "the attribute value from the underlying model",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "LazyModel._model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/lazy_model.py#LazyModel.__setattr__",
+      "label": "Method",
+      "name": "LazyModel.__setattr__",
+      "parent": "LazyModel",
+      "signature": "def __setattr__(self, name, value):",
+      "description": "Intercepts attribute assignment attempts. It retrieves the underlying model instance and sets the provided value onto that instance using standard attribute setting.",
+      "params": {
+        "name": "the name of the attribute to set",
+        "value": "the value to assign"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "LazyModel._model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/lazy_model.py#LazyModel.__bool__",
+      "label": "Method",
+      "name": "LazyModel.__bool__",
+      "parent": "LazyModel",
+      "signature": "def __bool__(self):",
+      "description": "Always returns True, ensuring that the LazyModel object is always considered truthy in a boolean context.",
+      "params": {},
+      "returns": "True",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

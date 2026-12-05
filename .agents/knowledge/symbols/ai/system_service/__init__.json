@@ -1,0 +1,41 @@
+{
+  "source_path": "/ai/system_service/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/system_service/__init__.py#get_backend",
+      "label": "Function",
+      "name": "get_backend",
+      "parent": "",
+      "signature": "def get_backend(root: Optional[str] = None, platform: str = sys.platform) -> ServiceBackend:",
+      "description": "Determines and returns the correct platform-specific backend implementation for running the AI server as a background service. It checks the provided platform string; if it starts with \"linux\", it returns a SystemdUserBackend instance. If it is exactly \"win32\", it returns a WindowsTaskBackend instance initialized with the root path. Otherwise, it raises a ServiceError if the platform is unsupported.",
+      "params": {
+        "root": "Optional path for the WindowsTaskBackend initialization, defaults to None",
+        "platform": "The operating system platform string, defaults to sys.platform"
+      },
+      "returns": "An instance of ServiceBackend corresponding to the detected platform.",
+      "raises": [
+        "ServiceError when the platform is not \"linux\" or \"win32\""
+      ],
+      "side_effects": "",
+      "calls": [
+        "ai.system_service.systemd.SystemdUserBackend",
+        "ai.system_service.windows_task.WindowsTaskBackend"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/system_service/__init__.py#__all__",
+      "label": "Variable",
+      "name": "__all__",
+      "parent": "",
+      "signature": "__all__ = [\"get_backend\", \"ServiceBackend\", \"ServiceError\", \"ServiceStatus\"]",
+      "description": "Defines the public API of this module by listing the names of symbols that should be imported when using \"from ai.system_service import *\".",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

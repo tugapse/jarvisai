@@ -1,0 +1,93 @@
+{
+  "component": {
+    "name": "ai/cli/__init__.py",
+    "source_path": "/ai/cli/__init__.py",
+    "doc_path": "/ai/cli/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the central orchestrator for the JARVIS command-line interface (CLI). It is responsible for building the main argument parser, registering all individual command groups defined in other modules, and managing the execution flow. It handles the merging of default arguments and executes lifecycle hooks (maintenance and post-model) for commands. It defines the overall structure and command ordering for the CLI application."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/agent.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/knowledge.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/mcp.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/memory.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/models.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/server.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/service.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/sessions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/setup.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/tools.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/voice.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli_args.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "copy",
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

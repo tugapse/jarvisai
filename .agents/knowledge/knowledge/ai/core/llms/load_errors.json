@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "load_errors",
+    "source_path": "/ai/core/llms/load_errors.py",
+    "doc_path": "/ai/core/llms/load_errors.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines custom exception classes specifically for handling errors encountered during the loading of local machine learning models. It provides structured error types, notably GpuMemoryError, which inherits from RuntimeError. These exceptions are designed to capture critical diagnostic information such as the model path, requested GPU layers, and relevant log tails upon failure. The component strictly focuses on error definition and does not contain any model loading logic or engine-specific implementation details."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/load_errors.py",
+      "target": "/ai/core/llms/load_errors.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "source_path": "/ai/modules/tools_web/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/modules/tools_web/__init__.py#TOOLS",
+      "label": "Variable",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [web_search, web_read]",
+      "description": "A list containing the specific functions that constitute the web tools module, including web_search and web_read.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_web/__init__.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "parent": "",
+      "signature": "def create_module() -> ToolModule:",
+      "description": "Instantiates and returns a ToolModule object configured for web tools. It sets the module name to \"tools_web\", uses the defined TOOLS list, and assigns the category as \"web\".",
+      "params": {},
+      "returns": "an instance of ToolModule",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolModule.__init__"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

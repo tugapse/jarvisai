@@ -1,0 +1,56 @@
+{
+  "component": {
+    "name": "gpu_advisor",
+    "source_path": "/ai/services/gpu_advisor.py",
+    "doc_path": "/ai/services/gpu_advisor.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, GpuAdvisor, is responsible for intelligently resolving GpuMemoryError exceptions encountered during model loading. It inspects the current GPU state using nvidia-smi to identify memory holders and available remote servers. It offers users strategies like loading the model partially on the GPU, or routing the request to a suitable remote JARVIS server, based on whether an interactive terminal is available."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/core/llms/load_errors.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/local_server.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/process_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/engine_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "nvidia-smi",
+      "llama_cpp"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,924 @@
+{
+  "source_path": "/ai/modules/server/routers/agent.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/routers/agent.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/agent\", dependencies=[Depends(require_device)])",
+      "description": "The FastAPI router instance that groups all agent-related API endpoints under the /api/v1/agent prefix, requiring device authentication for all routes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#HEARTBEAT_SECONDS",
+      "label": "Constant",
+      "name": "HEARTBEAT_SECONDS",
+      "parent": "",
+      "signature": "HEARTBEAT_SECONDS = 5",
+      "description": "Defines the interval in seconds after which an idle SSE stream will send a heartbeat ping to keep proxies connected.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#AgentRunRequest",
+      "label": "Type",
+      "name": "AgentRunRequest",
+      "parent": "",
+      "signature": "class AgentRunRequest(BaseModel):",
+      "description": "Defines the payload structure required to initiate a new agent run via the API.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#PermissionAnswer",
+      "label": "Type",
+      "name": "PermissionAnswer",
+      "parent": "",
+      "signature": "class PermissionAnswer(BaseModel):",
+      "description": "Defines the structure for responding to a permission request during an agent run, including the decision and optional TOTP code.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_service",
+      "label": "Function",
+      "name": "_service",
+      "parent": "",
+      "signature": "def _service(request: Request) -> AgentRunService:",
+      "description": "Retrieves the configured AgentRunService instance from the application state; raises an error if the service is not configured.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "An instance of AgentRunService",
+      "raises": [
+        "HTTPException (503) if Agent API is not configured in app state"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_audit",
+      "label": "Function",
+      "name": "_audit",
+      "parent": "",
+      "signature": "def _audit(request: Request, event: str, **data) -> None:",
+      "description": "Logs an event related to agent activity by accessing the authentication and device information from the request state and calling the audit method on the auth object.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "event": "The name of the event being audited",
+        "data": "Arbitrary keyword arguments containing event details"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates global/shared state via auth object",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_call",
+      "label": "Function",
+      "name": "_call",
+      "parent": "",
+      "signature": "def _call(fn, *args, **kwargs):",
+      "description": "Executes a provided function, catching AgentApiError and re-raising it as an HTTPException with the appropriate status code and detail.",
+      "params": {
+        "fn": "The function to execute",
+        "args": "Positional arguments for the function",
+        "kwargs": "Keyword arguments for the function"
+      },
+      "returns": "The return value of the executed function",
+      "raises": [
+        "HTTPException if the called function raises AgentApiError"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#pipelines",
+      "label": "Method",
+      "name": "pipelines",
+      "parent": "router",
+      "signature": "async def pipelines(request: Request):",
+      "description": "Lists all available pipelines that an agent run may utilize by calling the service's list_pipelines method.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of available pipelines",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_pipelines"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#PipelineContent",
+      "label": "Type",
+      "name": "PipelineContent",
+      "parent": "",
+      "signature": "class PipelineContent(BaseModel):",
+      "description": "Defines the structure for pipeline content, which holds arbitrary content data.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#PipelineCreate",
+      "label": "Type",
+      "name": "PipelineCreate",
+      "parent": "",
+      "signature": "class PipelineCreate(BaseModel):",
+      "description": "Defines the structure for creating a new pipeline, requiring a name and content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_pipeline_call",
+      "label": "Function",
+      "name": "_pipeline_call",
+      "parent": "",
+      "signature": "def _pipeline_call(fn, *args):",
+      "description": "Executes a function related to pipeline operations, catching PipelineError and re-raising it as an HTTPException.",
+      "params": {
+        "fn": "The pipeline function to execute",
+        "args": "Positional arguments for the function"
+      },
+      "returns": "The return value of the executed function",
+      "raises": [
+        "HTTPException if the called function raises PipelineError"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_tools",
+      "label": "Function",
+      "name": "_tools",
+      "parent": "",
+      "signature": "def _tools(request: Request) -> list:",
+      "description": "Gathers the list of available tools by combining tools from the service's modules, tools provided by the orchestrator, and tools provided by the service's TOTP mechanism.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of available tools",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.modules.list_tools",
+        "get_hil_tools",
+        "AgentRunService.totp_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#tools",
+      "label": "Method",
+      "name": "tools",
+      "parent": "router",
+      "signature": "async def tools(request: Request):",
+      "description": "Returns a list of all tools that a pipeline agent is capable of using by asynchronously calling the _tools helper function.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of available tools",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#pipeline",
+      "label": "Method",
+      "name": "pipeline",
+      "parent": "router",
+      "signature": "async def pipeline(name: str, request: Request):",
+      "description": "Reads and returns the content of a specific pipeline file identified by its name, after ensuring the agent service is initialized.",
+      "params": {
+        "name": "The name of the pipeline",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The pipeline content",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.read"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#save_pipeline",
+      "label": "Method",
+      "name": "save_pipeline",
+      "parent": "router",
+      "signature": "async def save_pipeline(name: str, payload: PipelineContent, request: Request):",
+      "description": "Validates and overwrites an existing pipeline in its source folder, using a list of known tools to validate the content.",
+      "params": {
+        "name": "The name of the pipeline to save",
+        "payload": "The content of the pipeline to save",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The result dictionary from the save operation",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_tools",
+        "AgentRunService.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#create_pipeline",
+      "label": "Method",
+      "name": "create_pipeline",
+      "parent": "router",
+      "signature": "async def create_pipeline(payload: PipelineCreate, request: Request):",
+      "description": "Validates and creates a new pipeline in the user folder, returning a 409 error if a pipeline with the same name already exists.",
+      "params": {
+        "payload": "The data defining the new pipeline",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The result dictionary from the creation operation",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_tools",
+        "AgentRunService.create"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#delete_pipeline",
+      "label": "Method",
+      "name": "delete_pipeline",
+      "parent": "router",
+      "signature": "async def delete_pipeline(name: str, request: Request):",
+      "description": "Deletes a specified pipeline, but prevents deletion if the pipeline is currently in use by an active agent run.",
+      "params": {
+        "name": "The name of the pipeline to delete",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The result dictionary from the delete operation",
+      "raises": [
+        "HTTPException (409) if the pipeline is currently in use"
+      ],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.delete"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#tasks",
+      "label": "Method",
+      "name": "tasks",
+      "parent": "router",
+      "signature": "async def tasks(request: Request):",
+      "description": "Lists all available task templates located in the user task folder by calling the service's list_tasks method.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of available tasks",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_tasks"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#task",
+      "label": "Method",
+      "name": "task",
+      "parent": "router",
+      "signature": "async def task(name: str, request: Request):",
+      "description": "Retrieves the details of a specific task template identified by its name, returning both the name and its content.",
+      "params": {
+        "name": "The name of the task",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the task name and content",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.read_task"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#sessions",
+      "label": "Method",
+      "name": "sessions",
+      "parent": "router",
+      "signature": "async def sessions(request: Request, cwd: Optional[str] = None):",
+      "description": "Lists saved sessions of agent runs within a specified working directory, ordered from newest to oldest.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "cwd": "The working directory relative to the workspace"
+      },
+      "returns": "A list of saved session summaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_sessions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#session",
+      "label": "Method",
+      "name": "session",
+      "parent": "router",
+      "signature": "async def session(session_id: str, request: Request, cwd: Optional[str] = None):",
+      "description": "Retrieves the full conversation transcript for a specific saved session ID, optionally scoped to a working directory.",
+      "params": {
+        "session_id": "The ID of the session to retrieve",
+        "request": "The incoming FastAPI Request object",
+        "cwd": "The working directory relative to the workspace"
+      },
+      "returns": "The session transcript data",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.read_session"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#MkdirRequest",
+      "label": "Type",
+      "name": "MkdirRequest",
+      "parent": "",
+      "signature": "class MkdirRequest(BaseModel):",
+      "description": "Defines the structure for requesting the creation of a directory, specifying the target path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#workspace",
+      "label": "Method",
+      "name": "workspace",
+      "parent": "router",
+      "signature": "async def workspace(request: Request):",
+      "description": "Returns comprehensive information about the agent's workspace, including default locations, recent session paths, and root directories.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing workspace information",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.workspace_info"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#fs_list",
+      "label": "Method",
+      "name": "fs_list",
+      "parent": "router",
+      "signature": "async def fs_list(request: Request, path: str, hidden: bool = False):",
+      "description": "Lists the contents of a specified folder within the file system, respecting whether hidden files should be included.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "path": "The path of the folder to list",
+        "hidden": "Boolean flag to include hidden entries"
+      },
+      "returns": "A list of directory entries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_folder"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#fs_mkdir",
+      "label": "Method",
+      "name": "fs_mkdir",
+      "parent": "router",
+      "signature": "async def fs_mkdir(payload: MkdirRequest, request: Request):",
+      "description": "Creates a new absolute folder, automatically creating any necessary parent directories along the path.",
+      "params": {
+        "payload": "The request containing the path to create",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the path of the created folder",
+      "raises": [],
+      "side_effects": "modifies the file system",
+      "calls": [
+        "AgentRunService.make_folder"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#workspace_list",
+      "label": "Method",
+      "name": "workspace_list",
+      "parent": "router",
+      "signature": "async def workspace_list(request: Request, path: str = \"\"):",
+      "description": "Lists all folders and files located under a specified path relative to the workspace root.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "path": "The path relative to the workspace root"
+      },
+      "returns": "A list of directory entries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_workspace"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#workspace_mkdir",
+      "label": "Method",
+      "name": "workspace_mkdir",
+      "parent": "router",
+      "signature": "async def workspace_mkdir(payload: MkdirRequest, request: Request):",
+      "description": "Creates a new folder inside the workspace, automatically creating any missing parent directories.",
+      "params": {
+        "payload": "The request containing the path to create",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the path of the created folder",
+      "raises": [],
+      "side_effects": "modifies the file system",
+      "calls": [
+        "AgentRunService.make_workspace_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#start_run",
+      "label": "Method",
+      "name": "start_run",
+      "parent": "router",
+      "signature": "async def start_run(payload: AgentRunRequest, request: Request):",
+      "description": "Initiates a new agent run, executing it in a separate thread and returning a StreamingResponse that streams events via Server-Sent Events (SSE) until completion or cancellation.",
+      "params": {
+        "payload": "The request containing run parameters (prompt, pipeline, etc.)",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A StreamingResponse object",
+      "raises": [],
+      "side_effects": "starts a background agent run process",
+      "calls": [
+        "AgentRunService.start",
+        "_stream"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#run_events",
+      "label": "Method",
+      "name": "run_events",
+      "parent": "router",
+      "signature": "async def run_events(run_id: str, request: Request, after: int = 0):",
+      "description": "Replays the events of a specific agent run, starting from a sequence number greater than 'after', and streams subsequent events until the run concludes.",
+      "params": {
+        "run_id": "The ID of the run whose events are to be replayed",
+        "request": "The incoming FastAPI Request object",
+        "after": "The sequence number after which events should start being streamed (default 0)"
+      },
+      "returns": "A StreamingResponse object",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.get",
+        "_stream"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_stream",
+      "label": "Function",
+      "name": "_stream",
+      "parent": "",
+      "signature": "async def _stream(run, after: int):",
+      "description": "Generates Server-Sent Events (SSE) for a given run, yielding events from the specified sequence number onwards, and periodically sending a ping to maintain connection liveness.",
+      "params": {
+        "run": "The run object whose events are being streamed",
+        "after": "The starting sequence number for event retrieval"
+      },
+      "returns": "An asynchronous generator yielding SSE formatted strings",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "run.events_after",
+        "_sse"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#current_run",
+      "label": "Method",
+      "name": "current_run",
+      "parent": "router",
+      "signature": "async def current_run(request: Request):",
+      "description": "Returns the status of the currently active agent run, or the details of the last run if none is active.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary describing the current or last run state",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.current_info"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#permission",
+      "label": "Method",
+      "name": "permission",
+      "parent": "router",
+      "signature": "async def permission(run_id: str, payload: PermissionAnswer, request: Request):",
+      "description": "Allows a client to answer a permission request associated with a specific run, handling potential authentication failures by logging them.",
+      "params": {
+        "run_id": "The ID of the run requiring permission",
+        "payload": "The answer containing the decision and optional TOTP",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [
+        "HTTPException if the service fails to process the answer"
+      ],
+      "side_effects": "mutates the state of the agent run by recording the permission decision",
+      "calls": [
+        "AgentRunService.answer_permission",
+        "auth.fail"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#cancel",
+      "label": "Method",
+      "name": "cancel",
+      "parent": "router",
+      "signature": "async def cancel(run_id: str, request: Request):",
+      "description": "Sends a signal to stop the agent run at the next safe point, and logs the cancellation event.",
+      "params": {
+        "run_id": "The ID of the run to cancel",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [],
+      "side_effects": "signals the running agent process to stop",
+      "calls": [
+        "AgentRunService.cancel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#AttachRequest",
+      "label": "Type",
+      "name": "AttachRequest",
+      "parent": "",
+      "signature": "class AttachRequest(BaseModel):",
+      "description": "Defines the payload for a CLI client to attach to a running agent session.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#AttachUpdate",
+      "label": "Type",
+      "name": "AttachUpdate",
+      "parent": "",
+      "signature": "class AttachUpdate(BaseModel):",
+      "description": "Defines the payload used by a CLI client to update parameters of an attached session, such as switching models or pipelines.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#AttachEvents",
+      "label": "Type",
+      "name": "AttachEvents",
+      "parent": "",
+      "signature": "class AttachEvents(BaseModel):",
+      "description": "Defines the payload for a CLI client to push a batch of events to the server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#AttachMessage",
+      "label": "Type",
+      "name": "AttachMessage",
+      "parent": "",
+      "signature": "class AttachMessage(BaseModel):",
+      "description": "Defines the payload for a CLI client to send a text message to the attached session.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_hub",
+      "label": "Function",
+      "name": "_hub",
+      "parent": "",
+      "signature": "def _hub(request: Request) -> AttachedSessionHub:",
+      "description": "Retrieves the AttachedSessionHub instance from the application state; raises an error if the hub is not configured.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "An instance of AttachedSessionHub",
+      "raises": [
+        "HTTPException (503) if attached sessions are not configured"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_cli_hub",
+      "label": "Function",
+      "name": "_cli_hub",
+      "parent": "",
+      "signature": "def _cli_hub(request: Request) -> AttachedSessionHub:",
+      "description": "Retrieves the AttachedSessionHub instance, but strictly enforces that the caller must originate from the local CLI device ID.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "An instance of AttachedSessionHub",
+      "raises": [
+        "HTTPException (403) if the caller is not the local CLI device"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attach",
+      "label": "Method",
+      "name": "attach",
+      "parent": "router",
+      "signature": "async def attach(payload: AttachRequest, request: Request):",
+      "description": "Allows a CLI client to register and attach to a running agent session, returning a unique attachment ID.",
+      "params": {
+        "payload": "The request containing session details for attachment",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the new attach_id",
+      "raises": [],
+      "side_effects": "registers the session in the attached session hub",
+      "calls": [
+        "_cli_hub",
+        "AttachedSessionHub.register"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attach_update",
+      "label": "Method",
+      "name": "attach_update",
+      "parent": "router",
+      "signature": "async def attach_update(attach_id: str, payload: AttachUpdate, request: Request):",
+      "description": "Updates parameters of an already attached session, such as changing its pipeline or model, based on the provided attachment ID.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "payload": "The update payload containing new parameters",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The updated session information",
+      "raises": [],
+      "side_effects": "mutates the state of the attached session",
+      "calls": [
+        "_cli_hub",
+        "AttachedSessionHub.update"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attach_events",
+      "label": "Method",
+      "name": "attach_events",
+      "parent": "router",
+      "signature": "async def attach_events(attach_id: str, payload: AttachEvents, request: Request):",
+      "description": "Allows a CLI client to push a batch of events to the server for an attached session, returning the sequence number of the last received event.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "payload": "The batch of events to push",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the last_seq",
+      "raises": [],
+      "side_effects": "mutates the state of the attached session by appending events",
+      "calls": [
+        "_cli_hub",
+        "AttachedSessionHub.push"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attach_inbox",
+      "label": "Method",
+      "name": "attach_inbox",
+      "parent": "router",
+      "signature": "async def attach_inbox(attach_id: str, request: Request, wait: float = 25):",
+      "description": "Long-polls for incoming commands directed to the attached session from the web interface, waiting up to the specified time.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "request": "The incoming FastAPI Request object",
+        "wait": "The maximum time in seconds to wait for a command"
+      },
+      "returns": "A list of incoming commands",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_cli_hub",
+        "AttachedSessionHub.take_inbox"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#detach",
+      "label": "Method",
+      "name": "detach",
+      "parent": "router",
+      "signature": "async def detach(attach_id: str, request: Request):",
+      "description": "Closes and removes the attachment session identified by the attachment ID.",
+      "params": {
+        "attach_id": "The ID of the session to detach",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [],
+      "side_effects": "removes the session from the attached session hub",
+      "calls": [
+        "_cli_hub",
+        "AttachedSessionHub.detach"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attached",
+      "label": "Method",
+      "name": "attached",
+      "parent": "router",
+      "signature": "async def attached(request: Request):",
+      "description": "Lists all sessions currently attached from this machine's CLI, providing details like status, sequence number, and pending permissions.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of currently attached session summaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_hub",
+        "AttachedSessionHub.list"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attached_events",
+      "label": "Method",
+      "name": "attached_events",
+      "parent": "router",
+      "signature": "async def attached_events(attach_id: str, request: Request, after: int = 0):",
+      "description": "Replays events for an attached session, starting after a specified sequence number, and streams new events until the CLI detaches.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "request": "The incoming FastAPI Request object",
+        "after": "The sequence number after which events should start being streamed (default 0)"
+      },
+      "returns": "A StreamingResponse object",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_hub",
+        "AttachedSessionHub.get",
+        "_stream"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attached_message",
+      "label": "Method",
+      "name": "attached_message",
+      "parent": "router",
+      "signature": "async def attached_message(attach_id: str, payload: AttachMessage, request: Request):",
+      "description": "Sends a message from the web interface to the CLI session, which is subject to a 409 conflict if the session is currently processing a turn.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "payload": "The message content",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [],
+      "side_effects": "mutates the state of the attached session by sending a message",
+      "calls": [
+        "_hub",
+        "AttachedSessionHub.send_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attached_permission",
+      "label": "Method",
+      "name": "attached_permission",
+      "parent": "router",
+      "signature": "async def attached_permission(attach_id: str, payload: PermissionAnswer, request: Request):",
+      "description": "Allows a client to answer a permission request for an attached session, applying TOTP rules similar to a standard run.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "payload": "The permission answer",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [
+        "HTTPException if the service fails to process the answer"
+      ],
+      "side_effects": "mutates the state of the attached session by recording the permission decision",
+      "calls": [
+        "_hub",
+        "AttachedSessionHub.answer_permission",
+        "auth.fail"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#attached_cancel",
+      "label": "Method",
+      "name": "attached_cancel",
+      "parent": "router",
+      "signature": "async def attached_cancel(attach_id: str, request: Request):",
+      "description": "Interrupts the current turn of an attached CLI session.",
+      "params": {
+        "attach_id": "The ID of the attached session",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A status confirmation dictionary",
+      "raises": [],
+      "side_effects": "signals the attached session to stop its current turn",
+      "calls": [
+        "_hub",
+        "AttachedSessionHub.cancel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/agent.py#_sse",
+      "label": "Function",
+      "name": "_sse",
+      "parent": "",
+      "signature": "def _sse(event: dict) -> str:",
+      "description": "Formats a Python dictionary event into a Server-Sent Events (SSE) string format.",
+      "params": {
+        "event": "The event dictionary"
+      },
+      "returns": "A string formatted for SSE",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

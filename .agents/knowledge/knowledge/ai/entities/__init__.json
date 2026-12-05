@@ -1,0 +1,24 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/entities/__init__.py",
+    "doc_path": "/ai/entities/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the package initialization point for the AI Entities package. Its primary role is to expose all enumerations and components defined within the sibling module, `model_enums`. It acts purely as an export mechanism, making internal definitions directly accessible under the `ai.entities` namespace for consumers.",
+    "semantic_summary": "This module serves as the package initialization point for the AI Entities package. Its primary role is to expose all enumerations and components defined within the sibling module, `model_enums`. It acts purely as an export mechanism, making internal definitions directly accessible under the `ai.entities` namespace for consumers."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/entities/__init__.py",
+      "target": "/ai/entities/model_enums.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

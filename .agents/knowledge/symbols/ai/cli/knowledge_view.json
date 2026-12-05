@@ -1,0 +1,386 @@
+{
+  "source_path": "/ai/cli/knowledge_view.py",
+  "symbols": [
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy",
+      "label": "Class",
+      "name": "Busy",
+      "parent": "",
+      "signature": "class Busy:",
+      "description": "Manages an animated, one-line status indicator in the terminal while a process is running. It ensures the line is cleared upon stopping to allow subsequent output to start cleanly.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to sys.stdout or a provided stream; registers cleanup via atexit.register",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy.active",
+      "label": "Property",
+      "name": "Busy.active",
+      "parent": "Busy",
+      "signature": "def active(self) -> bool:",
+      "description": "Returns True if the busy indicator thread has been started and is active.",
+      "params": {},
+      "returns": "bool",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy._out",
+      "label": "Method",
+      "name": "Busy._out",
+      "parent": "Busy",
+      "signature": "def _out(self):",
+      "description": "Returns the output stream to use for writing status updates, defaulting to sys.stdout if none is provided.",
+      "params": {},
+      "returns": "stream",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy.start",
+      "label": "Method",
+      "name": "Busy.start",
+      "parent": "Busy",
+      "signature": "def start(self, text: str) -> None:",
+      "description": "Starts the animated status indicator thread if it is not already active and if the output stream supports TTY interaction. It registers the stop method for cleanup.",
+      "params": {"text": "the initial status message"},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "starts a background thread; registers atexit hook",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy.update",
+      "label": "Method",
+      "name": "Busy.update",
+      "parent": "Busy",
+      "signature": "def update(self, text: str) -> None:",
+      "description": "Updates the text displayed by the busy indicator to a new status message.",
+      "params": {"text": "the new status message"},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy._spin",
+      "label": "Method",
+      "name": "Busy._spin",
+      "parent": "Busy",
+      "signature": "def _spin(self) -> None:",
+      "description": "Runs the main loop for the animation, continuously writing a new spinner frame to the output stream until the stop event is set.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes to the output stream, potentially overwriting previous lines",
+      "calls": [
+        "R.SPINNER_FRAMES[frame % len(R.SPINNER_FRAMES)]",
+        "TerminalUI.PRIMARY",
+        "R.RESET",
+        "R.GREY",
+        "R.RESET"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Busy.stop",
+      "label": "Method",
+      "name": "Busy.stop",
+      "parent": "Busy",
+      "signature": "def stop(self) -> None:",
+      "description": "Stops the background animation thread by setting the stop event, clearing the terminal line, and waiting for the thread to terminate gracefully.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes to the output stream to clear the line; joins the background thread",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#busy",
+      "label": "Variable",
+      "name": "busy",
+      "parent": "",
+      "signature": "busy = Busy()",
+      "description": "A global instance of the Busy class used for managing terminal status indicators across the module.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#MAX_LISTED",
+      "label": "Constant",
+      "name": "MAX_LISTED",
+      "parent": "",
+      "signature": "MAX_LISTED = 15",
+      "description": "Defines the maximum number of file entries to display in the summary card.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#STATUS_LABEL",
+      "label": "Constant",
+      "name": "STATUS_LABEL",
+      "parent": "",
+      "signature": "STATUS_LABEL = {\"missing\": \"new\", \"outdated\": \"changed\", \"error\": \"failed before\", \"ok\": \"up to date\"}",
+      "description": "A mapping dictionary that translates internal status keys (like 'missing') into human-readable labels for display.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#_home",
+      "label": "Function",
+      "name": "_home",
+      "parent": "",
+      "signature": "def _home(path: str) -> str:",
+      "description": "Converts a given path string to be relative to the user's home directory if it starts with the home path, otherwise returns the path unchanged.",
+      "params": {"path": "the path to process"},
+      "returns": "the path relative to home or the original path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "os.path.expanduser"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#_tail",
+      "label": "Function",
+      "name": "_tail",
+      "parent": "",
+      "signature": "def _tail(text: str, limit: int) -> str:",
+      "description": "Truncates a string to a specified limit, ensuring that if the string exceeds the limit, it is shortened by appending '…' followed by the last characters.",
+      "params": {"text": "the input string", "limit": "the maximum allowed length"},
+      "returns": "the truncated or original string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#_plural",
+      "label": "Function",
+      "name": "_plural",
+      "parent": "",
+      "signature": "def _plural(n: int, word: str) -> str:",
+      "description": "Returns a string formatted to correctly pluralize a given word based on the integer count.",
+      "params": {"n": "the count", "word": "the base word"},
+      "returns": "the pluralized string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#_reason",
+      "label": "Function",
+      "name": "_reason",
+      "parent": "",
+      "signature": "def _reason(item: Dict[str, Any]) -> str:",
+      "description": "Determines the reason a file is planned by iterating over its kinds and mapping the associated status to a readable label, defaulting to 'forced' if the status is 'up to date'.",
+      "params": {"item": "a dictionary containing file metadata"},
+      "returns": "a comma-separated string of status labels",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "STATUS_LABEL.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_summary",
+      "label": "Function",
+      "name": "render_summary",
+      "parent": "",
+      "signature": "def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Optional[int] = None) -> str:",
+      "description": "Generates the main summary card view for the knowledge build process. It displays project details, source/output paths, the build mode, and a list of files to be processed, along with their corresponding reasons.",
+      "params": {
+        "preview": "a dictionary containing build preview data",
+        "project": "the name of the project",
+        "mode": "the current build mode",
+        "width": "optional maximum width for rendering"
+      },
+      "returns": "a string containing the formatted summary card",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI.PRIMARY",
+        "R.terminal_width",
+        "_tail",
+        "_home",
+        "R._truncate",
+        "_plural",
+        "_reason"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_nothing_to_do",
+      "label": "Function",
+      "name": "render_nothing_to_do",
+      "parent": "",
+      "signature": "def render_nothing_to_do(preview: Dict[str, Any]) -> str:",
+      "description": "Generates a message indicating that the knowledge base is already up to date, showing the output location and noting that regeneration is possible via the '--mode all' flag.",
+      "params": {"preview": "a dictionary containing build preview data"},
+      "returns": "a string indicating the knowledge is up to date",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_home"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_question",
+      "label": "Function",
+      "name": "render_question",
+      "parent": "",
+      "signature": "def render_question(preview: Dict[str, Any]) -> str:",
+      "description": "Generates the prompt asking the user for approval to proceed with the knowledge build. It summarizes the number of files and model calls involved.",
+      "params": {"preview": "a dictionary containing build preview data"},
+      "returns": "a string containing the approval prompt and options",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_plural"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Eta",
+      "label": "Class",
+      "name": "Eta",
+      "parent": "",
+      "signature": "class Eta:",
+      "description": "Tracks two estimates for remaining time in minutes: 'files' (average time per file based on past calls) and 'session' (wall-clock time since the last call, scaled by remaining calls).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Eta.__init__",
+      "label": "Constructor",
+      "name": "Eta.__init__",
+      "parent": "Eta",
+      "signature": "def __init__(self, calls: int, clock=None):",
+      "description": "Initializes the time tracking object by setting the total number of expected calls and optionally providing a custom clock function.",
+      "params": {"calls": "the total number of model calls expected", "clock": "a function to get the current time, defaulting to time.time"},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#Eta.finish",
+      "label": "Method",
+      "name": "Eta.finish",
+      "parent": "Eta",
+      "signature": "def finish(self, seconds: float) -> Dict[str, float]:",
+      "description": "Records the completion (or failure) of a call by updating internal counters. It calculates and returns the current estimates for remaining time in both 'files' and 'session' metrics, both in minutes.",
+      "params": {"seconds": "the time taken for the completed call"},
+      "returns": "a dictionary containing 'files' and 'session' estimates in minutes",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_progress",
+      "label": "Function",
+      "name": "render_progress",
+      "parent": "",
+      "signature": "def render_progress(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> Optional[str]:",
+      "description": "Generates a single line of output for a file that has finished processing. If the event is 'done', it includes ETA information; if 'failed', it shows the error message.",
+      "params": {
+        "event": "a dictionary detailing the progress event",
+        "eta": "optional dictionary containing ETA estimates"
+      },
+      "returns": "a formatted string, or None if the event is not 'done' or 'failed'",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R._truncate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_live",
+      "label": "Function",
+      "name": "render_live",
+      "parent": "",
+      "signature": "def render_live(event: Dict[str, Any]) -> str:",
+      "description": "Generates the line displayed while a file is actively being generated, showing the spinner, kind, file name, and current progress count.",
+      "params": {"event": "a dictionary detailing the live generation event"},
+      "returns": "a string representing the live status line",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "R.SPINNER_FRAMES[0]"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_done",
+      "label": "Function",
+      "name": "render_done",
+      "parent": "",
+      "signature": "def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:",
+      "description": "Generates the final closing rule line after the knowledge build concludes. It determines the status (success, failure, cancellation) and formats the total time taken and file counts.",
+      "params": {
+        "report": "a dictionary containing the final build report",
+        "width": "optional maximum width for rendering"
+      },
+      "returns": "a string containing the final summary rule and output path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_plural",
+        "R.format_duration",
+        "_home",
+        "render_export"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge_view.py#render_export",
+      "label": "Function",
+      "name": "render_export",
+      "parent": "",
+      "signature": "def render_export(export: Dict[str, Any]) -> str:",
+      "description": "Generates a specific output line detailing the result of the knowledge export process, indicating success or reporting any errors encountered during the copy operation.",
+      "params": {"export": "a dictionary containing export details"},
+      "returns": "a string detailing the export outcome",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_home",
+        "_plural"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

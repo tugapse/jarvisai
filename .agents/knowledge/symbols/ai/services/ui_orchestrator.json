@@ -1,0 +1,87 @@
+{
+  "source_path": "/ai/services/ui_orchestrator.py",
+  "symbols": [
+    {
+      "id": "ai/services/ui_orchestrator.py#UIOrchestrator",
+      "label": "Class",
+      "name": "UIOrchestrator",
+      "parent": "",
+      "signature": "class UIOrchestrator:",
+      "description": "Service that manages the visual and feedback components of the assistant. It coordinates user-facing elements like progress bars and console streaming.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/ui_orchestrator.py#UIOrchestrator.__init__",
+      "label": "Constructor",
+      "name": "UIOrchestrator.__init__",
+      "parent": "UIOrchestrator",
+      "signature": "def __init__(self, config: ProgramConfig):",
+      "description": "Initializes the orchestrator by storing the provided application configuration and setting up references to optional UI components.",
+      "params": {
+        "config": "The ProgramConfig object containing global application settings."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/ui_orchestrator.py#UIOrchestrator.initialize",
+      "label": "Method",
+      "name": "UIOrchestrator.initialize",
+      "parent": "UIOrchestrator",
+      "signature": "def initialize(self, log_filepath: str):",
+      "description": "Sets up the entire UI stack by instantiating and configuring the ThinkingLogManager, OutputPrinter, and HandlerManager using settings from the configuration.",
+      "params": {
+        "log_filepath": "The file path where the thinking process logs should be saved."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Initializes ThinkingLogManager, OutputPrinter, and HandlerManager, potentially writing to the log file.",
+      "calls": [
+        "ThinkingLogManager.__init__",
+        "OutputPrinter.__init__",
+        "HandlerManager.__init__",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/ui_orchestrator.py#UIOrchestrator.reset_turn",
+      "label": "Method",
+      "name": "UIOrchestrator.reset_turn",
+      "parent": "UIOrchestrator",
+      "signature": "def reset_turn(self):",
+      "description": "Clears formatting buffers to ensure a clean state before a new user interaction begins. It calls the formatter to clear tokens and flushes the printer buffers if the printer is initialized.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the state of self.formatter and potentially self.printer.",
+      "calls": [
+        "ConsoleTokenFormatter.clear_process_token",
+        "OutputPrinter.flush_buffers"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/ui_orchestrator.py#UIOrchestrator.get_components",
+      "label": "Method",
+      "name": "UIOrchestrator.get_components",
+      "parent": "UIOrchestrator",
+      "signature": "def get_components(self) -> dict:",
+      "description": "Returns a dictionary containing the necessary initialized components (printer, handler, and formatter) required by the StreamOrchestrator.",
+      "params": {},
+      "returns": "A dictionary containing the initialized printer, handler, and formatter instances.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

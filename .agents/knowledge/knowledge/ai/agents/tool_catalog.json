@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "tool_catalog",
+    "source_path": "/ai/agents/tool_catalog.py",
+    "doc_path": "/ai/agents/tool_catalog.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module, ToolCatalog, is responsible for managing how an AI agent perceives its available tools by organizing them into logical categories. It provides functionality to group tools based on their assigned category and to generate comprehensive documentation strings for the agent's prompt. The component handles both displaying closed categories and detailing the contents of opened categories via the open_tools mechanism."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/tool_catalog.py",
+      "target": "/ai/agents/tool_catalog.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

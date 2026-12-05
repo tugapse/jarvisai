@@ -1,0 +1,178 @@
+{
+  "source_path": "/ai/agents/response_format.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/response_format.py#XML",
+      "label": "Constant",
+      "name": "XML",
+      "parent": "",
+      "signature": "XML = \"xml\"",
+      "description": "String identifier for the XML response format.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#PLAIN",
+      "label": "Constant",
+      "name": "PLAIN",
+      "parent": "",
+      "signature": "PLAIN = \"plain\"",
+      "description": "String identifier for the plain text token stream response format.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#FORMATS",
+      "label": "Constant",
+      "name": "FORMATS",
+      "parent": "",
+      "signature": "FORMATS = (XML, PLAIN)",
+      "description": "Tuple of all supported agent response format names.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#DEFAULT_FORMAT",
+      "label": "Constant",
+      "name": "DEFAULT_FORMAT",
+      "parent": "",
+      "signature": "DEFAULT_FORMAT = PLAIN",
+      "description": "Default fallback response format (\"plain\") used when no specific format is resolved.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#RULES_FILES",
+      "label": "Constant",
+      "name": "RULES_FILES",
+      "parent": "",
+      "signature": "RULES_FILES = {XML: \"agent-out.md\", PLAIN: \"agent-out-plain.md\"}",
+      "description": "Mapping from each response format name to its system prompt rule documentation filename.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#FORMAT_REMINDERS",
+      "label": "Constant",
+      "name": "FORMAT_REMINDERS",
+      "parent": "",
+      "signature": "FORMAT_REMINDERS = {XML: \"...\", PLAIN: \"...\"}",
+      "description": "Mapping from each response format name to a reminder message text appended to parsing failure messages to guide model re-generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#normalize",
+      "label": "Function",
+      "name": "normalize",
+      "parent": "",
+      "signature": "def normalize(value: Any) -> Optional[str]",
+      "description": "Normalizes a given setting or format value to a lowercased format string. Returns None if the input is None or blank; logs an error via func.error and returns None if the value is not in FORMATS.",
+      "params": {
+        "value": "raw input value to normalize into a response format string"
+      },
+      "returns": "the normalized format string ('xml' or 'plain'), or None if invalid or empty",
+      "raises": [],
+      "side_effects": "logs an error via func.error when an unknown non-empty format value is provided",
+      "calls": [
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#resolve",
+      "label": "Function",
+      "name": "resolve",
+      "parent": "",
+      "signature": "def resolve(agent_config: Optional[Dict[str, Any]], pipeline_config: Optional[Dict[str, Any]], setting: Any = None) -> str",
+      "description": "Resolves the active response format based on priority: agent configuration, pipeline configuration, and fallback setting. Evaluates each candidate using normalize and returns the first valid format found, defaulting to DEFAULT_FORMAT.",
+      "params": {
+        "agent_config": "optional dictionary containing agent-level configuration settings",
+        "pipeline_config": "optional dictionary containing pipeline-level configuration settings",
+        "setting": "optional fallback setting value or global configuration default"
+      },
+      "returns": "the resolved format string ('xml' or 'plain')",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "normalize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#setting_value",
+      "label": "Function",
+      "name": "setting_value",
+      "parent": "",
+      "signature": "def setting_value() -> Any",
+      "description": "Retrieves the global AGENT_RESPONSE_FORMAT setting from ProgramConfig. Returns None if configuration loading raises any exception.",
+      "params": {},
+      "returns": "the configured AGENT_RESPONSE_FORMAT setting value, or None if configuration is unavailable",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ProgramConfig.get_current"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#make_parser",
+      "label": "Function",
+      "name": "make_parser",
+      "parent": "",
+      "signature": "def make_parser(fmt: str)",
+      "description": "Constructs and returns an agent response parser instance matching the specified format string. Instantiates PlainAgentParser when fmt equals PLAIN ('plain') and ResponseParser otherwise.",
+      "params": {
+        "fmt": "format string identifier ('plain' or 'xml')"
+      },
+      "returns": "a new instance of PlainAgentParser or ResponseParser",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "PlainAgentParser",
+        "ResponseParser"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/response_format.py#looks_xml_only",
+      "label": "Function",
+      "name": "looks_xml_only",
+      "parent": "",
+      "signature": "def looks_xml_only(prompt_text: str) -> bool",
+      "description": "Determines whether a system prompt explicitly specifies or embeds XML schema expectations. Checks for the substrings '<response>', 'MANDATORY XML FORMAT', or 'XML Schema'.",
+      "params": {
+        "prompt_text": "system prompt string to evaluate"
+      },
+      "returns": "True if prompt text contains XML schema indicators, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

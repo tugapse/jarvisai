@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "project_paths",
+    "source_path": "/ai/modules/knowledge/project_paths.py",
+    "doc_path": "/ai/modules/knowledge/project_paths.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module is responsible for translating abstract 'knowledge paths' into concrete, absolute project file system paths prefixed with '@ROOT/'. It implements a deterministic search strategy, first checking the root directory directly, and then iterating through a predefined, prioritized list of candidate subdirectories. Thread safety is maintained using a lock to cache resolved paths, ensuring efficient lookups across the application context."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/project_paths.py",
+      "target": "/ai/tools/base.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "threading",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "source_path": "/ai/tools/tool_loader.py",
+  "symbols": [
+    {
+      "id": "/ai/tools/tool_loader.py#_categories_in",
+      "label": "Function",
+      "name": "_categories_in",
+      "parent": "",
+      "signature": "def _categories_in(module) -> List[type]:",
+      "description": "Finds and returns all classes defined within a given module that are subclasses of ToolCategory, excluding the base ToolCategory itself. It ensures the class is not abstract and that its module matches the module being inspected.",
+      "params": {
+        "module": "The module object to inspect"
+      },
+      "returns": "A list of ToolCategory subclass types found in the module.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/tools/tool_loader.py#_loose_tools",
+      "label": "Function",
+      "name": "_loose_tools",
+      "parent": "",
+      "signature": "def _loose_tools(module, categorized: set) -> List[str]:",
+      "description": "Identifies and returns a sorted list of function names within a module that are marked as tools (having the _is_tool attribute set to True) but are not associated with any registered category. It checks that the function belongs to the current module.",
+      "params": {
+        "module": "The module object being inspected",
+        "categorized": "A set containing names of tools already categorized"
+      },
+      "returns": "A sorted list of names of loose tool functions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/tools/tool_loader.py#load_and_register_user_tools",
+      "label": "Function",
+      "name": "load_and_register_user_tools",
+      "parent": "",
+      "signature": "def load_and_register_user_tools(registry: \"ToolRegistry\", user_tools_dir: str):",
+      "description": "Imports all Python files found in a specified directory, dynamically loading them into the system path. It then discovers and registers all ToolCategory subclasses and any loose functions defined within these modules into the provided ToolRegistry. It cleans up the system path afterward.",
+      "params": {
+        "registry": "The ToolRegistry instance used to store discovered tools",
+        "user_tools_dir": "The path to the directory containing user-defined tool modules"
+      },
+      "returns": "",
+      "raises": [
+        "ImportError when a file fails to import, breaks the ToolCategory contract, or defines @tool functions that belong to no category."
+      ],
+      "side_effects": "Modifies sys.path by temporarily inserting and removing user_tools_dir. Calls func.log for warnings and errors.",
+      "calls": [
+        "func.log",
+        "registry.register_category"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

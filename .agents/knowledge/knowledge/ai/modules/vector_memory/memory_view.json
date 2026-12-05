@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "memory_view",
+    "source_path": "/ai/modules/vector_memory/memory_view.py",
+    "doc_path": "/ai/modules/vector_memory/memory_view.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides pure utility functions dedicated to rendering various views of long-term memory records retrieved from VectorMemory. It formats these records into human-readable ANSI strings for console display, handling list views, detailed records, and consolidation reports. Its primary role is presentation logic, relying on other modules for core data retrieval and status definitions."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/vector_memory/memory_view.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

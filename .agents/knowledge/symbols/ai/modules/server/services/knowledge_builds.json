@@ -1,0 +1,224 @@
+{
+  "source_path": "/ai/modules/server/services/knowledge_builds.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#MAX_EVENTS",
+      "label": "Constant",
+      "name": "MAX_EVENTS",
+      "parent": "",
+      "signature": "MAX_EVENTS = 200",
+      "description": "Defines the maximum number of events to retain in a knowledge build job's event list.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildJob",
+      "label": "Class",
+      "name": "KnowledgeBuildJob",
+      "parent": "",
+      "signature": "class KnowledgeBuildJob:",
+      "description": "Represents a single asynchronous knowledge building job, tracking its state, events, and progress.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildJob.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeBuildJob.__init__",
+      "parent": "KnowledgeBuildJob",
+      "signature": "def __init__(self, project: str, params: Dict[str, Any]):",
+      "description": "Initializes a new knowledge build job with a project identifier and associated parameters, setting the initial state to 'running'.",
+      "params": {
+        "project": "The identifier for the project being built",
+        "params": "A dictionary of parameters passed to the build job"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "creates a unique job ID and initializes internal state tracking variables",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildJob.progress",
+      "label": "Method",
+      "name": "KnowledgeBuildJob.progress",
+      "parent": "KnowledgeBuildJob",
+      "signature": "def progress(self, event: Dict[str, Any]) -> None:",
+      "description": "Records a progress event for the job, appending it to the event list and truncating the list to maintain only the most recent MAX_EVENTS.",
+      "params": {
+        "event": "A dictionary containing the progress event data"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates self.events by appending and trimming the list",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildJob.info",
+      "label": "Method",
+      "name": "KnowledgeBuildJob.info",
+      "parent": "KnowledgeBuildJob",
+      "signature": "def info(self) -> Dict[str, Any]:",
+      "description": "Returns a comprehensive dictionary containing the current status, metadata, and recent events of the knowledge build job.",
+      "params": {},
+      "returns": "A dictionary containing job details, including the last event and the last 20 events",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService",
+      "label": "Class",
+      "name": "KnowledgeBuildService",
+      "parent": "",
+      "signature": "class KnowledgeBuildService:",
+      "description": "Manages the lifecycle of asynchronous knowledge building jobs, enforcing mutual exclusion with active agent runs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeBuildService.__init__",
+      "parent": "KnowledgeBuildService",
+      "signature": "def __init__(self, brain_hub: Any, agent_service: Any, knowledge_module: Any):",
+      "description": "Initializes the service by storing references to the brain hub, agent service, and knowledge module instances.",
+      "params": {
+        "brain_hub": "The hub managing global state like agent and knowledge building status",
+        "agent_service": "The service responsible for running agent tasks",
+        "knowledge_module": "The module providing knowledge building functionality"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.busy",
+      "label": "Property",
+      "name": "KnowledgeBuildService.busy",
+      "parent": "KnowledgeBuildService",
+      "signature": "def busy(self) -> bool:",
+      "description": "Checks if the service is currently busy by determining if there is an active knowledge build job.",
+      "params": {},
+      "returns": "True if a knowledge build is running, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.status",
+      "label": "Method",
+      "name": "KnowledgeBuildService.status",
+      "parent": "KnowledgeBuildService",
+      "signature": "def status(self, project: str) -> Dict[str, Any]:",
+      "description": "Retrieves the current status of the knowledge build for a specified project by delegating the call to the knowledge module's service instance.",
+      "params": {
+        "project": "The project identifier whose status is requested"
+      },
+      "returns": "A dictionary containing the status information",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeModule.get_instance().service.status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.start",
+      "label": "Method",
+      "name": "KnowledgeBuildService.start",
+      "parent": "KnowledgeBuildService",
+      "signature": "def start(self, project: str, **params) -> KnowledgeBuildJob:",
+      "description": "Initiates a new knowledge build job for a given project. It first acquires a lock and checks for existing builds or active agent runs, raising AgentApiError(409) if conflicts exist. It then updates global state flags in brain_hub and starts a new daemonized thread to execute the build, returning the job object immediately.",
+      "params": {
+        "project": "The project identifier for the build",
+        "params": "Arbitrary keyword arguments passed to the build process"
+      },
+      "returns": "The newly created KnowledgeBuildJob instance",
+      "raises": [
+        "AgentApiError(409) when a knowledge build is already running",
+        "AgentApiError(409) when an agent run is in progress",
+        "AgentApiError(409) when no LLM model is loaded"
+      ],
+      "side_effects": "acquires self._lock and self.brain_hub._lock; sets self.brain_hub.agent_running and self.brain_hub.knowledge_building to True; starts a new daemonized thread",
+      "calls": [
+        "KnowledgeBuildJob.__init__",
+        "threading.Thread.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService._run",
+      "label": "Method",
+      "name": "KnowledgeBuildService._run",
+      "parent": "KnowledgeBuildService",
+      "signature": "def _run(self, job: KnowledgeBuildJob, params: Dict[str, Any]) -> None:",
+      "description": "Executes the knowledge build job in a separate thread. It calls the service's build method, updating the job state to 'done' or 'cancelled' upon success, or 'failed' if any exception occurs. In the finally block, it resets the global running flags in the brain hub.",
+      "params": {
+        "job": "The KnowledgeBuildJob instance to run",
+        "params": "The parameters associated with the job"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates job state and error fields; resets self.brain_hub.agent_running and self.brain_hub.knowledge_building to False",
+      "calls": [
+        "KnowledgeModule.get_instance().service.build",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.get",
+      "label": "Method",
+      "name": "KnowledgeBuildService.get",
+      "parent": "KnowledgeBuildService",
+      "signature": "def get(self, job_id: str) -> KnowledgeBuildJob:",
+      "description": "Retrieves a specific knowledge build job by its ID. It raises AgentApiError(404) if no job matching the provided ID is found in the job registry.",
+      "params": {
+        "job_id": "The unique identifier of the build job"
+      },
+      "returns": "The requested KnowledgeBuildJob instance",
+      "raises": [
+        "AgentApiError(404) when the job_id is unknown"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/knowledge_builds.py#KnowledgeBuildService.cancel",
+      "label": "Method",
+      "name": "KnowledgeBuildService.cancel",
+      "parent": "KnowledgeBuildService",
+      "signature": "def cancel(self, job_id: str) -> None:",
+      "description": "Signals a running knowledge build job to stop by setting its internal cancellation event. This relies on the job being successfully retrieved via self.get(job_id).",
+      "params": {
+        "job_id": "The unique identifier of the build job to cancel"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "sets the cancel_event on the target job object",
+      "calls": [
+        "KnowledgeBuildService.get"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

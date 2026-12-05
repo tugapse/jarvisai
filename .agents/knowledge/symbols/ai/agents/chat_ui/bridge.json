@@ -1,0 +1,169 @@
+{
+  "source_path": "/ai/agents/chat_ui/bridge.py",
+  "symbols": [
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO",
+      "label": "Class",
+      "name": "ChatIO",
+      "parent": "",
+      "signature": "class ChatIO(AgentIO):",
+      "description": "AgentIO implementation used by the interactive chat UI. It manages thread communication between the worker thread and the asynchronous UI loop.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.blocking_user_input",
+      "label": "Variable",
+      "name": "blocking_user_input",
+      "parent": "ChatIO",
+      "signature": "blocking_user_input = False",
+      "description": "A flag indicating whether user input blocking is active; it is currently set to False.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.__init__",
+      "label": "Constructor",
+      "name": "ChatIO.__init__",
+      "parent": "ChatIO",
+      "signature": "def __init__(self, state: LiveState, write: Callable[[str], None], invalidate: Callable[[], None], permission_handler: Optional[Callable[[str, Dict[str, Any]], \"asyncio.Future\"]] = None, loop: Optional[asyncio.AbstractEventLoop] = None):",
+      "description": "Initializes the ChatIO bridge by setting up references to the shared state, output writers, and UI loop handlers. It also initializes internal components like the formatter and the mirror function.",
+      "params": {
+        "state": "Shared live state rendered by the UI.",
+        "write": "Function that prints committed (ANSI) output.",
+        "invalidate": "Function that requests a UI redraw (must be thread-safe).",
+        "permission_handler": "Coroutine function (tool, params) -> 'y'|'n'|'a' run on the UI loop.",
+        "loop": "The UI event loop."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.emit",
+      "label": "Method",
+      "name": "ChatIO.emit",
+      "parent": "ChatIO",
+      "signature": "def emit(self, event: AgentEvent) -> None:",
+      "description": "Processes an incoming AgentEvent by first mirroring it if a mirror function is set. It then mutates the shared LiveState based on the event type (e.g., setting phase for LLM_REQUEST, updating tool state for TOOL_CALL). Finally, it generates text using the formatter and requests a UI redraw.",
+      "params": {
+        "event": "The AgentEvent received from the worker thread."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates self.state, calls self.write, calls self.invalidate",
+      "calls": [
+        "TranscriptFormatter.status",
+        "TranscriptFormatter.feed"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.flush",
+      "label": "Method",
+      "name": "ChatIO.flush",
+      "parent": "ChatIO",
+      "signature": "def flush(self) -> None:",
+      "description": "Prints output for a tool call that is currently waiting for its result. It clears the tool state and generates any pending flush text via the formatter before writing it to the output.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates self.state.tool, calls self.write",
+      "calls": [
+        "TranscriptFormatter.flush"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.on_token",
+      "label": "Method",
+      "name": "ChatIO.on_token",
+      "parent": "ChatIO",
+      "signature": "def on_token(self, token: str) -> None:",
+      "description": "Handles incoming tokens from the LLM connector. It mirrors the token to the web run event shape if available, increments the token counters in the state, and requests a UI redraw.",
+      "params": {
+        "token": "The token string received from the LLM connector."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates self.state.tokens, Mutates self.state.turn_tokens, calls self.invalidate",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.request_permission",
+      "label": "Method",
+      "name": "ChatIO.request_permission",
+      "parent": "ChatIO",
+      "signature": "def request_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Initiates a permission request by setting the state to 'waiting for permission' and draining any buffered output. It then runs the provided permission handler coroutine on the UI loop thread and blocks the worker thread until a result is received, returning PERMISSION_NO on failure or cancellation.",
+      "params": {
+        "tool": "The name of the tool requiring permission.",
+        "params": "A dictionary containing parameters for the tool."
+      },
+      "returns": "The permission result ('y', 'n', or 'a') or PERMISSION_NO.",
+      "raises": [],
+      "side_effects": "Mutates self.state.phase, Mutates self.state.tool, calls self._drain_output, sets self._pending_permission",
+      "calls": [
+        "asyncio.run_coroutine_threadsafe",
+        "self.permission_handler"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO._drain_output",
+      "label": "Method",
+      "name": "ChatIO._drain_output",
+      "parent": "ChatIO",
+      "signature": "def _drain_output(self) -> None:",
+      "description": "Ensures that all output already printed (status or message) is flushed to the screen before the permission prompt is displayed. If a specific delay is configured on stdout, it pauses execution for that duration.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Calls sys.stdout.flush(), calls time.sleep if delay is present",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.cancel_pending",
+      "label": "Method",
+      "name": "ChatIO.cancel_pending",
+      "parent": "ChatIO",
+      "signature": "def cancel_pending(self) -> None:",
+      "description": "Cancels the pending future associated with a permission request, effectively treating the cancellation as a denial of permission for the worker thread.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Calls future.cancel() if the future exists and is not done",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/bridge.py#ChatIO.request_user_input",
+      "label": "Method",
+      "name": "ChatIO.request_user_input",
+      "parent": "ChatIO",
+      "signature": "def request_user_input(self, agent: str, prompt: str) -> str:",
+      "description": "Returns an empty string because the internal configuration `blocking_user_input` is set to False, making this method effectively a no-op.",
+      "params": {
+        "agent": "The agent requesting input.",
+        "prompt": "The prompt text displayed to the user."
+      },
+      "returns": "An empty string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

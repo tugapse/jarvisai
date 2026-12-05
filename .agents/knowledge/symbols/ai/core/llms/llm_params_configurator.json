@@ -1,0 +1,80 @@
+{
+  "source_path": "/ai/core/llms/llm_params_configurator.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator",
+      "label": "Class",
+      "name": "LLMParamsConfigurator",
+      "parent": "",
+      "signature": "class LLMParamsConfigurator:",
+      "description": "Service that manages and prepares LLM generation parameters for different model types. It holds a set of common LLM generation properties and provides a method to map and filter user-provided parameters to be compatible with specific model ecosystems like Hugging Face Transformers or GGUF loaders.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.__init__",
+      "label": "Constructor",
+      "name": "LLMParamsConfigurator.__init__",
+      "parent": "LLMParamsConfigurator",
+      "signature": "def __init__(self):",
+      "description": "Initializes the configurator by setting up two internal dictionaries: `available_properties` which holds common LLM generation parameters and their default values, and `model_param_compatibility` which defines the mapping between internal parameter names and target library-specific names for different model types.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "initializes internal state dictionaries",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.available_properties",
+      "label": "Variable",
+      "name": "LLMParamsConfigurator.available_properties",
+      "parent": "LLMParamsConfigurator",
+      "signature": "self.available_properties = { ... }",
+      "description": "A dictionary storing common LLM generation parameters and their default values. This serves as the canonical list of parameters the configurator understands.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.model_param_compatibility",
+      "label": "Variable",
+      "name": "LLMParamsConfigurator.model_param_compatibility",
+      "parent": "LLMParamsConfigurator",
+      "signature": "self.model_param_compatibility = { ... }",
+      "description": "A dictionary defining the compatibility and name mappings for different model types ('huggingface', 'gguf'). It maps internal common parameter names to the specific names required by the target library.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.prepare_llm_params",
+      "label": "Method",
+      "name": "LLMParamsConfigurator.prepare_llm_params",
+      "parent": "LLMParamsConfigurator",
+      "signature": "def prepare_llm_params(self, model_type: str, user_params: dict = {}) -> dict:",
+      "description": "Maps and filters user-provided LLM generation parameters for a specific model type. It checks if the model type is supported, iterates through user parameters, and transforms internal names to target library names if a mapping exists. It ignores parameters that are unknown or not supported by the specified model type, printing warnings for these cases.",
+      "params": {
+        "model_type": "The type of model to prepare parameters for (e.g., 'huggingface', 'gguf').",
+        "user_params": "A dictionary of parameters provided by the user, expected to match keys in self.available_properties."
+      },
+      "returns": "A dictionary containing only the parameters that are valid and mapped for the specified model type.",
+      "raises": [
+        "ValueError when an unsupported model_type is provided."
+      ],
+      "side_effects": "prints warnings to stdout when parameters are ignored",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

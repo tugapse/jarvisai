@@ -1,0 +1,114 @@
+{
+  "source_path": "/ai/tools/mcp_admin_tools.py",
+  "symbols": [
+    {
+      "id": "ai/tools/mcp_admin_tools.py#CATEGORY",
+      "label": "Constant",
+      "name": "CATEGORY",
+      "parent": "",
+      "signature": "CATEGORY = \"mcp_servers\"",
+      "description": "A string constant identifying the category of MCP server management tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#ALWAYS_GATED",
+      "label": "Constant",
+      "name": "ALWAYS_GATED",
+      "parent": "",
+      "signature": "ALWAYS_GATED = (\"enable_mcp_server\",)",
+      "description": "A tuple listing method names that require explicit user gating before execution.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#MCPAdminTools",
+      "label": "Class",
+      "name": "MCPAdminTools",
+      "parent": "ToolCategory",
+      "signature": "class MCPAdminTools(ToolCategory):",
+      "description": "Service that provides administrative tools for managing configured Multi-Channel Platform (MCP) servers, allowing listing and enabling of servers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#MCPAdminTools.__init__",
+      "label": "Constructor",
+      "name": "MCPAdminTools.__init__",
+      "parent": "MCPAdminTools",
+      "signature": "def __init__(self, bridge):",
+      "description": "Initializes the MCPAdminTools instance by storing a reference to the bridge object necessary for server operations.",
+      "params": {
+        "bridge": "The bridge object used to interact with server states and configurations."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#MCPAdminTools.get_category_tools",
+      "label": "Method",
+      "name": "MCPAdminTools.get_category_tools",
+      "parent": "MCPAdminTools",
+      "signature": "def get_category_tools(self) -> List[Callable]:",
+      "description": "Returns a list containing the methods available within this tool category, specifically listing and enabling servers.",
+      "params": {},
+      "returns": "A list of callable functions representing the available tools.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#MCPAdminTools.list_mcp_servers",
+      "label": "Method",
+      "name": "MCPAdminTools.list_mcp_servers",
+      "parent": "MCPAdminTools",
+      "signature": "def list_mcp_servers(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Lists all configured MCP servers, detailing their enabled status, current running status, and purpose. It retrieves the running set from the bridge and uses mcp_config.describe to compile the final list.",
+      "params": {
+        "kwargs": "Arbitrary keyword arguments passed to the tool."
+      },
+      "returns": "A dictionary containing the status and a list of server details under the 'servers' key.",
+      "raises": [],
+      "side_effects": "Reads the set of currently running servers from self.bridge.server_schemas.",
+      "calls": [
+        "mcp_config.describe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp_admin_tools.py#MCPAdminTools.enable_mcp_server",
+      "label": "Method",
+      "name": "MCPAdminTools.enable_mcp_server",
+      "parent": "MCPAdminTools",
+      "signature": "def enable_mcp_server(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Starts a specified MCP server for the current execution, which is gated by the AgentOrchestrator. If the server starts successfully and the 'remember' flag is true, it attempts to persist the enabled state using mcp_config.set_enabled.",
+      "params": {
+        "kwargs": "Arbitrary keyword arguments, expected to contain 'name' (string) and 'remember' (string like 'true'/'false')."
+      },
+      "returns": "A dictionary indicating the success or failure of the enabling process, potentially including a 'note' if persistence fails.",
+      "raises": [],
+      "side_effects": "Calls self.bridge.enable_server(name) to start the server; may mutate the result dictionary by adding 'saved_to' or 'note'.",
+      "calls": [
+        "self.bridge.enable_server",
+        "mcp_config.set_enabled"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

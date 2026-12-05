@@ -1,0 +1,313 @@
+{
+  "source_path": "/ai/modules/server/routers/knowledge.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/knowledge\", dependencies=[Depends(require_device)])",
+      "description": "An APIRouter instance configured to handle all knowledge-related REST API endpoints under the /api/v1/knowledge prefix, requiring device authentication for all routes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#BuildRequest",
+      "label": "Class",
+      "name": "BuildRequest",
+      "parent": "",
+      "signature": "class BuildRequest(BaseModel):",
+      "description": "Data model used to initiate a knowledge build job, specifying parameters like the project directory, build mode, and file filtering criteria.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#SourceRequest",
+      "label": "Class",
+      "name": "SourceRequest",
+      "parent": "",
+      "signature": "class SourceRequest(BaseModel):",
+      "description": "Data model used to request the ingestion of a new knowledge source, which can be either by providing a local file path or by supplying raw document content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#_module",
+      "label": "Function",
+      "name": "_module",
+      "parent": "",
+      "signature": "def _module(request: Request):",
+      "description": "Retrieves the knowledge module instance from the application state; raises a 503 error if the module is not present or if the knowledge module is disabled.",
+      "params": {
+        "request": "The FastAPI Request object containing application state."
+      },
+      "returns": "The knowledge module instance.",
+      "raises": [
+        "HTTPException (503) if the knowledge module is disabled."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#_base_dir",
+      "label": "Function",
+      "name": "_base_dir",
+      "parent": "",
+      "signature": "def _base_dir(request: Request) -> str:",
+      "description": "Determines the base directory for the application, prioritizing a configured SERVER_AGENT_WORKDIR from the application state configuration, falling back to the current working directory.",
+      "params": {
+        "request": "The FastAPI Request object containing application state."
+      },
+      "returns": "The absolute path to the base directory.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#list_sources",
+      "label": "Method",
+      "name": "list_sources",
+      "parent": "router",
+      "signature": "def list_sources(request: Request):",
+      "description": "Returns a dictionary containing all sources currently loaded into the knowledge base, including their component and document counts.",
+      "params": {
+        "request": "The FastAPI Request object."
+      },
+      "returns": "A dictionary containing the list of sources.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_module.get_instance().list_sources"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#add_source",
+      "label": "Method",
+      "name": "add_source",
+      "parent": "router",
+      "signature": "def add_source(request: Request, body: SourceRequest):",
+      "description": "Ingests a new source into the knowledge base. If the request body contains 'documents', it ingests them directly; otherwise, it uses 'path' to load a source from the local filesystem.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "body": "The SourceRequest object containing ingestion details (path or documents)."
+      },
+      "returns": "A dictionary indicating the success status and summary of the operation.",
+      "raises": [
+        "HTTPException (400) if 'id' is missing when 'documents' are provided, or if neither 'path' nor 'documents' is present.",
+        "HTTPException (400) if the source specification cannot be created from the path.",
+        "HTTPException (404) if the file specified by 'path' is not found."
+      ],
+      "side_effects": "Reads the filesystem if 'path' is provided; mutates the knowledge store state.",
+      "calls": [
+        "_module.get_instance().ingest_documents",
+        "parse_source_entry",
+        "store.add_source"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#remove_source",
+      "label": "Method",
+      "name": "remove_source",
+      "parent": "router",
+      "signature": "def remove_source(request: Request, source_id: str):",
+      "description": "Removes a specified source from the knowledge base by its unique ID, returning success if the source was found and removed.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "source_id": "The ID of the source to remove."
+      },
+      "returns": "A dictionary indicating success.",
+      "raises": [
+        "HTTPException (404) if the provided source_id does not correspond to any known source."
+      ],
+      "side_effects": "",
+      "calls": [
+        "_module.get_instance().remove_source"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#search",
+      "label": "Method",
+      "name": "search",
+      "parent": "router",
+      "signature": "def search(request: Request, q: str, top_k: int = 5, source: Optional[List[str]] = None):",
+      "description": "Performs a hybrid search across the entire knowledge base using the provided query string 'q'. The results are limited by 'top_k', which is internally clamped between 1 and 25.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "q": "The query string to search the knowledge base.",
+        "top_k": "The maximum number of results to return (default 5, clamped 1-25).",
+        "source": "An optional list of specific sources to restrict the search to."
+      },
+      "returns": "A dictionary containing the original query and the list of matching results.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_module.get_instance().search"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#component",
+      "label": "Method",
+      "name": "component",
+      "parent": "router",
+      "signature": "def component(request: Request, path: str):",
+      "description": "Retrieves the specific component data associated with a given path from the knowledge base; raises 404 if the path is not found.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "path": "The path identifier of the component to retrieve."
+      },
+      "returns": "The component data structure.",
+      "raises": [
+        "HTTPException (404) if the path is not found in the knowledge base."
+      ],
+      "side_effects": "",
+      "calls": [
+        "_module.get_instance().get_component"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#_builds",
+      "label": "Function",
+      "name": "_builds",
+      "parent": "",
+      "signature": "def _builds(request: Request):",
+      "description": "Ensures that a knowledge build service instance exists in the application state; if not, it initializes one by creating a KnowledgeBuildService using the application state and knowledge module.",
+      "params": {
+        "request": "The FastAPI Request object."
+      },
+      "returns": "The initialized or retrieved knowledge build service instance.",
+      "raises": [],
+      "side_effects": "Mutates the application state by storing the knowledge build service.",
+      "calls": [
+        "KnowledgeBuildService"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#_project",
+      "label": "Function",
+      "name": "_project",
+      "parent": "",
+      "signature": "def _project(request: Request, cwd: Optional[str]) -> str:",
+      "description": "Resolves the absolute project path. It attempts to use the agent service to resolve the CWD if available; otherwise, it falls back to the base directory determined by the request.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "cwd": "Optional current working directory provided by the caller."
+      },
+      "returns": "The absolute path of the project.",
+      "raises": [
+        "HTTPException (status, detail) if the agent service raises an AgentApiError during CWD resolution."
+      ],
+      "side_effects": "",
+      "calls": [
+        "agents.resolve_cwd",
+        "_base_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#build_status",
+      "label": "Method",
+      "name": "build_status",
+      "parent": "router",
+      "signature": "def build_status(request: Request, cwd: Optional[str] = None):",
+      "description": "Returns the coverage status for a specified project's generated knowledge, using the resolved project path.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "cwd": "Optional current working directory for project resolution."
+      },
+      "returns": "The coverage status information.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_builds",
+        "_project"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#start_build",
+      "label": "Method",
+      "name": "start_build",
+      "parent": "router",
+      "signature": "def start_build(request: Request, body: BuildRequest):",
+      "description": "Initiates a background knowledge build job for a project. It resolves the project path, parses the 'only' filter into kinds, and starts the build process via the knowledge build service.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "body": "The BuildRequest object containing build parameters."
+      },
+      "returns": "The information object of the newly started build job.",
+      "raises": [
+        "HTTPException (400) if the 'only' filter value cannot be parsed into valid kinds.",
+        "HTTPException (status, detail) if the build service raises an AgentApiError."
+      ],
+      "side_effects": "",
+      "calls": [
+        "_project",
+        "parse_kinds",
+        "_builds.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#get_build",
+      "label": "Method",
+      "name": "get_build",
+      "parent": "router",
+      "signature": "def get_build(request: Request, job_id: str):",
+      "description": "Retrieves the current status and information of a specific knowledge build job identified by its ID.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "job_id": "The unique identifier of the build job."
+      },
+      "returns": "The information object of the specified build job.",
+      "raises": [
+        "HTTPException (status, detail) if the build job service raises an AgentApiError."
+      ],
+      "side_effects": "",
+      "calls": [
+        "_builds.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/knowledge.py#cancel_build",
+      "label": "Method",
+      "name": "cancel_build",
+      "parent": "router",
+      "signature": "def cancel_build(request: Request, job_id: str):",
+      "description": "Sends a cancellation request for a running knowledge build job identified by its ID, returning success upon request acceptance.",
+      "params": {
+        "request": "The FastAPI Request object.",
+        "job_id": "The unique identifier of the build job to cancel."
+      },
+      "returns": "A dictionary indicating success.",
+      "raises": [
+        "HTTPException (status, detail) if the build job service raises an AgentApiError during cancellation."
+      ],
+      "side_effects": "",
+      "calls": [
+        "_builds.cancel"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

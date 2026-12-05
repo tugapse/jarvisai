@@ -1,0 +1,54 @@
+{
+  "component": {
+    "name": "agent.py",
+    "source_path": "/ai/modules/server/routers/agent.py",
+    "doc_path": "/ai/modules/server/routers/agent.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary FastAPI router for all agent-related API endpoints, managing the lifecycle of agent runs, pipeline definitions, and CLI session attachments. It handles initiating runs via SSE streaming, replaying past events, and managing interactive sessions between a web client and a local CLI tool. It acts as the interface layer, delegating core execution logic to services like AgentRunService and AttachedSessionHub."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/modules/server/services/attached_sessions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/modules/server/services/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/modules/server/services/pipelines.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/agent.py",
+      "target": "/ai/agents/agent_orchestrator.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "LOCAL_DEVICE_ID"
+    ],
+    "external_dependencies": [
+      "fastapi",
+      "pydantic",
+      "asyncio"
+    ],
+    "has_side_effects": true
+  }
+}

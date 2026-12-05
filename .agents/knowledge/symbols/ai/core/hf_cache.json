@@ -1,0 +1,304 @@
+{
+  "source_path": "/ai/core/hf_cache.py",
+  "symbols": [
+    {
+      "id": "/ai/core/hf_cache.py#OFFLINE_ENV_VARS",
+      "label": "Variable",
+      "name": "OFFLINE_ENV_VARS",
+      "parent": "",
+      "signature": "OFFLINE_ENV_VARS = (\"HF_HUB_OFFLINE\", \"TRANSFORMERS_OFFLINE\")",
+      "description": "A tuple containing environment variable names used to check for offline mode.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#_TRUTHY",
+      "label": "Variable",
+      "name": "_TRUTHY",
+      "parent": "",
+      "signature": "_TRUTHY = {\"1\", \"true\", \"yes\", \"on\"}",
+      "description": "A set containing string values considered truthy when checking environment variables for offline status.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#WEIGHT_PATTERNS",
+      "label": "Variable",
+      "name": "WEIGHT_PATTERNS",
+      "parent": "",
+      "signature": "WEIGHT_PATTERNS = (\"*.safetensors\", \"*.bin\", \"*.pt\", \"*.pth\", \"*.h5\", \"*.msgpack\", \"*.ckpt\")",
+      "description": "A tuple of glob patterns used to identify potential model weight files within a snapshot.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#WEIGHT_INDEX_PATTERNS",
+      "label": "Variable",
+      "name": "WEIGHT_INDEX_PATTERNS",
+      "parent": "",
+      "signature": "WEIGHT_INDEX_PATTERNS = (\"*.safetensors.index.json\", \"*.bin.index.json\")",
+      "description": "A tuple of glob patterns used to identify index files that map model shards.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#SOURCE_PATH",
+      "label": "Constant",
+      "name": "SOURCE_PATH",
+      "parent": "",
+      "signature": "SOURCE_PATH = \"path\"",
+      "description": "A string constant representing that the model is located at a direct, user-provided path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#SOURCE_CACHE",
+      "label": "Constant",
+      "name": "SOURCE_CACHE",
+      "parent": "",
+      "signature": "SOURCE_CACHE = \"cache\"",
+      "description": "A string constant representing that the model is located within a local Hugging Face cache directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#SOURCE_REMOTE",
+      "label": "Constant",
+      "name": "SOURCE_REMOTE",
+      "parent": "",
+      "signature": "SOURCE_REMOTE = \"remote\"",
+      "description": "A string constant representing that the model must be loaded from the remote Hugging Face Hub.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#ModelNotCachedError",
+      "label": "Class",
+      "name": "ModelNotCachedError",
+      "parent": "",
+      "signature": "class ModelNotCachedError(OSError):",
+      "description": "Error raised when offline mode is active and the requested model cannot be found in the local cache.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#ResolvedModel",
+      "label": "Class",
+      "name": "ResolvedModel",
+      "parent": "",
+      "signature": "@dataclass(frozen=True) class ResolvedModel:",
+      "description": "Data structure holding the resolved location of a model, indicating whether it is local or remote.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#ResolvedModel.is_local",
+      "label": "Property",
+      "name": "ResolvedModel.is_local",
+      "parent": "ResolvedModel",
+      "signature": "def is_local(self) -> bool:",
+      "description": "Returns True if the model's source is not the remote source.",
+      "params": {},
+      "returns": "boolean",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#offline_forced",
+      "label": "Function",
+      "name": "offline_forced",
+      "parent": "",
+      "signature": "def offline_forced() -> bool:",
+      "description": "Checks the environment variables HF_HUB_OFFLINE or TRANSFORMERS_OFFLINE to determine if network access is blocked.",
+      "params": {},
+      "returns": "boolean",
+      "raises": [],
+      "side_effects": "reads environment variables",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#hub_cache_dirs",
+      "label": "Function",
+      "name": "hub_cache_dirs",
+      "parent": "",
+      "signature": "def hub_cache_dirs(extra_dirs: Optional[Iterable[os.PathLike]] = None) -> List[Path]:",
+      "description": "Generates a list of candidate directories where Hugging Face models might be cached, prioritizing specific environment variables.",
+      "params": {
+        "extra_dirs": "Optional iterable of additional directories to check"
+      },
+      "returns": "A list of Path objects representing candidate cache directories",
+      "raises": [],
+      "side_effects": "reads environment variables, expands user paths",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#repo_folder_names",
+      "label": "Function",
+      "name": "repo_folder_names",
+      "parent": "",
+      "signature": "def repo_folder_names(model_id: str, default_org: Optional[str] = None) -> List[str]:",
+      "description": "Generates a list of possible folder names under which a given model ID might be stored in the cache.",
+      "params": {
+        "model_id": "The identifier of the model",
+        "default_org": "Optional default organization name"
+      },
+      "returns": "A list of strings representing potential cache folder names",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#_has_weights",
+      "label": "Function",
+      "name": "_has_weights",
+      "parent": "",
+      "signature": "def _has_weights(snapshot: Path) -> bool:",
+      "description": "Checks if a given snapshot directory contains complete model weights, either by verifying index files or by finding non-empty weight files.",
+      "params": {
+        "snapshot": "The Path object pointing to the snapshot directory"
+      },
+      "returns": "True if weights are found and appear complete, False otherwise",
+      "raises": [],
+      "side_effects": "reads files and JSON content from the filesystem",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#is_complete_snapshot",
+      "label": "Function",
+      "name": "is_complete_snapshot",
+      "parent": "",
+      "signature": "def is_complete_snapshot(snapshot: Path, required_files: Optional[Sequence[str]] = None) -> bool:",
+      "description": "Determines if a snapshot directory is usable offline, either by checking for specific required files or by verifying the presence of config.json and complete weights.",
+      "params": {
+        "snapshot": "The Path object of the snapshot to check",
+        "required_files": "Optional sequence of file names that must exist for the snapshot to be considered complete"
+      },
+      "returns": "True if the snapshot meets the completeness criteria, False otherwise",
+      "raises": [],
+      "side_effects": "reads filesystem metadata and checks for files",
+      "calls": ["_has_weights"],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#_ordered_snapshots",
+      "label": "Function",
+      "name": "_ordered_snapshots",
+      "parent": "",
+      "signature": "def _ordered_snapshots(repo_dir: Path) -> List[Path]:",
+      "description": "Retrieves all snapshot directories within a repository folder, sorting them by modification time descending, but prioritizing the snapshot pointed to by refs/main if it exists.",
+      "params": {
+        "repo_dir": "The Path object pointing to the repository directory"
+      },
+      "returns": "A list of Path objects representing snapshots, ordered by preference",
+      "raises": [],
+      "side_effects": "reads filesystem metadata and content from refs/main",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#find_local_snapshot",
+      "label": "Function",
+      "name": "find_local_snapshot",
+      "parent": "",
+      "signature": "def find_local_snapshot(model_id: str, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, cache_dirs: Optional[Iterable[os.PathLike]] = None) -> Optional[Path]:",
+      "description": "Searches all configured cache directories to find the absolute path of a complete, usable snapshot for the given model ID.",
+      "params": {
+        "model_id": "The identifier of the model to find",
+        "required_files": "Optional sequence of files that must be present in the snapshot",
+        "default_org": "Optional default organization name",
+        "cache_dirs": "Optional iterable of additional cache directories to check"
+      },
+      "returns": "The resolved Path object of the first complete snapshot found, or None",
+      "raises": [],
+      "side_effects": "reads filesystem metadata across multiple directories",
+      "calls": ["hub_cache_dirs", "repo_folder_names", "_ordered_snapshots", "is_complete_snapshot"],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#resolve_model",
+      "label": "Function",
+      "name": "resolve_model",
+      "parent": "",
+      "signature": "def resolve_model(model_id_or_path: str, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, cache_dirs: Optional[Iterable[os.PathLike]] = None) -> ResolvedModel:",
+      "description": "Resolves a model identifier or path, prioritizing local disk paths, then local cache snapshots, before defaulting to remote resolution.",
+      "params": {
+        "model_id_or_path": "The model identifier or local file path",
+        "required_files": "Optional sequence of files required for snapshot completeness",
+        "default_org": "Optional default organization name",
+        "cache_dirs": "Optional iterable of additional cache directories to check"
+      },
+      "returns": "A ResolvedModel object indicating the source and path",
+      "raises": [
+        "ModelNotCachedError when offline mode is forced and no local copy exists"
+      ],
+      "side_effects": "reads filesystem metadata",
+      "calls": ["find_local_snapshot", "offline_forced"],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/hf_cache.py#load_pretrained",
+      "label": "Function",
+      "name": "load_pretrained",
+      "parent": "",
+      "signature": "def load_pretrained(loader: Callable[..., Any], model_id_or_path: str, *args: Any, required_files: Optional[Sequence[str]] = None, default_org: Optional[str] = None, **kwargs: Any) -> Any:",
+      "description": "Attempts to load a pretrained model by first checking for local files or cache snapshots; if loading fails due to an OSError and network access is permitted, it retries the load operation from the hub to repair stale caches.",
+      "params": {
+        "loader": "The callable function responsible for the actual model loading",
+        "model_id_or_path": "The model identifier or local file path",
+        "args": "Positional arguments passed to the loader",
+        "required_files": "Optional sequence of files required for snapshot completeness",
+        "default_org": "Optional default organization name",
+        "kwargs": "Keyword arguments passed to the loader"
+      },
+      "returns": "The result returned by the loader function",
+      "raises": [
+        "OSError if loading fails and the source is not a cache or offline mode is forced"
+      ],
+      "side_effects": "calls the provided loader, potentially triggering network I/O during retry",
+      "calls": ["find_local_snapshot", "resolve_model", "func.debug", "func.log"],
+      "docstring_drift": ""
+    }
+  ]
+}

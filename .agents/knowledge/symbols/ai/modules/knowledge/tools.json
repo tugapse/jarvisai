@@ -1,0 +1,337 @@
+{
+  "source_path": "/ai/modules/knowledge/tools.py",
+  "symbols": [
+    {
+      "id": "src/ai/modules/knowledge/tools.py#_ellipsis",
+      "label": "Function",
+      "name": "_ellipsis",
+      "parent": "",
+      "signature": "def _ellipsis(text: str, size: int) -> str:",
+      "description": "Truncates a given string to a specified size, appending '...' if truncation occurs. It first cleans up whitespace from the input text.",
+      "params": {
+        "text": "The input string to be truncated",
+        "size": "The maximum allowed length of the resulting string"
+      },
+      "returns": "The truncated or original string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools",
+      "label": "Class",
+      "name": "KnowledgeTools",
+      "parent": "",
+      "signature": "class KnowledgeTools(ToolCategory):",
+      "description": "Tool callables bound to a KnowledgeStore. This class provides methods for searching, inspecting, and updating the project's knowledge base, ensuring thread-local context isolation via set_scope.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.name",
+      "label": "Constant",
+      "name": "name",
+      "parent": "KnowledgeTools",
+      "signature": "name = \"knowledge\"",
+      "description": "A constant defining the name associated with this set of knowledge tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.description",
+      "label": "Constant",
+      "name": "description",
+      "parent": "KnowledgeTools",
+      "signature": "description = \"Project knowledge base: what each file does, where symbols are, dependencies and docs.\"",
+      "description": "A constant providing a high-level description of the knowledge base managed by these tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeTools.__init__",
+      "parent": "KnowledgeTools",
+      "signature": "def __init__(self, store: Any):",
+      "description": "Initializes the KnowledgeTools instance by storing a reference to the KnowledgeStore and setting up a thread-local scope object.",
+      "params": {
+        "store": "The KnowledgeStore instance to interact with"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.get_category_tools",
+      "label": "Method",
+      "name": "KnowledgeTools.get_category_tools",
+      "parent": "KnowledgeTools",
+      "signature": "def get_category_tools(self) -> List[Callable]:",
+      "description": "Builds and returns a list of callable tools. It first retrieves build tools, and if the store has sources, it merges in query tools.",
+      "params": {},
+      "returns": "A list of callable tools",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeTools.get_build_tools",
+        "KnowledgeTools.get_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.set_scope",
+      "label": "Method",
+      "name": "KnowledgeTools.set_scope",
+      "parent": "KnowledgeTools",
+      "signature": "def set_scope(self, sources: Optional[List[str]]) -> None:",
+      "description": "Sets the thread-local scope for the tools, allowing the orchestrator to restrict which sources are visible to the agent in the current thread.",
+      "params": {
+        "sources": "Optional list of source paths to set as the current scope"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the thread-local storage (_scope)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.scope",
+      "label": "Property",
+      "name": "KnowledgeTools.scope",
+      "parent": "KnowledgeTools",
+      "signature": "def scope(self) -> Optional[List[str]]:",
+      "description": "Returns the current thread-local list of sources set via set_scope, or None if not set.",
+      "params": {},
+      "returns": "The current scope list of sources, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.set_llm",
+      "label": "Method",
+      "name": "KnowledgeTools.set_llm",
+      "parent": "KnowledgeTools",
+      "signature": "def set_llm(self, llm: Any) -> None:",
+      "description": "Sets the thread-local LLM instance for use in knowledge building operations within the current thread.",
+      "params": {
+        "llm": "The LLM object to be used for knowledge generation"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the thread-local storage (_scope)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.llm",
+      "label": "Property",
+      "name": "KnowledgeTools.llm",
+      "parent": "KnowledgeTools",
+      "signature": "def llm(self) -> Any:",
+      "description": "Retrieves the thread-local LLM instance set via set_llm, or None if not set.",
+      "params": {},
+      "returns": "The LLM object, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.get_tools",
+      "label": "Method",
+      "name": "KnowledgeTools.get_tools",
+      "parent": "KnowledgeTools",
+      "signature": "def get_tools(self) -> Dict[str, Callable]:",
+      "description": "Returns a dictionary mapping string names to the methods capable of reading the knowledge base, such as search_knowledge and get_component.",
+      "params": {},
+      "returns": "A dictionary mapping tool names to their callable implementations",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.get_build_tools",
+      "label": "Method",
+      "name": "KnowledgeTools.get_build_tools",
+      "parent": "KnowledgeTools",
+      "signature": "def get_build_tools(self) -> Dict[str, Callable]:",
+      "description": "Returns a dictionary mapping string names to methods responsible for creating or loading knowledge, such as ingest_knowledge and update_knowledge.",
+      "params": {},
+      "returns": "A dictionary mapping build tool names to their callable implementations",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.search_knowledge",
+      "label": "Method",
+      "name": "KnowledgeTools.search_knowledge",
+      "parent": "KnowledgeTools",
+      "signature": "def search_knowledge(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Searches the project knowledge base for components, documentation, or symbols based on a provided query. It validates the query, determines the top_k limit, and executes the search against the knowledge store, returning a structured result or a FAILED status.",
+      "params": {
+        "kwargs": "A dictionary containing search parameters like 'query', 'search', 'pattern', 'top_k'"
+      },
+      "returns": "A dictionary containing the status, results (list of components), or an error message",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.search",
+        "display_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.get_component",
+      "label": "Method",
+      "name": "KnowledgeTools.get_component",
+      "parent": "KnowledgeTools",
+      "signature": "def get_component(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Retrieves the detailed 'knowledge card' for a specific source file. It fetches the card from the store and then processes the paths within it to convert them to displayable paths.",
+      "params": {
+        "kwargs": "A dictionary containing path parameters like 'path', 'file', or 'component'"
+      },
+      "returns": "A dictionary representing the component card, or a FAILED status if the path is unknown to the knowledge base",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.get_component",
+        "display_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.knowledge_neighbors",
+      "label": "Method",
+      "name": "KnowledgeTools.knowledge_neighbors",
+      "parent": "KnowledgeTools",
+      "signature": "def knowledge_neighbors(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Navigates the dependency graph for a given file, returning lists of files that use it ('in') and files it uses ('out'). It allows specifying the direction and relation for the traversal.",
+      "params": {
+        "kwargs": "A dictionary containing parameters like 'path', 'file', 'direction', and 'relation'"
+      },
+      "returns": "A dictionary containing the path and lists of neighbors categorized by 'uses' and 'used_by', or a FAILED status",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.neighbors",
+        "display_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.find_symbol",
+      "label": "Method",
+      "name": "KnowledgeTools.find_symbol",
+      "parent": "KnowledgeTools",
+      "signature": "def find_symbol(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Locates definitions of a symbol (class, function, method, or variable) within the knowledge base. It queries the store and returns a list of matches, each containing detailed metadata about the symbol.",
+      "params": {
+        "kwargs": "A dictionary containing symbol identification parameters like 'name', 'symbol', or 'query'"
+      },
+      "returns": "A dictionary containing the status and a list of matching symbols, each enriched with a displayable path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.find_symbol",
+        "display_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.read_doc",
+      "label": "Method",
+      "name": "KnowledgeTools.read_doc",
+      "parent": "KnowledgeTools",
+      "signature": "def read_doc(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Reads the documentation associated with a specific file. It can return a full overview of sections or the text content of a specific named section.",
+      "params": {
+        "kwargs": "A dictionary containing path parameters like 'path' or 'file', and an optional 'section' string"
+      },
+      "returns": "A dictionary containing the documentation content, or a FAILED status if no documentation exists",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.read_doc"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.ingest_knowledge",
+      "label": "Method",
+      "name": "KnowledgeTools.ingest_knowledge",
+      "parent": "KnowledgeTools",
+      "signature": "def ingest_knowledge(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Loads source files or folders into the knowledge base. It first parses the source entry specification, validates that the path is within the project root, and then adds the source to the store, optionally registering it with a service.",
+      "params": {
+        "kwargs": "A dictionary containing parameters such as 'path', 'id', and 'kind'"
+      },
+      "returns": "A dictionary indicating the success status and the count of components and documents loaded",
+      "raises": [],
+      "side_effects": "mutates the knowledge store by adding new sources; potentially registers sources with a service",
+      "calls": [
+        "ai.modules.knowledge.sources.parse_source_entry",
+        "ai.tools.base.get_project_root",
+        "KnowledgeStore.add_source"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.knowledge_status",
+      "label": "Method",
+      "name": "KnowledgeTools.knowledge_status",
+      "parent": "KnowledgeTools",
+      "signature": "def knowledge_status(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Reports the completeness and currency of the project's knowledge base. It checks the status via the service and lists all sources, including which ones are stale or have missing components/docs.",
+      "params": {},
+      "returns": "A dictionary containing the overall status, coverage per kind, list of changed sources, and loaded sources",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.service.status",
+        "KnowledgeStore.stale_keys",
+        "KnowledgeStore.list_sources"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/tools.py#KnowledgeTools.update_knowledge",
+      "label": "Method",
+      "name": "KnowledgeTools.update_knowledge",
+      "parent": "KnowledgeTools",
+      "signature": "def update_knowledge(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Generates or refreshes the project's knowledge base using an LLM. It processes specified source files in batches, applying the requested mode (missing, changed, or all) and kinds.",
+      "params": {
+        "kwargs": "A dictionary containing parameters like 'paths', 'path', 'files', 'mode', 'max_files', and 'kinds'"
+      },
+      "returns": "A dictionary detailing the completion status, number of done/failed/remaining files, and processing time",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.tools.base.get_project_root",
+        "ai.modules.knowledge.builder.parse_kinds",
+        "KnowledgeStore.service.build"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

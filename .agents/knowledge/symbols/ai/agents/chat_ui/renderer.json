@@ -1,0 +1,648 @@
+{
+  "source_path": "/ai/agents/chat_ui/renderer.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#LiveState",
+      "label": "Class",
+      "name": "LiveState",
+      "parent": "",
+      "signature": "class LiveState:",
+      "description": "Mutable state shown in the live (non-committed) part of the UI. It tracks operational metrics like busy status, iteration counts, and token usage during an agent turn.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#LiveState.start_turn",
+      "label": "Method",
+      "name": "LiveState.start_turn",
+      "parent": "LiveState",
+      "signature": "def start_turn(self):",
+      "description": "Initializes the state for a new agent turn by setting busy status to True, resetting counters, and recording the start time.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.busy, self.tokens, self.turn_tokens, self.turn_steps, self.phase, self.turn_started",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#LiveState.elapsed",
+      "label": "Method",
+      "name": "LiveState.elapsed",
+      "parent": "LiveState",
+      "signature": "def elapsed(self) -> float:",
+      "description": "Calculates and returns the time elapsed since the current turn started, or 0.0 if the turn has not started.",
+      "params": {},
+      "returns": "the time elapsed in seconds (float)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_truncate",
+      "label": "Function",
+      "name": "_truncate",
+      "description": "Truncates a given text string to a specified limit, ensuring that the truncation indicator '…' is added if the text exceeds the limit.",
+      "params": {
+        "text": "the string to truncate",
+        "limit": "the maximum allowed length"
+      },
+      "returns": "the truncated string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_indent",
+      "label": "Function",
+      "name": "_indent",
+      "description": "Indents a given string by prepending a specified prefix to every line in the string.",
+      "params": {
+        "text": "the string to indent",
+        "prefix": "the string to prepend to each line (default '  ')"
+      },
+      "returns": "the indented string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#visible_len",
+      "label": "Function",
+      "name": "visible_len",
+      "description": "Calculates the visible length of a string by removing ANSI escape codes from it.",
+      "params": {
+        "text": "the string to measure"
+      },
+      "returns": "the length of the string without ANSI codes",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#terminal_width",
+      "label": "Function",
+      "name": "terminal_width",
+      "description": "Determines the current width of the terminal window, falling back to a default value if terminal size detection fails.",
+      "params": {
+        "default": "the default width to use if detection fails (default 100)"
+      },
+      "returns": "the detected or default terminal width (int)",
+      "raises": [],
+      "side_effects": "reads terminal size via shutil.get_terminal_size",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_display_path",
+      "label": "Function",
+      "name": "_display_path",
+      "description": "Formats a path string for display, replacing the AI root marker ('@ROOT/') and expanding the user's home directory to '~'.",
+      "params": {
+        "text": "the path string to format"
+      },
+      "returns": "the formatted path string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#format_tokens",
+      "label": "Function",
+      "name": "format_tokens",
+      "description": "Converts a raw token count into a human-readable string, displaying 'k' for thousands or more.",
+      "params": {
+        "count": "the token count (int)"
+      },
+      "returns": "the formatted token string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#format_duration",
+      "label": "Function",
+      "name": "format_duration",
+      "description": "Converts a duration in seconds into a human-readable string format (e.g., '5m 30s').",
+      "params": {
+        "seconds": "the duration in seconds (float)"
+      },
+      "returns": "the formatted duration string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#summarize_params",
+      "label": "Function",
+      "name": "summarize_params",
+      "description": "Generates a concise, one-line summary of a tool call's arguments. It prioritizes 'command' or specific path/query keys, otherwise it lists key-value pairs.",
+      "params": {
+        "tool": "the name of the tool being called",
+        "params": "a dictionary containing the tool's arguments"
+      },
+      "returns": "a one-line summary string, or an empty string if parameters are missing",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_key_error_line",
+      "label": "Function",
+      "name": "_key_error_line",
+      "description": "Extracts the most relevant error line from a command's standard error output, prioritizing lines containing keywords like 'fatal' or 'error'.",
+      "params": {
+        "stderr": "the standard error output (Any)"
+      },
+      "returns": "the specific error line, or an empty string if no relevant error is found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#summarize_result",
+      "label": "Function",
+      "name": "summarize_result",
+      "description": "Determines the success status and generates a short description for a tool result. It checks the 'status' field, extracts payload details, or analyzes stderr for failure reasons.",
+      "params": {
+        "result": "the tool execution result (Any)"
+      },
+      "returns": "a tuple containing a boolean indicating success and a short description string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_user_message",
+      "label": "Function",
+      "name": "render_user_message",
+      "description": "Formats a user's message into a multi-line ANSI string. It wraps the text based on terminal width and applies specific styling (GREY, USER_BG) to the first line.",
+      "params": {
+        "text": "the user's message content",
+        "width": "optional terminal width"
+      },
+      "returns": "a multi-line string prefixed by a newline",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_message",
+      "label": "Function",
+      "name": "render_message",
+      "description": "Renders an agent's message, either as a fully formatted answer or as dimmed narration under the current step. If narration is true, it indents the markdown output; otherwise, it prefixes the first line with a green bullet.",
+      "params": {
+        "text": "the agent's message content",
+        "narration": "boolean indicating if the message should be displayed as narration",
+        "width": "optional terminal width"
+      },
+      "returns": "the formatted message string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.chat_ui.markdown.render_markdown"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_tool_line",
+      "label": "Function",
+      "name": "render_tool_line",
+      "description": "Generates the one-line representation of a tool call or its result. If no result is provided, it shows a pending green bullet; if successful, it shows a summary tail; if failed, it shows a red bullet and a detailed error line.",
+      "params": {
+        "tool": "the name of the tool",
+        "params": "the tool's parameters dictionary",
+        "result": "the tool execution result (optional)",
+        "has_result": "boolean indicating if a result is available"
+      },
+      "returns": "the formatted tool line string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "summarize_params",
+        "summarize_result"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_event",
+      "label": "Function",
+      "name": "render_event",
+      "description": "Acts as a dispatcher to convert various AgentEvent types into committed output strings. It handles messages, tool calls, tool results, and headers, returning None for live-only events.",
+      "params": {
+        "event": "the AgentEvent object"
+      },
+      "returns": "the formatted output string, or None if the event is live-only",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "render_message",
+        "render_tool_line"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_status_line",
+      "label": "Function",
+      "name": "render_status_line",
+      "description": "Formats the agent's current status as a step header, including an optional phase indicator.",
+      "params": {
+        "agent": "the agent's name",
+        "status": "the agent's reported status",
+        "phase": "an optional phase string"
+      },
+      "returns": "the formatted status line string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_same_text_key",
+      "label": "Function",
+      "name": "_same_text_key",
+      "description": "Normalizes text by converting it to lowercase, splitting it into words, and joining them back, effectively ignoring case, spacing, and trailing punctuation for comparison purposes.",
+      "params": {
+        "text": "the text to normalize"
+      },
+      "returns": "the normalized text string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter",
+      "label": "Class",
+      "name": "TranscriptFormatter",
+      "parent": "",
+      "signature": "class TranscriptFormatter:",
+      "description": "Groups a sequential stream of AgentEvents into coherent steps suitable for chat transcript display. It manages pending tool calls, ensuring they are displayed on the same line as their results.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter.reset",
+      "label": "Method",
+      "name": "TranscriptFormatter.reset",
+      "parent": "TranscriptFormatter",
+      "signature": "def reset(self) -> None:",
+      "description": "Resets the internal state of the formatter, clearing any pending tool calls and resetting the current step and phase.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates self._pending, self._phase, self._step",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter.flush",
+      "label": "Method",
+      "name": "TranscriptFormatter.flush",
+      "parent": "TranscriptFormatter",
+      "signature": "def flush(self) -> Optional[str]:",
+      "description": "Outputs any currently pending tool call if one exists. It clears the pending state after generating the output.",
+      "params": {},
+      "returns": "the rendered tool call string, or None if nothing is pending",
+      "raises": [],
+      "side_effects": "mutates self._pending",
+      "calls": [
+        "render_tool_line"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter.status",
+      "label": "Method",
+      "name": "TranscriptFormatter.status",
+      "parent": "TranscriptFormatter",
+      "signature": "def status(self, agent: str, text: str, phase: str = \"\") -> str:",
+      "description": "Processes a status update event. It first flushes any pending tool calls, updates the internal phase and step keys, and then renders the status line.",
+      "params": {
+        "agent": "the agent's name",
+        "text": "the status text",
+        "phase": "the current phase of the agent"
+      },
+      "returns": "the combined string of flushed tool call and the status line",
+      "raises": [],
+      "side_effects": "mutates self._phase, self._step",
+      "calls": [
+        "self.flush",
+        "render_status_line",
+        "TranscriptFormatter._join"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter.feed",
+      "label": "Method",
+      "name": "TranscriptFormatter.feed",
+      "parent": "TranscriptFormatter",
+      "signature": "def feed(self, event: AgentEvent) -> Optional[str]:",
+      "description": "Processes an incoming AgentEvent. It handles tool calls by flushing previous output and queuing the new call; it handles tool results by rendering the final line if it matches the pending call; for messages, it flushes pending calls if the text matches the current step header; otherwise, it renders the event and flushes any pending calls.",
+      "params": {
+        "event": "the AgentEvent object"
+      },
+      "returns": "the rendered output string, or None if the event is live-only",
+      "raises": [],
+      "side_effects": "mutates self._pending, self._phase, self._step",
+      "calls": [
+        "self.flush",
+        "render_event",
+        "TranscriptFormatter._join"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#TranscriptFormatter._join",
+      "label": "Method",
+      "name": "TranscriptFormatter._join",
+      "parent": "TranscriptFormatter",
+      "signature": "def _join(first: Optional[str], second: Optional[str]) -> Optional[str]:",
+      "description": "Combines two optional string parts into a single string, separated by a newline if both exist.",
+      "params": {
+        "first": "the first optional string part",
+        "second": "the second optional string part"
+      },
+      "returns": "the joined string, or None if both parts are None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_turn_summary",
+      "label": "Function",
+      "name": "render_turn_summary",
+      "description": "Generates the final summary line that closes a turn. It calculates the total duration, step count, and token usage based on the LiveState, and selects a label based on the provided reason.",
+      "params": {
+        "reason": "the reason the turn ended (e.g., 'cancelled', 'error')",
+        "state": "the current LiveState object"
+      },
+      "returns": "the formatted turn summary string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "format_duration",
+        "format_tokens",
+        "visible_len"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#ROBOT_ART",
+      "label": "Variable",
+      "name": "ROBOT_ART",
+      "description": "A list of strings defining the visual structure of the robot art used in the banner.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#ROBOT_WIDTH",
+      "label": "Variable",
+      "name": "ROBOT_WIDTH",
+      "description": "The maximum width required by the robot art defined in ROBOT_ART.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_robot_rows",
+      "label": "Function",
+      "name": "_robot_rows",
+      "description": "Generates a list of strings representing the robot art, applying specific ANSI color coding to the eyes.",
+      "params": {},
+      "returns": "a list of strings representing the robot art",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_banner",
+      "label": "Function",
+      "name": "render_banner",
+      "description": "Creates the initial welcome card displayed when a chat session starts. It formats metadata like model, pipeline, session ID, and current working directory, optionally including the robot art if space permits.",
+      "params": {
+        "model": "the model name",
+        "pipeline": "the pipeline name",
+        "session_id": "the unique session identifier",
+        "cwd": "the current working directory path",
+        "width": "optional terminal width"
+      },
+      "returns": "the formatted banner string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "os.path.expanduser",
+        "_truncate",
+        "_robot_rows",
+        "render_card"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#CARD_BORDER",
+      "label": "Variable",
+      "name": "CARD_BORDER",
+      "description": "The ANSI color code used for the border of the card elements.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_card",
+      "label": "Function",
+      "name": "render_card",
+      "description": "Constructs a bordered box structure. It takes a title and a list of rows, formatting them with borders and padding based on the specified inner width.",
+      "params": {
+        "title": "the title string for the top border",
+        "rows": "a list of strings representing the body content",
+        "inner": "the inner width of the card"
+      },
+      "returns": "the complete bordered card string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_live_line",
+      "label": "Function",
+      "name": "render_live_line",
+      "description": "Generates the dynamic spinner line displayed while the agent is actively working. It shows the agent's status, elapsed time, iteration count, token usage, and any queued tasks.",
+      "params": {
+        "state": "the LiveState object containing current operational data",
+        "frame": "the current frame number for the spinner animation"
+      },
+      "returns": "the formatted live status line string, or an empty string if the agent is not busy",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "format_duration",
+        "format_tokens",
+        "_truncate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_status_bar",
+      "label": "Function",
+      "name": "render_status_bar",
+      "description": "Creates a persistent status bar string showing key session metadata: model, session ID, pipeline, and optional context pressure.",
+      "params": {
+        "model": "the model name",
+        "session_id": "the session identifier",
+        "pipeline": "the pipeline name",
+        "state": "the LiveState object",
+        "hint": "an optional hint string for the user"
+      },
+      "returns": "the formatted status bar string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_transcript",
+      "label": "Function",
+      "name": "render_transcript",
+      "description": "Generates a view of the conversation history for resumed sessions. It iterates through entries, rendering user messages using `render_user_message` and agent messages using `render_message`.",
+      "params": {
+        "entries": "a list of conversation history entries",
+        "session_id": "the session identifier",
+        "request": "an optional request string to display in the header"
+      },
+      "returns": "the complete transcript string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "render_user_message",
+        "render_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_permission",
+      "label": "Function",
+      "name": "render_permission",
+      "description": "Renders the initial permission request box. It fetches the summary and scope for the tool call and constructs the header, preview body, and choice buttons.",
+      "params": {
+        "tool": "the name of the tool",
+        "params": "the tool's parameters dictionary",
+        "keys": "boolean indicating whether to show the 'esc' option"
+      },
+      "returns": "the formatted permission panel string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.tool_preview.request_summary",
+        "ai.agents.tool_preview.always_scope"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#permission_choices",
+      "label": "Function",
+      "name": "permission_choices",
+      "description": "Determines the set of choices presented to the user for a gated tool call. It includes 'Allow', 'Deny', and optionally an 'Always' option if the tool has a defined scope.",
+      "params": {
+        "tool": "the name of the tool",
+        "params": "the tool's parameters dictionary"
+      },
+      "returns": "a list of tuples representing the choices (key, label, permission_enum)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.tool_preview.always_scope"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_permission_panel",
+      "label": "Function",
+      "name": "render_permission_panel",
+      "description": "Displays the full-screen approval panel for a tool execution. It presents the tool/target, the preview body, and interactive choice buttons, highlighting the currently selected option.",
+      "params": {
+        "tool": "the name of the tool",
+        "params": "the tool's parameters dictionary",
+        "width": "optional terminal width",
+        "selected": "the index of the currently highlighted choice"
+      },
+      "returns": "the formatted permission panel string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.tool_preview.request_summary",
+        "permission_choices",
+        "_fit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#_fit",
+      "label": "Function",
+      "name": "_fit",
+      "description": "Truncates a text string to fit within a specified width while preserving ANSI color codes. It appends '…' if truncation occurs.",
+      "params": {
+        "text": "the string to fit",
+        "width": "the maximum visible width"
+      },
+      "returns": "the fitted string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "visible_len"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/renderer.py#render_permission_answer",
+      "label": "Function",
+      "name": "render_permission_answer",
+      "description": "Generates the transcript entry that confirms a permission choice. It returns a confirmation line only if the choice was 'Always' and the tool has a defined scope.",
+      "params": {
+        "tool": "the name of the tool",
+        "params": "the tool's parameters dictionary",
+        "choice": "the permission choice made ('y', 'n', or 'a')"
+      },
+      "returns": "the confirmation string, or None if no confirmation line is needed",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.agents.tool_preview.always_scope",
+        "_display_path"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

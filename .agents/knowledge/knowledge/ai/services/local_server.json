@@ -1,0 +1,47 @@
+{
+  "component": {
+    "name": "local_server",
+    "source_path": "/ai/services/local_server.py",
+    "doc_path": "/ai/services/local_server.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, LocalServerFinder, is responsible for intelligently routing inference requests to a local JARVIS server instance if one is available and capable of handling the required model. It checks process registries and server health endpoints to determine if the model is already loaded or if the server can switch to it. It also includes logic to clean up stale server tokens left behind by crashed processes, ensuring system state integrity."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/services/model_orchestrator.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/services/engine_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "USE_LOCAL_SERVER"
+    ],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

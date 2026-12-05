@@ -1,0 +1,338 @@
+{
+  "source_path": "/ai/agents/session_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager",
+      "label": "Class",
+      "name": "AgentSessionManager",
+      "parent": "",
+      "signature": "class AgentSessionManager:",
+      "description": "Service that manages the persistence, storage structure, and retrieval of agent session states. It calculates storage paths based on the working directory hash and handles state commitment and retrieval from journal files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.MANIFEST_FILE",
+      "label": "Constant",
+      "name": "MANIFEST_FILE",
+      "parent": "",
+      "signature": "MANIFEST_FILE = \"manifest.json\"",
+      "description": "A constant string defining the name of the metadata file stored within a session's storage directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.KEEP_STATES",
+      "label": "Constant",
+      "name": "KEEP_STATES",
+      "parent": "",
+      "signature": "KEEP_STATES = 3",
+      "description": "A class attribute defining the maximum number of historical agent states to retain in the session journal file, excluding the initial request state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._get_agents_storage_root",
+      "label": "Method",
+      "name": "AgentSessionManager._get_agents_storage_root",
+      "parent": "AgentSessionManager",
+      "signature": "def _get_agents_storage_root() -> str:",
+      "description": "Returns the root folder path where all agent sessions are stored. It ensures that legacy session data from a previous location is migrated to the new root path.",
+      "params": {},
+      "returns": "the root directory path string",
+      "raises": [],
+      "side_effects": "calls DirectoryManager().get_agent_sessions_directory() and performs file system migration via _migrate_legacy_storage",
+      "calls": [
+        "DirectoryManager.get_agent_sessions_directory",
+        "AgentSessionManager._migrate_legacy_storage"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._migrate_legacy_storage",
+      "label": "Method",
+      "name": "AgentSessionManager._migrate_legacy_storage",
+      "parent": "AgentSessionManager",
+      "signature": "def _migrate_legacy_storage(old_root: str, new_root: str) -> None:",
+      "description": "Migrates agent session folders from an old root directory to a new root directory if the old root exists. It moves existing folders while ensuring the new root is created, logging errors if the move fails.",
+      "params": {
+        "old_root": "the path to the legacy storage directory",
+        "new_root": "the path to the current storage directory"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies the file system by moving directories and files",
+      "calls": [
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.__init__",
+      "label": "Constructor",
+      "name": "AgentSessionManager.__init__",
+      "parent": "AgentSessionManager",
+      "signature": "def __init__(self, session_id: str, working_directory: Optional[str] = None):",
+      "description": "Initializes the session manager by calculating the session's parent directory hash from the provided working directory. It determines the full storage path and ensures the necessary directory structure and manifest file exist before returning.",
+      "params": {
+        "session_id": "A unique identifier for the current agent session",
+        "working_directory": "The directory from which the agent session originated; defaults to the current working directory if None"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "calculates and sets internal state paths, calls _ensure_storage() which modifies the file system",
+      "calls": [
+        "AgentSessionManager._get_agents_storage_root",
+        "AgentSessionManager._ensure_storage"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._ensure_storage",
+      "label": "Method",
+      "name": "AgentSessionManager._ensure_storage",
+      "parent": "AgentSessionManager",
+      "signature": "def _ensure_storage(self):",
+      "description": "Ensures the agent's specific storage directory exists. If it does not exist, it creates it and writes a manifest file containing metadata like the working directory and creation timestamp.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies the file system by creating directories and writing manifest.json",
+      "calls": [
+        "func.log",
+        "func.debug",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.commit",
+      "label": "Method",
+      "name": "AgentSessionManager.commit",
+      "parent": "AgentSessionManager",
+      "signature": "def commit(self, orchestrator_state: Dict[str, Any], compress: bool = False):",
+      "description": "Persists the current orchestrator state into the session's journal file. It calculates the next turn number, packages the state (optionally compressing and encoding it), and appends it to the journal. It truncates the journal to keep only the first state and the last KEEP_STATES.",
+      "params": {
+        "orchestrator_state": "The current state dictionary of the orchestrator to save",
+        "compress": "If True, the state data will be compressed using zlib and base64 encoded"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the session journal file by appending and potentially truncating entries",
+      "calls": [
+        "AgentSessionManager._read_lines",
+        "AgentSessionManager._entry_turn",
+        "func.debug",
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._read_lines",
+      "label": "Method",
+      "name": "AgentSessionManager._read_lines",
+      "parent": "AgentSessionManager",
+      "signature": "def _read_lines(path: str) -> List[str]:",
+      "description": "Reads all non-empty lines from a specified file path, returning them as a list of strings.",
+      "params": {
+        "path": "the path to the journal file"
+      },
+      "returns": "a list of strings, where each string is a line from the file",
+      "raises": [],
+      "side_effects": "reads the file from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._entry_turn",
+      "label": "Method",
+      "name": "AgentSessionManager._entry_turn",
+      "parent": "AgentSessionManager",
+      "signature": "def _entry_turn(line: str, fallback: int) -> int:",
+      "description": "Parses a single journal line to extract the 'turn' number from its JSON content. If parsing fails or the turn is invalid, it returns the provided fallback value.",
+      "params": {
+        "line": "a single line string from the journal file",
+        "fallback": "the turn number to use if parsing fails"
+      },
+      "returns": "the turn number as an integer",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.get_session",
+      "label": "Method",
+      "name": "AgentSessionManager.get_session",
+      "parent": "AgentSessionManager",
+      "signature": "def get_session(self, turn_index: int = -1) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves the full orchestrator state from the session journal file corresponding to a specific turn index. If the file does not exist, it returns None. It handles decompression and deserialization if the entry is marked as compressed.",
+      "params": {
+        "turn_index": "The zero-based index of the state entry to retrieve; defaults to -1 for the last entry"
+      },
+      "returns": "the deserialized orchestrator state dictionary, or None if the file is missing or an error occurs",
+      "raises": [],
+      "side_effects": "reads the session journal file from disk",
+      "calls": [
+        "AgentSessionManager._read_lines",
+        "zlib.decompress",
+        "base64.b64decode"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.get_working_directory_for_hash",
+      "label": "Method",
+      "name": "AgentSessionManager.get_working_directory_for_hash",
+      "parent": "AgentSessionManager",
+      "signature": "def get_working_directory_for_hash(hash_code: str) -> Optional[str]:",
+      "description": "Resolves the original working directory path associated with a given 16-character SHA256 hash prefix. It achieves this by reading the manifest file located in the corresponding hash directory.",
+      "params": {
+        "hash_code": "The 16-character SHA256 hash prefix representing the working directory"
+      },
+      "returns": "the original working directory path string, or None if the manifest is not found or readable",
+      "raises": [],
+      "side_effects": "reads the manifest file from disk",
+      "calls": [
+        "AgentSessionManager._get_agents_storage_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.list_all_projects",
+      "label": "Method",
+      "name": "AgentSessionManager.list_all_projects",
+      "parent": "AgentSessionManager",
+      "signature": "def list_all_projects() -> List[Dict[str, str]]:",
+      "description": "Returns a comprehensive list of all tracked projects. It scans the entire agents storage root, checks each subdirectory, and retrieves the original working directory from the manifest file of each found directory.",
+      "params": {},
+      "returns": "a list of dictionaries, each containing 'hash' and 'working_directory'",
+      "raises": [],
+      "side_effects": "reads directory structures and manifest files from disk",
+      "calls": [
+        "AgentSessionManager._get_agents_storage_root",
+        "AgentSessionManager.get_working_directory_for_hash"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._extract_user_request_from_entry",
+      "label": "Method",
+      "name": "AgentSessionManager._extract_user_request_from_entry",
+      "parent": "AgentSessionManager",
+      "signature": "def _extract_user_request_from_entry(entry: Dict[str, Any]) -> Optional[str]:",
+      "description": "Extracts the initial user request string from a single committed session payload entry. It searches multiple predefined locations within the state dictionary (direct fields like 'user_request', or within nested history/memory structures) until a non-empty user message is found.",
+      "params": {
+        "entry": "A single JSON entry dictionary from the session file"
+      },
+      "returns": "the extracted user request string, or None if not found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.list_sessions",
+      "label": "Method",
+      "name": "AgentSessionManager.list_sessions",
+      "parent": "AgentSessionManager",
+      "signature": "def list_sessions(working_directory: Optional[str] = None) -> list:",
+      "description": "Lists all agent sessions belonging to a specified working directory, or the current one if none is provided. It scans the relevant storage directory, reads the first line of each session file, and attempts to extract the initial user request for each session.",
+      "params": {
+        "working_directory": "Optional path to filter sessions by their originating directory; defaults to the current working directory"
+      },
+      "returns": "a list of dictionaries, each containing 'session_id', 'filename', and 'user_request'",
+      "raises": [],
+      "side_effects": "reads session journal files from disk",
+      "calls": [
+        "AgentSessionManager._get_agents_storage_root",
+        "AgentSessionManager._extract_user_request_from_entry"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager._read_entry_state",
+      "label": "Method",
+      "name": "AgentSessionManager._read_entry_state",
+      "parent": "AgentSessionManager",
+      "signature": "def _read_entry_state(line: str) -> Optional[Dict[str, Any]]:",
+      "description": "Decodes a single journal line, which may be either plain JSON or compressed (base64 encoded/zlib compressed). It returns the deserialized state dictionary if successful, or None otherwise.",
+      "params": {
+        "line": "a single line string from the journal file"
+      },
+      "returns": "the state dictionary, or None if decoding fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "zlib.decompress",
+        "base64.b64decode"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.list_sessions_detailed",
+      "label": "Method",
+      "name": "AgentSessionManager.list_sessions_detailed",
+      "parent": "AgentSessionManager",
+      "signature": "def list_sessions_detailed(working_directory: Optional[str] = None) -> List[Dict[str, Any]]:",
+      "description": "Lists agent sessions for a specified working directory, providing detailed metadata suitable for UI pickers. It reads the last line to determine the last state, and falls back to reading the first line to extract the user request if the last state lacks it. Sessions are sorted by last modification time.",
+      "params": {
+        "working_directory": "Directory the sessions originated from; defaults to cwd"
+      },
+      "returns": "a list of dictionaries containing session metadata such as 'session_id', 'user_request', 'updated_at', and 'turns'",
+      "raises": [],
+      "side_effects": "reads session journal files and file metadata from disk",
+      "calls": [
+        "AgentSessionManager._get_agents_storage_root",
+        "AgentSessionManager._read_entry_state",
+        "AgentSessionManager._extract_user_request_from_entry"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.extract_transcript",
+      "label": "Method",
+      "name": "AgentSessionManager.extract_transcript",
+      "parent": "AgentSessionManager",
+      "signature": "def extract_transcript(state: Optional[Dict[str, Any]], limit: int = 8) -> List[Dict[str, str]]:",
+      "description": "Rebuilds the visible conversation transcript from a provided session state dictionary. It iterates through the memory containers of all agents, collecting messages marked as 'USER' or 'SELF', and returns the most recent 'limit' entries.",
+      "params": {
+        "state": "A session state dictionary as returned by get_session",
+        "limit": "Maximum number of most recent entries to return (default 8)"
+      },
+      "returns": "a list of dictionaries representing the conversation turns, oldest first",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/session_manager.py#AgentSessionManager.get_history_summary",
+      "label": "Method",
+      "name": "AgentSessionManager.get_history_summary",
+      "parent": "AgentSessionManager",
+      "signature": "def get_history_summary(self) -> list:",
+      "description": "Returns a turn-by-turn summary of the session's history for debugging. It reads the entire session journal file, parsing each line to extract the turn number, timestamp, current agent, and iteration count from the committed state.",
+      "params": {},
+      "returns": "a list of dictionaries summarizing each turn in the session",
+      "raises": [],
+      "side_effects": "reads the session journal file from disk",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

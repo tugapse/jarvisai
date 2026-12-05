@@ -1,0 +1,178 @@
+{
+  "source_path": "/ai/cli/memory.py",
+  "symbols": [
+    {
+      "id": "ai/cli/memory.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"memory\"",
+      "description": "The name used for the memory command in the CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"List, search, forget or consolidate the long-term memory of this folder\"",
+      "description": "A brief description of the memory command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Long-term memory: what the agents remembered while working in this folder...\"\"\"",
+      "description": "A detailed description of the long-term memory functionality provided by the command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = { ... }",
+      "description": "A dictionary containing default values for various memory action arguments.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {}",
+      "description": "A placeholder dictionary for legacy memory configurations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the main 'memory' command and its various subcommands (list, search, show, forget, restore, conflicts, consolidate) with the provided subparsers object.",
+      "params": {
+        "subparsers": "The parser object to attach the memory command to.",
+        "parent": "The parent object context."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies the subparsers object by adding commands and actions.",
+      "calls": [
+        "ai.cli.base.add_command",
+        "ai.cli.base.add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds legacy memory functionality to a parser, currently implemented as a no-op.",
+      "params": {
+        "parser": "The parser object to add legacy features to."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#memory_command",
+      "label": "Function",
+      "name": "memory_command",
+      "parent": "",
+      "signature": "def memory_command(prog, args, directory_manager) -> None:",
+      "description": "Executes the memory command after program setup. It checks for the availability of the Long-Term Memory (LTM) instance; if missing, it errors out. Otherwise, it calls run_action to execute the specific memory operation and exits with the resulting code.",
+      "params": {
+        "prog": "The program object containing global state like vector_memory.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The manager responsible for directory operations."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "exits the program with a status code (0 for success, 1 for failure).",
+      "calls": [
+        "ai.functions.func.error",
+        "run_action"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#run_action",
+      "label": "Function",
+      "name": "run_action",
+      "parent": "",
+      "signature": "def run_action(ltm, args, out) -> int:",
+      "description": "Executes a specific memory action on the provided LTM instance. It dispatches based on the action type: 'list' retrieves and renders active memories; 'search' queries memories by text and renders hits; 'show' retrieves and renders a single memory by ID; 'forget' or 'restore' modifies memory state; 'conflicts' renders conflict groups; and 'consolidate' resolves conflicts with the model. It returns 0 on success and 1 on failure.",
+      "params": {
+        "ltm": "The Long-Term Memory instance.",
+        "args": "The parsed command-line arguments.",
+        "out": "A callable function used for outputting results."
+      },
+      "returns": "The exit code (0 for success, 1 for failure).",
+      "raises": [],
+      "side_effects": "writes output to the provided output stream via 'out'.",
+      "calls": [
+        "ai.agents.chat_ui.renderer.terminal_width",
+        "ai.modules.vector_memory.memory_view.render_list",
+        "ai.modules.vector_memory.memory_view.render_detail",
+        "ai.modules.vector_memory.memory_view.render_groups",
+        "ai.modules.vector_memory.memory_view.render_consolidation",
+        "ai.modules.vector_memory.vector_memory.list_memories",
+        "ai.modules.vector_memory.vector_memory.search",
+        "ai.modules.vector_memory.vector_memory.get_memory",
+        "ai.modules.vector_memory.vector_memory.forget",
+        "ai.modules.vector_memory.vector_memory.restore",
+        "ai.modules.vector_memory.vector_memory.conflict_groups",
+        "ai.modules.vector_memory.vector_memory.consolidate",
+        "ai.modules.vector_memory.vector_memory.short_id"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/cli/memory.py#AFTER_MODEL",
+      "label": "Constant",
+      "name": "AFTER_MODEL",
+      "parent": "",
+      "signature": "AFTER_MODEL = (memory_command,)",
+      "description": "A tuple containing the memory_command function, used to hook into the program execution flow after the model is ready.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

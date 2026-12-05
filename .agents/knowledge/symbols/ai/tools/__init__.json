@@ -1,0 +1,61 @@
+{
+  "source_path": "/ai/tools/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/__init__.py#tool",
+      "label": "Function",
+      "name": "tool",
+      "parent": "",
+      "signature": "tool",
+      "description": "Decorator used to mark a function as an agent tool. It registers the decorated function within the tool registry.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Registers the decorated function into the tool registry.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/__init__.py#ToolCategory",
+      "label": "Class",
+      "name": "ToolCategory",
+      "parent": "",
+      "signature": "class ToolCategory:",
+      "description": "Contract defining the structure and behavior for grouping related agent tools. It dictates how tools are organized within the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/__init__.py#ToolCategoryError",
+      "label": "Class",
+      "name": "ToolCategoryError",
+      "parent": "",
+      "signature": "class ToolCategoryError:",
+      "description": "Exception raised when an error occurs related to the definition or management of a ToolCategory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/__init__.py#__all__",
+      "label": "Variable",
+      "name": "__all__",
+      "parent": "",
+      "signature": "__all__ = [\"tool\", \"ToolCategory\", \"ToolCategoryError\"]",
+      "description": "Defines the public API of this package by listing all symbols that should be imported when using 'from ai.tools import *'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

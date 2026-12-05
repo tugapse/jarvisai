@@ -1,0 +1,260 @@
+{
+  "source_path": "/ai/modules/knowledge/registry.py",
+  "symbols": [
+    {
+      "id": "ai/modules/knowledge/registry.py#default_registry_path",
+      "label": "Function",
+      "name": "default_registry_path",
+      "parent": "",
+      "signature": "def default_registry_path() -> str:",
+      "description": "Determines the default file path for the registry by first attempting to retrieve the root directory using func.get_root_directory(). If that fails, it falls back to the user's home directory under 'Ai'.",
+      "params": {},
+      "returns": "the default registry file path string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "func.get_root_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#project_key",
+      "label": "Function",
+      "name": "project_key",
+      "parent": "",
+      "signature": "def project_key(project: str) -> str:",
+      "description": "Normalizes a given project string into a consistent, absolute, and path-normalized key suitable for use as a dictionary key in the registry.",
+      "params": {
+        "project": "the project identifier string"
+      },
+      "returns": "the normalized absolute path string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#project_slug",
+      "label": "Function",
+      "name": "project_slug",
+      "parent": "",
+      "signature": "def project_slug(project: str) -> str:",
+      "description": "Generates a unique, filesystem-friendly slug for a project based on its key. It sanitizes the project name and appends an 8-character SHA1 hash of the project's absolute key.",
+      "params": {
+        "project": "the project identifier string"
+      },
+      "returns": "the generated project slug string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry",
+      "label": "Class",
+      "name": "KnowledgeRegistry",
+      "parent": "",
+      "signature": "class KnowledgeRegistry:",
+      "description": "A thread-safe class responsible for managing a registry stored in a JSON file. It ensures all writes are atomic by using temporary file replacement.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the file system by reading from and writing to the configured path",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeRegistry.__init__",
+      "parent": "KnowledgeRegistry",
+      "signature": "def __init__(self, path: Optional[str] = None):",
+      "description": "Initializes the registry instance, setting the file path to the provided value or defaulting to the system-defined registry path.",
+      "params": {
+        "path": "optional path to the registry JSON file"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry._load",
+      "label": "Method",
+      "name": "KnowledgeRegistry._load",
+      "parent": "KnowledgeRegistry",
+      "signature": "def _load(self) -> Dict[str, Any]:",
+      "description": "Reads and parses the JSON data from the registry file located at self.path. It returns an empty dictionary if the file is not found or if any other exception occurs during reading or parsing.",
+      "params": {},
+      "returns": "the loaded registry dictionary, or {} on failure",
+      "raises": [],
+      "side_effects": "reads the registry file from disk",
+      "calls": [
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry._save",
+      "label": "Method",
+      "name": "KnowledgeRegistry._save",
+      "parent": "KnowledgeRegistry",
+      "signature": "def _save(self, data: Dict[str, Any]) -> None:",
+      "description": "Atomically saves the provided data dictionary to the registry file. It first ensures the necessary directory structure exists, writes the data to a temporary file using the process ID, and then replaces the original file with the temporary one.",
+      "params": {
+        "data": "the dictionary containing the registry data to save"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the file system by creating directories, writing to a temporary file, and atomically replacing the target file",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry._update",
+      "label": "Method",
+      "name": "KnowledgeRegistry._update",
+      "parent": "KnowledgeRegistry",
+      "signature": "def _update(self, project: str, fn) -> Dict[str, Any]:",
+      "description": "Updates the configuration for a specific project in a thread-safe manner. It acquires a lock, loads the current data, initializes or retrieves the project entry, applies the provided function 'fn' to modify the entry, updates the 'updated_at' timestamp, and saves the entire registry.",
+      "params": {
+        "project": "the project identifier string",
+        "fn": "a function to apply to the project's entry dictionary"
+      },
+      "returns": "the modified project entry dictionary",
+      "raises": [],
+      "side_effects": "mutates the registry file on disk",
+      "calls": [
+        "self._load",
+        "self._save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.projects",
+      "label": "Method",
+      "name": "KnowledgeRegistry.projects",
+      "parent": "KnowledgeRegistry",
+      "signature": "def projects(self) -> Dict[str, Any]:",
+      "description": "Retrieves a copy of the entire registry data dictionary, ensuring thread safety by acquiring a lock before reading the file.",
+      "params": {},
+      "returns": "the complete registry dictionary",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self._load"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.get",
+      "label": "Method",
+      "name": "KnowledgeRegistry.get",
+      "parent": "KnowledgeRegistry",
+      "signature": "def get(self, project: str) -> Dict[str, Any]:",
+      "description": "Retrieves the configuration dictionary for a specific project. If the project key does not exist in the registry, it returns a default structure containing empty lists for sources and build configuration.",
+      "params": {
+        "project": "the project identifier string"
+      },
+      "returns": "the project's configuration dictionary, or a default empty structure",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.projects"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.sources",
+      "label": "Method",
+      "name": "KnowledgeRegistry.sources",
+      "parent": "KnowledgeRegistry",
+      "signature": "def sources(self, project: str) -> List[SourceSpec]:",
+      "description": "Extracts and converts the list of source entries for a given project into a list of SourceSpec objects. It filters out entries that are not dictionaries or lack a 'path' key.",
+      "params": {
+        "project": "the project identifier string"
+      },
+      "returns": "a list of SourceSpec objects representing the project's configured sources",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.build_config",
+      "label": "Method",
+      "name": "KnowledgeRegistry.build_config",
+      "parent": "KnowledgeRegistry",
+      "signature": "def build_config(self, project: str) -> Dict[str, Any]:",
+      "description": "Returns a copy of the build configuration dictionary associated with a specific project. If the project or its build configuration does not exist, an empty dictionary is returned.",
+      "params": {
+        "project": "the project identifier string"
+      },
+      "returns": "a copy of the project's build configuration dictionary",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.add_sources",
+      "label": "Method",
+      "name": "KnowledgeRegistry.add_sources",
+      "parent": "KnowledgeRegistry",
+      "signature": "def add_sources(self, project: str, specs: Iterable[SourceSpec]) -> None:",
+      "description": "Registers a collection of knowledge sources for a project. It filters out any sources starting with 'memory://'. For sources with the same path, it updates the entry; for sources with the same ID but different paths, it replaces the existing entry.",
+      "params": {
+        "project": "the project identifier string",
+        "specs": "an iterable of SourceSpec objects to register"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the registry file on disk",
+      "calls": [
+        "self._update"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.remove_source",
+      "label": "Method",
+      "name": "KnowledgeRegistry.remove_source",
+      "parent": "KnowledgeRegistry",
+      "signature": "def remove_source(self, project: str, source_id: str) -> bool:",
+      "description": "Removes a source from a project's configuration based on its unique ID. It returns True if at least one source was removed, and False otherwise.",
+      "params": {
+        "project": "the project identifier string",
+        "source_id": "the ID of the source to remove"
+      },
+      "returns": "True if a source was removed, False otherwise",
+      "raises": [],
+      "side_effects": "mutates the registry file on disk",
+      "calls": [
+        "self._update"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/registry.py#KnowledgeRegistry.set_build_config",
+      "label": "Method",
+      "name": "KnowledgeRegistry.set_build_config",
+      "parent": "KnowledgeRegistry",
+      "signature": "def set_build_config(self, project: str, **values: Any) -> Dict[str, Any]:",
+      "description": "Updates the build configuration for a specified project by merging new key-value pairs into the existing configuration. It returns the resulting build configuration dictionary.",
+      "params": {
+        "project": "the project identifier string",
+        "values": "arbitrary keyword arguments representing configuration updates"
+      },
+      "returns": "the updated build configuration dictionary",
+      "raises": [],
+      "side_effects": "mutates the registry file on disk",
+      "calls": [
+        "self._update"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

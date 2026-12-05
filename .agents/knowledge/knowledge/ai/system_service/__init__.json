@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/system_service/__init__.py",
+    "doc_path": "/ai/system_service/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the entry point for determining the appropriate platform-specific backend for running the AI server as a background service. It inspects the system platform to decide between a Linux systemd user service or a Windows Task Scheduler task. It centralizes the logic for backend instantiation, raising a ServiceError if the detected platform is unsupported, such as macOS."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/system_service/__init__.py",
+      "target": "/ai/system_service/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/system_service/__init__.py",
+      "target": "/ai/system_service/systemd.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/system_service/__init__.py",
+      "target": "/ai/system_service/windows_task.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

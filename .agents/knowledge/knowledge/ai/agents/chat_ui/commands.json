@@ -1,0 +1,67 @@
+{
+  "component": {
+    "name": "commands.py",
+    "source_path": "/ai/agents/chat_ui/commands.py",
+    "doc_path": "/ai/agents/chat_ui/commands.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the core slash commands for the agent chat UI, acting as the primary command dispatcher. It handles user interactions such as session management (/resume), model switching (/model), memory operations (/memory), and pipeline navigation (/pipeline). It integrates with various sub-modules to manage state, rendering, and external configuration settings for the chat application.",
+    "semantic_summary": "This component defines the core slash commands for the agent chat UI, acting as the primary command dispatcher. It handles user interactions such as session management (/resume), model switching (/model), memory operations (/memory), and pipeline navigation (/pipeline). It integrates with various sub-modules to manage state, rendering, and external configuration settings for the chat application."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/app.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/renderer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/session_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/agents/chat_ui/session_picker.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/modules/vector_memory/memory_view.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/modules/vector_memory/vector_memory.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/commands.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "glob",
+      "json",
+      "os",
+      "re",
+      "uuid",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

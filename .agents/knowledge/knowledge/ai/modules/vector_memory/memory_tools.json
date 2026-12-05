@@ -1,0 +1,39 @@
+{
+  "component": {
+    "name": "memory_tools",
+    "source_path": "/ai/modules/vector_memory/memory_tools.py",
+    "doc_path": "/ai/modules/vector_memory/memory_tools.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements MemoryTools, a service layer responsible for managing an agent's long-term memory persistence via a ChromaDB vector store. It provides core functionalities like querying stored facts, remembering new information, and triggering periodic reflection summaries. It acts as the primary interface between the agent logic and the underlying vector memory implementation.",
+    "semantic_summary": "This component implements MemoryTools, a service layer responsible for managing an agent's long-term memory persistence via a ChromaDB vector store. It provides core functionalities like querying stored facts, remembering new information, and triggering periodic reflection summaries. It acts as the primary interface between the agent logic and the underlying vector memory implementation."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/vector_memory/memory_tools.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/vector_memory/memory_tools.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/memory_tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/memory_tools.py",
+      "target": "/ai/tools/category.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

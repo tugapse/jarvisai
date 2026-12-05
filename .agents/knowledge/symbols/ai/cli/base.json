@@ -1,0 +1,107 @@
+{
+  "source_path": "/ai/cli/base.py",
+  "symbols": [
+    {
+      "id": "src/ai/cli/base.py#JarvisHelpFormatter",
+      "label": "Class",
+      "name": "JarvisHelpFormatter",
+      "parent": "",
+      "signature": "class JarvisHelpFormatter(argparse.RawDescriptionHelpFormatter):",
+      "description": "A formatter class that extends argparse.RawDescriptionHelpFormatter to ensure descriptions are aligned and preserves any hand-written text exactly as provided.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#title",
+      "label": "Function",
+      "name": "title",
+      "parent": "",
+      "signature": "def title(text: str) -> str:",
+      "description": "Wraps the input text with cyan color codes to format it for display in the CLI.",
+      "params": {
+        "text": "The string content to be colored."
+      },
+      "returns": "The input string wrapped in cyan ANSI color codes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#add_common_options",
+      "label": "Function",
+      "name": "add_common_options",
+      "parent": "",
+      "signature": "def add_common_options(parser: argparse.ArgumentParser) -> None:",
+      "description": "Populates the provided parser with groups containing common command-line arguments related to message/model configuration, file context, and output/debugging flags.",
+      "params": {
+        "parser": "The argparse.ArgumentParser instance to populate."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#common_parent",
+      "label": "Function",
+      "name": "common_parent",
+      "parent": "",
+      "signature": "def common_parent() -> argparse.ArgumentParser:",
+      "description": "Creates and configures a base ArgumentParser instance that includes all shared common options, designed to be used as a parent for sub-commands.",
+      "params": {},
+      "returns": "A configured argparse.ArgumentParser instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "add_common_options"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#add_command",
+      "label": "Function",
+      "name": "add_command",
+      "parent": "",
+      "signature": "def add_command(subparsers, name: str, help_text: str, description: str = \"\", parents=None, usage: str = \"%(prog)s [OPTIONS]\", **kwargs) -> argparse.ArgumentParser:",
+      "description": "Registers a new sub-command parser under the main subparsers object, applying the JarvisHelpFormatter and ensuring argument defaults are suppressed.",
+      "params": {
+        "subparsers": "The subparsers object to add the command to.",
+        "name": "The name of the sub-command.",
+        "help_text": "The help text for the sub-command.",
+        "description": "An optional detailed description for the sub-command.",
+        "parents": "A list of parent parsers to inherit options from.",
+        "usage": "The usage string for the command.",
+        "**kwargs": "Additional keyword arguments passed to add_parser."
+      },
+      "returns": "The newly created argparse.ArgumentParser for the sub-command.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#add_actions",
+      "label": "Function",
+      "name": "add_actions",
+      "parent": "",
+      "signature": "def add_actions(parser: argparse.ArgumentParser, dest: str, required: bool = True):",
+      "description": "Adds nested sub-parsers (actions) to an existing parser, allowing for command structures like 'ai knowledge build'.",
+      "params": {
+        "parser": "The parent argparse.ArgumentParser to which actions will be added.",
+        "dest": "The destination variable name for the action.",
+        "required": "Boolean indicating if an action must be specified (default True)."
+      },
+      "returns": "The subparsers object created for actions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

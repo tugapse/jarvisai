@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "schemas",
+    "source_path": "/ai/modules/server/schemas.py",
+    "doc_path": "/ai/modules/server/schemas.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines Pydantic data structures for serializing and validating various components of the AI server, including chat messages, chat completion requests, and prompt management operations. It enforces strict validation rules, such as image size limits and data URL formats, for incoming requests. It serves as the primary contract layer for data exchange between the server API and the core AI logic."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/schemas.py",
+      "target": "/ai/modules/server/schemas.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "pydantic",
+      "re"
+    ],
+    "has_side_effects": false
+  }
+}

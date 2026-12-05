@@ -1,0 +1,39 @@
+{
+  "component": {
+    "name": "jarvis.py",
+    "source_path": "/ai/core/llms/jarvis.py",
+    "doc_path": "/ai/core/llms/jarvis.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements JarvisAiModel, a client interface designed specifically to interact with a custom FastAPI backend endpoint for Large Language Model (LLM) operations. It manages configuration such as base URLs, server model selection, and session context, providing both synchronous and streaming chat capabilities. It handles payload construction, image attachment via data URLs, and robust error handling using configured retry policies for API communication."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/jarvis.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/jarvis.py",
+      "target": "/ai/core/llms/api_retry.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/jarvis.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_MODEL_NAME",
+      "AI_API_BASE_URL",
+      "AI_SERVER_MODEL"
+    ],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

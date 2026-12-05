@@ -1,0 +1,35 @@
+{
+  "source_path": "/ai/modules/tools_filesystem/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/modules/tools_filesystem/__init__.py#TOOLS",
+      "label": "Variable",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [read_dir, read_file, read_files, write_file, patch_file, delete_file]",
+      "description": "A list containing references to all filesystem manipulation functions exposed by this module, including listing directories, reading/writing files, patching, and deleting files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_filesystem/__init__.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "parent": "",
+      "signature": "def create_module() -> ToolModule:",
+      "description": "Constructs and returns a ToolModule instance specifically configured for filesystem operations. It bundles the defined filesystem tools with appropriate metadata.",
+      "params": {},
+      "returns": "a ToolModule instance",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolModule.__init__"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}
