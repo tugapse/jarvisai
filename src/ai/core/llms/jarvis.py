@@ -1,12 +1,14 @@
 import os
 import gc
 import json
+import threading
 from typing import Dict, List, Any, Optional, Union, Generator
 import httpx
 
 import ai.functions as func
 from ai.core.llms.api_retry import LLMAPIError, RetryPolicy, call_with_retry, stream_with_retry, wrap_error
 from ai.core.llms.base_llm import BaseModel
+from ai.services.process_manager import ProcessManager
 
 PROVIDER = "Jarvis"
 
@@ -234,6 +236,21 @@ class JarvisAiModel(BaseModel):
                 if content:
                     yield content
 
+    # Streams of this process sent but without a first token yet: queued on the server behind
+    # another generation, or the server still reading the prompt. Shown by ``ai ps``.
+    _waiting_lock = threading.Lock()
+    _waiting = 0
+
+    @classmethod
+    def _set_waiting(cls, change: int) -> None:
+        with cls._waiting_lock:
+            cls._waiting = max(0, cls._waiting + change)
+            waiting = cls._waiting
+        try:
+            ProcessManager.set_state("waiting", "server" if waiting else "")
+        except Exception:
+            pass
+
     def _run_streaming_chat(self, payload: Dict[str, Any]) -> Generator[str, None, None]:
         """
         Handles streaming lines from the custom FastAPI server.
@@ -249,9 +266,14 @@ class JarvisAiModel(BaseModel):
                 or reports an error in the stream.
         """
         full_content = ""
+        waiting = True
+        self._set_waiting(1)
         try:
             for content in stream_with_retry(lambda: self._open_stream(payload), self.retry_policy,
                                              PROVIDER, self.stop_generation_event):
+                if waiting:
+                    waiting = False
+                    self._set_waiting(-1)
                 full_content += content
                 self.trigger("token", content)
                 yield content
@@ -264,6 +286,8 @@ class JarvisAiModel(BaseModel):
             func.error(f"[{PROVIDER}] {err.user_message()}")
             raise err from e
         finally:
+            if waiting:
+                self._set_waiting(-1)
             self.trigger(BaseModel.STREAMING_FINISHED_EVENT, full_content)
 
     def clean_cache(self) -> None:

@@ -240,6 +240,39 @@ class TestSwapWhileBusy:
             assert ProcessManager._state["activity"] == "busy: 1 chat"
         assert ProcessManager._state["activity"] == "idle (small)"
 
+    def test_engine_with_a_slot_shows_generating_and_queued(self, hub, loads):
+        from ai.core.llms.generation_slot import GenerationSlot
+        ProcessManager._state = {}
+        llm = hub.get_brain("small", "")
+        llm.generation_slot = GenerationSlot()
+        llm.generation_slot.subscribe(hub._publish_activity)
+        engine_lock, release = threading.Lock(), threading.Event()
+        leases = [hub.acquire("small", "") for _ in range(3)]
+        assert ProcessManager._state["activity"] == "busy: 0 generating, 3 queued"
+
+        def generate():
+            with llm.generation_slot.hold(engine_lock):
+                release.wait(2)
+
+        threads = [threading.Thread(target=generate) for _ in range(3)]
+        for t in threads:
+            t.start()
+        deadline = time.time() + 2
+        while ProcessManager._state["activity"] != "busy: 1 generating, 2 queued" and time.time() < deadline:
+            time.sleep(0.01)
+        assert ProcessManager._state["activity"] == "busy: 1 generating, 2 queued"
+        assert hub.slot_usage() == {"generating": 1, "queued": 2}
+        release.set()
+        for t in threads:
+            t.join(2)
+        for lease in leases:
+            lease.release()
+        assert ProcessManager._state["activity"] == "idle (small)"
+
+    def test_new_text_still_reads_as_chats(self):
+        from ai.services.local_server import activity_state
+        assert activity_state("busy: 1 generating, 2 queued") == "chats"
+
 
 class TestChatServiceBusy:
     def request(self, model, on_busy=None):

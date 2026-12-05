@@ -9,6 +9,7 @@ from huggingface_hub import hf_hub_download
 from llama_cpp import Llama, llama_log_set
 
 import ai.functions as func
+from ai.core.llms.generation_slot import GenerationSlot
 from ai.core.llms.base_llm import BaseModel, ModelParams
 from ai.core.llms.load_errors import GpuMemoryError
 from ai.color import Color
@@ -46,6 +47,8 @@ class GGUFImageLLM(BaseModel):
     It handles model loading, tokenization, streaming inference, and resource management.
     """
     _shared_mem_lock = threading.Lock()
+    # The generations waiting for _shared_mem_lock and the one holding it (shown by the Brain Server).
+    generation_slot = GenerationSlot()
     # Free GPU memory a load must leave: llama.cpp still allocates scratch memory while it generates
     # (it grows with the prompt), and a failed allocation then aborts the process. Measured: a 47k
     # token prompt on gemma4 E4B needed ~170 MB more with flash attention. Model property: gpu_headroom_mb.
@@ -277,7 +280,7 @@ class GGUFImageLLM(BaseModel):
         
         try:
             self.token_info_count.max_output_tokens = gen_options.get("max_new_tokens", 1024)
-            with GGUFImageLLM._shared_mem_lock:
+            with GGUFImageLLM.generation_slot.hold(GGUFImageLLM._shared_mem_lock):
                 stream_iter = self.llama_model.create_chat_completion(
                     messages=messages,
                     stream=True,
@@ -465,7 +468,7 @@ class GGUFImageLLM(BaseModel):
     def _sync_chat(self, safe_messages: list, current_options: dict, applied_max_new_tokens: int):
         """Runs a blocking completion and returns the text, or a parsed tool action."""
         func.debug("[GGUF Engine] Executing synchronous generation...")
-        with GGUFImageLLM._shared_mem_lock:
+        with GGUFImageLLM.generation_slot.hold(GGUFImageLLM._shared_mem_lock):
             output = self.llama_model.create_chat_completion(
                 messages=safe_messages,
                 stream=False,

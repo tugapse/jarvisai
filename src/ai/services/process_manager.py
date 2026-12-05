@@ -67,12 +67,13 @@ class ProcessManager:
         model:    gemma4
         session:  3f2a9c1e-...                  (agent mode only)
         activity: [3/20] coder: Implement the config parser
+        waiting:  server                        (a request without its first token yet)
         endpoint: http://127.0.0.1:9999        (server mode only)
 
     Other instances read these files (``list_instances``) to know what is running; a file whose
     lock can be taken belongs to a dead process and is removed.
     """
-    FIELDS = ("pid", "mode", "install", "cwd", "command", "started", "model", "session", "activity", "endpoint")
+    FIELDS = ("pid", "mode", "install", "cwd", "command", "started", "model", "session", "activity", "waiting", "endpoint")
     MAX_VALUE_LENGTH = 200
 
     _state: Dict[str, str] = {}

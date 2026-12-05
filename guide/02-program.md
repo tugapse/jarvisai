@@ -96,6 +96,7 @@ started:  2026-11-13 21:02:11
 model:    gemma4
 session:  3f2a9c1e-...                  (agent mode only)
 activity: [3/20] coder: Implement the config parser
+waiting:  server                        (a request to a JARVIS server without its first token yet)
 endpoint: http://127.0.0.1:9999        (server mode only)
 ```
 
@@ -103,14 +104,19 @@ endpoint: http://127.0.0.1:9999        (server mode only)
 
 ```
 PID      MODE       FOLDER                  UP    MODEL    ACTIVITY
-1482     server     http://127.0.0.1:9999   1d3h  default  busy: 3 chats
+1482     server     http://127.0.0.1:9999   1d3h  default  busy: 1 generating, 1 queued
          ai server
 1505430  knowledge  ~/Code/omega-engine     12m   gemma4   [3/12] docs src/core.ts · ~6m left
+         ai knowledge build --ext ts
+1505611  knowledge  ~/Code/omega-editor     3m    gemma4   waiting for server · [1/40] docs src/app.ts
          ai knowledge build --ext ts
 ```
 
 `activity` is what the instance is doing now: the agent step, `[i/total] kind file` during a
-knowledge build, `ready` when it waits for you. An instance from an older JARVIS without `cwd`
+knowledge build, `ready` when it waits for you. A GGUF model runs one generation at a time, so
+the server shows how many requests generate and how many are queued behind them; a client whose
+request has no first token yet shows `waiting for server` (queued, or the server still reading
+its prompt). An instance from an older JARVIS without `cwd`
 gets its folder from `/proc` on Linux.
 
 Files live in `$XDG_RUNTIME_DIR/jarvis/pids/` (or `<temp>/jarvis-<uid>/pids/`). Other instances

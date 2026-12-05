@@ -179,3 +179,19 @@ def test_get_state(monkeypatch):
 ])
 def test_knowledge_activity_line(event, eta, expected):
     assert view.render_activity(event, eta) == expected
+
+
+class TestWaiting:
+    def test_client_waiting_for_the_server(self):
+        from ai.cli.ps import activity_text
+        inst = {"mode": "knowledge", "activity": "[2/9] docs a.py", "waiting": "server"}
+        assert activity_text(inst) == "waiting for server · [2/9] docs a.py"
+
+    def test_waiting_without_a_useful_activity(self):
+        from ai.cli.ps import activity_text
+        assert activity_text({"mode": "chat", "activity": "ready", "waiting": "server"}) == "waiting for server"
+
+    def test_not_waiting_or_server(self):
+        from ai.cli.ps import activity_text
+        assert activity_text({"mode": "chat", "activity": "responding", "waiting": ""}) == "responding"
+        assert activity_text({"mode": "server", "activity": "busy: 1 generating", "waiting": "server"}) == "busy: 1 generating"

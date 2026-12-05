@@ -2,7 +2,7 @@ import os
 import threading
 import time
 import weakref
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 import ai.functions as func
 from ai.config import ProgramConfig, ProgramSetting
 from ai.services.history_manager import HistoryManager
@@ -285,12 +285,37 @@ class BrainHub:
             self._idle.notify_all()
             self._publish_activity()
 
+    def _generation_slot(self):
+        """The loaded engine's GenerationSlot, or None (an engine that doesn't run one at a time)."""
+        llm = getattr(self.orchestrator, "llm", None)
+        slot = getattr(llm, "generation_slot", None) if llm is not None else None
+        return slot if slot is not None and hasattr(slot, "running") else None
+
+    def slot_usage(self) -> Optional[Dict[str, int]]:
+        """
+        ``{generating, queued}`` for the chat generations when the engine runs one at a time, else
+        None. Queued counts every open request that is not generating yet: waiting for the engine
+        or still preparing its prompt.
+        """
+        slot = self._generation_slot()
+        if slot is None:
+            return None
+        generating = min(int(slot.running), self._generations) if self._generations else int(slot.running)
+        return {"generating": generating, "queued": max(0, self._generations - generating)}
+
     def _describe_usage(self) -> str:
         parts = []
         if self._agent_running:
             parts.append("an agent run")
         if self._generations:
-            parts.append(f"{self._generations} chat{'s' if self._generations > 1 else ''}")
+            usage = self.slot_usage()
+            if usage is None or self._agent_running:
+                parts.append(f"{self._generations} chat{'s' if self._generations > 1 else ''}")
+            else:
+                text = f"{usage['generating']} generating"
+                if usage["queued"]:
+                    text += f", {usage['queued']} queued"
+                parts.append(text)
         return " and ".join(parts) or "nothing"
 
     def _publish_activity(self) -> None:
@@ -438,6 +463,9 @@ class BrainHub:
             # Inference only: the chat's tool interception would cut answers at '____' / '<|'.
             if self.orchestrator.llm is not None:
                 self.orchestrator.llm.intercept_tools = False
+                slot = self._generation_slot()
+                if slot is not None:
+                    slot.subscribe(self._publish_activity)  # generating / queued in ai ps
             # The config key, not the display name: what a client sends to use this model.
             ProcessManager.set_state("model", key)
             self._idle.notify_all()

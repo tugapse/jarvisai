@@ -74,6 +74,16 @@ def _truncate_left(text: str, width: int) -> str:
     return text if len(text) <= width else "…" + text[-(width - 1):]
 
 
+def activity_text(inst: Dict[str, str]) -> str:
+    """The ACTIVITY cell: a client whose request has no first token yet shows that it waits."""
+    activity = inst.get("activity") or ""
+    waiting = inst.get("waiting")
+    if waiting and inst.get("mode") != "server":
+        prefix = f"waiting for {waiting}"
+        return f"{prefix} · {activity}" if activity and activity not in ("ready", "starting") else prefix
+    return activity or "-"
+
+
 def rows(instances: List[Dict[str, str]], now: Optional[datetime] = None) -> List[List[str]]:
     """One row of plain cells per instance, in COLUMNS order."""
     result = []
@@ -87,7 +97,7 @@ def rows(instances: List[Dict[str, str]], now: Optional[datetime] = None) -> Lis
             folder,
             format_uptime(inst.get("started", ""), now),
             inst.get("model") or "-",
-            inst.get("activity") or "-",
+            activity_text(inst),
         ])
     return result
 
