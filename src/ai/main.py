@@ -139,11 +139,19 @@ def _instance_mode(args, maintenance_keys) -> str:
     """What this instance is, as shown in the process registry."""
     if getattr(args, 'server', False):
         return "server"
+    if getattr(args, 'build_knowledge', None) is not None:
+        return "knowledge"
     if any(getattr(args, key, None) for key in maintenance_keys):
         return "maintenance"
     if getattr(args, 'agent', False) or getattr(args, 'resume', None) is not None or getattr(args, 'pipeline', None):
         return "agent"
     return "chat"
+
+
+def _instance_command(argv) -> str:
+    """The command line of this instance as shown in the process registry (``ai`` + its arguments)."""
+    import shlex
+    return shlex.join(["ai", *argv])
 
 
 def signal_exit_code(signum: int, serving: bool = False) -> int:
@@ -218,8 +226,10 @@ def run():
     directory_manager = DirectoryManager()
     process_manager = ProcessManager(directory_manager)
     
-    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'knowledge_list', 'knowledge_forget', 'list_sessions', 'mcp_action', 'service_action']
+    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'knowledge_list', 'knowledge_forget', 'list_sessions', 'list_running', 'mcp_action', 'service_action']
     ProcessManager.set_state("mode", _instance_mode(args, maintenance_keys))
+    ProcessManager.set_state("cwd", os.getcwd())
+    ProcessManager.set_state("command", _instance_command(sys.argv[1:]))
     ProcessManager.set_state("activity", "starting")
 
     try:
@@ -240,6 +250,7 @@ def run():
         cli_args_processor = CliArgs()
 
         if any(getattr(args, key, None) for key in maintenance_keys):
+            ProcessManager.set_state("activity", "running")
             cli_args_processor.parse_args(prog=prog, args=args, args_parser=parser,directory_manager=directory_manager)
             if is_server:
                 ProcessManager.set_state("activity", "online")
@@ -252,10 +263,10 @@ def run():
         prog.init_config(args=args)
         prog.init_program()
 
-        cli_args_processor.parse_args(prog=prog, args=args, args_parser=parser,directory_manager=directory_manager)
-        
-        
+        # Before the dispatch: the agent and knowledge runs never come back from it.
         ProcessManager.set_state("activity", "ready")
+        cli_args_processor.parse_args(prog=prog, args=args, args_parser=parser,directory_manager=directory_manager)
+
         prog.run()
         
     except Exception as e:

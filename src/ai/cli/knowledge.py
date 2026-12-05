@@ -172,6 +172,7 @@ def build(prog, args, directory_manager) -> None:
     import sys
     import ai.functions as func
     from ai.cli import knowledge_view as view
+    from ai.services.process_manager import ProcessManager
     if getattr(args, "build_knowledge", None) is None:
         return
     module = prog.modules["knowledge"] if prog.modules else None
@@ -191,6 +192,7 @@ def build(prog, args, directory_manager) -> None:
     options = dict(mode=args.kb_mode, files=files, max_files=args.kb_max or None, force=args.kb_force)
     view.busy.start("Looking for files to build")   # keeps the spinner from the start, if any
     view.busy.update("Looking for files to build")
+    ProcessManager.set_state("activity", "looking for files to build")
     try:
         preview = service.preview(project, **options, **overrides)
     except Exception as e:
@@ -213,6 +215,7 @@ def build(prog, args, directory_manager) -> None:
         sys.exit(0)
     func.out(view.render_summary(preview, project, "files" if files else (args.kb_mode or "changed")))
     if not getattr(args, "kb_yes", False):
+        ProcessManager.set_state("activity", "waiting for confirmation (y/n)")
         if not confirm(view.render_question(preview)):
             sys.exit(1)
 
@@ -221,8 +224,12 @@ def build(prog, args, directory_manager) -> None:
         sys.exit(1)
     live = sys.stdout.isatty()
     eta = view.Eta(preview["calls"])
+    left = {}
 
     def progress(event):
+        if event["event"] != "start":
+            left.update(eta.finish(event.get("seconds", 0)))
+        ProcessManager.set_state("activity", view.render_activity(event, left))
         if event["event"] == "start":
             if live:
                 sys.stdout.write("\r\033[2K" + view.render_live(event))
@@ -230,7 +237,7 @@ def build(prog, args, directory_manager) -> None:
             return
         if live:
             sys.stdout.write("\r\033[2K")
-        line = view.render_progress(event, eta.finish(event.get("seconds", 0)))
+        line = view.render_progress(event, left)
         if line:
             func.out(line)
 

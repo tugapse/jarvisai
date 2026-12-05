@@ -192,6 +192,17 @@ def render_progress(event: Dict[str, Any], eta: Optional[Dict[str, float]] = Non
     return None
 
 
+def render_activity(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> str:
+    """The build's progress as one plain line for the process registry (``ai ps``)."""
+    text = f"[{event['index']}/{event['total']}] {event['kind']} {event['file']}"
+    if event["event"] == "failed":
+        text += " (failed)"
+    left = max((eta or {}).get("files") or 0, (eta or {}).get("session") or 0)
+    if left:
+        text += f" · ~{left:.0f}m left" if left >= 1 else " · <1m left"
+    return text
+
+
 def render_live(event: Dict[str, Any]) -> str:
     """The line shown while a file is being generated."""
     return (f"{TerminalUI.PRIMARY}{R.SPINNER_FRAMES[0]} {event['kind']} {event['file']}…{R.RESET} "

@@ -227,6 +227,8 @@ class AgentOrchestrator(Events):
         self._idle_turns: Dict[str, int] = {}
         self._turn_changed = []
         self.session_id = session_id
+        if ProcessManager.get_state("mode") == "agent":  # a server runs many sessions: none is "its" own
+            ProcessManager.set_state("session", session_id)
         self._turn_prompt = user_prompt
         self.session_manager = AgentSessionManager(session_id)
         self._initialize_modules()
