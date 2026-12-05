@@ -139,7 +139,7 @@ as a model (`"model_type": "jarvis"`), or run its own agents and send only infer
 **Commands.** `ai --help` lists them, `ai COMMAND --help` explains one:
 
 ```
-ai agent · ai sessions list · ai knowledge build|list|forget|query · ai memory list|search|forget|consolidate · ai models list|generate|status|load|unload
+ai agent · ai sessions list|running · ai ps · ai knowledge build|list|forget|query · ai memory list|search|forget|consolidate · ai models list|generate|status|load|unload
 ai tools create · ai mcp list|enable|disable · ai server [totp-setup|frontend]
 ai install · ai config reset
 ```

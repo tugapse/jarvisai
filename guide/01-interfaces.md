@@ -236,6 +236,7 @@ ai COMMAND --help            help for one command
 | `ai agent` | Agent chat; with `-m`/`-t`, one turn then exit. Options: `--resume [ID]` (`-r`), `--pipeline NAME` (`-ppl`), `--session-id ID`, `--knowledge PATH` (`-kb`, repeatable), `--full-access` / `--yes` (tools run without asking, see [Full access](03-agents.md#full-access---full-access---yes)). Takes the options below too. |
 | `ai voice` | Talk to the chat: "hey jarvis", then speak; answers spoken and printed. Options: `--language pt\|en\|auto`, `--url URL`, `--threshold 0..1`, `--follow-up SECONDS`, `--device MIC`, `--no-beep`, `--no-tts`, `-md MODEL` (see [Talking to JARVIS](#talking-to-jarvis-ai-voice)). |
 | `ai sessions list` | Saved agent sessions of this folder. |
+| `ai ps` | JARVIS instances running on this machine, any folder: mode, folder, uptime, model, what each is doing, its command and agent session. `--json` for every field. Same as `ai sessions running`. |
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs,knowledge,symbols` (any of them, comma separated), `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
 | `ai knowledge list` | Knowledge registered for this folder, and coverage. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
