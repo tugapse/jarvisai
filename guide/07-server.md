@@ -283,6 +283,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
 | Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel` |
+| Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
 
@@ -313,7 +314,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `app.py` | FastAPI app: chat, health, stats, unload, shutdown, routers, frontend. |
 | `brain_hub.py` | The loaded model: leases, safe swaps, relay mode. |
 | `relay.py` | Relay URL helpers. |
-| `routers/` | `agent`, `auth`, `knowledge`, `prompts`, `sessions`. |
+| `routers/` | `agent`, `auth`, `instances`, `knowledge`, `prompts`, `sessions`. |
 | `services/auth.py` | Pairing, devices, trusted networks, rate limits. |
 | `services/totp.py` | Authenticator codes. |
 | `services/agent_runs.py` | Web agent runs (detached, SSE, approvals). |

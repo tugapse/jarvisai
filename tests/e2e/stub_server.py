@@ -52,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/health":
             self._json(200, {"status": "online", "model": STUB_MODEL, "loaded": True,
-                             "available": [STUB_MODEL], "relay": None, "api_level": 2})
+                             "available": [STUB_MODEL], "relay": None, "api_level": 3})
         elif self.path.startswith("/api/v1/model-configs"):
             self._json(200, [{"key": STUB_MODEL, "name": STUB_MODEL, "loadable": True, "vision": True}])
         else:
