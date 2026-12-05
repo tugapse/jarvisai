@@ -3,11 +3,74 @@ How `ai knowledge build` looks in the terminal: the agent TUI's card, bullets an
 Pure functions returning ANSI strings, so they can be tested without a terminal.
 """
 
+import atexit
 import os
+import sys
+import threading
 from typing import Any, Dict, List, Optional
 
 from ai.agents.chat_ui import renderer as R
 from ai.agents.terminal_ui import TerminalUI
+
+class Busy:
+    """
+    An animated one-line status ("✻ Preparing the knowledge build…") while there is nothing else
+    to show. Only on a terminal; stop() clears the line so the next output starts clean.
+    """
+
+    def __init__(self, stream=None, interval: float = 0.1):
+        self.stream = stream
+        self.interval = interval
+        self.text = ""
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
+
+    @property
+    def active(self) -> bool:
+        return self._thread is not None
+
+    def _out(self):
+        return self.stream or sys.stdout
+
+    def start(self, text: str) -> None:
+        self.text = text
+        if self.active or not self._out().isatty():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._spin, name="knowledge-busy", daemon=True)
+        self._thread.start()
+        atexit.register(self.stop)
+
+    def update(self, text: str) -> None:
+        self.text = text
+
+    def _spin(self) -> None:
+        frame = 0
+        while not self._stop.is_set():
+            with self._lock:
+                if self._stop.is_set():
+                    break
+                spinner = R.SPINNER_FRAMES[frame % len(R.SPINNER_FRAMES)]
+                out = self._out()
+                out.write(f"\r\033[2K  {TerminalUI.PRIMARY}{spinner}{R.RESET} {R.GREY}{self.text}…{R.RESET}")
+                out.flush()
+            frame += 1
+            self._stop.wait(self.interval)
+
+    def stop(self) -> None:
+        if not self.active:
+            return
+        with self._lock:
+            self._stop.set()
+            out = self._out()
+            out.write("\r\033[2K")
+            out.flush()
+        self._thread.join(timeout=1)
+        self._thread = None
+
+
+busy = Busy()
 
 MAX_LISTED = 15  # files shown in the summary; the rest is counted
 STATUS_LABEL = {"missing": "new", "outdated": "changed", "error": "failed before", "ok": "up to date"}
