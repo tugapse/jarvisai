@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "HFPipelineMixin",
+    "source_path": "/ai/core/llms/hf/hf_pipeline.py",
+    "doc_path": "/ai/core/llms/hf/hf_pipeline.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This mixin class provides essential utility methods for preparing conversational history and inputs specifically for Hugging Face LLM pipelines. It manages the cleaning of chat history to enforce alternating message roles and handles the conversion of message dictionaries into tokenized input tensors. The preparation logic dynamically chooses between using the tokenizer's built-in chat template or falling back to manual string formatting based on tokenizer capability."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/hf/hf_pipeline.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_pipeline.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

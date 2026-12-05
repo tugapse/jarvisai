@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "ThinkingLogManager",
+    "source_path": "/ai/extras/thinking_log_manager.py",
+    "doc_path": "/ai/extras/thinking_log_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the ThinkingLogManager class, responsible for managing the lifecycle of AI's internal thought process logs. It ensures thread-safe file access by implementing explicit file locking mechanisms using OS primitives. The manager handles writing content both to a specific log file and a designated active session log, while also providing functionality to read the specific log content upon request."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/extras/thinking_log_manager.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/thinking_log_manager.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "time",
+      "errno",
+      "datetime"
+    ],
+    "has_side_effects": true
+  }
+}

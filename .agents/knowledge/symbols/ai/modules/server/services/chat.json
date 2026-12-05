@@ -1,0 +1,451 @@
+{
+  "source_path": "/ai/modules/server/services/chat.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/services/chat.py#CLI_SESSION_FOLDER",
+      "label": "Constant",
+      "name": "CLI_SESSION_FOLDER",
+      "parent": "",
+      "signature": "",
+      "description": "Defines the folder name used for requests originating from the machine's CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#cli_session_root",
+      "label": "Function",
+      "name": "cli_session_root",
+      "parent": "",
+      "signature": "def cli_session_root(session_root_dir: Path) -> Path:",
+      "description": "Calculates the absolute path for CLI sessions by appending the CLI_SESSION_FOLDER to the parent directory of the provided session root directory.",
+      "params": {
+        "session_root_dir": "The root directory where all chat sessions are stored."
+      },
+      "returns": "The calculated Path object for the CLI session root.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#move_legacy_cli_sessions",
+      "label": "Function",
+      "name": "move_legacy_cli_sessions",
+      "parent": "",
+      "signature": "def move_legacy_cli_sessions(session_root_dir: Path) -> None:",
+      "description": "Moves chat history directories from an older location (sessions/server/cli) to the new standard location (sessions/cli) if they exist.",
+      "params": {
+        "session_root_dir": "The root directory containing the legacy session structure."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Performs file system operations (directory creation, renaming, removal).",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#_close_quietly",
+      "label": "Function",
+      "name": "_close_quietly",
+      "parent": "",
+      "signature": "def _close_quietly(chunks) -> None:",
+      "description": "Attempts to close a chunk generator safely, suppressing exceptions that occur if the generator is already closed or if other errors occur during closing.",
+      "params": {
+        "chunks": "The chunk generator object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatSessionRouter",
+      "label": "Class",
+      "name": "ChatSessionRouter",
+      "parent": "",
+      "signature": "class ChatSessionRouter:",
+      "description": "Manages the routing and identification of chat sessions by determining the correct directory and file path based on request parameters and global configuration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatSessionRouter.__init__",
+      "label": "Constructor",
+      "name": "ChatSessionRouter.__init__",
+      "parent": "ChatSessionRouter",
+      "signature": "def __init__(self, session_root_dir: Path, config: Dict[str, Any]):",
+      "description": "Initializes the router by resolving the session root directory and calculating the dedicated CLI session root directory.",
+      "params": {
+        "session_root_dir": "The root directory where all chat sessions are stored.",
+        "config": "Global configuration dictionary."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatSessionRouter.build_session_path",
+      "label": "Method",
+      "name": "ChatSessionRouter.build_session_path",
+      "parent": "ChatSessionRouter",
+      "signature": "def build_session_path(self, request: ChatCompletionRequest) -> tuple[Path, Path, str]:",
+      "description": "Determines the full path and ID for the target session. It checks if the request specifies the CLI folder; if so, it uses the CLI root; otherwise, it constructs the path within the main session root, ensuring the directory exists.",
+      "params": {
+        "request": "The ChatCompletionRequest containing session details."
+      },
+      "returns": "A tuple containing: the session directory Path, the session file Path, and the determined session ID string.",
+      "raises": [],
+      "side_effects": "Creates the necessary session directory structure on the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatSessionRouter.route_memory",
+      "label": "Method",
+      "name": "ChatSessionRouter.route_memory",
+      "parent": "ChatSessionRouter",
+      "signature": "def route_memory(self, brain_hub: BrainHub, request: ChatCompletionRequest, session_file: Path, target_session_id: str):",
+      "description": "Routes the memory context to the specified session file by calling BrainHub's memory routing function, passing session metadata derived from the request.",
+      "params": {
+        "brain_hub": "The BrainHub instance responsible for memory management.",
+        "request": "The chat request containing session metadata.",
+        "session_file": "The path to the session file.",
+        "target_session_id": "The ID of the session being routed to."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "BrainHub.route_memory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatMessageFormatter",
+      "label": "Class",
+      "name": "ChatMessageFormatter",
+      "parent": "",
+      "signature": "class ChatMessageFormatter:",
+      "description": "A utility class designed to convert raw message objects into a standardized list of dictionaries suitable for LLM API consumption.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatMessageFormatter.format_messages",
+      "label": "Method",
+      "name": "ChatMessageFormatter.format_messages",
+      "parent": "ChatMessageFormatter",
+      "signature": "def format_messages(messages: List[Any]) -> tuple[List[Dict[str, str]], str]:",
+      "description": "Converts a list of message objects into a list of dictionaries with 'role' and 'content' keys. It also extracts and returns the content of the last message sent by the user.",
+      "params": {
+        "messages": "A list of message objects, each expected to have 'role' and 'content' attributes."
+      },
+      "returns": "A tuple containing the list of formatted message dictionaries and the content string of the last user message.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler",
+      "label": "Class",
+      "name": "ChatResponseHandler",
+      "parent": "",
+      "signature": "class ChatResponseHandler:",
+      "description": "Handles the execution and formatting of the LLM response, providing distinct logic for both streaming and non-streaming modes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler.__init__",
+      "label": "Constructor",
+      "name": "ChatResponseHandler.__init__",
+      "parent": "ChatResponseHandler",
+      "signature": "def __init__(self, brain_hub: BrainHub):",
+      "description": "Initializes the handler by storing a reference to the BrainHub instance used for LLM interaction and history management.",
+      "params": {
+        "brain_hub": "The BrainHub instance used to interact with the LLM and manage history."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler._ensure_llm_available",
+      "label": "Method",
+      "name": "ChatResponseHandler._ensure_llm_available",
+      "parent": "ChatResponseHandler",
+      "signature": "def _ensure_llm_available(self, context: str):",
+      "description": "Checks if the LLM component within the BrainHub orchestrator is initialized. If it is not, it raises an HTTPException indicating the service is unavailable.",
+      "params": {
+        "context": "A string describing the context (e.g., \"streaming\", \"non-streaming\")."
+      },
+      "returns": "",
+      "raises": [
+        "HTTPException when the LLM is not initialized."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler.stream_response",
+      "label": "Method",
+      "name": "ChatResponseHandler.stream_response",
+      "parent": "ChatResponseHandler",
+      "signature": "async def stream_response(self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None, images: Optional[list] = None, lease: Optional[ModelLease] = None) -> StreamingResponse:",
+      "description": "Generates a streaming HTTP response by executing the LLM in streaming mode. It yields Server-Sent Events (SSE) chunks as they arrive, and upon completion, it saves the full assistant response to the history.",
+      "params": {
+        "formatted_messages": "The list of messages to send to the LLM.",
+        "options": "Optional dictionary containing generation parameters.",
+        "images": "Optional list of PIL Image objects for vision input.",
+        "lease": "The model lease for this request, which must be released upon stream completion or failure."
+      },
+      "returns": "A StreamingResponse object configured for text/event-stream.",
+      "raises": [],
+      "side_effects": "Mutates global/shared state by adding the assistant's response to history and saving it to disk.",
+      "calls": [
+        "asyncio.to_thread",
+        "ToolRegistry.as_text",
+        "BrainHub.add_history_message",
+        "BrainHub.save_history_to_json"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatResponseHandler.non_stream_response",
+      "label": "Method",
+      "name": "ChatResponseHandler.non_stream_response",
+      "parent": "ChatResponseHandler",
+      "signature": "def non_stream_response(self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None, images: Optional[list] = None):",
+      "description": "Generates a standard, non-streaming HTTP response by synchronously calling the LLM. It processes the raw output (text or action dict) and saves the final assistant reply to history before returning the structured response.",
+      "params": {
+        "formatted_messages": "The list of messages to send to the LLM.",
+        "options": "Optional dictionary containing generation parameters.",
+        "images": "Optional list of PIL Image objects for vision input."
+      },
+      "returns": "A dictionary representing the final chat completion response structure.",
+      "raises": [],
+      "side_effects": "Mutates global/shared state by adding the assistant's response to history and saving it to disk.",
+      "calls": [
+        "ToolRegistry.as_text",
+        "BrainHub.add_history_message",
+        "BrainHub.save_history_to_json"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService",
+      "label": "Class",
+      "name": "ChatService",
+      "parent": "",
+      "signature": "class ChatService:",
+      "description": "A high-level service responsible for orchestrating the entire chat interaction lifecycle. It manages session routing, model acquisition, prompt resolution, and delegates response handling to specialized components.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService.__init__",
+      "label": "Constructor",
+      "name": "ChatService.__init__",
+      "parent": "ChatService",
+      "signature": "def __init__(self, brain_hub: BrainHub, session_root_dir: Path, config: Dict[str, Any]):",
+      "description": "Initializes the service by setting up dependencies: the BrainHub, the session router, the message formatter, and the response handler.",
+      "params": {
+        "brain_hub": "The BrainHub instance managing models and memory.",
+        "session_root_dir": "The root directory for session storage.",
+        "config": "Global configuration settings."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._resolve_system_prompt",
+      "label": "Method",
+      "name": "ChatService._resolve_system_prompt",
+      "parent": "ChatService",
+      "signature": "def _resolve_system_prompt(self, system_prompt: Optional[str]) -> Optional[str]:",
+      "description": "Resolves the system prompt content. If the input is empty, it returns an empty string. Otherwise, it attempts to load the prompt from a file or template using PromptLoader; if that fails, it falls back to using the literal provided prompt text.",
+      "params": {
+        "system_prompt": "The raw system prompt string, which may contain references."
+      },
+      "returns": "The fully resolved system prompt content as a string, or None if the input was None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "PromptLoader.load_system_prompt"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._ensure_no_agent_run",
+      "label": "Method",
+      "name": "ChatService._ensure_no_agent_run",
+      "parent": "ChatService",
+      "signature": "def _ensure_no_agent_run(self):",
+      "description": "Checks the BrainHub state to ensure no agent run is currently in progress. If an agent run is active, it raises an HTTPException indicating a conflict.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "HTTPException when an agent run is in progress."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._resolve_brain",
+      "label": "Method",
+      "name": "ChatService._resolve_brain",
+      "parent": "ChatService",
+      "signature": "def _resolve_brain(self, request: ChatCompletionRequest):",
+      "description": "Resolves the necessary brain/model for the chat session. It determines the model ID, resolves the system prompt, and acquires a ModelLease from BrainHub, blocking if necessary until the model is available. It raises specific HTTP exceptions if the model is not found, busy, or fails to load.",
+      "params": {
+        "request": "The ChatCompletionRequest containing model and prompt specifications."
+      },
+      "returns": "The ModelLease object that the caller must release when generation finishes.",
+      "raises": [
+        "HTTPException (404) when the model is not found.",
+        "HTTPException (409) when the model is busy.",
+        "HTTPException (500) when model loading fails."
+      ],
+      "side_effects": "",
+      "calls": [
+        "BrainHub.acquire"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._decode_images",
+      "label": "Method",
+      "name": "ChatService._decode_images",
+      "parent": "ChatService",
+      "signature": "def _decode_images(self, image_urls: List[str]) -> list:",
+      "description": "Decodes a list of base64 Data URLs into PIL Image objects. It verifies that the loaded model supports vision; otherwise, it raises a 400 error. It raises a 400 error if any individual image fails to decode.",
+      "params": {
+        "image_urls": "A list of base64 encoded image Data URLs."
+      },
+      "returns": "A list of PIL Image objects ready for the LLM.",
+      "raises": [
+        "HTTPException (400) if the model lacks vision support or an image fails to decode."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService.generation_options",
+      "label": "Method",
+      "name": "ChatService.generation_options",
+      "parent": "ChatService",
+      "signature": "def generation_options(request) -> Dict[str, Any]:",
+      "description": "Extracts sampling settings (temperature, top_p, top_k, max_tokens) from the request object and formats them into a dictionary suitable for the LLM engine. It ensures both 'max_tokens' and 'max_new_tokens' are set if max_tokens is provided.",
+      "params": {
+        "request": "The ChatCompletionRequest object containing sampling settings."
+      },
+      "returns": "A dictionary containing the effective generation options for the LLM.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService.chat_completion",
+      "label": "Method",
+      "name": "ChatService.chat_completion",
+      "parent": "ChatService",
+      "signature": "async def chat_completion(self, request: ChatCompletionRequest, viewer=None):",
+      "description": "Serves as the main entry point for chat completion requests. It orchestrates the entire flow: checks BrainHub initialization, determines the session path, routes memory, acquires a model lease, and then calls the appropriate response handler based on the 'stream' flag.",
+      "params": {
+        "request": "The ChatCompletionRequest containing all necessary input data.",
+        "viewer": "An optional viewer object used for session ownership checks."
+      },
+      "returns": "Either a StreamingResponse object (if stream=True) or a dictionary (if stream=False).",
+      "raises": [
+        "HTTPException (503) if the Orchestrator is not initialized.",
+        "HTTPException (403) if the session ownership check fails.",
+        "HTTPException (500) if inference fails."
+      ],
+      "side_effects": "Mutates global/shared state by routing memory to the session file and potentially updating the history owner.",
+      "calls": [
+        "ChatSessionRouter.build_session_path",
+        "ChatSessionRouter.route_memory",
+        "BrainHub.acquire",
+        "ChatService._complete"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._session_owner",
+      "label": "Method",
+      "name": "ChatService._session_owner",
+      "parent": "ChatService",
+      "signature": "staticmethod def _session_owner(session_file) -> Optional[str]:",
+      "description": "Reads the session file to determine and return the owner ID associated with that session.",
+      "params": {
+        "session_file": "The path to the session JSON file."
+      },
+      "returns": "The owner string from the session file, or None if reading fails.",
+      "raises": [],
+      "side_effects": "Reads the session file from disk.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/services/chat.py#ChatService._complete",
+      "label": "Method",
+      "name": "ChatService._complete",
+      "parent": "ChatService",
+      "signature": "async def _complete(self, request: ChatCompletionRequest, lease: ModelLease):",
+      "description": "Executes the actual chat turn using the model held by the provided lease. It formats messages, decodes images, adds the user message to history, and then calls either the streaming or non-streaming response handler.",
+      "params": {
+        "request": "The ChatCompletionRequest containing all necessary input data.",
+        "lease": "The ModelLease object obtained from BrainHub, which must be released by the caller upon completion or error."
+      },
+      "returns": "A StreamingResponse or a dictionary, depending on the request's stream setting.",
+      "raises": [
+        "HTTPException if inference fails or is cancelled."
+      ],
+      "side_effects": "Mutates global/shared state by updating the BrainHub's history with the user and assistant messages.",
+      "calls": [
+        "ChatMessageFormatter.format_messages",
+        "ChatService._decode_images",
+        "BrainHub.add_history_message",
+        "BrainHub.save_history_to_json",
+        "ChatResponseHandler.stream_response",
+        "ChatResponseHandler.non_stream_response"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

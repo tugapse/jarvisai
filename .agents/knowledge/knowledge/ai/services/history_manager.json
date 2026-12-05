@@ -1,0 +1,37 @@
+{
+  "component": {
+    "name": "HistoryManager",
+    "source_path": "/ai/services/history_manager.py",
+    "doc_path": "/ai/services/history_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The HistoryManager service is responsible for the persistence and state management of chat conversations. It handles loading chat history from JSON files upon session initialization and saving the current state back to disk. A key feature is its logic to prevent message duplication during history loading by comparing existing session messages against saved content. It also provides methods to switch active sessions and retrieve default logging paths."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/history_manager.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/history_manager.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/history_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "json",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

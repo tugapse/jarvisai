@@ -1,0 +1,53 @@
+{
+  "component": {
+    "name": "models",
+    "source_path": "/ai/cli/models.py",
+    "doc_path": "/ai/cli/models.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary CLI interface for managing model configurations within the application. It handles commands to list available models from user and system directories, generate new default configurations based on specified types, and interact with a local JARVIS server to load, unload, or check the status of models. It orchestrates interactions between configuration managers, directory services, and server control logic."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/model_config_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/models.py",
+      "target": "/ai/services/server_control.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

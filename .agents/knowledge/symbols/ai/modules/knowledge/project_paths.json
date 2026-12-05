@@ -1,0 +1,148 @@
+{
+  "source_path": "/ai/modules/knowledge/project_paths.py",
+  "symbols": [
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_SKIP",
+      "label": "Variable",
+      "name": "_SKIP",
+      "parent": "",
+      "signature": "",
+      "description": "A set containing directory names that should be skipped during directory scanning, such as version control or dependency directories.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_PREFERRED",
+      "label": "Variable",
+      "name": "_PREFERRED",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple defining the prioritized order of subdirectories to check when resolving a knowledge path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_found",
+      "label": "Variable",
+      "name": "_found",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary used for caching resolved project paths, keyed by (root, path) tuple.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_subdirs",
+      "label": "Variable",
+      "name": "_subdirs",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary caching the list of candidate subdirectories found within a given root directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_lock",
+      "label": "Variable",
+      "name": "_lock",
+      "parent": "",
+      "signature": "",
+      "description": "A threading Lock object used to ensure thread-safe access to the shared cache dictionaries (_found and _subdirs).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_project_root",
+      "label": "Function",
+      "name": "_project_root",
+      "parent": "",
+      "signature": "def _project_root() -> str:",
+      "description": "Determines and returns the absolute path of the project root by calling get_project_root from ai.tools.base.",
+      "params": {},
+      "returns": "the absolute path of the project root",
+      "raises": [],
+      "side_effects": "calls ai.tools.base.get_project_root",
+      "calls": [
+        "ai.tools.base.get_project_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#_candidate_dirs",
+      "label": "Function",
+      "name": "_candidate_dirs",
+      "parent": "",
+      "signature": "def _candidate_dirs(root: str) -> List[str]:",
+      "description": "Retrieves a sorted list of candidate subdirectories within the given root. It first checks a cache (_subdirs); if not cached, it reads the directory contents, filters out skipped directories, and sorts them based on predefined preference order before caching the result.",
+      "params": {
+        "root": "The absolute path of the directory to scan"
+      },
+      "returns": "a sorted list of subdirectory names",
+      "raises": [
+        "OSError when listing directory contents"
+      ],
+      "side_effects": "reads directory contents from disk; mutates _subdirs cache",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#project_path",
+      "label": "Function",
+      "name": "project_path",
+      "parent": "",
+      "signature": "def project_path(path: str, root: Optional[str] = None) -> Optional[str]:",
+      "description": "Resolves a knowledge path string into an absolute project path prefixed with '@ROOT/'. It first checks if the path already starts with '@ROOT'. If not, it determines the root, checks the cache, checks for the file directly in the root, and then iterates through candidate subdirectories in preferred order until a match is found. If a path is found, it is cached.",
+      "params": {
+        "path": "The knowledge path string to resolve",
+        "root": "Optional absolute path of the project root; defaults to the calculated project root"
+      },
+      "returns": "the absolute project path prefixed with '@ROOT/', or None if no matching file is found",
+      "raises": [],
+      "side_effects": "reads file system metadata (os.path.isfile); mutates _found cache",
+      "calls": [
+        "_project_root",
+        "_candidate_dirs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/project_paths.py#display_path",
+      "label": "Function",
+      "name": "display_path",
+      "parent": "",
+      "signature": "def display_path(path: str, root: Optional[str] = None) -> str:",
+      "description": "Attempts to resolve a knowledge path using project_path. If resolution succeeds, it returns the absolute project path; otherwise, it returns the original knowledge path. It catches any exception during resolution to ensure the original path is returned.",
+      "params": {
+        "path": "The knowledge path string",
+        "root": "Optional absolute path of the project root"
+      },
+      "returns": "the resolved project path or the original knowledge path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "project_path"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

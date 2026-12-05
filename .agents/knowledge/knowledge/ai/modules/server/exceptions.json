@@ -1,0 +1,23 @@
+{
+  "component": {
+    "name": "exceptions",
+    "source_path": "/ai/modules/server/exceptions.py",
+    "doc_path": "/ai/modules/server/exceptions.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the centralized definition point for custom exception hierarchies used across the server module. It establishes base classes like SessionError and ModelError, along with specific subclasses such as SessionNotFoundError and ModelLoadError. Its primary role is to provide structured error signaling for session management and model loading failures within the application architecture."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/exceptions.py",
+      "target": "/ai/modules/server/exceptions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

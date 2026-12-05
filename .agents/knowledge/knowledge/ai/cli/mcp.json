@@ -1,0 +1,38 @@
+{
+  "component": {
+    "name": "mcp",
+    "source_path": "/ai/cli/mcp.py",
+    "doc_path": "/ai/cli/mcp.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the primary command-line interface handler for managing Multi-Component Platform (MCP) servers. It exposes subcommands to list all configured servers, enable a server globally for future runs, or disable a server. It relies heavily on ai.tools.mcp_config for all file I/O operations related to the configuration file. The state changes are non-immediate, applying only to subsequent agent executions."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/mcp.py",
+      "target": "/ai/tools/mcp_config.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

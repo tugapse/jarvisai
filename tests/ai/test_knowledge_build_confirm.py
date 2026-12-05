@@ -98,3 +98,62 @@ def test_lazy_model_loads_only_when_used():
 def test_lazy_model_without_model_raises():
     with pytest.raises(RuntimeError):
         LazyModel(lambda: None).chat
+
+
+class _Tty:
+    def __init__(self, tty=True):
+        self.tty, self.text = tty, ""
+
+    def isatty(self):
+        return self.tty
+
+    def write(self, s):
+        self.text += s
+
+    def flush(self):
+        pass
+
+
+def test_busy_spins_on_a_terminal_and_clears_the_line():
+    import time
+    from ai.cli.knowledge_view import Busy
+    stream = _Tty()
+    busy = Busy(stream=stream, interval=0.01)
+    busy.start("Preparing the knowledge build")
+    time.sleep(0.05)
+    busy.update("Looking for files to build")
+    time.sleep(0.05)
+    busy.stop()
+    assert "Preparing the knowledge build…" in stream.text and "Looking for files to build…" in stream.text
+    assert stream.text.endswith("\r\033[2K") and not busy.active
+    busy.stop()     # a second stop does nothing
+
+
+def test_busy_stays_quiet_without_a_terminal():
+    from ai.cli.knowledge_view import Busy
+    stream = _Tty(tty=False)
+    busy = Busy(stream=stream)
+    busy.start("Preparing")
+    busy.stop()
+    assert stream.text == "" and not busy.active
+
+
+def test_eta_has_a_files_and_a_session_estimate():
+    now = [0.0]
+    eta = view.Eta(calls=4, clock=lambda: now[0])
+    now[0] = 60                      # first call: 60 s of model time, 60 s of wall time
+    first = eta.finish(60)
+    assert first == {"files": 3.0, "session": 3.0}
+    now[0] = 360                     # second call: the model took 60 s, but it waited 4 more minutes
+    second = eta.finish(60)
+    assert second["files"] == 2.0 and second["session"] == 10.0
+    now[0] = 400
+    assert eta.finish(40)["session"] == 40 / 60     # follows the latest call, not the average
+    assert eta.finish(10) == {"files": 0.0, "session": 0.0}
+
+
+def test_progress_line_shows_both_estimates():
+    event = {"event": "done", "index": 1, "total": 2, "kind": "docs", "file": "a.py", "seconds": 60}
+    line = ANSI.sub("", view.render_progress(event, {"files": 2.0, "session": 10.0}))
+    assert line.endswith("60s · ETA 2.0m · session 10.0m")
+    assert "ETA" not in view.render_progress(event, {"files": 0.0, "session": 0.0})

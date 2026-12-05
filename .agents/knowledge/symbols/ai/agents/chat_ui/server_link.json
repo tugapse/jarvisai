@@ -1,0 +1,289 @@
+{
+  "source_path": "/ai/agents/chat_ui/server_link.py",
+  "symbols": [
+    {
+      "id": "ai/agents/chat_ui/server_link.py#jsonable",
+      "label": "Function",
+      "name": "jsonable",
+      "parent": "",
+      "signature": "def jsonable(value: Any) -> Any:",
+      "description": "Converts values that JSON cannot natively hold into strings. It recursively traverses dictionaries and lists/tuples/sets, converting non-standard types to strings.",
+      "params": {
+        "value": "The value to be checked and potentially converted"
+      },
+      "returns": "The value, potentially modified to be JSON serializable",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#share_enabled",
+      "label": "Function",
+      "name": "share_enabled",
+      "parent": "",
+      "signature": "def share_enabled(prog) -> bool:",
+      "description": "Checks the configuration to determine if session sharing is enabled. It defaults to True if the configuration setting is not present.",
+      "params": {
+        "prog": "The program object containing configuration"
+      },
+      "returns": "True if sharing is enabled, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink",
+      "label": "Class",
+      "name": "ServerLink",
+      "parent": "",
+      "signature": "class ServerLink:",
+      "description": "Manages the bidirectional connection between an AI agent chat session and a local JARVIS server. It handles session registration, event pushing, and command reception from the server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.__init__",
+      "label": "Constructor",
+      "name": "ServerLink.__init__",
+      "parent": "ServerLink",
+      "signature": "def __init__(self, control, info: Dict[str, Any], on_command: Callable[[dict], None]):",
+      "description": "Initializes the ServerLink instance with server control details, session information, and a callback for incoming server commands. It sets up internal state variables like queues and locks.",
+      "params": {
+        "control": "A ServerControl instance for the local server",
+        "info": "A dictionary containing session details like session_id, cwd, pipeline, and model",
+        "on_command": "A callable function that processes commands received from the server"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.endpoint",
+      "label": "Property",
+      "name": "ServerLink.endpoint",
+      "parent": "ServerLink",
+      "signature": "def endpoint(self) -> str:",
+      "description": "Returns the network endpoint URL of the connected local server, retrieved from the associated ServerControl object.",
+      "params": {},
+      "returns": "The server's endpoint string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.connect",
+      "label": "Method",
+      "name": "ServerLink.connect",
+      "parent": "ServerLink",
+      "signature": "def connect(cls, info: Dict[str, Any], on_command: Callable[[dict], None]) -> Optional[\"ServerLink\"]:",
+      "description": "Attempts to establish a connection to the local server by iterating through all discovered servers. It creates a ServerControl instance for each, checks for a token, and attempts registration. Returns the ServerLink instance upon successful registration and start, or None if no suitable server is found or registration fails.",
+      "params": {
+        "info": "Session information dictionary to register with the server",
+        "on_command": "Callback function to handle commands received from the server"
+      },
+      "returns": "The ServerLink instance if connection is successful, otherwise None",
+      "raises": [],
+      "side_effects": "Interacts with LocalServerFinder and ServerControl to find and connect to a server",
+      "calls": [
+        "LocalServerFinder.servers",
+        "ServerControl.__init__"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._call",
+      "label": "Method",
+      "name": "ServerLink._call",
+      "parent": "ServerLink",
+      "signature": "def _call(self, method: str, path: str, body: Optional[dict] = None, timeout: Optional[float] = 10.0):",
+      "description": "Executes an HTTP request against the local server API using the control object. It prepends a standard API version path prefix to the provided path and ensures the call is made with internal protection flags.",
+      "params": {
+        "method": "The HTTP method to use (e.g., 'POST', 'GET')",
+        "path": "The relative path on the server API",
+        "body": "Optional dictionary payload for the request",
+        "timeout": "The request timeout in seconds, defaults to 10.0"
+      },
+      "returns": "The response from the server",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ServerControl._call"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._register",
+      "label": "Method",
+      "name": "ServerLink._register",
+      "parent": "ServerLink",
+      "signature": "def _register(self) -> bool:",
+      "description": "Registers the current session with the local server by sending a POST request to the /attached endpoint. If successful, it extracts the attach_id, sets the registered state, and returns True. If any exception occurs during the call, it clears the registered state and returns False.",
+      "params": {},
+      "returns": "True if registration was successful and an attach_id was obtained, False otherwise",
+      "raises": [],
+      "side_effects": "Mutates self.attach_id and self._registered state",
+      "calls": [
+        "ServerLink._call"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._lost",
+      "label": "Method",
+      "name": "ServerLink._lost",
+      "parent": "ServerLink",
+      "signature": "def _lost(self, error: Exception, attach_id: Optional[str]) -> None:",
+      "description": "Handles communication failures with the server. If the error indicates 'not found', it clears the attach_id and registered state, allowing for automatic re-registration attempts. For other errors, it pauses execution using RETRY before subsequent attempts.",
+      "params": {
+        "error": "The exception encountered during server communication",
+        "attach_id": "The attach_id associated with the failed request"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.attach_id and self._registered state, potentially blocking execution via self._stop.wait(RETRY)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.start",
+      "label": "Method",
+      "name": "ServerLink.start",
+      "parent": "ServerLink",
+      "signature": "def start(self) -> None:",
+      "description": "Initiates the background processes required for bidirectional communication. It spawns two daemon threads: one for pushing events to the server and another for listening to incoming commands from the server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts background threads (_push_loop and _inbox_loop)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.close",
+      "label": "Method",
+      "name": "ServerLink.close",
+      "parent": "ServerLink",
+      "signature": "def close(self) -> None:",
+      "description": "Gracefully shuts down the link. It first flushes any remaining queued events and then signals the internal stop event. If an attach_id exists, it attempts to send a DELETE request to detach the session from the server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sends a DELETE request to the server if attached",
+      "calls": [
+        "ServerLink._flush",
+        "ServerLink._call"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.emit",
+      "label": "Method",
+      "name": "ServerLink.emit",
+      "parent": "ServerLink",
+      "signature": "def emit(self, event: Dict[str, Any]) -> None:",
+      "description": "Queues a chat event to be sent to the server for the web client. This operation is thread-safe and non-blocking, relying on the internal queue, provided the link is not stopped.",
+      "params": {
+        "event": "The event dictionary to be queued"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the internal event queue",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink.update",
+      "label": "Method",
+      "name": "ServerLink.update",
+      "parent": "ServerLink",
+      "signature": "def update(self, **changes) -> None:",
+      "description": "Updates the session metadata (like pipeline or model) on the remote server. It filters out empty changes and spawns a new daemon thread to send a PATCH request to the server, which handles disconnection via _lost() upon failure.",
+      "params": {
+        "changes": "Keyword arguments representing session changes (e.g., pipeline='new_pipe')"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Spawns a new thread and sends a PATCH request to the server",
+      "calls": [
+        "ServerLink._call",
+        "ServerLink._lost"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._drain",
+      "label": "Method",
+      "name": "ServerLink._drain",
+      "parent": "ServerLink",
+      "signature": "def _drain(self) -> List[dict]:",
+      "description": "Collects queued events from the internal queue, merging consecutive 'token' events into a single entry by concatenating their text content. It stops when the queue is empty or the batch size limit (MAX_BATCH) is reached.",
+      "params": {},
+      "returns": "A list of batched and merged event dictionaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._flush",
+      "label": "Method",
+      "name": "ServerLink._flush",
+      "parent": "ServerLink",
+      "signature": "def _flush(self) -> bool:",
+      "description": "Sends the currently drained batch of events to the server. It first checks if the link is registered and has an attach_id. If the POST request fails, it calls _lost() to handle the communication failure.",
+      "params": {},
+      "returns": "True if the event batch was successfully sent to the server, False otherwise",
+      "raises": [],
+      "side_effects": "Sends a POST request to the server's events endpoint",
+      "calls": [
+        "ServerLink._drain",
+        "ServerLink._call",
+        "ServerLink._lost"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._push_loop",
+      "label": "Method",
+      "name": "ServerLink._push_loop",
+      "parent": "ServerLink",
+      "signature": "def _push_loop(self) -> None:",
+      "description": "Runs in a background thread to periodically push events to the server. It waits for PUSH_INTERVAL, and if registered, it flushes events if the queue is not empty or if the HEARTBEAT time has passed. If registration fails, it waits for RETRY before attempting to re-register.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Periodically calls _flush() and attempts to call _register()",
+      "calls": [
+        "ServerLink._register",
+        "ServerLink._flush"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/server_link.py#ServerLink._inbox_loop",
+      "label": "Method",
+      "name": "ServerLink._inbox_loop",
+      "parent": "ServerLink",
+      "signature": "def _inbox_loop(self) -> None:",
+      "description": "Runs in a background thread to continuously poll the server's inbox using a long-poll mechanism (INBOX_WAIT). If commands are received, it executes the user-provided on_command callback for each one. If the GET request fails, it calls _lost() to handle server disconnection.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Calls the user-provided on_command callback",
+      "calls": [
+        "ServerLink._call",
+        "ServerLink._lost"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

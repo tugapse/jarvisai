@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "knowledge_builds.py",
+    "source_path": "/ai/modules/server/services/knowledge_builds.py",
+    "doc_path": "/ai/modules/server/services/knowledge_builds.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service manages the lifecycle of asynchronous knowledge building jobs, enforcing strict mutual exclusion with active agent runs. It initiates builds by acquiring locks and setting global state flags within the brain hub. The core build execution is delegated to a knowledge module instance, while the service manages job state transitions, progress reporting, and cancellation via dedicated threads."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/knowledge_builds.py",
+      "target": "/ai/modules/server/services/agent_runs.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/knowledge_builds.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

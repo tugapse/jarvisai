@@ -1,5 +1,18 @@
 # Changelog
 
+## [v3.22.0] - 2026-12-05
+
+### Features
+- feat(knowledge): Add a session estimate from the time between calls to the build progress
+- feat(knowledge): Show a spinner while the knowledge build starts and scans files
+
+### Performance
+- perf(memory): Load the embedding model on first use instead of at start
+
+### Maintenance
+- chore(models): Log the local server notice instead of printing it
+- docs(knowledge): Add the exported project knowledge under .agents/knowledge
+
 ## [v3.21.0] - 2026-12-05
 
 ### Features

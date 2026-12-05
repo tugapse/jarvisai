@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "MemoryManager",
+    "source_path": "/ai/agents/memory_manager.py",
+    "doc_path": "/ai/agents/memory_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the central state management service for the entire AI orchestration system. It maintains global context via OrchestratorContext and manages individual agent states using AgentMemory objects. Its core responsibilities include persisting system state via serialization, tracking tool execution outcomes, and detecting repetitive action loops to prevent system stagnation. It provides methods to update agent histories, queue messages, and manage the overall workflow state across multiple agents."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/memory_manager.py",
+      "target": "/ai/agents/memory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

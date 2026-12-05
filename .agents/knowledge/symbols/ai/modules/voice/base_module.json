@@ -1,0 +1,173 @@
+{
+  "source_path": "/ai/modules/voice/base_module.py",
+  "symbols": [
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule",
+      "label": "Class",
+      "name": "BaseVoiceModule",
+      "parent": "",
+      "signature": "class BaseVoiceModule(ABC):",
+      "description": "Core Voice Orchestrator that manages the entire pipeline for text-to-speech (TTS) generation and audio playback. It handles threading, hardware initialization, volume control, and ensures proper buffer draining to prevent audio clipping.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule.__init__",
+      "label": "Constructor",
+      "name": "BaseVoiceModule.__init__",
+      "parent": "BaseVoiceModule",
+      "signature": "def __init__(self, sample_rate: int = 24000, device_index: Optional[int] = None, volume: float = 1.0):",
+      "description": "Initializes the voice module components by setting up queues and starting two daemon threads: the generation loop and the playback loop. It sanitizes the volume parameter by clamping it between 0.0 and 2.0.",
+      "params": {
+        "sample_rate": "The desired sample rate for audio processing (default 24000 Hz)",
+        "device_index": "Optional index of the audio output device to use",
+        "volume": "The playback volume multiplier (clamped between 0.0 and 2.0)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts two daemon threads (_gen_thread and _play_thread) and initializes internal queues.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule._silence_stderr",
+      "label": "Method",
+      "name": "BaseVoiceModule._silence_stderr",
+      "parent": "BaseVoiceModule",
+      "signature": "def _silence_stderr(self):",
+      "description": "Suppresses noise from ALSA/JACK/PortAudio by redirecting standard error output to /dev/null within a context manager.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Temporarily redirects sys.stderr.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule._init_audio_hardware",
+      "label": "Method",
+      "name": "BaseVoiceModule._init_audio_hardware",
+      "parent": "BaseVoiceModule",
+      "signature": "def _init_audio_hardware(self):",
+      "description": "Initializes the PyAudio stream by iterating through a list of predefined sample rates ([self.sample_rate, 44100, 48000]) until a compatible stream can be opened. If all rates fail, it logs a critical error using func.log.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Initializes self.stream and sets self.active_sample_rate if successful; calls func.log on failure.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule._run_inference",
+      "label": "Method",
+      "name": "BaseVoiceModule._run_inference",
+      "parent": "BaseVoiceModule",
+      "signature": "def _run_inference(self, text: str) -> np.ndarray:",
+      "description": "Abstract method that subclasses must implement to run the core TTS model inference on the input text. It is expected to return a non-empty numpy array for successful processing.",
+      "params": {
+        "text": "The input string to be converted to speech"
+      },
+      "returns": "A numpy array representing the generated audio waveform, or None if generation fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule.process_token",
+      "label": "Method",
+      "name": "BaseVoiceModule.process_token",
+      "parent": "BaseVoiceModule",
+      "signature": "def process_token(self, text: str):",
+      "description": "Adds a new piece of text to the internal processing queue (_text_queue) only if the text is non-empty and the module is currently running.",
+      "params": {
+        "text": "The text string to be queued for TTS generation"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the state of _text_queue by adding an element.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule.abort",
+      "label": "Method",
+      "name": "BaseVoiceModule.abort",
+      "parent": "BaseVoiceModule",
+      "signature": "def abort(self):",
+      "description": "Stops all ongoing generation and playback processes immediately by setting the abort signal. It clears all remaining items from both the text and audio queues.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets the _abort_signal and empties _text_queue and _audio_queue.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule._generation_loop",
+      "label": "Method",
+      "name": "BaseVoiceModule._generation_loop",
+      "parent": "BaseVoiceModule",
+      "signature": "def _generation_loop(self):",
+      "description": "Runs in a dedicated thread, continuously pulling text from _text_queue. If the module is running and the abort signal is not set, it calls _run_inference and places the resulting audio array into _audio_queue.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Reads from _text_queue and writes to _audio_queue; checks _is_running and _abort_signal.",
+      "calls": [
+        "BaseVoiceModule._run_inference"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule._playback_loop",
+      "label": "Method",
+      "name": "BaseVoiceModule._playback_loop",
+      "parent": "BaseVoiceModule",
+      "signature": "def _playback_loop(self):",
+      "description": "Runs in a dedicated thread, continuously pulling audio chunks from _audio_queue. It initializes the audio hardware if self.stream is None, resamples the audio if necessary, applies volume scaling, and writes the data to the stream.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Writes data to the audio stream; sets self.stream to None if a write operation fails; checks _is_running and _abort_signal.",
+      "calls": [
+        "BaseVoiceModule._init_audio_hardware"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule.collect_audio",
+      "label": "Method",
+      "name": "BaseVoiceModule.collect_audio",
+      "parent": "BaseVoiceModule",
+      "signature": "def collect_audio(self):",
+      "description": "Waits for the entire speech sequence to complete playback by first joining _text_queue to ensure all text is processed, then joining _audio_queue to ensure all chunks are consumed. Finally, it pauses for 2 seconds to allow the underlying hardware buffer to drain completely.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Blocks execution until queues are empty and waits for a fixed duration.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/voice/base_module.py#BaseVoiceModule.shutdown",
+      "label": "Method",
+      "name": "BaseVoiceModule.shutdown",
+      "parent": "BaseVoiceModule",
+      "signature": "def shutdown(self):",
+      "description": "Gracefully stops all threads and releases all audio hardware resources. It sets the running flag to false, sends termination signals to queues, and closes the PyAudio stream and terminates the PyAudio instance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets _is_running to False; closes self.stream and terminates self.pa.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

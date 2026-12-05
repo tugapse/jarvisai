@@ -1,0 +1,71 @@
+{
+  "source_path": "/ai/core/context_file.py",
+  "symbols": [
+    {
+      "id": "ai/core/context_file.py#THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST",
+      "label": "Constant",
+      "name": "THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST",
+      "parent": "",
+      "signature": "THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST = False",
+      "description": "A global flag that determines the default behavior for ContextFile initialization regarding file existence errors.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/context_file.py#ContextFile",
+      "label": "Class",
+      "name": "ContextFile",
+      "parent": "",
+      "signature": "class ContextFile:",
+      "description": "Service that manages the loading and storage of textual content from a specified file path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/context_file.py#ContextFile.__init__",
+      "label": "Constructor",
+      "name": "ContextFile.__init__",
+      "parent": "ContextFile",
+      "signature": "def __init__(self,filename:Optional[str]= None, throw_error_on_load=THROW_ERROR_ON_LOAD_CONTEXT_FILE_NOT_EXIST) -> None:",
+      "description": "Initializes the ContextFile instance by setting the target filename and the error handling policy for loading.",
+      "params": {
+        "filename": "The path to the file, optional",
+        "throw_error_on_load": "A boolean indicating whether to raise an error if the file is not found, defaults to the global constant."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "initializes internal state variables like self.filename, self.content, and self.loaded.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/context_file.py#ContextFile.load",
+      "label": "Method",
+      "name": "ContextFile.load",
+      "parent": "ContextFile",
+      "signature": "def load(self):",
+      "description": "Attempts to load the text content from the file specified during initialization. It first checks if a filename was provided; if not, it raises a ValueError. If the file exists, it reads the content into self.content and sets self.loaded to True; otherwise, it logs an error and either sets self.loaded to False or raises FileNotFoundError based on self.throw_error_on_load.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "ValueError when self.filename is None",
+        "FileNotFoundError when the file does not exist and self.throw_error_on_load is True"
+      ],
+      "side_effects": "mutates self.content, self.loaded, and calls self._logger.error if the file is missing.",
+      "calls": [
+        "Path.exists",
+        "Path.read_text",
+        "self._logger.error"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

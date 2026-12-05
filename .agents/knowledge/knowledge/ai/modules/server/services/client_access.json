@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "client_access",
+    "source_path": "/ai/modules/server/services/client_access.py",
+    "doc_path": "/ai/modules/server/services/client_access.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service component manages client access permissions for chat sessions, determining visibility and write capabilities based on client pairing status. It constructs a Viewer object by inspecting request cookies, state, and headers to establish the client's identity and pairing state. The logic dictates that paired clients have broad access, while unpaired clients are restricted to sessions they own or are CLI/relay clients. It relies on external authentication services to resolve device and ownership.",
+    "semantic_summary": "This service component manages client access permissions for chat sessions, determining visibility and write capabilities based on client pairing status. It constructs a Viewer object by inspecting request cookies, state, and headers to establish the client's identity and pairing state. The logic dictates that paired clients have broad access, while unpaired clients are restricted to sessions they own or are CLI/relay clients. It relies on external authentication services to resolve device and ownership."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/client_access.py",
+      "target": "/ai/modules/server/services/auth.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

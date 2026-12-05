@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "payload_limits",
+    "source_path": "/ai/agents/payload_limits.py",
+    "doc_path": "/ai/agents/payload_limits.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component is responsible for enforcing strict size constraints on data passed into agent payloads to prevent context overflow in smaller language models. It contains logic to cap general serialized results or specifically truncate file contents within a result dictionary. When truncation occurs, it generates detailed notes instructing the caller on how to retrieve the remaining data, either via a preview or line-based range requests."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/payload_limits.py",
+      "target": "/ai/agents/payload_limits.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

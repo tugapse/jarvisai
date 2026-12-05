@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "ThinkingAnimationHandler",
+    "source_path": "/ai/extras/think_parser.py",
+    "doc_path": "/ai/extras/think_parser.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages the state and display logic for rendering LLM thinking indicators, specifically handling `<think>...</think>` tags within a token stream. It processes incoming tokens, manages state transitions (start/end), and updates the display based on a configurable mode (dots, spinner, progressbar). It relies on an external logger and output function to provide real-time feedback during streaming."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/extras/think_parser.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/think_parser.py",
+      "target": "/ai/extras/thinking_log_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

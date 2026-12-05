@@ -1,0 +1,336 @@
+{
+  "source_path": "/ai/system_service/systemd.py",
+  "symbols": [
+    {
+      "id": "/ai/system_service/systemd.py#unit_dir",
+      "label": "Function",
+      "name": "unit_dir",
+      "parent": "",
+      "signature": "def unit_dir(environ: Optional[Dict[str, str]] = None) -> Path:",
+      "description": "Determines the standard configuration directory path for systemd user service files, defaulting to XDG_CONFIG_HOME or ~/.config/systemd/user.",
+      "params": {
+        "environ": "Optional dictionary representing the environment variables"
+      },
+      "returns": "The Path object pointing to the service configuration directory",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#quote",
+      "label": "Function",
+      "name": "quote",
+      "parent": "",
+      "signature": "def quote(value: str) -> str:",
+      "description": "Escapes a string value to be safely embedded as a single word within a systemd unit file, handling backslashes, double quotes, percent signs, and dollar signs.",
+      "params": {
+        "value": "The string content to be quoted"
+      },
+      "returns": "The escaped and quoted string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#quote_env",
+      "label": "Function",
+      "name": "quote_env",
+      "parent": "",
+      "signature": "def quote_env(key: str, value: str) -> str:",
+      "description": "Formats a key-value pair into a systemd Environment= assignment string, ensuring the value is escaped for environment variable syntax.",
+      "params": {
+        "key": "The environment variable name",
+        "value": "The environment variable value"
+      },
+      "returns": "The formatted Environment= string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#parse_show",
+      "label": "Function",
+      "name": "parse_show",
+      "parent": "",
+      "signature": "def parse_show(text: str) -> Dict[str, str]:",
+      "description": "Parses raw text output from 'systemctl show' by splitting lines at the first '=' and returning a dictionary of key-value pairs.",
+      "params": {
+        "text": "The raw string output from systemctl show"
+      },
+      "returns": "A dictionary mapping systemctl keys to their values",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend",
+      "label": "Class",
+      "name": "SystemdUserBackend",
+      "parent": "",
+      "signature": "class SystemdUserBackend(ServiceBackend):",
+      "description": "Service backend implementation that manages a JARVIS service as a systemd user service on Linux, handling service file rendering, installation, and status checks.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.__init__",
+      "label": "Constructor",
+      "name": "SystemdUserBackend.__init__",
+      "parent": "SystemdUserBackend",
+      "signature": "def __init__(self, runner=None, directory: Optional[Path] = None, user: Optional[str] = None):",
+      "description": "Initializes the backend, setting up the service directory path (defaulting to the standard user config location) and determining the user context, falling back to the current system user if none is provided.",
+      "params": {
+        "runner": "The runner object used by the base class",
+        "directory": "Optional path for the service unit directory",
+        "user": "Optional username to run the service as"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.unit_path",
+      "label": "Property",
+      "name": "SystemdUserBackend.unit_path",
+      "parent": "SystemdUserBackend",
+      "signature": "def unit_path(self) -> Path:",
+      "description": "Returns the full Path object pointing to the specific systemd unit file for the JARVIS service.",
+      "params": {},
+      "returns": "The Path object of the service unit file",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.systemctl",
+      "label": "Method",
+      "name": "SystemdUserBackend.systemctl",
+      "parent": "SystemdUserBackend",
+      "signature": "def systemctl(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:",
+      "description": "Executes systemctl commands prefixed with '--user' to interact with the user's systemd instance, such as reloading daemons or enabling services.",
+      "params": {
+        "args": "Arguments passed to systemctl (e.g., 'daemon-reload')",
+        "check": "If True, raises ServiceError if the command fails"
+      },
+      "returns": "The subprocess.CompletedProcess object from the command execution",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.available",
+      "label": "Method",
+      "name": "SystemdUserBackend.available",
+      "parent": "SystemdUserBackend",
+      "signature": "def available(self) -> Optional[str]:",
+      "description": "Checks if the systemd user manager is available on the host system by attempting to run 'systemctl --user show-environment'; returns an error message if it is not reachable.",
+      "params": {},
+      "returns": "None if systemd is available, or a string describing the failure if it is not",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.render",
+      "label": "Method",
+      "name": "SystemdUserBackend.render",
+      "parent": "SystemdUserBackend",
+      "signature": "def render(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Constructs the complete content string for the systemd unit file by merging launch environment variables with runtime environment variables (excluding JARVIS_SERVICE). It formats the ExecStart command and environment lines using quoting utilities.",
+      "params": {
+        "launch": "The Launch object defining the service command and working directory",
+        "boot": "Boolean flag indicating if the service should be configured to start at boot time"
+      },
+      "returns": "The complete string content of the jarvis.service unit file",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.install",
+      "label": "Method",
+      "name": "SystemdUserBackend.install",
+      "parent": "SystemdUserBackend",
+      "signature": "def install(self, launch: Launch, boot: bool = False) -> str:",
+      "description": "Installs the service by ensuring the configuration directory exists, writing the rendered unit file to the correct path, reloading systemd, enabling the service, and optionally enabling user linger for boot-time startup.",
+      "params": {
+        "launch": "The Launch object defining the service command",
+        "boot": "Boolean flag to enable user linger for boot-time startup"
+      },
+      "returns": "The string representation of the unit file path",
+      "raises": [],
+      "side_effects": "Creates directories, writes to disk, calls systemctl, calls loginctl",
+      "calls": [
+        "self.render",
+        "self.systemctl",
+        "self.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.uninstall",
+      "label": "Method",
+      "name": "SystemdUserBackend.uninstall",
+      "parent": "SystemdUserBackend",
+      "signature": "def uninstall(self) -> None:",
+      "description": "Uninstalls the service by disabling and stopping it via systemctl, and then attempts to remove the unit file from the filesystem.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to disable/stop, attempts to unlink the unit file",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.start",
+      "label": "Method",
+      "name": "SystemdUserBackend.start",
+      "parent": "SystemdUserBackend",
+      "signature": "def start(self) -> None:",
+      "description": "Starts the JARVIS service using the systemctl command.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to start the service",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.stop",
+      "label": "Method",
+      "name": "SystemdUserBackend.stop",
+      "parent": "SystemdUserBackend",
+      "signature": "def stop(self) -> None:",
+      "description": "Stops the JARVIS service using the systemctl command.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to stop the service",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.restart",
+      "label": "Method",
+      "name": "SystemdUserBackend.restart",
+      "parent": "SystemdUserBackend",
+      "signature": "def restart(self) -> None:",
+      "description": "Restarts the JARVIS service using the systemctl command.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to restart the service",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.enable",
+      "label": "Method",
+      "name": "SystemdUserBackend.enable",
+      "parent": "SystemdUserBackend",
+      "signature": "def enable(self) -> None:",
+      "description": "Enables the JARVIS service to start automatically upon system boot using systemctl.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to enable the service",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.disable",
+      "label": "Method",
+      "name": "SystemdUserBackend.disable",
+      "parent": "SystemdUserBackend",
+      "signature": "def disable(self) -> None:",
+      "description": "Disables the JARVIS service from starting automatically upon system boot using systemctl.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Calls systemctl to disable the service",
+      "calls": [
+        "self.systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.linger",
+      "label": "Method",
+      "name": "SystemdUserBackend.linger",
+      "parent": "SystemdUserBackend",
+      "signature": "def linger(self) -> Optional[bool]:",
+      "description": "Checks if the current user session is configured to enable linger, which allows services to start even when no user is logged in.",
+      "params": {},
+      "returns": "True if the user is configured to linger, False if not, or None if the check fails",
+      "raises": [],
+      "side_effects": "Calls self.run to query loginctl status",
+      "calls": [
+        "self.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.status",
+      "label": "Method",
+      "name": "SystemdUserBackend.status",
+      "parent": "SystemdUserBackend",
+      "signature": "def status(self) -> ServiceStatus:",
+      "description": "Retrieves the current operational status of the JARVIS service by querying systemctl show, parsing the output, and compiling detailed status information including PID, active state, and restart counts.",
+      "params": {},
+      "returns": "A ServiceStatus object containing the service's state",
+      "raises": [],
+      "side_effects": "Calls systemctl to retrieve status information",
+      "calls": [
+        "self.systemctl",
+        "parse_show",
+        "self.linger"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/system_service/systemd.py#SystemdUserBackend.logs",
+      "label": "Method",
+      "name": "SystemdUserBackend.logs",
+      "parent": "SystemdUserBackend",
+      "signature": "def logs(self, lines: int = 100, follow: bool = False) -> int:",
+      "description": "Retrieves logs for the JARVIS service by executing a journalctl command. It can optionally follow the log stream (-f) and handles cases where journalctl is missing.",
+      "params": {
+        "lines": "The maximum number of log lines to retrieve (default 100)",
+        "follow": "If True, appends '-f' to the journalctl command to follow the logs"
+      },
+      "returns": "The return code from the subprocess call (0 on success)",
+      "raises": [
+        "ServiceError when journalctl is not found"
+      ],
+      "side_effects": "Executes journalctl command",
+      "calls": [
+        "subprocess.call"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

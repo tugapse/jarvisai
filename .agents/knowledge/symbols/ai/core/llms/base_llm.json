@@ -1,0 +1,603 @@
+{
+  "source_path": "/ai/core/llms/base_llm.py",
+  "symbols": [
+    {
+      "id": "/ai/core/llms/base_llm.py#TokenCountInfo",
+      "label": "Class",
+      "name": "TokenCountInfo",
+      "parent": "",
+      "signature": "class TokenCountInfo:",
+      "description": "Tracks and calculates real-time token tracking metadata for inference context tracking.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#TokenCountInfo.__init__",
+      "label": "Constructor",
+      "name": "TokenCountInfo.__init__",
+      "parent": "TokenCountInfo",
+      "signature": "def __init__(self) -> None:",
+      "description": "Initializes token tracking counters to zero.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#TokenCountInfo.get_log_string",
+      "label": "Method",
+      "name": "TokenCountInfo.get_log_string",
+      "parent": "TokenCountInfo",
+      "signature": "def get_log_string(self) -> str:",
+      "description": "Calculates context window usage percentages based on available free tokens and formats a logging metric string.",
+      "params": {},
+      "returns": "A formatted string detailing prompt token counts, total prompt tokens, output tokens, context window limit, and usage percentage.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#ModelParams",
+      "label": "Class",
+      "name": "ModelParams",
+      "parent": "",
+      "signature": "class ModelParams:",
+      "description": "Encapsulates execution parameters, generation configurations, and sampler constraints for LLM requests.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#ModelParams.__init__",
+      "label": "Constructor",
+      "name": "ModelParams.__init__",
+      "parent": "ModelParams",
+      "signature": "def __init__(self, **kargs) -> None:",
+      "description": "Initializes model execution configuration options from keyword arguments with fallback defaults.",
+      "params": {
+        "**kargs": "Keyword arguments defining model parameters such as num_ctx, max_new_tokens, max_length, do_sample, top_k, top_p, temperature, quantization_bits, enable_thinking, presence_penalty, frequency_penalty, use_system_prompt, and format."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#ModelParams.to_dict",
+      "label": "Method",
+      "name": "ModelParams.to_dict",
+      "parent": "ModelParams",
+      "signature": "def to_dict(self) -> Dict[str, Any]:",
+      "description": "Filters out uninitialized (None) parameter attributes and returns a standard configuration dictionary.",
+      "params": {},
+      "returns": "A dictionary containing only initialized (non-None) model parameter attributes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel",
+      "label": "Class",
+      "name": "BaseModel",
+      "parent": "",
+      "signature": "class BaseModel:",
+      "description": "Abstract base class handling state management, context building, event callbacks, PyTorch CUDA initialization, and tool interception logic for inference models.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_SMALL",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_SMALL",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_SMALL = 2048",
+      "description": "Small context window size constant (2,048 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_MEDIUM",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_MEDIUM",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_MEDIUM = 4096",
+      "description": "Medium context window size constant (4,096 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_LARGE",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_LARGE",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_LARGE = 8192",
+      "description": "Large context window size constant (8,192 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_XLARGE",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_XLARGE",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_XLARGE = 16384",
+      "description": "Extra large context window size constant (16,384 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_HUGE",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_HUGE",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_HUGE = 32768",
+      "description": "Huge context window size constant (32,768 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_GIANT",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_GIANT",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_GIANT = 65536",
+      "description": "Giant context window size constant (65,536 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_128K",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_128K",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_128K = 128748",
+      "description": "128K context window size constant (128,748 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_256K",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_256K",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_256K = 262144",
+      "description": "256K context window size constant (262,144 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_1M",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_1M",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_1M = 1048576",
+      "description": "1M context window size constant (1,048,576 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.CONTEXT_WINDOW_2M",
+      "label": "Constant",
+      "name": "BaseModel.CONTEXT_WINDOW_2M",
+      "parent": "BaseModel",
+      "signature": "CONTEXT_WINDOW_2M = 2097152",
+      "description": "2M context window size constant (2,097,152 tokens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.STREAMING_FINISHED_EVENT",
+      "label": "Constant",
+      "name": "BaseModel.STREAMING_FINISHED_EVENT",
+      "parent": "BaseModel",
+      "signature": "STREAMING_FINISHED_EVENT = \"streaming_finished\"",
+      "description": "Event string identifier triggered when output streaming completes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.HIL_TOOLS",
+      "label": "Variable",
+      "name": "BaseModel.HIL_TOOLS",
+      "parent": "BaseModel",
+      "signature": "HIL_TOOLS: list[str]",
+      "description": "Class-level type annotation for human-in-the-loop tool identifiers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.__init__",
+      "label": "Constructor",
+      "name": "BaseModel.__init__",
+      "parent": "BaseModel",
+      "signature": "def __init__(self, model_name: str, system_prompt: str = \"\", **kargs) -> None:",
+      "description": "Initializes the base model instance state, setting up threading controls, inference device, token tracking counter, tool registry reference, and human-in-the-loop tool settings.",
+      "params": {
+        "model_name": "The identifier string of the loaded model.",
+        "system_prompt": "Initial system instruction string (default empty string).",
+        "**kargs": "Additional configuration options including override_system_by_user_template and tool_registry."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Reads HIL_TOOLS setting from ProgramConfig.",
+      "calls": [
+        "ProgramConfig.get_current"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel._load_llm_params",
+      "label": "Method",
+      "name": "BaseModel._load_llm_params",
+      "parent": "BaseModel",
+      "signature": "def _load_llm_params(self, **kwargs) -> None:",
+      "description": "Updates token tracking context limits based on configured model options or existing defaults.",
+      "params": {
+        "**kwargs": "Arguments potentially supplying n_ctx or max_new_tokens override options."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.token_info_count attributes.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.handle_sentinel",
+      "label": "Method",
+      "name": "BaseModel.handle_sentinel",
+      "parent": "BaseModel",
+      "signature": "def handle_sentinel(self, content: str, is_intercepting: bool, sentinel_buffer: str)",
+      "description": "Monitors streaming chunks for trigger sentinel prefixes ('____', '<|'), buffering content to parse tool calls via ToolRegistry when active.",
+      "params": {
+        "content": "The current chunk of streamed response content.",
+        "is_intercepting": "Boolean flag indicating whether tool interception is currently enabled.",
+        "sentinel_buffer": "Accumulated string buffer from prior chunks."
+      },
+      "returns": "A tuple containing (action_or_content, new_sentinel_buffer, is_intercepting_flag, action_found_flag).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ToolRegistry.parse_manual_tags"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.init_pytorch_cuda",
+      "label": "Method",
+      "name": "BaseModel.init_pytorch_cuda",
+      "parent": "BaseModel",
+      "signature": "def init_pytorch_cuda(self) -> None:",
+      "description": "Attempts to import PyTorch, checks for CUDA GPU availability, and sets self.inference_device accordingly while logging the result.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.inference_device and logs output.",
+      "calls": [
+        "functions.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel._prepare_input",
+      "label": "Method",
+      "name": "BaseModel._prepare_input",
+      "parent": "BaseModel",
+      "signature": "def _prepare_input(self, messages: List[Dict[str, Any]])",
+      "description": "Converts input conversation messages into tokenized PyTorch tensors using chat templates or fallback formatting.",
+      "params": {
+        "messages": "List of message dictionaries representing conversation history."
+      },
+      "returns": "A PyTorch tensor containing tokenized prompt inputs.",
+      "raises": [
+        "ValueError: If self.tokenizer is not defined on the model instance."
+      ],
+      "side_effects": "Mutates input messages list in place if system message is missing.",
+      "calls": [
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.add_event",
+      "label": "Method",
+      "name": "BaseModel.add_event",
+      "parent": "BaseModel",
+      "signature": "def add_event(self, event_name: str, listener: Callable) -> None:",
+      "description": "Registers a callable listener callback for a specified execution lifecycle event string.",
+      "params": {
+        "event_name": "The string identifier of the event.",
+        "listener": "The callback function to execute when the event fires."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Appends listener to self.listeners dict.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.trigger",
+      "label": "Method",
+      "name": "BaseModel.trigger",
+      "parent": "BaseModel",
+      "signature": "def trigger(self, event_name: str, data: Any = None) -> None:",
+      "description": "Executes all registered callback functions associated with the target event string.",
+      "params": {
+        "event_name": "The name of the event to trigger.",
+        "data": "Optional payload data passed to listener callbacks."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Executes listener functions.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.create_message",
+      "label": "Method",
+      "name": "BaseModel.create_message",
+      "parent": "BaseModel",
+      "signature": "def create_message(role: str, content: str) -> Dict[str, str]",
+      "description": "Constructs a standardized message dictionary mapping role and content keys.",
+      "params": {
+        "role": "The role string (e.g. 'user', 'system').",
+        "content": "The text content payload."
+      },
+      "returns": "A dictionary with keys 'role' and 'content'.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.get_system_info",
+      "label": "Method",
+      "name": "BaseModel.get_system_info",
+      "parent": "BaseModel",
+      "signature": "def get_system_info(self) -> str:",
+      "description": "Retrieves current host time and OS information and returns a formatted system context string.",
+      "params": {},
+      "returns": "A formatted system context metadata string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "functions.get_system_info_prompt_concise"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.check_system_prompt",
+      "label": "Method",
+      "name": "BaseModel.check_system_prompt",
+      "parent": "BaseModel",
+      "signature": "def check_system_prompt(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:",
+      "description": "Prepends system context and system prompt instructions to the message history, re-labeling system roles to user if override_system_by_user_template is True.",
+      "params": {
+        "messages": "List of message dictionaries to enrich with system metadata."
+      },
+      "returns": "The processed list of message dictionaries.",
+      "raises": [],
+      "side_effects": "Mutates message role dictionaries if override_system_by_user_template is active.",
+      "calls": [
+        "BaseModel.get_system_info",
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.clean_cache",
+      "label": "Method",
+      "name": "BaseModel.clean_cache",
+      "parent": "BaseModel",
+      "signature": "def clean_cache(self) -> None:",
+      "description": "Clears PyTorch CUDA memory cache if GPU is available and invokes Python garbage collection.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Empties PyTorch CUDA cache and runs garbage collection.",
+      "calls": [
+        "BaseModel.is_gpu_available"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.is_gpu_available",
+      "label": "Method",
+      "name": "BaseModel.is_gpu_available",
+      "parent": "BaseModel",
+      "signature": "def is_gpu_available(self) -> bool:",
+      "description": "Checks whether inference_device is GPU_CUDA and PyTorch reports CUDA hardware is available.",
+      "params": {},
+      "returns": "True if CUDA GPU acceleration is available and active, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.request_shutdown",
+      "label": "Method",
+      "name": "BaseModel.request_shutdown",
+      "parent": "BaseModel",
+      "signature": "def request_shutdown(self) -> None:",
+      "description": "Sets the stop generation event, joins the generation thread with a 120-second timeout, and flushes VRAM/RAM cache.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets stop_generation_event, joins generation thread, and triggers garbage collection.",
+      "calls": [
+        "BaseModel.join_generation_thread",
+        "BaseModel.clean_cache"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.join_generation_thread",
+      "label": "Method",
+      "name": "BaseModel.join_generation_thread",
+      "parent": "BaseModel",
+      "signature": "def join_generation_thread(self, timeout: float = 0.0) -> None:",
+      "description": "Waits for active generation thread to finish execution up to the timeout duration and clears stop_generation_event.",
+      "params": {
+        "timeout": "Maximum wait duration in seconds (default 0.0)."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Clears stop_generation_event.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.DATA_URL_IMAGE_TYPES",
+      "label": "Constant",
+      "name": "BaseModel.DATA_URL_IMAGE_TYPES",
+      "parent": "BaseModel",
+      "signature": "DATA_URL_IMAGE_TYPES = (\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\")",
+      "description": "Tuple of supported MIME types for direct image data URL formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.image_to_data_url",
+      "label": "Method",
+      "name": "BaseModel.image_to_data_url",
+      "parent": "BaseModel",
+      "signature": "def image_to_data_url(image) -> str:",
+      "description": "Converts image inputs (data URL string, file path, or PIL Image) into a base64 encoded data URL string.",
+      "params": {
+        "image": "Existing data URL string, file path string, or PIL Image instance."
+      },
+      "returns": "A formatted base64 data URL string.",
+      "raises": [],
+      "side_effects": "Reads image file from disk if path is provided.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.chat",
+      "label": "Method",
+      "name": "BaseModel.chat",
+      "parent": "BaseModel",
+      "signature": "def chat(self, messages: list, images: list = [], stream: bool = True, options: object = {}):",
+      "description": "Abstract method interface for processing chat messages and returning streaming or complete text responses.",
+      "params": {
+        "messages": "List of conversation messages.",
+        "images": "List of image data or URLs.",
+        "stream": "Whether to stream output chunks (default True).",
+        "options": "Generation configuration options object."
+      },
+      "returns": "",
+      "raises": [
+        "NotImplementedError: Always raised in BaseModel; must be implemented by subclasses."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.generate_structured",
+      "label": "Method",
+      "name": "BaseModel.generate_structured",
+      "parent": "BaseModel",
+      "signature": "def generate_structured(self, messages: list, schema: object, images: list = [], options: object = {}):",
+      "description": "Abstract method interface for generating structured output conforming to a provided JSON schema.",
+      "params": {
+        "messages": "List of conversation messages.",
+        "schema": "JSON schema specification object.",
+        "images": "List of image data or URLs.",
+        "options": "Generation configuration options object."
+      },
+      "returns": "",
+      "raises": [
+        "NotImplementedError: Always raised in BaseModel; must be implemented by subclasses."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/base_llm.py#BaseModel.unload",
+      "label": "Method",
+      "name": "BaseModel.unload",
+      "parent": "BaseModel",
+      "signature": "def unload(self) -> None:",
+      "description": "Signals model stream shutdown, joins background thread within 5 seconds, and logs debug statement.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets stop_generation_event and joins generation thread.",
+      "calls": [
+        "BaseModel.join_generation_thread",
+        "functions.debug"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

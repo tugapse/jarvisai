@@ -1,0 +1,75 @@
+{
+  "source_path": "/ai/core/template_injection.py",
+  "symbols": [
+    {
+      "id": "/ai/core/template_injection.py#TemplateInjection",
+      "label": "Class",
+      "name": "TemplateInjection",
+      "parent": "",
+      "signature": "class TemplateInjection():",
+      "description": "Service that handles the injection of dynamic content into a system prompt. It reads predefined template files and replaces placeholders within a base system template using content loaded from these files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/template_injection.py#TemplateInjection.__init__",
+      "label": "Constructor",
+      "name": "TemplateInjection.__init__",
+      "parent": "TemplateInjection",
+      "signature": "def __init__(self, system_template: str, task_template=None, program=None):",
+      "description": "Initializes the TemplateInjection instance by setting the base system template and optionally storing a task template and program instance.",
+      "params": {
+        "system_template": "The base system template string.",
+        "task_template": "The task template string, defaults to None.",
+        "program": "The program instance object, defaults to None."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/template_injection.py#TemplateInjection.replace_system_template",
+      "label": "Method",
+      "name": "TemplateInjection.replace_system_template",
+      "parent": "TemplateInjection",
+      "signature": "def replace_system_template(self):",
+      "description": "Replaces placeholders within the instance's system template using content loaded from configured template files. It retrieves injection instructions from the current program configuration and iterates through them, substituting keys with loaded template content.",
+      "params": {},
+      "returns": "the modified system template string with all injections applied",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ProgramConfig.get_current().config.get",
+        "TemplateInjection._load_injection_template"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/template_injection.py#TemplateInjection._load_injection_template",
+      "label": "Method",
+      "name": "TemplateInjection._load_injection_template",
+      "parent": "TemplateInjection",
+      "signature": "def _load_injection_template(self, template_name: str):",
+      "description": "Loads the content of a specific injection template file. It constructs the full file path by combining the configured injection templates directory path with the template name, ensuring the file has a .md extension. It reads the file content if it exists, otherwise returns an empty string.",
+      "params": {
+        "template_name": "The name of the template file (e.g., \"my_template\")."
+      },
+      "returns": "the content of the template file, or an empty string if the file is not found",
+      "raises": [],
+      "side_effects": "reads the file system",
+      "calls": [
+        "ProgramConfig.get_current().get",
+        "os.path.join",
+        "os.path.exists",
+        "func.read_file"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

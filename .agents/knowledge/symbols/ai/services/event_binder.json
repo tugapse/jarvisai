@@ -1,0 +1,42 @@
+{
+  "source_path": "/ai/services/event_binder.py",
+  "symbols": [
+    {
+      "id": "ai/services/event_binder.py#EventBinder",
+      "label": "Class",
+      "name": "EventBinder",
+      "parent": "",
+      "signature": "class EventBinder:",
+      "description": "Manages the binding of event listeners for chat and LLM events. It provides a static method to connect core application events to user-defined callback functions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/event_binder.py#EventBinder.bind_core_events",
+      "label": "Method",
+      "name": "EventBinder.bind_core_events",
+      "parent": "EventBinder",
+      "signature": "def bind_core_events(chat: Chat, llm: BaseModel, start_chat_callback: Callable, output_requested_callback: Callable, llm_stream_finished_callback: Callable):",
+      "description": "Binds the core application events to their respective listeners. It registers callbacks for chat message sending and output requests on the Chat instance, and registers a callback for LLM stream completion on the LLM instance if the LLM is provided.",
+      "params": {
+        "chat": "The Chat instance to bind events on",
+        "llm": "The LLM instance to bind events on",
+        "start_chat_callback": "The callback function executed when a chat message is sent",
+        "output_requested_callback": "The callback function executed when output is requested",
+        "llm_stream_finished_callback": "The callback function executed when the LLM stream finishes"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the state of the provided Chat and BaseModel instances by registering listeners.",
+      "calls": [
+        "Chat.add_event",
+        "BaseModel.add_event"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

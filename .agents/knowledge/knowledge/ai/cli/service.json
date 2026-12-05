@@ -1,0 +1,56 @@
+{
+  "component": {
+    "name": "service.py",
+    "source_path": "/ai/cli/service.py",
+    "doc_path": "/ai/cli/service.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the command-line interface logic for managing the Brain Server as a persistent background service across Linux (systemd) and Windows (Task Scheduler). It handles commands such as installation, status checking, starting, stopping, and uninstallation. The core functionality relies on determining the correct service backend and executing defined actions based on user arguments."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/cli/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/__init__.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/launcher.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/service.py",
+      "target": "/ai/system_service/runner.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "SERVER_HOST",
+      "SERVER_PORT"
+    ],
+    "external_dependencies": [
+      "json",
+      "os",
+      "urllib.request",
+      "importlib.util"
+    ],
+    "has_side_effects": true
+  }
+}

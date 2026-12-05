@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "HandlerManager",
+    "source_path": "/ai/extras/handler_manager.py",
+    "doc_path": "/ai/extras/handler_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, HandlerManager, serves as the central pipeline controller for token processing, specifically managing the distinction between user-facing output and internal 'thinking' states. It initializes a ThinkingAnimationHandler using configuration parameters like display mode and logging managers. The core method, process_token_chain, checks tokens against thinking logic, suppressing output if the token is determined to be part of an internal thought process."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/extras/handler_manager.py",
+      "target": "/ai/extras/think_parser.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/handler_manager.py",
+      "target": "/ai/extras/thinking_log_manager.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

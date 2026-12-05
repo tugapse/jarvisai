@@ -1,0 +1,68 @@
+{
+  "source_path": "/ai/stdin_reader.py",
+  "symbols": [
+    {
+      "id": "/src/ai/stdin_reader.py#STDIN_WAIT_ENV",
+      "label": "Variable",
+      "name": "STDIN_WAIT_ENV",
+      "parent": "",
+      "signature": "STDIN_WAIT_ENV = \"AI_STDIN_WAIT\"",
+      "description": "Stores the name of the environment variable used to control the wait time for piped stdin.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/ai/stdin_reader.py#STDIN_WAIT_DEFAULT",
+      "label": "Constant",
+      "name": "STDIN_WAIT_DEFAULT",
+      "parent": "",
+      "signature": "STDIN_WAIT_DEFAULT = 3.0",
+      "description": "Defines the default number of seconds to wait for the first piped byte when other input is present.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/ai/stdin_reader.py#STDIN_HINT_AFTER",
+      "label": "Constant",
+      "name": "STDIN_HINT_AFTER",
+      "parent": "",
+      "signature": "STDIN_HINT_AFTER = 2.0",
+      "description": "Defines the number of seconds before a waiting hint message is printed when stdin is the only input source.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/ai/stdin_reader.py#read_piped_stdin",
+      "label": "Function",
+      "name": "read_piped_stdin",
+      "parent": "",
+      "signature": "def read_piped_stdin(has_other_input: bool, stream=None, wait: Optional[float] = None) -> str",
+      "description": "Reads input piped into the program from standard input without hanging if the pipe is open but never written to. It checks if the stream is a TTY or closed; if not, it determines if it's a pipe/socket and waits accordingly based on whether other input is present.",
+      "params": {
+        "has_other_input": "Boolean indicating if another input source (like a prompt) was provided.",
+        "stream": "The input stream to read from, defaults to sys.stdin.",
+        "wait": "Optional float specifying the seconds to wait for the first byte when has_other_input is true."
+      },
+      "returns": "The stripped piped text, or an empty string if no input is read or if the stream is invalid.",
+      "raises": [],
+      "side_effects": "Reads from the provided stream, potentially printing a waiting hint via func.out, or logging a debug message via func.debug.",
+      "calls": [
+        "func.out",
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "approval_scope",
+    "source_path": "/ai/agents/approval_scope.py",
+    "doc_path": "/ai/agents/approval_scope.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages the logic for determining the scope of blanket permission grants for AI tool usage. It defines how 'always' approvals translate into specific, remembered rules for shell commands and file operations. It handles rule generation based on command prefixes or file paths, and conversely, checks if a given tool call is covered by an existing set of rules."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/approval_scope.py",
+      "target": "/ai/agents/approval_scope.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "re",
+      "shlex",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

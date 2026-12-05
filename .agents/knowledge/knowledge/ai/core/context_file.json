@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "ContextFile",
+    "source_path": "/ai/core/context_file.py",
+    "doc_path": "/ai/core/context_file.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "The ContextFile class is designed to manage the lifecycle of loading textual content from a specified file path. It handles initialization by accepting an optional filename and a flag to control error behavior upon missing files. The core logic resides in the load method, which verifies file existence using pathlib and reads the content if available, raising specific exceptions based on configuration."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/context_file.py",
+      "target": "/ai/core/context_file.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "logging",
+      "os.path",
+      "pathlib",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

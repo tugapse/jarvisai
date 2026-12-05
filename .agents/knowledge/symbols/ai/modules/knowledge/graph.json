@@ -1,0 +1,248 @@
+{
+  "source_path": "/ai/modules/knowledge/graph.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph",
+      "label": "Class",
+      "name": "KnowledgeGraph",
+      "parent": "",
+      "signature": "class KnowledgeGraph:",
+      "description": "Service that implements an in-memory, directed, labeled knowledge graph structure. It stores nodes with arbitrary attributes and maintains two adjacency lists (outgoing and incoming) for efficient relationship querying.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeGraph.__init__",
+      "parent": "KnowledgeGraph",
+      "signature": "def __init__(self) -> None:",
+      "description": "Initializes the graph structure by setting up internal dictionaries and sets to store nodes, outgoing edges, incoming edges, and a set to prevent duplicate edges.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "initializes internal state variables",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.add_node",
+      "label": "Method",
+      "name": "KnowledgeGraph.add_node",
+      "parent": "KnowledgeGraph",
+      "signature": "def add_node(self, node_id: str, **attributes) -> str:",
+      "description": "Adds a node identified by node_id to the graph or merges provided attributes into an existing node. It returns the ID of the node after potential modification.",
+      "params": {
+        "node_id": "The unique identifier for the node",
+        "attributes": "Arbitrary key-value pairs to add or update on the node"
+      },
+      "returns": "the node_id",
+      "raises": [],
+      "side_effects": "mutates the internal _nodes state",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.get_node",
+      "label": "Method",
+      "name": "KnowledgeGraph.get_node",
+      "parent": "KnowledgeGraph",
+      "signature": "def get_node(self, node_id: str) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves the attribute dictionary associated with a specific node ID from the graph.",
+      "params": {
+        "node_id": "The ID of the node to retrieve"
+      },
+      "returns": "the node's attribute dictionary, or None if the node does not exist",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.has_node",
+      "label": "Method",
+      "name": "KnowledgeGraph.has_node",
+      "parent": "KnowledgeGraph",
+      "signature": "def has_node(self, node_id: str) -> bool:",
+      "description": "Checks if a node with the given ID is present in the graph's collection of nodes.",
+      "params": {
+        "node_id": "The ID of the node to check"
+      },
+      "returns": "True if the node exists, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.nodes",
+      "label": "Method",
+      "name": "KnowledgeGraph.nodes",
+      "parent": "KnowledgeGraph",
+      "signature": "def nodes(self) -> Dict[str, Dict[str, Any]]:",
+      "description": "Returns a dictionary containing all nodes currently stored in the graph, mapping node IDs to their attribute dictionaries.",
+      "params": {},
+      "returns": "a dictionary of all nodes",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.add_relation",
+      "label": "Method",
+      "name": "KnowledgeGraph.add_relation",
+      "parent": "KnowledgeGraph",
+      "signature": "def add_relation(self, src: str, relation: str, dst: str) -> Tuple[str, str, str]:",
+      "description": "Adds a directed, labeled edge from src to dst. If the edge already exists, it is ignored. It ensures both source and destination nodes exist by calling add_node if necessary, then updates the internal adjacency lists and the edge set.",
+      "params": {
+        "src": "The source node ID",
+        "relation": "The label describing the relationship",
+        "dst": "The destination node ID"
+      },
+      "returns": "the tuple (src, relation, dst) representing the edge",
+      "raises": [],
+      "side_effects": "mutates _out, _in, and _edge_set; calls KnowledgeGraph.add_node",
+      "calls": [
+        "KnowledgeGraph.add_node"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.get_relations",
+      "label": "Method",
+      "name": "KnowledgeGraph.get_relations",
+      "parent": "KnowledgeGraph",
+      "signature": "def get_relations(self, src: Optional[str] = None) -> List[Tuple[str, str, str]]:",
+      "description": "Returns a list of all edges in the graph, represented as (source, relation, destination). If a specific source node is provided, it only returns edges originating from that node.",
+      "params": {
+        "src": "Optional source node ID; if None, all edges are returned"
+      },
+      "returns": "a list of (src, relation, dst) tuples",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.get_neighbors",
+      "label": "Method",
+      "name": "KnowledgeGraph.get_neighbors",
+      "parent": "KnowledgeGraph",
+      "signature": "def get_neighbors(self, node_id: str, relation: Optional[str] = None) -> List[str]:",
+      "description": "Returns a list of all nodes directly reachable from node_id via outgoing edges. The result is filtered to include only edges matching the specified relation, if one is provided.",
+      "params": {
+        "node_id": "The ID of the node whose neighbors are sought",
+        "relation": "Optional relation label to filter neighbors by"
+      },
+      "returns": "a list of neighbor node IDs",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.get_incoming",
+      "label": "Method",
+      "name": "KnowledgeGraph.get_incoming",
+      "parent": "KnowledgeGraph",
+      "signature": "def get_incoming(self, node_id: str, relation: Optional[str] = None) -> List[str]:",
+      "description": "Returns a list of all nodes that have an edge pointing to node_id. The result is filtered to include only edges matching the specified relation, if one is provided.",
+      "params": {
+        "node_id": "The ID of the node whose incoming edges are sought",
+        "relation": "Optional relation label to filter incoming edges by"
+      },
+      "returns": "a list of source node IDs",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.edges_out",
+      "label": "Method",
+      "name": "KnowledgeGraph.edges_out",
+      "parent": "KnowledgeGraph",
+      "signature": "def edges_out(self, node_id: str) -> List[Tuple[str, str]]:",
+      "description": "Returns a list of all outgoing edges from the specified node, represented as tuples of (relation, destination_node_id).",
+      "params": {
+        "node_id": "The ID of the node"
+      },
+      "returns": "a list of (relation, dst) tuples",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.edges_in",
+      "label": "Method",
+      "name": "KnowledgeGraph.edges_in",
+      "parent": "KnowledgeGraph",
+      "signature": "def edges_in(self, node_id: str) -> List[Tuple[str, str]]:",
+      "description": "Returns a list of all incoming edges to the specified node, represented as tuples of (relation, source_node_id).",
+      "params": {
+        "node_id": "The ID of the node"
+      },
+      "returns": "a list of (relation, src) tuples",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.find_path",
+      "label": "Method",
+      "name": "KnowledgeGraph.find_path",
+      "parent": "KnowledgeGraph",
+      "signature": "def find_path(self, src: str, dst: str, max_depth: int = 5) -> Optional[List[str]]:",
+      "description": "Performs a Breadth-First Search (BFS) to find the shortest path between two nodes up to a specified maximum depth. If the start and end nodes are the same, it immediately returns a path containing only that node; otherwise, it iteratively explores neighbors until the destination is found or the depth limit is reached.",
+      "params": {
+        "src": "The starting node ID",
+        "dst": "The target node ID",
+        "max_depth": "The maximum number of edges to traverse (default is 5)"
+      },
+      "returns": "a list of node IDs representing the path, or None if no path is found within the depth limit",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeGraph.edges_out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.to_dot",
+      "label": "Method",
+      "name": "KnowledgeGraph.to_dot",
+      "parent": "KnowledgeGraph",
+      "signature": "def to_dot(self) -> str:",
+      "description": "Generates a string representation of the entire graph in the Graphviz DOT language format. It first defines all nodes and then iterates over all recorded relations to define the directed edges with their labels.",
+      "params": {},
+      "returns": "a string containing the DOT representation",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeGraph.get_relations"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/graph.py#KnowledgeGraph.__repr__",
+      "label": "Method",
+      "name": "KnowledgeGraph.__repr__",
+      "parent": "KnowledgeGraph",
+      "signature": "def __repr__(self) -> str:",
+      "description": "Returns a developer-friendly string representation of the KnowledgeGraph instance, summarizing the count of nodes and edges it contains.",
+      "params": {},
+      "returns": "a string representation",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

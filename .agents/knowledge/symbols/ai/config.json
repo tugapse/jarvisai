@@ -1,0 +1,380 @@
+{
+  "source_path": "/ai/config.py",
+  "symbols": [
+    {
+      "id": "src/ai/config.py#RUNTIME_TEMPLATE_DIRS",
+      "label": "Variable",
+      "name": "RUNTIME_TEMPLATE_DIRS",
+      "parent": "",
+      "signature": "RUNTIME_TEMPLATE_DIRS = {\"system/frontend\", \"system/logs\", \"system/pids\", \"system/workspace\", \"workspace\", \"user/server\"}",
+      "description": "A set defining directories that are part of the application's runtime assets but should never be copied into a user directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramSetting",
+      "label": "Enum",
+      "name": "ProgramSetting",
+      "parent": "",
+      "signature": "class ProgramSetting(Enum):",
+      "description": "Defines all possible configuration keys used throughout the program, allowing centralized access to settings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramSetting.__str__",
+      "label": "Method",
+      "name": "ProgramSetting.__str__",
+      "parent": "ProgramSetting",
+      "signature": "def __str__(self) -> str:",
+      "description": "Returns the string value associated with the enum member.",
+      "params": {},
+      "returns": "the string value of the enum member",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramSetting.__repr__",
+      "label": "Method",
+      "name": "ProgramSetting.__repr__",
+      "parent": "ProgramSetting",
+      "signature": "def __repr__(self) -> str:",
+      "description": "Returns a developer-friendly representation of the enum member.",
+      "params": {},
+      "returns": "a string representation like 'ProgramSetting.NAME'",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig",
+      "label": "Class",
+      "name": "ProgramConfig",
+      "parent": "",
+      "signature": "class ProgramConfig(Generic[T]):",
+      "description": "Manages the application's configuration settings by loading values from user JSON files, applying defaults, and ensuring necessary directory structures exist.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._current",
+      "label": "Variable",
+      "name": "_current",
+      "parent": "",
+      "signature": "_current: Optional[\"ProgramConfig\"] = None",
+      "description": "A class-level variable holding the singleton instance of the currently loaded configuration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.__init__",
+      "label": "Constructor",
+      "name": "ProgramConfig.__init__",
+      "parent": "ProgramConfig",
+      "signature": "def __init__(self, config: Optional[dict] = None) -> None:",
+      "description": "Initializes the configuration object by setting up an internal dictionary for settings and creating a logger instance.",
+      "params": {
+        "config": "An optional dictionary containing initial configuration values"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.get_current",
+      "label": "Method",
+      "name": "ProgramConfig.get_current",
+      "parent": "ProgramConfig",
+      "signature": "def get_current(cls) -> \"ProgramConfig\":",
+      "description": "Retrieves the singleton instance of the configuration object. It raises a RuntimeError if the configuration has not been initialized via load().",
+      "params": {},
+      "returns": "the initialized ProgramConfig object",
+      "raises": [
+        "RuntimeError when ProgramConfig has not been initialized via load()"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.load_predefined_config",
+      "label": "Method",
+      "name": "ProgramConfig.load_predefined_config",
+      "parent": "ProgramConfig",
+      "signature": "def load_predefined_config(self, args) -> None:",
+      "description": "Loads the configuration by determining the user directory, copying default templates if necessary, loading existing user settings, and setting up required paths. It saves the configuration if any changes were made.",
+      "params": {
+        "args": "An object containing command-line arguments, expected to have an 'overwrite_config' attribute"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "creates directories in the user directory, reads/writes config.json",
+      "calls": [
+        "self.copy_templates_to_user_dir",
+        "self.sync_system_templates",
+        "self.__load_to_dict",
+        "self.set",
+        "self._ensure_path",
+        "self._ensure_user_settings",
+        "self._migrate_defaults",
+        "self.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._migrate_defaults",
+      "label": "Method",
+      "name": "ProgramConfig._migrate_defaults",
+      "parent": "ProgramConfig",
+      "signature": "def _migrate_defaults(self) -> bool:",
+      "description": "Executes one-time configuration migrations. It checks the migration version and removes the old VECTOR_MEMORY_ENABLED setting if the version is less than 1, then sets the migration version to 1.",
+      "params": {},
+      "returns": "True if the configuration was changed (and must be saved), False otherwise",
+      "raises": [],
+      "side_effects": "mutates self.config by deleting keys and setting DEFAULTS_MIGRATION",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._ensure_user_settings",
+      "label": "Method",
+      "name": "ProgramConfig._ensure_user_settings",
+      "parent": "ProgramConfig",
+      "signature": "def _ensure_user_settings(self) -> None:",
+      "description": "Ensures that essential user settings have sensible default values if they are missing from the loaded configuration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.config by setting missing keys to defaults",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.add_missing_to_file",
+      "label": "Method",
+      "name": "ProgramConfig.add_missing_to_file",
+      "parent": "ProgramConfig",
+      "signature": "def add_missing_to_file(self, values: dict) -> list:",
+      "description": "Writes keys from the provided dictionary to the user's config.json file only if they do not already exist in the file. It returns a list of the keys that were successfully added.",
+      "params": {
+        "values": "A dictionary containing keys and values to potentially add to the config file"
+      },
+      "returns": "A list of keys that were added to the file, or an empty list if none were added or an error occurred",
+      "raises": [],
+      "side_effects": "reads and writes to the user's config.json file",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.save",
+      "label": "Method",
+      "name": "ProgramConfig.save",
+      "parent": "ProgramConfig",
+      "signature": "def save(self, filename: str) -> None:",
+      "description": "Saves the current state of the internal configuration dictionary to the specified JSON file path.",
+      "params": {
+        "filename": "The full path to the configuration file to save to"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to the specified file path",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.copy_skip_existing",
+      "label": "Method",
+      "name": "ProgramConfig.copy_skip_existing",
+      "parent": "ProgramConfig",
+      "signature": "def copy_skip_existing(self, src: str, dst: str, *, follow_symlinks: bool = True) -> str:",
+      "description": "Copies a file from a source path to a destination path, but skips the copy operation if the destination file already exists. It returns the destination path.",
+      "params": {
+        "src": "The source file path",
+        "dst": "The destination file path",
+        "follow_symlinks": "Whether to follow symbolic links during the copy (default True)"
+      },
+      "returns": "The destination path",
+      "raises": [],
+      "side_effects": "copies files from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._runtime_dirs_ignore",
+      "label": "Method",
+      "name": "ProgramConfig._runtime_dirs_ignore",
+      "parent": "ProgramConfig",
+      "signature": "def _runtime_dirs_ignore(templates_root: str):",
+      "description": "Returns a callable function that acts as a copytree ignore function, filtering out directories listed in RUNTIME_TEMPLATE_DIRS relative to the templates root.",
+      "params": {
+        "templates_root": "The root directory of the templates"
+      },
+      "returns": "a callable function",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.copy_templates_to_user_dir",
+      "label": "Method",
+      "name": "ProgramConfig.copy_templates_to_user_dir",
+      "parent": "ProgramConfig",
+      "signature": "def copy_templates_to_user_dir(self, user_dir: Optional[str] = None) -> None:",
+      "description": "Copies template directories and files from the application's asset folder to the user's configuration directory. It uses a custom ignore function to skip runtime directories.",
+      "params": {
+        "user_dir": "The target directory where templates should be copied (optional)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads from application assets, writes to user directory",
+      "calls": [
+        "self._templates_dir",
+        "self._runtime_dirs_ignore",
+        "shutil.copytree",
+        "self.copy_skip_existing"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._templates_dir",
+      "label": "Method",
+      "name": "ProgramConfig._templates_dir",
+      "parent": "ProgramConfig",
+      "signature": "def _templates_dir() -> pathlib.Path:",
+      "description": "Calculates and returns the absolute path to the application's templates directory located within the assets folder.",
+      "params": {},
+      "returns": "the resolved pathlib.Path object pointing to the templates directory",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.sync_system_templates",
+      "label": "Method",
+      "name": "ProgramConfig.sync_system_templates",
+      "parent": "ProgramConfig",
+      "signature": "def sync_system_templates(self, user_dir: str) -> None:",
+      "description": "Updates the system templates within the user directory by calling an external synchronization function. It backs up hand-edited files and skips copying directories listed in RUNTIME_TEMPLATE_DIRS.",
+      "params": {
+        "user_dir": "The user directory where system templates should be updated"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads from application assets, writes to user directory",
+      "calls": [
+        "ai.template_sync.sync_system_templates"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig._ensure_path",
+      "label": "Method",
+      "name": "ProgramConfig._ensure_path",
+      "parent": "ProgramConfig",
+      "signature": "def _ensure_path(self, setting: ProgramSetting, subfolder: str) -> None:",
+      "description": "Checks if a specific path, derived from the root directory, exists. If the corresponding configuration setting is unset, it sets the path to include the specified subfolder.",
+      "params": {
+        "setting": "The ProgramSetting enum key to update (e.g., PATHS_LOGS)",
+        "subfolder": "The name of the subdirectory to create (e.g., \"logs\")"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.config by setting a path",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.__load_to_dict",
+      "label": "Method",
+      "name": "ProgramConfig.__load_to_dict",
+      "parent": "ProgramConfig",
+      "signature": "def __load_to_dict(self, filename: str, root_dir: Optional[str] = None) -> Optional[dict]:",
+      "description": "Loads configuration data from a JSON file. It replaces a placeholder '<root_dir>' within the file content with the provided root directory path before parsing the JSON.",
+      "params": {
+        "filename": "The path to the JSON configuration file",
+        "root_dir": "An optional directory path to substitute for <root_dir> placeholders"
+      },
+      "returns": "The loaded configuration dictionary, or None if loading fails",
+      "raises": [],
+      "side_effects": "reads from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.get",
+      "label": "Method",
+      "name": "ProgramConfig.get",
+      "parent": "ProgramConfig",
+      "signature": "def get(self, key: ProgramSetting, default: Any = None) -> Any:",
+      "description": "Retrieves a configuration value using a ProgramSetting key. If the key is not found in the internal configuration dictionary, it returns the specified default value.",
+      "params": {
+        "key": "The ProgramSetting enum identifying the configuration item",
+        "default": "The value to return if the key is not found in the configuration"
+      },
+      "returns": "The stored configuration value or the provided default",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.set",
+      "label": "Method",
+      "name": "ProgramConfig.set",
+      "parent": "ProgramConfig",
+      "signature": "def set(self, key: ProgramSetting, value: Any) -> None:",
+      "description": "Updates or sets a configuration value within the internal configuration dictionary using a ProgramSetting key.",
+      "params": {
+        "key": "The ProgramSetting enum identifying the configuration item",
+        "value": "The new value to assign to the setting"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.config",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/config.py#ProgramConfig.load",
+      "label": "Method",
+      "name": "ProgramConfig.load",
+      "parent": "ProgramConfig",
+      "signature": "def load(cls, args=None) -> \"ProgramConfig\":",
+      "description": "The primary entry point for configuration loading. It initializes a ProgramConfig instance, executes load_predefined_config to load defaults and user settings, and sets the resulting instance as the current global configuration.",
+      "params": {
+        "args": "Optional arguments object used to determine if configuration should be overwritten"
+      },
+      "returns": "The fully loaded and initialized ProgramConfig object",
+      "raises": [],
+      "side_effects": "sets the class-level _current instance",
+      "calls": [
+        "cls.__init__",
+        "self.load_predefined_config"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

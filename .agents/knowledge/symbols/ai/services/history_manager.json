@@ -1,0 +1,138 @@
+{
+  "source_path": "/ai/services/history_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager",
+      "label": "Class",
+      "name": "HistoryManager",
+      "parent": "",
+      "signature": "class HistoryManager:",
+      "description": "Service that manages chat history and persistence. It is responsible for handling session resumption by loading history from disk and preventing message duplication across sessions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.__init__",
+      "label": "Constructor",
+      "name": "HistoryManager.__init__",
+      "parent": "HistoryManager",
+      "signature": "def __init__(self, chat: Chat):",
+      "description": "Initializes the manager by storing a reference to the provided Chat instance and setting up internal state variables for file paths.",
+      "params": {
+        "chat": "The Chat object whose message history will be managed."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.initialize_session",
+      "label": "Method",
+      "name": "HistoryManager.initialize_session",
+      "parent": "HistoryManager",
+      "signature": "def initialize_session(self, session_paths: Dict[str, str]):",
+      "description": "Sets the session context by extracting chat, thinking log, and workspace file paths from the provided dictionary, and then immediately loads the history from the configured chat file.",
+      "params": {
+        "session_paths": "A dictionary containing paths for the chat file, thinking log, and workspace."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "sets self.chat_filepath, self.thinking_log_filepath, and self.workspace_path, and calls load_history()",
+      "calls": [
+        "HistoryManager.load_history"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.switch_active_session",
+      "label": "Method",
+      "name": "HistoryManager.switch_active_session",
+      "parent": "HistoryManager",
+      "signature": "def switch_active_session(self, new_chat_filepath: str):",
+      "description": "Swaps the active memory file path to a new location. If the path is the same as the current one, it returns immediately. Otherwise, it logs a debug message, updates the file path, clears the current chat messages in RAM, and loads the history from the new file.",
+      "params": {
+        "new_chat_filepath": "The path to the new chat history file to load."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.chat_filepath, clears self.chat.messages, and calls load_history()",
+      "calls": [
+        "HistoryManager.load_history"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.load_history",
+      "label": "Method",
+      "name": "HistoryManager.load_history",
+      "parent": "HistoryManager",
+      "signature": "def load_history(self):",
+      "description": "Loads conversation history from the configured chat file if it exists. It reads the JSON content, determines which messages are new by checking against messages already in the chat session, and appends only the unique, new messages to the chat's message list. If any file operation fails, it logs a warning.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads the file system, mutates self.chat.messages",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.add_message",
+      "label": "Method",
+      "name": "HistoryManager.add_message",
+      "parent": "HistoryManager",
+      "signature": "def add_message(self, role: str, content: str):",
+      "description": "Adds a new message to the active chat session after validation. It first checks if the content is empty or whitespace; if not, it creates a message via BaseModel.create_message. It then checks if the new message content is identical to the last message in the history; if so, it returns early to prevent duplication before appending the message.",
+      "params": {
+        "role": "The role of the message (e.g., 'user', 'assistant').",
+        "content": "The textual content of the message."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.chat.messages",
+      "calls": [
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.save",
+      "label": "Method",
+      "name": "HistoryManager.save",
+      "parent": "HistoryManager",
+      "signature": "def save(self):",
+      "description": "Persists the current state of the chat memory to the configured disk path. It ensures the necessary directory structure exists before writing the entire list of chat messages to the specified file as formatted JSON. If an error occurs during saving, it logs an error.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to the file system, mutates self.chat.messages (by writing it out)",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/history_manager.py#HistoryManager.get_log_path",
+      "label": "Method",
+      "name": "HistoryManager.get_log_path",
+      "parent": "HistoryManager",
+      "signature": "def get_log_path(self) ->str:",
+      "description": "Determines and returns the path for the thinking log. It prioritizes the configured self.thinking_log_filepath; if that is not set, it constructs and returns a default path by appending '/logs/active_thinking.log' to the root directory obtained from func.get_root_directory().",
+      "params": {},
+      "returns": "The determined path for the thinking log.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "func.get_root_directory"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

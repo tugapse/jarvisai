@@ -1,0 +1,90 @@
+{
+  "component": {
+    "name": "EngineManager",
+    "source_path": "/ai/services/engine_manager.py",
+    "doc_path": "/ai/services/engine_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as the central manager for LLM lifecycle, responsible for validating, loading, and instantiating various model types (GGUF, Gemini, OpenAI, etc.). It checks for required engine installations against a configuration file, generates default settings, and orchestrates the instantiation process by calling specific private creation methods based on the model type defined in configuration. It relies heavily on external model implementations and configuration structures to fulfill its role."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/services/process_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/load_errors.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/huggingface_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/t5_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/ollama_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/gguf_model.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/gemini.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/open_ai.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/jarvis.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_ENGINE_STATUS_FILE"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

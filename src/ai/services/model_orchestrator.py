@@ -206,8 +206,7 @@ class ModelOrchestrator:
         except Exception as e:
             func.log(f"ModelOrchestrator: not using the local server ({e}); loading here.", level="WARN")
             return None
-        from ai.color import Color
-        func.out(f"{Color.CYAN}[ * ] {finder.describe(route)} (--local loads it here){Color.RESET}")
+        func.log(f"{finder.describe(route)} (--local loads it here)")
         return llm
 
     def _init_model_params(self):

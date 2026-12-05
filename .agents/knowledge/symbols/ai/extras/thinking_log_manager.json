@@ -1,0 +1,157 @@
+{
+  "source_path": "/ai/extras/thinking_log_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager",
+      "label": "Class",
+      "name": "ThinkingLogManager",
+      "parent": "",
+      "signature": "class ThinkingLogManager:",
+      "description": "Service that manages the creation, writing, and reading of AI's internal thought process logs. It ensures thread-safe access to log files using file locking mechanisms.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.DEFAULT_LOG_SUBDIR",
+      "label": "Constant",
+      "name": "DEFAULT_LOG_SUBDIR",
+      "parent": "",
+      "signature": "DEFAULT_LOG_SUBDIR = os.path.join(\"Ai\", \"logs\", \"thinking\")",
+      "description": "A constant defining the default subdirectory structure where thinking logs are stored.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.DEFAULT_FILENAME",
+      "label": "Constant",
+      "name": "DEFAULT_FILENAME",
+      "parent": "",
+      "signature": "DEFAULT_FILENAME = \"thinking_process.log\"",
+      "description": "A constant defining the default filename for the thinking process log.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.__init__",
+      "label": "Constructor",
+      "name": "ThinkingLogManager.__init__",
+      "parent": "ThinkingLogManager",
+      "signature": "def __init__(self, log_file_name: str = None, max_lock_wait_time: int = 10, lock_poll_interval: float = 0.1):",
+      "description": "Initializes the manager by setting lock parameters, sanitizing the log file name, and determining the necessary log directory and file paths. It ensures the log directory exists before proceeding.",
+      "params": {
+        "log_file_name": "Optional custom name for the log file. Defaults to \"thinking_process.log\".",
+        "max_lock_wait_time": "Maximum time in seconds to wait when acquiring a file lock.",
+        "lock_poll_interval": "Time in seconds to pause between lock attempts."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Creates directories on the file system; sets internal state variables.",
+      "calls": [
+        "DirectoryManager.get_system_logs_directory",
+        "os.makedirs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager._acquire_write_lock",
+      "label": "Method",
+      "name": "ThinkingLogManager._acquire_write_lock",
+      "parent": "ThinkingLogManager",
+      "signature": "def _acquire_write_lock(self):",
+      "description": "Attempts to acquire an exclusive write lock on the log file by creating a lock file using os.O_CREAT | os.O_EXCL. It polls until the lock is acquired or the maximum wait time is exceeded, raising TimeoutError upon failure.",
+      "params": {},
+      "returns": "True if the lock is successfully acquired",
+      "raises": [
+        "TimeoutError when the lock cannot be acquired within max_lock_wait_time",
+        "IOError if any other file system error occurs during locking"
+      ],
+      "side_effects": "Creates or attempts to create the lock file on the file system.",
+      "calls": [
+        "os.open",
+        "os.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager._release_write_lock",
+      "label": "Method",
+      "name": "ThinkingLogManager._release_write_lock",
+      "parent": "ThinkingLogManager",
+      "signature": "def _release_write_lock(self):",
+      "description": "Releases the write lock by attempting to remove the associated lock file from the file system. It silently ignores any OS errors during removal.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Removes the lock file from the file system.",
+      "calls": [
+        "os.path.exists",
+        "os.remove"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.write_thinking_log",
+      "label": "Method",
+      "name": "ThinkingLogManager.write_thinking_log",
+      "parent": "ThinkingLogManager",
+      "signature": "def write_thinking_log(self, content: str):",
+      "description": "Writes the provided string content to both the specific log file and the active session log. It acquires a write lock before writing and releases it afterward, handling potential timeouts or IO errors by printing a message.",
+      "params": {
+        "content": "The string content to be appended to the logs."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Appends content to two log files on the file system; acquires and releases a file lock.",
+      "calls": [
+        "ThinkingLogManager._acquire_write_lock",
+        "ThinkingLogManager._release_write_lock"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.write_session_header",
+      "label": "Method",
+      "name": "ThinkingLogManager.write_session_header",
+      "parent": "ThinkingLogManager",
+      "signature": "def write_session_header(self, tags: str = \"\"):",
+      "description": "Writes a timestamped session start header to the specific log file, while overwriting the active session log file with the same header. It acquires and releases a write lock during this process.",
+      "params": {
+        "tags": "Optional string containing tags for the session header."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Appends to one log file and overwrites another log file on the file system; acquires and releases a file lock.",
+      "calls": [
+        "ThinkingLogManager._acquire_write_lock",
+        "ThinkingLogManager._release_write_lock"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/extras/thinking_log_manager.py#ThinkingLogManager.read_thinking_log",
+      "label": "Method",
+      "name": "ThinkingLogManager.read_thinking_log",
+      "parent": "ThinkingLogManager",
+      "signature": "def read_thinking_log(self) -> str:",
+      "description": "Reads and returns the entire content of the specific thinking log file. It returns an empty string if the file does not exist or if any IO error occurs during reading.",
+      "params": {},
+      "returns": "The content of the log file as a string, or an empty string if the file is missing or an error occurs.",
+      "raises": [],
+      "side_effects": "Reads data from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

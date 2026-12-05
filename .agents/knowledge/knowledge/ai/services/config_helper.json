@@ -1,0 +1,32 @@
+{
+  "component": {
+    "name": "config_helper",
+    "source_path": "/ai/services/config_helper.py",
+    "doc_path": "/ai/services/config_helper.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides the CliConfig class, which is architecturally responsible for translating command-line arguments into runtime configuration values. It modifies a central ProgramConfig instance based on parsed arguments, handling overrides for model names, local server status, and system prompt paths. It ensures configuration integrity by validating file paths and setting global logging flags based on CLI input."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/config_helper.py",
+      "target": "/ai/config.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/config_helper.py",
+      "target": "/ai/functions.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "os",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

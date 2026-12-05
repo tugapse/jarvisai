@@ -1,0 +1,45 @@
+{
+  "component": {
+    "name": "mcp_bridge",
+    "source_path": "/ai/tools/mcp_bridge.py",
+    "doc_path": "/ai/tools/mcp_bridge.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a unified gateway service, managing connections to multiple external MCP servers. It handles the entire lifecycle, from loading configurations via mcp_config to establishing asynchronous I/O sessions using stdio_client. It wraps complex server interactions into a standardized, flat tool interface for an AI agent, managing connection timeouts and execution logic for tool calls."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/mcp_bridge.py",
+      "target": "/ai/tools/mcp_config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp_bridge.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp_bridge.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp_bridge.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp_bridge.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "mcp"
+    ],
+    "has_side_effects": true
+  }
+}

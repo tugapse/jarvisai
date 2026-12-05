@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "context_enricher.py",
+    "source_path": "/ai/agents/context_enricher.py",
+    "doc_path": "/ai/agents/context_enricher.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component is responsible for enriching an agent's task payload by injecting relevant, pre-computed slices of project knowledge and long-term memory. It manages a cache to prevent redundant lookups, determining relevance based on task context and files touched by external tools. The enrichment process respects a strict character budget for knowledge blocks and prioritizes memory based on defined types and relevance scores."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/context_enricher.py",
+      "target": "/ai/modules/knowledge/project_paths.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/context_enricher.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/context_enricher.py",
+      "target": "/ai/modules/vector_memory/vector_memory.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing",
+      "threading"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "source_path": "/ai/agents/memory_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/memory_manager.py#AgentMemory",
+      "label": "Class",
+      "name": "AgentMemory",
+      "parent": "",
+      "signature": "class AgentMemory:",
+      "description": "Stores the internal state and history of a single agent. It holds running notes, recent messages, chronological history, current task, structured metadata (manifest), and categories of unlocked tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#OrchestratorContext",
+      "label": "Class",
+      "name": "OrchestratorContext",
+      "parent": "",
+      "signature": "class OrchestratorContext:",
+      "description": "Stores the global context for the orchestration pipeline. It tracks all recorded tool results, the primary task, the planned sequence of actions, the current step index, and history fingerprints for loop detection.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager",
+      "label": "Class",
+      "name": "MemoryManager",
+      "parent": "",
+      "signature": "class MemoryManager:",
+      "description": "Manages the state of the orchestrator and all agents with persistence support. It centralizes state management, allowing for serialization, loading, and interaction tracking across multiple agents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.__init__",
+      "label": "Constructor",
+      "name": "MemoryManager.__init__",
+      "parent": "MemoryManager",
+      "signature": "def __init__(self, agent_names: List[str]):",
+      "description": "Initializes the MemoryManager by creating a global OrchestratorContext and initializing an AgentMemory instance for every agent name provided in the list.",
+      "params": {
+        "agent_names": "A list of names for the agents that the manager should track."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "initializes self.context and self.agents",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.serialize",
+      "label": "Method",
+      "name": "MemoryManager.serialize",
+      "parent": "MemoryManager",
+      "signature": "def serialize(self) -> Dict[str, Any]:",
+      "description": "Collapses the live memory state into a serializable dictionary structure, containing both the context and all agent memories.",
+      "params": {},
+      "returns": "A dictionary containing the serialized context and agent memories.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.load_state",
+      "label": "Method",
+      "name": "MemoryManager.load_state",
+      "parent": "MemoryManager",
+      "signature": "def load_state(self, data: Dict[str, Any]):",
+      "description": "Restores the memory state from a provided dictionary. It iterates through the data, safely mapping keys to existing context and agent memory objects to maintain compatibility even if the agent pool has changed.",
+      "params": {
+        "data": "The dictionary containing the serialized state to load."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.context and self.agents state",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.get_agent_memory",
+      "label": "Method",
+      "name": "MemoryManager.get_agent_memory",
+      "parent": "MemoryManager",
+      "signature": "def get_agent_memory(self, agent_name: str) -> Optional[AgentMemory]:",
+      "description": "Retrieves the AgentMemory object associated with a specific agent name from the manager's internal dictionary.",
+      "params": {
+        "agent_name": "The name of the agent whose memory is requested."
+      },
+      "returns": "The AgentMemory object if found, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.add_message_to_agent",
+      "label": "Method",
+      "name": "MemoryManager.add_message_to_agent",
+      "parent": "MemoryManager",
+      "signature": "def add_message_to_agent(self, target_agent: str, message_payload: Dict[str, Any]):",
+      "description": "Adds a message payload to a target agent's received messages queue. If the agent does not exist in the manager's tracking, it creates a new AgentMemory instance for it on demand.",
+      "params": {
+        "target_agent": "The name of the agent receiving the message.",
+        "message_payload": "The dictionary containing the message content."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the target agent's messages_received list, potentially creating a new AgentMemory",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.record_tool_result",
+      "label": "Method",
+      "name": "MemoryManager.record_tool_result",
+      "parent": "MemoryManager",
+      "signature": "def record_tool_result(self, agent_name: str, tool_name: str, params: Dict[str, Any], result: Dict[str, Any]):",
+      "description": "Records the result of a tool execution in the global context's tool_results list. If the result status is 'SUCCESS', it increments the global step index and queues the result as a message for the executing agent.",
+      "params": {
+        "agent_name": "The name of the agent that executed the tool.",
+        "tool_name": "The name of the tool that was called.",
+        "params": "The parameters passed to the tool.",
+        "result": "The output dictionary returned by the tool execution."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates self.context.tool_results and self.context.current_step_index, and calls add_message_to_agent",
+      "calls": [
+        "MemoryManager.add_message_to_agent"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.update_agent_history_and_notes",
+      "label": "Method",
+      "name": "MemoryManager.update_agent_history_and_notes",
+      "parent": "MemoryManager",
+      "signature": "def update_agent_history_and_notes(self, agent_name: str, response: Dict[str, Any]):",
+      "description": "Updates an agent's internal memory by setting new notes and manifest from the response. It then transfers all messages currently in the agent's received queue into its history log before appending a new entry containing the agent's thought and final response.",
+      "params": {
+        "agent_name": "The name of the agent whose memory is being updated.",
+        "response": "A dictionary containing the agent's latest thoughts, notes, and response."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the agent's notes, manifest, history, and clears messages_received",
+      "calls": [
+        "MemoryManager.get_agent_memory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager._normalize_params",
+      "label": "Method",
+      "name": "MemoryManager._normalize_params",
+      "parent": "MemoryManager",
+      "signature": "def _normalize_params(params: Any) -> Any:",
+      "description": "Normalizes parameters for loop detection by stripping whitespace from strings and recursively processing nested structures. Crucially, it ignores any parameter keyed as 'intent' during comparison, and treats single-item lists as their element.",
+      "params": {
+        "params": "The parameters to be normalized."
+      },
+      "returns": "The normalized parameter structure.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.check_stagnation",
+      "label": "Method",
+      "name": "MemoryManager.check_stagnation",
+      "parent": "MemoryManager",
+      "signature": "def check_stagnation(self, tool_name: Optional[str], params: Dict[str, Any]) -> bool:",
+      "description": "Tracks identical tool calls by creating a fingerprint from the tool name and normalized parameters. It appends this fingerprint to a history, truncates the history to 5 entries, and returns True if the current fingerprint appears 3 or more times in the history, setting the repeat_count accordingly.",
+      "params": {
+        "tool_name": "The name of the tool being called.",
+        "params": "The parameters used in the tool call."
+      },
+      "returns": "True if a loop condition (3 or more identical calls in the recent history) is detected, False otherwise.",
+      "raises": [],
+      "side_effects": "mutates self.context.action_history_fp and self.context.repeat_count",
+      "calls": [
+        "MemoryManager._normalize_params"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/memory_manager.py#MemoryManager.clear",
+      "label": "Method",
+      "name": "MemoryManager.clear",
+      "parent": "MemoryManager",
+      "signature": "def clear(self, agent: str):",
+      "description": "Resets the state of a specified agent by clearing its messages_received, history, notes, manifest, and resetting its task and open categories. It also clears the global tool_results context.",
+      "params": {
+        "agent": "The name of the agent whose state should be reset."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the specified agent's state and self.context.tool_results",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -92,7 +92,10 @@ This repo's own knowledge is in `_knowledge/` (JSON) and `_docs/` (Markdown).
 ```
 
 It makes **one model call per file and kind**: docs first, then knowledge and symbols, both with
-the doc as extra context. Use a model with a big enough context window for your largest files.
+the doc as extra context. Each finished call prints a line with two estimates of the time left:
+`ETA` is the average time of the calls so far, and `session` is the time since the previous
+line times the calls left, so it follows what the build waits for right now (a free slot on a
+server busy with other models, for example). Use a model with a big enough context window for your largest files.
 Files that fail (too big for a small local model, for example) are recorded as failed; run
 `ai knowledge build --mode missing -md <bigger model>` to redo only those with another model.
 `agents/gemma4-kb` is a local config for that: Gemma 4 E4B fully on the GPU with a 64k context,

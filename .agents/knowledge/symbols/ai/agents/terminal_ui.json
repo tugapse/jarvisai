@@ -1,0 +1,378 @@
+{
+  "source_path": "/ai/agents/terminal_ui.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI",
+      "label": "Class",
+      "name": "TerminalUI",
+      "parent": "",
+      "signature": "class TerminalUI:",
+      "description": "Service that handles high-fidelity terminal formatting by loading theme variables from environment variables or parsing theme files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI._get_var",
+      "label": "Method",
+      "name": "TerminalUI._get_var",
+      "parent": "TerminalUI",
+      "signature": "def _get_var(env_name, fallback):",
+      "description": "Retrieves a configuration variable by first checking the system environment. If not found, it attempts to parse a theme file specified in ~/.source/colors.bashrc, falling back to a hardcoded value if all checks fail.",
+      "params": {
+        "env_name": "The name of the environment variable to look for",
+        "fallback": "The default value to use if the variable is not found"
+      },
+      "returns": "The resolved variable value, correctly escaped for terminal use.",
+      "raises": [],
+      "side_effects": "reads files from ~/.source/colors.bashrc and ~/.source/themes/",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.PRIMARY",
+      "label": "Property",
+      "name": "TerminalUI.PRIMARY",
+      "parent": "TerminalUI",
+      "signature": "PRIMARY = _get_var(\"THEME_PRIMARY\", \"\\033[38;5;214m\")",
+      "description": "Stores the primary color code for the UI, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.SECONDARY",
+      "label": "Property",
+      "name": "TerminalUI.SECONDARY",
+      "parent": "TerminalUI",
+      "signature": "SECONDARY = _get_var(\"THEME_SECONDARY\", \"\\033[38;5;94m\")",
+      "description": "Stores the secondary color code for the UI, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.ACCENT",
+      "label": "Property",
+      "name": "TerminalUI.ACCENT",
+      "parent": "TerminalUI",
+      "signature": "ACCENT = _get_var(\"THEME_ACCENT\", \"\\033[38;5;202m\")",
+      "description": "Stores the accent color code for the UI, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.TEXT",
+      "label": "Property",
+      "name": "TerminalUI.TEXT",
+      "parent": "TerminalUI",
+      "signature": "TEXT = _get_var(\"THEME_TEXT\", \"\\033[38;5;223m\")",
+      "description": "Stores the default text color code for the UI, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.OK",
+      "label": "Property",
+      "name": "TerminalUI.OK",
+      "parent": "TerminalUI",
+      "signature": "OK = _get_var(\"THEME_OK\", \"\\033[38;5;106m\")",
+      "description": "Stores the color code for successful operations, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.WARN",
+      "label": "Property",
+      "name": "TerminalUI.WARN",
+      "parent": "TerminalUI",
+      "signature": "WARN = _get_var(\"THEME_WARN\", \"\\033[38;5;226m\")",
+      "description": "Stores the color code for warning messages, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.FAIL",
+      "label": "Property",
+      "name": "TerminalUI.FAIL",
+      "parent": "TerminalUI",
+      "signature": "FAIL = _get_var(\"THEME_FAIL\", \"\\033[38;5;124m\")",
+      "description": "Stores the color code for failure messages, retrieved either from the environment or a theme file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI._get_var"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.RESET",
+      "label": "Property",
+      "name": "TerminalUI.RESET",
+      "parent": "TerminalUI",
+      "signature": "RESET = \"\\033[0m\"",
+      "description": "Stores the ANSI escape code used to reset all terminal formatting (color, bold, etc.).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.ICON_AGENT",
+      "label": "Property",
+      "name": "TerminalUI.ICON_AGENT",
+      "parent": "TerminalUI",
+      "signature": "ICON_AGENT = os.getenv(\"ICON_PROMPT\", \"\")",
+      "description": "Stores the icon glyph used to represent an agent prompt, retrieved from the environment variable ICON_PROMPT.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads environment variable ICON_PROMPT",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.ICON_ROCKET",
+      "label": "Property",
+      "name": "TerminalUI.ICON_ROCKET",
+      "parent": "TerminalUI",
+      "signature": "ICON_ROCKET = os.getenv(\"ICON_SECTION\", \"\")",
+      "description": "Stores the icon glyph used to denote a section header, retrieved from the environment variable ICON_SECTION.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads environment variable ICON_SECTION",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.ICON_SUCCESS",
+      "label": "Property",
+      "name": "TerminalUI.ICON_SUCCESS",
+      "parent": "TerminalUI",
+      "signature": "ICON_SUCCESS = os.getenv(\"ICON_SUCCESS\", \"\")",
+      "description": "Stores the icon glyph used to indicate a successful step, retrieved from the environment variable ICON_SUCCESS.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads environment variable ICON_SUCCESS",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.ICON_ERROR",
+      "label": "Property",
+      "name": "TerminalUI.ICON_ERROR",
+      "parent": "TerminalUI",
+      "signature": "ICON_ERROR = os.getenv(\"ICON_ERROR\", \"\")",
+      "description": "Stores the icon glyph used to indicate an error, retrieved from the environment variable ICON_ERROR.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads environment variable ICON_ERROR",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.H_LINE",
+      "label": "Property",
+      "name": "TerminalUI.H_LINE",
+      "parent": "TerminalUI",
+      "signature": "H_LINE = os.getenv(\"GLYPH_H_LINE\", \"\")",
+      "description": "Stores the horizontal line glyph character, retrieved from the environment variable GLYPH_H_LINE.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads environment variable GLYPH_H_LINE",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.DIVIDER",
+      "label": "Property",
+      "name": "TerminalUI.DIVIDER",
+      "parent": "TerminalUI",
+      "signature": "DIVIDER = H_LINE * 60",
+      "description": "Constructs a string consisting of 60 repetitions of the horizontal line glyph character.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.header",
+      "label": "Method",
+      "name": "TerminalUI.header",
+      "parent": "TerminalUI",
+      "signature": "def header(title: str, subtitle: str = \"\"):",
+      "description": "Displays a formatted header section by printing a top and bottom divider line, followed by the uppercase title and an optional subtitle.",
+      "params": {
+        "title": "The main title to display",
+        "subtitle": "A secondary subtitle"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.status",
+      "label": "Method",
+      "name": "TerminalUI.status",
+      "parent": "TerminalUI",
+      "signature": "def status(agent_name: str, task: str, is_updating: bool = True):",
+      "description": "Displays the current working status of an agent. It prepends a carriage return and clear line if is_updating is True for in-place updates, truncates the task string to 80 characters if necessary, and prints the status message.",
+      "params": {
+        "agent_name": "The name of the agent performing the task",
+        "task": "The description of the task being performed",
+        "is_updating": "If True, prepends carriage return and clear line for in-place updates"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out, potentially overwriting previous lines",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.auth_request",
+      "label": "Method",
+      "name": "TerminalUI.auth_request",
+      "parent": "TerminalUI",
+      "signature": "def auth_request(tool_name: str, target: str, command: str = \"\"):",
+      "description": "Displays a boxed authorization request prompt to the user, clearly labeling the required tool, target, and optional command.",
+      "params": {
+        "tool_name": "The name of the tool requiring authorization",
+        "target": "The target entity or resource",
+        "command": "The specific command being requested"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.message",
+      "label": "Method",
+      "name": "TerminalUI.message",
+      "parent": "TerminalUI",
+      "signature": "def message(agent_name: str, text: str, color: str = Color.GREEN):",
+      "description": "Prints a general message from an agent to the user, applying the specified color code to the text content.",
+      "params": {
+        "agent_name": "The name of the agent sending the message",
+        "text": "The content of the message",
+        "color": "The color code to apply to the message"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.log_step",
+      "label": "Method",
+      "name": "TerminalUI.log_step",
+      "parent": "TerminalUI",
+      "signature": "def log_step(step_name: str, status: str = \"SUCCESS\"):",
+      "description": "Logs a specific step completion by selecting the appropriate color and icon based on the provided status string, then prints the formatted step name.",
+      "params": {
+        "step_name": "The name of the step that was completed",
+        "status": "The status of the step (\"SUCCESS\" or anything else)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.agent_step",
+      "label": "Method",
+      "name": "TerminalUI.agent_step",
+      "parent": "TerminalUI",
+      "signature": "def agent_step(status: str = \"SUCCESS\"):",
+      "description": "Logs a general agent activity step, defaulting to a success status, and prints the status string prefixed with the agent icon and success color.",
+      "params": {
+        "status": "The status of the agent step"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/terminal_ui.py#TerminalUI.clear_line",
+      "label": "Method",
+      "name": "TerminalUI.clear_line",
+      "parent": "TerminalUI",
+      "signature": "def clear_line():",
+      "description": "Clears the current line in the terminal output by printing the carriage return and clear line sequence.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to standard output via func.out",
+      "calls": [
+        "func.out"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "component": {
+    "name": "ModuleRegistry",
+    "source_path": "/ai/services/module_registry.py",
+    "doc_path": "/ai/services/module_registry.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as the central plugin manager for the JARVIS system, responsible for dynamically loading, managing, and unloading all available system modules. It reads module activation status from the global configuration, ensuring that only enabled components are instantiated and made accessible via dictionary-style access. It handles complex lifecycle management, including controlled shutdown procedures and persisting configuration defaults for missing settings."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/base_module.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/services/engine_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/vector_memory/vector_memory_module.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/knowledge/knowledge_module.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/voice/vibe_module.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

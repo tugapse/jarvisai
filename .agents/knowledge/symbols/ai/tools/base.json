@@ -1,0 +1,165 @@
+{
+  "source_path": "/ai/tools/base.py",
+  "symbols": [
+    {
+      "id": "ai/tools/base.py#PROJECT_ROOT",
+      "label": "Variable",
+      "name": "PROJECT_ROOT",
+      "parent": "",
+      "signature": "",
+      "description": "Stores the current working directory, which serves as the base for the project root reference '@ROOT'. This value can be modified directly to override the root for testing purposes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Initializes to the current working directory via os.getcwd()",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#get_project_root",
+      "label": "Function",
+      "name": "get_project_root",
+      "parent": "",
+      "signature": "def get_project_root() -> str:",
+      "description": "Returns the current value of the PROJECT_ROOT variable, which defines the project's root directory.",
+      "params": {},
+      "returns": "the string representing the project root path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#tool",
+      "label": "Function",
+      "name": "tool",
+      "parent": "",
+      "signature": "def tool(func: Optional[Callable] = None, *, hil: bool = False):",
+      "description": "Decorates a function to mark it as an agent tool, enabling its discovery by the system. It can optionally set a flag (hil) to indicate if human approval is required before execution.",
+      "params": {
+        "func": "The callable function to be decorated",
+        "hil": "A boolean flag indicating if the tool requires human-in-the-loop approval"
+      },
+      "returns": "the decorated function",
+      "raises": [],
+      "side_effects": "Mutates the decorated function object by adding attributes _is_tool and _hil",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#tool_requires_approval",
+      "label": "Function",
+      "name": "tool_requires_approval",
+      "parent": "",
+      "signature": "def tool_requires_approval(fn: Callable, category=None) -> bool:",
+      "description": "Determines if a specific tool requires user approval. It checks if the function itself is marked for human-in-the-loop execution, or if the provided category object explicitly requires approval or lists the tool name in its hil_tools.",
+      "params": {
+        "fn": "The function being checked",
+        "category": "Optional category object containing approval metadata"
+      },
+      "returns": "True if the tool requires approval, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#collect_tools",
+      "label": "Function",
+      "name": "collect_tools",
+      "parent": "",
+      "signature": "def collect_tools(*sources: Any) -> Dict[str, Callable]:",
+      "description": "Gathers all functions decorated with the @tool marker from a provided set of sources. It iterates through modules, callables, or iterables, checking each candidate for the _is_tool attribute and collecting its name and reference.",
+      "params": {
+        "sources": "A variable number of sources, which can be modules, callables, or iterables of callables"
+      },
+      "returns": "A dictionary mapping the tool's name (string) to the callable function",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#resolve_path",
+      "label": "Function",
+      "name": "resolve_path",
+      "parent": "",
+      "signature": "def resolve_path(params: Dict[str, Any]) -> str:",
+      "description": "Resolves a raw path provided in parameters into an absolute, normalized filesystem path. It first extracts the path using fallbacks ('path', 'filepath', 'location', or '.'), handles potential LLM list/dict inputs, normalizes the path by removing '@ROOT/' or '@ROOT', and then performs a security check to ensure the resolved path remains within the project boundaries before returning the absolute path.",
+      "params": {
+        "params": "A dictionary containing path keys such as 'path', 'filepath', or 'location'"
+      },
+      "returns": "The absolute, normalized path string within the project root",
+      "raises": [
+        "PermissionError when the resolved path attempts to access outside the project boundaries"
+      ],
+      "side_effects": "Reads the project root path from the environment and resolves file system paths",
+      "calls": [
+        "get_project_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#sanitize_output_path",
+      "label": "Function",
+      "name": "sanitize_output_path",
+      "parent": "",
+      "signature": "def sanitize_output_path(full_path: str) -> str:",
+      "description": "Converts an absolute filesystem path back into the project-relative '@ROOT' format suitable for LLM consumption. It checks if the path starts with the project root; if so, it returns the path prefixed with '@ROOT/' or '@ROOT' if it is the root itself. If the path is outside the project root, it returns the literal string \"EXTERNAL_PATH\".",
+      "params": {
+        "full_path": "The absolute path obtained from the filesystem"
+      },
+      "returns": "The path represented in the @ROOT format, or \"EXTERNAL_PATH\" if outside the project",
+      "raises": [],
+      "side_effects": "Reads the project root path from the environment",
+      "calls": [
+        "get_project_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#ensure_list",
+      "label": "Function",
+      "name": "ensure_list",
+      "parent": "",
+      "signature": "def ensure_list(input_val: Any) -> List[str]:",
+      "description": "Ensures the provided input value is a list of strings. It handles existing lists, strips and cleans string inputs, and attempts to parse JSON strings; if JSON parsing fails, it defaults to treating the entire string as a single list element.",
+      "params": {
+        "input_val": "The value to check and convert"
+      },
+      "returns": "A list containing the string representations of the input",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#_resolve_path",
+      "label": "Method",
+      "name": "_resolve_path",
+      "parent": "",
+      "signature": "def _resolve_path = resolve_path",
+      "description": "A backwards-compatible alias for resolve_path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/base.py#_sanitize_output_path",
+      "label": "Method",
+      "name": "_sanitize_output_path",
+      "parent": "",
+      "signature": "def _sanitize_output_path = sanitize_output_path",
+      "description": "A backwards-compatible alias for sanitize_output_path.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

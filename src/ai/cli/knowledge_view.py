@@ -3,11 +3,74 @@ How `ai knowledge build` looks in the terminal: the agent TUI's card, bullets an
 Pure functions returning ANSI strings, so they can be tested without a terminal.
 """
 
+import atexit
 import os
+import sys
+import threading
 from typing import Any, Dict, List, Optional
 
 from ai.agents.chat_ui import renderer as R
 from ai.agents.terminal_ui import TerminalUI
+
+class Busy:
+    """
+    An animated one-line status ("✻ Preparing the knowledge build…") while there is nothing else
+    to show. Only on a terminal; stop() clears the line so the next output starts clean.
+    """
+
+    def __init__(self, stream=None, interval: float = 0.1):
+        self.stream = stream
+        self.interval = interval
+        self.text = ""
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
+
+    @property
+    def active(self) -> bool:
+        return self._thread is not None
+
+    def _out(self):
+        return self.stream or sys.stdout
+
+    def start(self, text: str) -> None:
+        self.text = text
+        if self.active or not self._out().isatty():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._spin, name="knowledge-busy", daemon=True)
+        self._thread.start()
+        atexit.register(self.stop)
+
+    def update(self, text: str) -> None:
+        self.text = text
+
+    def _spin(self) -> None:
+        frame = 0
+        while not self._stop.is_set():
+            with self._lock:
+                if self._stop.is_set():
+                    break
+                spinner = R.SPINNER_FRAMES[frame % len(R.SPINNER_FRAMES)]
+                out = self._out()
+                out.write(f"\r\033[2K  {TerminalUI.PRIMARY}{spinner}{R.RESET} {R.GREY}{self.text}…{R.RESET}")
+                out.flush()
+            frame += 1
+            self._stop.wait(self.interval)
+
+    def stop(self) -> None:
+        if not self.active:
+            return
+        with self._lock:
+            self._stop.set()
+            out = self._out()
+            out.write("\r\033[2K")
+            out.flush()
+        self._thread.join(timeout=1)
+        self._thread = None
+
+
+busy = Busy()
 
 MAX_LISTED = 15  # files shown in the summary; the rest is counted
 STATUS_LABEL = {"missing": "new", "outdated": "changed", "error": "failed before", "ok": "up to date"}
@@ -88,12 +151,40 @@ def render_question(preview: Dict[str, Any]) -> str:
     return f"{head}\n  {R.GREEN}y{R.RESET} build   {R.RED}n{R.RESET} cancel"
 
 
-def render_progress(event: Dict[str, Any], eta_minutes: Optional[float] = None) -> Optional[str]:
+class Eta:
+    """
+    Two estimates of the time left, in minutes, from the model calls still to make:
+
+    - ``files``: the average of the calls so far (seconds the builder measured per file and kind);
+    - ``session``: the wall time since the previous finished call, times the calls left. It follows
+      what the build waits for right now, e.g. a free slot on a server busy with other models.
+    """
+
+    def __init__(self, calls: int, clock=None):
+        import time
+        self.calls = max(0, int(calls or 0))
+        self.clock = clock or time.time
+        self.finished = 0
+        self.model_seconds = 0.0
+        self.last = self.clock()
+
+    def finish(self, seconds: float) -> Dict[str, float]:
+        """Records a finished call (done or failed) and returns {"files", "session"} (minutes left)."""
+        now = self.clock()
+        gap, self.last = now - self.last, now
+        self.finished += 1
+        self.model_seconds += float(seconds or 0)
+        left = max(0, self.calls - self.finished)
+        return {"files": self.model_seconds / self.finished * left / 60, "session": gap * left / 60}
+
+
+def render_progress(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> Optional[str]:
     """One line per finished file and kind (the start of each one is shown by the live line)."""
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
     label = f"{event['kind']:<9} {event['file']}"
     if event["event"] == "done":
-        eta = f" · ETA {eta_minutes:.1f}m" if eta_minutes else ""
+        eta = (f" · ETA {eta['files']:.1f}m · session {eta['session']:.1f}m"
+               if eta and (eta.get("files") or eta.get("session")) else "")
         return f"{R.GREEN}{R.BULLET}{R.RESET} {where} {label} {R.GREY}{event['seconds']}s{eta}{R.RESET}"
     if event["event"] == "failed":
         return (f"{R.RED}{R.BULLET}{R.RESET} {where} {label}\n"

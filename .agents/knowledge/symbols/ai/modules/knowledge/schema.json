@@ -1,0 +1,270 @@
+{
+  "source_path": "/ai/modules/knowledge/schema.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/knowledge/schema.py#_Loose",
+      "label": "Class",
+      "name": "_Loose",
+      "parent": "",
+      "signature": "class _Loose(BaseModel):",
+      "description": "A base model that allows extra fields in the data structure by configuring Pydantic to permit them.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#ComponentInfo",
+      "label": "Class",
+      "name": "ComponentInfo",
+      "parent": "_Loose",
+      "signature": "class ComponentInfo(_Loose):",
+      "description": "Represents metadata for a component, containing its name, source path, and documentation path.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "ValueError when source_path is empty or whitespace"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#VectorInfo",
+      "label": "Class",
+      "name": "VectorInfo",
+      "parent": "_Loose",
+      "signature": "class VectorInfo(_Loose):",
+      "description": "Stores the semantic summary associated with a knowledge artifact.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#GraphNode",
+      "label": "Class",
+      "name": "GraphNode",
+      "parent": "_Loose",
+      "signature": "class GraphNode(_Loose):",
+      "description": "Represents a node within a knowledge graph, defined by an ID, label, and name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#GraphEdge",
+      "label": "Class",
+      "name": "GraphEdge",
+      "parent": "_Loose",
+      "signature": "class GraphEdge(_Loose):",
+      "description": "Represents a directed edge in a knowledge graph, linking a source node to a target node with a specific relation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#ComponentMeta",
+      "label": "Class",
+      "name": "ComponentMeta",
+      "parent": "_Loose",
+      "signature": "class ComponentMeta(_Loose):",
+      "description": "Holds metadata about the component's operational context, including environment variables and external dependencies.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#ComponentDoc",
+      "label": "Class",
+      "name": "ComponentDoc",
+      "parent": "_Loose",
+      "signature": "class ComponentDoc(_Loose):",
+      "description": "Serves as the primary schema for a component knowledge JSON document, aggregating component info, graph structures, and metadata.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#Symbol",
+      "label": "Class",
+      "name": "Symbol",
+      "parent": "_Loose",
+      "signature": "class Symbol(_Loose):",
+      "description": "Represents a single symbol (class, method, function) extracted from a source file, containing detailed metadata about it.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "ValueError when symbol name is empty or whitespace"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#SymbolsDoc",
+      "label": "Class",
+      "name": "SymbolsDoc",
+      "parent": "_Loose",
+      "signature": "class SymbolsDoc(_Loose):",
+      "description": "Defines the schema for a symbol reference JSON document, containing the source path and a list of extracted symbols.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "ValueError when source_path is empty or whitespace"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#parse_symbols",
+      "label": "Function",
+      "name": "parse_symbols",
+      "parent": "",
+      "signature": "def parse_symbols(data: Dict[str, Any]) -> SymbolsDoc:",
+      "description": "Validates an input dictionary against the SymbolsDoc schema, returning a validated SymbolsDoc object.",
+      "params": {
+        "data": "The dictionary containing the symbol data to validate"
+      },
+      "returns": "a validated SymbolsDoc object",
+      "raises": [
+        "pydantic.ValidationError when the input data is invalid"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#parse_component",
+      "label": "Function",
+      "name": "parse_component",
+      "parent": "",
+      "signature": "def parse_component(data: Dict[str, Any]) -> ComponentDoc:",
+      "description": "Validates an input dictionary against the ComponentDoc schema, returning a validated ComponentDoc object.",
+      "params": {
+        "data": "The dictionary containing the component knowledge data to validate"
+      },
+      "returns": "a validated ComponentDoc object",
+      "raises": [
+        "pydantic.ValidationError when the input data is invalid"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#looks_like_component",
+      "label": "Function",
+      "name": "looks_like_component",
+      "parent": "",
+      "signature": "def looks_like_component(data: Any) -> bool:",
+      "description": "Performs a quick check to determine if the provided dictionary structure matches the component knowledge JSON format by checking for a 'component' key whose value is a dictionary.",
+      "params": {
+        "data": "The input data structure to check"
+      },
+      "returns": "True if the data looks like a component document, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#looks_like_symbols",
+      "label": "Function",
+      "name": "looks_like_symbols",
+      "parent": "",
+      "signature": "def looks_like_symbols(data: Any) -> bool:",
+      "description": "Performs a quick check to determine if the provided dictionary structure matches the symbol reference JSON format by verifying the presence of a 'symbols' list and 'source_path' string, while ensuring no 'component' key exists.",
+      "params": {
+        "data": "The input data structure to check"
+      },
+      "returns": "True if the data looks like a symbol document, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#file_key",
+      "label": "Function",
+      "name": "file_key",
+      "parent": "",
+      "signature": "def file_key(path: str) -> str:",
+      "description": "Normalizes a given path string by replacing backslashes with forward slashes, stripping prefixes like '@ROOT' and './', and removing duplicate slashes, while preserving the file extension.",
+      "params": {
+        "path": "The path string to normalize"
+      },
+      "returns": "The normalized path key, retaining the file extension",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#path_key",
+      "label": "Function",
+      "name": "path_key",
+      "parent": "",
+      "signature": "def path_key(path: str) -> str:",
+      "description": "Normalizes a source or document path into a canonical key shared across code, knowledge JSON, and documentation by stripping any file extension using a regex.",
+      "params": {
+        "path": "The path string to normalize"
+      },
+      "returns": "The canonical path key without file extension",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#code_first",
+      "label": "Function",
+      "name": "code_first",
+      "parent": "",
+      "signature": "def code_first(key: str) -> tuple:",
+      "description": "Generates a sort key tuple that prioritizes code files over markup, style, and data files when multiple files share the same base name.",
+      "params": {
+        "key": "The path key to be sorted"
+      },
+      "returns": "A tuple used for sorting, where the first element indicates if the extension is non-code",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/schema.py#relative_key",
+      "label": "Function",
+      "name": "relative_key",
+      "parent": "",
+      "signature": "def relative_key(path: str, root: str) -> str:",
+      "description": "Calculates the path key of a given path relative to a specified root directory, provided the path does not navigate above the root.",
+      "params": {
+        "path": "The path whose key is to be calculated",
+        "root": "The root directory against which the path is relative"
+      },
+      "returns": "The path key of the path relative to the root, or the path key of the original path if relative calculation fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/modules/voice/__init__.py",
+    "doc_path": "/ai/modules/voice/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the package initialization entry point for all voice-related functionalities within the AI system. Its primary architectural role is to define the accessible interface for the 'voice' package. It contains no runtime logic, configuration, or external dependencies, serving purely as a namespace definition point for downstream consumers."
+  },
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

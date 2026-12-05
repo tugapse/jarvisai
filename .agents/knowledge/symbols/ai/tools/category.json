@@ -1,0 +1,152 @@
+{
+  "source_path": "/ai/tools/category.py",
+  "symbols": [
+    {
+      "id": "src/ai/tools/category.py#CATEGORY_NAME_RE",
+      "label": "Constant",
+      "name": "CATEGORY_NAME_RE",
+      "parent": "",
+      "signature": "re.compile(r\"^[a-z][a-z0-9_]{1,39}$\")",
+      "description": "A compiled regular expression used to validate the naming convention of a ToolCategory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#MAX_DESCRIPTION_CHARS",
+      "label": "Constant",
+      "name": "MAX_DESCRIPTION_CHARS",
+      "parent": "",
+      "signature": "120",
+      "description": "The maximum allowed length for the description string of a ToolCategory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#ToolCategoryError",
+      "label": "Class",
+      "name": "ToolCategoryError",
+      "parent": "",
+      "signature": "class ToolCategoryError(ValueError):",
+      "description": "Represents an error that occurs when a category or one of its constituent tools fails to adhere to the defined ToolCategory contract.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#ToolCategory",
+      "label": "Class",
+      "name": "ToolCategory",
+      "parent": "",
+      "signature": "class ToolCategory(ABC):",
+      "description": "Serves as the abstract contract that any group of agent tools must implement. It defines required attributes like name and description, and mandates the implementation of methods to expose the category's tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#ToolCategory.get_category_tools",
+      "label": "Method",
+      "name": "ToolCategory.get_category_tools",
+      "parent": "ToolCategory",
+      "signature": "def get_category_tools(self) -> List[Callable]:",
+      "description": "Retrieves all the callable functions that constitute the tools belonging to this category. This method may return a different list over time, such as after data loading.",
+      "params": {},
+      "returns": "a list of callable functions",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#ToolCategory.describe_open",
+      "label": "Method",
+      "name": "ToolCategory.describe_open",
+      "parent": "ToolCategory",
+      "signature": "def describe_open(self) -> Optional[str]:",
+      "description": "Provides optional extra text that is displayed beneath the category's tools once the category has been unlocked by the agent system.",
+      "params": {},
+      "returns": "an optional string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#tool_name",
+      "label": "Function",
+      "name": "tool_name",
+      "parent": "",
+      "signature": "def tool_name(fn: Callable) -> str:",
+      "description": "Extracts the name attribute from a given callable function object. It returns an empty string if the name attribute is not present.",
+      "params": {
+        "fn": "the callable function"
+      },
+      "returns": "the name of the function, or an empty string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#_has_named_params",
+      "label": "Function",
+      "name": "_has_named_params",
+      "parent": "",
+      "signature": "def _has_named_params(fn: Callable) -> bool:",
+      "description": "Checks if a callable function accepts any named parameters besides positional arguments and variable arguments. It specifically excludes 'self' from the check.",
+      "params": {
+        "fn": "the callable function"
+      },
+      "returns": "True if the function has named parameters, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/tools/category.py#validate_category",
+      "label": "Function",
+      "name": "validate_category",
+      "parent": "",
+      "signature": "def validate_category(category: ToolCategory) -> Dict[str, Callable]:",
+      "description": "Validates an instance of ToolCategory against a strict set of contractual rules. It verifies the name format, description constraints, and ensures all retrieved tools meet documentation and signature requirements. It returns a dictionary mapping tool names to their callable functions.",
+      "params": {
+        "category": "an instance of ToolCategory to validate"
+      },
+      "returns": "a dictionary mapping tool names to callable functions",
+      "raises": [
+        "ToolCategoryError when the instance is not a ToolCategory",
+        "ToolCategoryError when the category name does not match the defined regex",
+        "ToolCategoryError when the description is missing or invalid",
+        "ToolCategoryError when the description contains newlines or exceeds the character limit",
+        "ToolCategoryError when get_category_tools() raises an exception",
+        "ToolCategoryError when a retrieved item is not a callable function",
+        "ToolCategoryError when a function is not marked with _is_tool=True",
+        "ToolCategoryError when a function lacks a docstring",
+        "ToolCategoryError when a function with named parameters lacks an 'Args:' section in its docstring",
+        "ToolCategoryError when a tool name is duplicated within the category"
+      ],
+      "side_effects": "",
+      "calls": [
+        "ToolCategory.get_category_tools",
+        "tool_name",
+        "_has_named_params"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "source_path": "/ai/cli/tools.py",
+  "symbols": [
+    {
+      "id": "src/ai/cli/tools.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"tools\"",
+      "description": "Defines the name used for the 'tools' subcommand in the CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"Create your own agent tools\"",
+      "description": "Provides a brief help string for the 'tools' subcommand.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a ToolCategory. Add the tool names to an agent's \\\"tools\\\" list in a pipeline to use them.\\n\\n  ai tools create NAME             write a ready-to-load skeleton\\n\"\"\"",
+      "description": "Describes the purpose of user tools, noting they are Python files containing @tool functions belonging to a ToolCategory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"create_tool\": None}",
+      "description": "A dictionary holding default values for command-line arguments.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {\"--create-tool\": \"ai tools create\"}",
+      "description": "A dictionary mapping legacy command-line arguments to their modern equivalents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the 'tools' subcommand and its 'create' action with the provided subparsers object.",
+      "params": {
+        "subparsers": "The object used to register subcommands.",
+        "parent": "The parent object for the command structure."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.cli.base.add_command",
+        "ai.cli.base.add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds a legacy command-line argument to the provided parser object.",
+      "params": {
+        "parser": "The parser object to which the argument is added."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#tool_base_name",
+      "label": "Function",
+      "name": "tool_base_name",
+      "parent": "",
+      "signature": "def tool_base_name(raw: str) -> str:",
+      "description": "Sanitizes a raw string input into a valid Python identifier suitable for filenames and function names. It replaces non-alphanumeric characters (except underscores) with underscores, strips leading/trailing underscores, and prefixes the name with 'tool_' if it does not start with a letter.",
+      "params": {
+        "raw": "The raw string input from the user."
+      },
+      "returns": "The sanitized string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#build_tool_skeleton",
+      "label": "Function",
+      "name": "build_tool_skeleton",
+      "parent": "",
+      "signature": "def build_tool_skeleton(function_name: str) -> str:",
+      "description": "Generates the complete Python source code string for a new user tool file. This template includes boilerplate for defining a @tool function within a ToolCategory, ensuring the structure adheres to the requirements expected by the tool loader.",
+      "params": {
+        "function_name": "The name of the function that will be created in the skeleton."
+      },
+      "returns": "A string containing the full Python source code.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#create_tool",
+      "label": "Function",
+      "name": "create_tool",
+      "parent": "",
+      "signature": "def create_tool(prog, args, directory_manager) -> None:",
+      "description": "Handles the CLI command to create a new tool skeleton file. It validates the input name, sanitizes it, determines the target path, checks for existence, generates the skeleton content, and writes it to disk. It exits with an error if the name is invalid or the file already exists.",
+      "params": {
+        "prog": "Program name.",
+        "args": "The parsed command-line arguments containing the tool name.",
+        "directory_manager": "The service responsible for managing file paths."
+      },
+      "returns": "None.",
+      "raises": [
+        "SystemExit when the tool name is invalid or the file already exists"
+      ],
+      "side_effects": "Writes a new Python file to the user tools directory; calls functions in ai.functions and ai.color.",
+      "calls": [
+        "ai.functions.error",
+        "sys.exit",
+        "directory_manager.get_user_tools_directory",
+        "ai.functions.ensure_directory_exists",
+        "os.path.join",
+        "ai.functions.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/tools.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (create_tool,)",
+      "description": "A tuple listing functions that should be run during maintenance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

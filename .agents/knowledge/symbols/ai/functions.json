@@ -1,0 +1,444 @@
+{
+  "source_path": "/ai/functions.py",
+  "symbols": [
+    {
+      "id": "/ai/functions.py#get_system_info_prompt_concise",
+      "label": "Function",
+      "name": "get_system_info_prompt_concise",
+      "parent": "",
+      "signature": "def get_system_info_prompt_concise() -> dict:",
+      "description": "Gathers and formats essential system information into a highly concise dictionary for LLM token efficiency. It captures the current time and constructs a string detailing the operating system details.",
+      "params": {},
+      "returns": "A dictionary containing 'time' and 'os' system information.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#set_console_title",
+      "label": "Function",
+      "name": "set_console_title",
+      "parent": "",
+      "signature": "def set_console_title(title):",
+      "description": "Sets the console title based on the operating system. It uses the 'title' command on Windows or ANSI escape codes on other systems.",
+      "params": {
+        "title": "The new title for the console."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies the console title",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#clear_console",
+      "label": "Function",
+      "name": "clear_console",
+      "parent": "",
+      "signature": "def clear_console():",
+      "description": "Clears the console screen by executing the appropriate system command ('clear' or 'cls') based on the platform.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "clears the console output",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#beep_console",
+      "label": "Function",
+      "name": "beep_console",
+      "parent": "",
+      "signature": "def beep_console():",
+      "description": "Emits a console beep sound to draw attention to the user.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "produces a console beep",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#get_files",
+      "label": "Function",
+      "name": "get_files",
+      "parent": "",
+      "signature": "def get_files(directory, extension=None) -> list[ContextFile]:",
+      "description": "Searches a specified directory and its subdirectories recursively to find files matching an optional extension. If the directory does not exist, it logs an error and terminates the process.",
+      "params": {
+        "directory": "The directory to search for files.",
+        "extension": "The file extension to filter by (e.g., \".txt\", \"py\")."
+      },
+      "returns": "A list of ContextFile objects representing the found files.",
+      "raises": [
+        "sys.exit(1) if the directory does not exist"
+      ],
+      "side_effects": "reads the file system",
+      "calls": [
+        "ContextFile"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#read_file",
+      "label": "Function",
+      "name": "read_file",
+      "parent": "",
+      "signature": "def read_file(filename):",
+      "description": "Reads the entire content of a specified file, returning it as a string. It exits the application if the file is not found or if any reading error occurs.",
+      "params": {
+        "filename": "The name of the file to read."
+      },
+      "returns": "The contents of the specified file as a string.",
+      "raises": [
+        "sys.exit(1) if the file does not exist",
+        "sys.exit(1) if an exception occurs during reading"
+      ],
+      "side_effects": "reads the file system",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#resolve_path_and_get_content",
+      "label": "Function",
+      "name": "resolve_path_and_get_content",
+      "parent": "",
+      "signature": "def resolve_path_and_get_content(input_value: str, base_folder_setting: ProgramSetting, default_ext: str = \".md\") -> str:",
+      "description": "Resolves an input string to file content by checking two locations: first, a user-specific directory defined by a configuration setting, and second, the input string itself as a direct path. It returns the content or an empty string if neither location yields a file.",
+      "params": {
+        "input_value": "The value from the command-line argument.",
+        "base_folder_setting": "The config key for the user-specific directory.",
+        "default_ext": "The default extension to append if none is present (default is \".md\")."
+      },
+      "returns": "The content of the file or an empty string if not found.",
+      "raises": [],
+      "side_effects": "reads the file system",
+      "calls": [
+        "ProgramConfig.get_current"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#write_to_file",
+      "label": "Function",
+      "name": "write_to_file",
+      "parent": "",
+      "signature": "def write_to_file(filename, content, filemode=FILE_MODE_CREATE, silent=False):",
+      "description": "Writes the provided content to a file, ensuring that the necessary parent directories exist beforehand. It exits if a write error occurs unless the 'silent' flag is set to True.",
+      "params": {
+        "filename": "The name of the file to write.",
+        "content": "The content to be written to the file.",
+        "filemode": "The mode in which to open the file (default is 'w').",
+        "silent": "If True, suppresses logging of write errors."
+      },
+      "returns": "",
+      "raises": [
+        "sys.exit(1) if a write exception occurs and silent is False"
+      ],
+      "side_effects": "writes to the file system",
+      "calls": [
+        "ensure_directory_exists"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#format_execution_time",
+      "label": "Function",
+      "name": "format_execution_time",
+      "parent": "",
+      "signature": "def format_execution_time(start_time, end_time):",
+      "description": "Calculates the duration between two datetime objects and formats it into a standardized HH:MM:SS string. It returns 'N/A' if either input time is None.",
+      "params": {
+        "start_time": "The starting timestamp.",
+        "end_time": "The ending timestamp."
+      },
+      "returns": "The formatted time string (HH:MM:SS) or \"N/A\".",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#get_root_directory",
+      "label": "Function",
+      "name": "get_root_directory",
+      "parent": "",
+      "signature": "def get_root_directory() -> str:",
+      "description": "Retrieves the configured root directory path from the current configuration instance. If the configuration is not loaded or the specific setting is missing, it falls back to a default path constructed using the user's home directory.",
+      "params": {},
+      "returns": "The absolute path to the root directory.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ProgramConfig.get_current"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#ensure_directory_exists",
+      "label": "Function",
+      "name": "ensure_directory_exists",
+      "parent": "",
+      "signature": "def ensure_directory_exists(path: str,silent=False):",
+      "description": "Checks if a given directory path exists; if not, it creates the directory and any necessary parent directories. It logs the creation event unless the 'silent' flag is active, and terminates on OSError.",
+      "params": {
+        "path": "The path of the directory to ensure.",
+        "silent": "If True, suppresses log messages about directory creation."
+      },
+      "returns": "",
+      "raises": [
+        "sys.exit(1) if an OSError occurs and silent is False"
+      ],
+      "side_effects": "mutates the file system by creating directories",
+      "calls": [
+        "os.makedirs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#log",
+      "label": "Function",
+      "name": "log",
+      "parent": "",
+      "signature": "def log(text, start_line=\"[ * ]\", level=\"INFO\", **kargs):",
+      "description": "Logs an informational message by first formatting it with appropriate color coding based on the level. It writes the formatted text to the active log file if configured, writes the raw text to the session log file if configured, and prints the formatted text to standard output unless LOCK_LOG is True.",
+      "params": {
+        "text": "The message content to log.",
+        "start_line": "The prefix marker for the log entry (default is '[ * ]').",
+        "level": "The severity level of the log (e.g., \"INFO\", \"ERROR\").",
+        "kargs": "Additional keyword arguments passed to print."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to log files, prints to stdout",
+      "calls": [
+        "get_formatted_text",
+        "write_to_file"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#debug",
+      "label": "Function",
+      "name": "debug",
+      "parent": "",
+      "signature": "def debug(text, start_line=\"[ # ]\",  level=\"DEBUG\", **kargs):",
+      "description": "Logs a debug message by formatting it and writing it to the active log file (with a modified filename) and the session log file (with a modified filename). It prints the formatted text to standard output only if LOCK_DEBUG is False.",
+      "params": {
+        "text": "The debug message content.",
+        "start_line": "The prefix marker for the debug entry (default is '[ # ]').",
+        "level": "The severity level of the log.",
+        "kargs": "Additional keyword arguments passed to print."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to log files, prints to stdout",
+      "calls": [
+        "get_formatted_text",
+        "write_to_file"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#error",
+      "label": "Function",
+      "name": "error",
+      "parent": "",
+      "signature": "def error(text, start_line=\"[ !! ]\",  level=\"ERROR\", **kargs):",
+      "description": "Logs an error message by prepending it with a timestamp, file name, and line number. It writes this detailed log to the active error file and session error file, and always prints the formatted message to standard output.",
+      "params": {
+        "text": "The error message content.",
+        "start_line": "The prefix marker for the error entry (default is '[ !! ]').",
+        "level": "The severity level of the log.",
+        "kargs": "Additional keyword arguments passed to print."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "writes to log files, prints to stdout",
+      "calls": [
+        "get_formatted_text",
+        "write_to_file"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#out",
+      "label": "Function",
+      "name": "out",
+      "parent": "",
+      "signature": "def out(text,  level=\"\", **kargs):",
+      "description": "Prints a message directly to standard output after applying color formatting based on the specified level. It ensures the output buffer is immediately flushed.",
+      "params": {
+        "text": "The message content to print.",
+        "level": "The severity level for formatting.",
+        "kargs": "Additional keyword arguments passed to print."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "prints to stdout",
+      "calls": [
+        "get_formatted_text"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#get_formatted_text",
+      "label": "Function",
+      "name": "get_formatted_text",
+      "parent": "",
+      "signature": "def get_formatted_text(text, level=\"INFO\", start_line=\"[ * ]\"):",
+      "description": "Applies ANSI color formatting to the input text based on the provided severity level. It prefixes the text with the specified start line marker.",
+      "params": {
+        "text": "The raw text message.",
+        "level": "The severity level (\"INFO\", \"WARNING\", \"ERROR\", \"DEBUG\").",
+        "start_line": "The prefix marker to include in the output."
+      },
+      "returns": "The text with applied ANSI color codes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#get_logo_asci",
+      "label": "Function",
+      "name": "get_logo_asci",
+      "parent": "",
+      "signature": "def get_logo_asci():",
+      "description": "Returns a multi-line string containing the application's ASCII art logo, colored cyan.",
+      "params": {},
+      "returns": "The ASCII art representation of the logo.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#FILE_MODE_APPEND",
+      "label": "Constant",
+      "name": "FILE_MODE_APPEND",
+      "parent": "",
+      "signature": "FILE_MODE_APPEND = \"a\"",
+      "description": "A constant string representing the file open mode for appending data to an existing file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#FILE_MODE_CREATE",
+      "label": "Constant",
+      "name": "FILE_MODE_CREATE",
+      "parent": "",
+      "signature": "FILE_MODE_CREATE = \"w\"",
+      "description": "A constant string representing the file open mode for creating or overwriting a file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#LOCK_LOG",
+      "label": "Constant",
+      "name": "LOCK_LOG",
+      "parent": "",
+      "signature": "LOCK_LOG = False",
+      "description": "A global flag that controls whether messages are printed to stdout during logging operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#LOCK_DEBUG",
+      "label": "Constant",
+      "name": "LOCK_DEBUG",
+      "parent": "",
+      "signature": "LOCK_DEBUG = True",
+      "description": "A global flag that controls whether debug messages are printed to stdout during logging operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#ACTIVE_ERROR_FILENAME",
+      "label": "Constant",
+      "name": "ACTIVE_ERROR_FILENAME",
+      "parent": "",
+      "signature": "ACTIVE_ERROR_FILENAME = None",
+      "description": "A global variable holding the path to the file where critical errors are appended.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#SESSION_ERROR_FILENAME",
+      "label": "Constant",
+      "name": "SESSION_ERROR_FILENAME",
+      "parent": "",
+      "signature": "SESSION_ERROR_FILENAME = None",
+      "description": "A global variable holding the path to the file where session errors are appended.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#ACTIVE_LOG_FILENAME",
+      "label": "Constant",
+      "name": "ACTIVE_LOG_FILENAME",
+      "parent": "",
+      "signature": "ACTIVE_LOG_FILENAME = None",
+      "description": "A global variable holding the path to the file where general logs are appended.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#SESSION_LOG_FILENAME",
+      "label": "Constant",
+      "name": "SESSION_LOG_FILENAME",
+      "parent": "",
+      "signature": "SESSION_LOG_FILENAME = None",
+      "description": "A global variable holding the path to the file where session logs are appended.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/functions.py#ALLOW_CLEAR_CONSOLE",
+      "label": "Constant",
+      "name": "ALLOW_CLEAR_CONSOLE",
+      "parent": "",
+      "signature": "ALLOW_CLEAR_CONSOLE = False",
+      "description": "A global flag controlling whether the console clearing function is permitted to run.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

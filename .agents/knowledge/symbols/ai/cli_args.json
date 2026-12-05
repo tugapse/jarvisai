@@ -1,0 +1,407 @@
+{
+  "source_path": "/ai/cli_args.py",
+  "symbols": [
+    {
+      "id": "/ai/cli_args.py#_local_endpoint",
+      "label": "Function",
+      "name": "_local_endpoint",
+      "parent": "",
+      "signature": "def _local_endpoint(host: str, port)",
+      "description": "Constructs a standard HTTP URL string that a client on the same machine can use to reach the server. It normalizes the host address if it is a wildcard or contains port information.",
+      "params": {
+        "host": "The host address string",
+        "port": "The port number"
+      },
+      "returns": "The fully qualified URL string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs",
+      "label": "Class",
+      "name": "CliArgs",
+      "parent": "",
+      "signature": "class CliArgs:",
+      "description": "Main orchestrator for CLI input. Handles mode dispatching and ensures proper initialization based on the user's intent.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs.parse_args",
+      "label": "Method",
+      "name": "CliArgs.parse_args",
+      "parent": "CliArgs",
+      "signature": "def parse_args(self, prog, args, args_parser: argparse.ArgumentParser, directory_manager: DirectoryManager) -> None:",
+      "description": "Analyzes arguments to decide if JARVIS acts as a Brain (Server), a Body (Client), or a Standalone agent. It runs maintenance, checks for server mode, handles local/direct tasks, and finally dispatches to agent mode or direct message handling.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments.",
+        "args_parser": "The argument parser object.",
+        "directory_manager": "The directory management service."
+      },
+      "returns": "None",
+      "raises": [
+        "SystemExit: Exits the program upon successful execution of a specific CLI command."
+      ],
+      "side_effects": "Calls cli.run_maintenance, checks for server/relay flags, calls cli.run_after_model, calls _handle_local_direct_mode, calls _handle_agent_mode, and calls _has_message.",
+      "calls": [
+        "cli.run_maintenance",
+        "self._is_print_chat",
+        "self._handle_server_mode",
+        "cli.run_after_model",
+        "self._handle_local_direct_mode",
+        "self._handle_agent_mode",
+        "self._has_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._handle_server_mode",
+      "label": "Method",
+      "name": "CliArgs._handle_server_mode",
+      "parent": "CliArgs",
+      "signature": "def _handle_server_mode(self, prog:Program, args):",
+      "description": "Initializes and starts the JARVIS server mode. It retrieves host and port from configuration, normalizes the relay URL, initializes BrainHub, loads modules, and starts the JarvisServerModule.",
+      "params": {
+        "prog": "The main program instance containing configuration and models.",
+        "args": "The parsed arguments, which must contain the --server flag."
+      },
+      "returns": "",
+      "raises": [
+        "KeyboardInterrupt: Catches Ctrl+C to gracefully shut down the server."
+      ],
+      "side_effects": "Mutates global state via ProcessManager.set_state, starts the server process, and exits on KeyboardInterrupt.",
+      "calls": [
+        "normalize_relay_url",
+        "is_self_relay",
+        "BrainHub",
+        "func.out",
+        "brain_hub.relay_health",
+        "func.error",
+        "brain_hub.get_brain",
+        "brain_hub.start_idle_unloader",
+        "prog.modules.load_all",
+        "JarvisServerModule",
+        "server.initialize",
+        "ProcessManager.set_state",
+        "brain_hub._publish_activity",
+        "server.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._handle_local_direct_mode",
+      "label": "Method",
+      "name": "CliArgs._handle_local_direct_mode",
+      "parent": "CliArgs",
+      "signature": "def _handle_local_direct_mode(self, prog, args,directory_manager:DirectoryManager):",
+      "description": "Executes the standard non-agent loop for one-shot tasks and context loading. It sequentially checks for the presence of output files, images, folders, files, tasks, and task files to build context before proceeding.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The directory management service."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates prog.write_to_file and prog.output_filename if output_file is present; adds messages to prog.chat if files/folders are loaded.",
+      "calls": [
+        "self._has_output_files",
+        "self._has_image",
+        "self._has_folder",
+        "self._has_file",
+        "self._has_task_file",
+        "self._has_task"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._handle_agent_mode",
+      "label": "Method",
+      "name": "CliArgs._handle_agent_mode",
+      "parent": "CliArgs",
+      "signature": "def _handle_agent_mode(self, prog:Program, args:Program, directory_manager:DirectoryManager):",
+      "description": "Handles the execution of the agent pipeline. It first resolves a session ID if --resume is used. It then determines user input by prioritizing task files, predefined tasks, and piped stdin. If no input is found and the terminal is interactive, it enters chat mode; otherwise, it runs the one-shot agent.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments, including task/message input.",
+        "directory_manager": "The directory management service for loading user tools."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: Exits after the agent loop completes or fails."
+      ],
+      "side_effects": "Mutates args.session_id; calls run_one_shot, which manages the execution and determines the final exit code.",
+      "calls": [
+        "self._resolve_resume_session",
+        "func.read_file",
+        "os.path.join",
+        "func.error",
+        "sys.exit",
+        "read_piped_stdin",
+        "self._handle_agent_chat",
+        "run_one_shot",
+        "self.agent_exit_code"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs.AGENT_EXIT_CODES",
+      "label": "Constant",
+      "name": "AGENT_EXIT_CODES",
+      "parent": "CliArgs",
+      "signature": "AGENT_EXIT_CODES = {\"done\": 0, \"awaiting_user\": 0, \"cancelled\": 130}",
+      "description": "A dictionary mapping agent run reasons to their corresponding system exit codes, used for external process control.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs.agent_exit_code",
+      "label": "Method",
+      "name": "CliArgs.agent_exit_code",
+      "parent": "CliArgs",
+      "signature": "def agent_exit_code(cls, reason: str) -> int:",
+      "description": "Retrieves the correct system exit code for a one-shot agent run based on the provided termination reason.",
+      "params": {
+        "reason": "The reason the agent run ended (e.g., 'done', 'cancelled')."
+      },
+      "returns": "The integer exit code.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._resolve_resume_session",
+      "label": "Method",
+      "name": "CliArgs._resolve_resume_session",
+      "parent": "CliArgs",
+      "signature": "def _resolve_resume_session(self, args) -> Optional[str]:",
+      "description": "Resolves the --resume flag into a session ID. It first attempts to resolve an explicit ID provided in args. If none is given, it checks for existing sessions in the current directory. If interactive, it prompts the user to pick a session; otherwise, it requires an interactive terminal.",
+      "params": {
+        "args": "The parsed command-line arguments (uses --resume)."
+      },
+      "returns": "The session ID string to resume, or None if no session is found.",
+      "raises": [
+        "SystemExit: On an unknown or ambiguous ID, or when a picker is needed without a terminal."
+      ],
+      "side_effects": "Calls AgentSessionManager.list_sessions_detailed and potentially prompts the user via pick_session.",
+      "calls": [
+        "AgentSessionManager.list_sessions_detailed",
+        "resolve_session_id",
+        "func.error",
+        "sys.exit",
+        "pick_session"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._handle_agent_chat",
+      "label": "Method",
+      "name": "CliArgs._handle_agent_chat",
+      "parent": "CliArgs",
+      "signature": "def _handle_agent_chat(self, prog: Program, args, directory_manager: DirectoryManager, pipeline_path: str):",
+      "description": "Starts the interactive multi-turn agent chat interface using prompt_toolkit. It passes the program state, pipeline configuration, and session ID to the chat runner.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments (uses --session-id).",
+        "directory_manager": "The directory management service.",
+        "pipeline_path": "The pipeline configuration to load."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: On ValueError or general exception during chat execution."
+      ],
+      "side_effects": "Initiates the interactive chat session.",
+      "calls": [
+        "run_agent_chat",
+        "func.error",
+        "sys.exit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._is_print_chat",
+      "label": "Method",
+      "name": "CliArgs._is_print_chat",
+      "parent": "CliArgs",
+      "signature": "def _is_print_chat(self, args):",
+      "description": "Prints the content of a specified chat log file to the console. It searches for the file first in the local 'logs/chat' directory, and then in the path provided by the user.",
+      "params": {
+        "args": "The parsed arguments containing the chat file path."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: Exits after printing the chat or if the file is not found."
+      ],
+      "side_effects": "Prints content to stdout and exits.",
+      "calls": [
+        "ConsoleChatReader.load",
+        "func.error",
+        "sys.exit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_output_files",
+      "label": "Method",
+      "name": "CliArgs._has_output_files",
+      "parent": "CliArgs",
+      "signature": "def _has_output_files(self, prog, args):",
+      "description": "Checks if the --output_file argument is present. If it is, it sets the program's internal flag to write output to a file and stores the filename.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates prog.write_to_file and prog.output_filename.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_folder",
+      "label": "Method",
+      "name": "CliArgs._has_folder",
+      "parent": "CliArgs",
+      "signature": "def _has_folder(self, prog, args):",
+      "description": "Loads content from a specified directory into the chat context. It retrieves all files within the given directory and appends their content to the chat history as user messages.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments containing the directory path and extension."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates prog.chat by adding messages.",
+      "calls": [
+        "func.get_files",
+        "file_obj.load",
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_file",
+      "label": "Method",
+      "name": "CliArgs._has_file",
+      "parent": "CliArgs",
+      "signature": "def _has_file(self, prog, args):",
+      "description": "Loads content from one or more specified files into the chat context. It iterates over comma-separated file paths, reads the content of each, and adds it to the chat history.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments containing comma-separated file paths."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates prog.chat by adding messages.",
+      "calls": [
+        "func.read_file",
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_image",
+      "label": "Method",
+      "name": "CliArgs._has_image",
+      "parent": "CliArgs",
+      "signature": "def _has_image(self, prog, args):",
+      "description": "Adds image file paths to the chat context for multimodal processing. It iterates over comma-separated paths, adds them to prog.chat.images if they exist, and exits with an error if any path is missing.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments containing comma-separated image paths."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: If an image path does not exist (exit code 1)."
+      ],
+      "side_effects": "Mutates prog.chat.images.",
+      "calls": [
+        "os.path.exists",
+        "func.error",
+        "sys.exit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_task_file",
+      "label": "Method",
+      "name": "CliArgs._has_task_file",
+      "parent": "CliArgs",
+      "signature": "def _has_task_file(self, prog, args):",
+      "description": "Loads the content of a specific task file into the chat context by reading the file content and adding it as a user message.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments containing the task file path."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates prog.chat by adding messages.",
+      "calls": [
+        "func.read_file",
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_task",
+      "label": "Method",
+      "name": "CliArgs._has_task",
+      "parent": "CliArgs",
+      "signature": "def _has_task(self, prog, args):",
+      "description": "Loads a predefined task template from the configured tasks directory into the chat context. It constructs the expected path based on the task name provided and adds the file content to the chat history.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments containing the task name (e.g., 'summary')."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: If the task template does not exist (exit code 1)."
+      ],
+      "side_effects": "Mutates prog.chat by adding messages.",
+      "calls": [
+        "DirectoryManager().get_user_directory",
+        "os.path.join",
+        "os.path.exists",
+        "func.read_file",
+        "BaseModel.create_message"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli_args.py#CliArgs._has_message",
+      "label": "Method",
+      "name": "CliArgs._has_message",
+      "parent": "CliArgs",
+      "signature": "def _has_message(self, prog, args):",
+      "description": "Handles the final user message input. It first checks for piped stdin input (if other inputs exist) and adds it to the chat. Then, it adds the direct message if provided. Finally, it checks for image support in the LLM if images are present, and initiates the direct 'ask' process if any input exists.",
+      "params": {
+        "prog": "The main program instance.",
+        "args": "The parsed command-line arguments."
+      },
+      "returns": "",
+      "raises": [
+        "SystemExit: Exits after calling the ask function."
+      ],
+      "side_effects": "Mutates prog.chat by adding messages; calls ask, which may cause the program to exit.",
+      "calls": [
+        "read_piped_stdin",
+        "BaseModel.create_message",
+        "func.out",
+        "func.log",
+        "ask",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

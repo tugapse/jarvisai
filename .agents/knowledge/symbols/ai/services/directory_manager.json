@@ -1,0 +1,329 @@
+{
+  "source_path": "/ai/services/directory_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager",
+      "label": "Class",
+      "name": "DirectoryManager",
+      "parent": "",
+      "signature": "class DirectoryManager:",
+      "description": "Service that manages the creation and retrieval of various necessary directories for the AI application. It ensures that all required system and user directories (like logs, templates, tools, and pipelines) exist before the application attempts to use them.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.__init__",
+      "label": "Constructor",
+      "name": "DirectoryManager.__init__",
+      "parent": "DirectoryManager",
+      "signature": "def __init__(self):",
+      "description": "Initializes the DirectoryManager by setting up paths to the root, system, and user directories. It calls func.get_root_directory() to establish the root directory, and then constructs paths for system, user, and legacy user directories.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "func.get_root_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_user_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_user_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_user_directory(self):",
+      "description": "Retrieves the path to the main user data directory. It checks if the root directory contains markers ('task', 'tools', 'pipelines'); if so, it returns the root. If not, it checks the legacy user directory for markers; if found, it returns that. Otherwise, it returns the standard user directory path.",
+      "params": {},
+      "returns": "The path to the user directory (str)",
+      "raises": [],
+      "side_effects": "reads file system state",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_user_tools_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_user_tools_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_user_tools_directory(self):",
+      "description": "Gets the path to the user's tools directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the user tools directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_user_pipelines_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_user_pipelines_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_user_pipelines_directory(self):",
+      "description": "Gets the path to the user's pipelines directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the user pipelines directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_user_models_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_user_models_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_user_models_directory(self):",
+      "description": "Gets the path to the user's models configuration directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the user models directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_user_config_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_user_config_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_user_config_directory(self):",
+      "description": "Gets the path to the user's configuration directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the user config directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager._create_user_directory",
+      "label": "Method",
+      "name": "DirectoryManager._create_user_directory",
+      "parent": "DirectoryManager",
+      "signature": "def _create_user_directory(self):",
+      "description": "Ensures the main user directory exists. If it does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN; otherwise, it logs a message indicating it already exists using Color.YELLOW.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_prompts_templates_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_prompts_templates_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_prompts_templates_directory(self):",
+      "description": "Gets the path to the system-specific prompt templates directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system prompt templates directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.resolve_prompt_file",
+      "label": "Method",
+      "name": "DirectoryManager.resolve_prompt_file",
+      "parent": "DirectoryManager",
+      "signature": "def resolve_prompt_file(self, prompt_file: str):",
+      "description": "Resolves the path of an agent prompt file. It first checks for the file in the user directory's system-prompt subdirectory, and then checks the system-specific templates directory. It returns the first path found, or None if neither exists.",
+      "params": {
+        "prompt_file": "The relative path of the agent prompt file (e.g., \"agents/default.md\")"
+      },
+      "returns": "The absolute path to the prompt file, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_temp_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_temp_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_temp_directory(self):",
+      "description": "Gets the path to the system temporary files directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system temp directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_logs_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_logs_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_logs_directory(self):",
+      "description": "Gets the path to the system logs directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system logs directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_agent_sessions_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_agent_sessions_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_agent_sessions_directory(self):",
+      "description": "Returns the path where agent sessions are stored, located under <root>/sessions/agents.",
+      "params": {},
+      "returns": "The path to the agent sessions directory (str)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_agents_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_agents_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_agents_directory(self):",
+      "description": "Gets the path to the system agents directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system agents directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_templates_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_templates_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_templates_directory(self):",
+      "description": "Gets the path to the general system templates directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system templates directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_models_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_models_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_models_directory(self):",
+      "description": "Returns the path to the system models directory.",
+      "params": {},
+      "returns": "The path to the system models directory (str)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_dir",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_dir",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_dir(self):",
+      "description": "Retrieves the path to the main system directory.",
+      "params": {},
+      "returns": "The path to the system directory (str)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_root_dir",
+      "label": "Method",
+      "name": "DirectoryManager.get_root_dir",
+      "parent": "DirectoryManager",
+      "signature": "def get_root_dir(self):",
+      "description": "Retrieves the path to the application's root directory.",
+      "params": {},
+      "returns": "The path to the root directory (str)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_config_dir",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_config_dir",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_config_dir(self):",
+      "description": "Gets the path to the system configuration directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system config directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_pid_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_pid_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_pid_directory(self):",
+      "description": "Gets the path to the process ID (PID) directory. It first checks the XDG_RUNTIME_DIR environment variable; if valid, it uses that path. Otherwise, it falls back to a private directory within the system's temporary directory, using the user ID or username for isolation. It ensures the directory exists with mode 0o700.",
+      "params": {},
+      "returns": "The path to the PID directory (str)",
+      "raises": [],
+      "side_effects": "reads environment variables, creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/directory_manager.py#DirectoryManager.get_system_pipelines_directory",
+      "label": "Method",
+      "name": "DirectoryManager.get_system_pipelines_directory",
+      "parent": "DirectoryManager",
+      "signature": "def get_system_pipelines_directory(self):",
+      "description": "Gets the path to the system pipelines directory. If the directory does not exist, it creates it and logs the creation event using func.debug() with Color.GREEN.",
+      "params": {},
+      "returns": "The path to the system pipelines directory (str)",
+      "raises": [],
+      "side_effects": "creates directory, calls func.debug",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+{
+  "source_path": "/ai/agents/chat_ui/screen.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/chat_ui/screen.py#ENTER_ALT_SCREEN",
+      "label": "Constant",
+      "name": "ENTER_ALT_SCREEN",
+      "parent": "",
+      "signature": "",
+      "description": "A string sequence used to instruct the terminal to enter the alternate screen buffer and reset the cursor position.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LEAVE_ALT_SCREEN",
+      "label": "Constant",
+      "name": "LEAVE_ALT_SCREEN",
+      "parent": "",
+      "signature": "",
+      "description": "A string sequence used to instruct the terminal to leave the alternate screen buffer.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#SHOW_CURSOR",
+      "label": "Constant",
+      "name": "SHOW_CURSOR",
+      "parent": "",
+      "signature": "",
+      "description": "A string sequence used to instruct the terminal to make the cursor visible.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#MOUSE_OFF",
+      "label": "Constant",
+      "name": "MOUSE_OFF",
+      "parent": "",
+      "signature": "",
+      "description": "A string sequence used to disable various mouse reporting modes in the terminal.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#is_interactive",
+      "label": "Function",
+      "name": "is_interactive",
+      "parent": "",
+      "signature": "def is_interactive(stdin: Optional[TextIO] = None, stdout: Optional[TextIO] = None) -> bool:",
+      "description": "Checks if both the provided standard input and standard output streams are connected to a terminal device. It defaults to using sys.stdin and sys.stdout if none are provided.",
+      "params": {
+        "stdin": "Optional text stream for standard input",
+        "stdout": "Optional text stream for standard output"
+      },
+      "returns": "True if both streams are TTYs, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#fullscreen_setting",
+      "label": "Function",
+      "name": "fullscreen_setting",
+      "parent": "",
+      "signature": "def fullscreen_setting(config) -> bool:",
+      "description": "Determines the value of the TUI_FULLSCREEN configuration setting from the provided configuration object. It handles boolean and string representations of the setting, defaulting to True if the setting is absent or not a recognized string value.",
+      "params": {
+        "config": "The configuration dictionary or object containing settings"
+      },
+      "returns": "The boolean value of the TUI_FULLSCREEN setting",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.config.ProgramSetting.TUI_FULLSCREEN"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#alt_screen",
+      "label": "Method",
+      "name": "alt_screen",
+      "parent": "",
+      "signature": "@contextmanager\ndef alt_screen(stream: Optional[TextIO] = None, enabled: bool = True) -> Iterator[None]:",
+      "description": "Context manager that switches the terminal to its alternate screen buffer upon entry and guarantees restoration of the original terminal state upon exit, even if exceptions occur. It registers a cleanup function with atexit.",
+      "params": {
+        "stream": "Optional text stream to write screen control sequences to, defaults to sys.__stdout__",
+        "enabled": "If False, the context manager yields immediately without changing the terminal state"
+      },
+      "returns": "An iterator yielding None",
+      "raises": [],
+      "side_effects": "writes terminal control sequences to the stream, registers/unregisters atexit hook",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter",
+      "label": "Class",
+      "name": "LineWriter",
+      "parent": "",
+      "signature": "class LineWriter(io.TextIOBase):",
+      "description": "Text stream wrapper that buffers incoming text and passes each complete line to a provided callback function. It ensures thread safety for writing operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates internal state (pending buffer), calls callback",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.__init__",
+      "label": "Constructor",
+      "name": "LineWriter.__init__",
+      "parent": "LineWriter",
+      "signature": "def __init__(self, callback: Callable[[str], None]):",
+      "description": "Initializes the LineWriter with a callback function that will process emitted lines.",
+      "params": {
+        "callback": "The function to call when a complete line is processed"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.encoding",
+      "label": "Property",
+      "name": "LineWriter.encoding",
+      "parent": "LineWriter",
+      "signature": "@property\ndef encoding(self) -> str:",
+      "description": "Returns the encoding used by this stream, which is fixed to 'utf-8'.",
+      "params": {},
+      "returns": "The string 'utf-8'",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.isatty",
+      "label": "Method",
+      "name": "LineWriter.isatty",
+      "parent": "LineWriter",
+      "signature": "def isatty(self) -> bool:",
+      "description": "Always returns True, indicating that the text stream is suitable for terminal output, which helps maintain color support.",
+      "params": {},
+      "returns": "True",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.writable",
+      "label": "Method",
+      "name": "LineWriter.writable",
+      "parent": "LineWriter",
+      "signature": "def writable(self) -> bool:",
+      "description": "Always returns True, indicating that the stream is writable.",
+      "params": {},
+      "returns": "True",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.write",
+      "label": "Method",
+      "name": "LineWriter.write",
+      "parent": "LineWriter",
+      "signature": "def write(self, text) -> int:",
+      "description": "Appends the input text to an internal buffer. It splits the buffer by newline characters, emits each resulting line via the callback, and returns the length of the input text.",
+      "params": {
+        "text": "The text content to write"
+      },
+      "returns": "The number of characters written",
+      "raises": [],
+      "side_effects": "mutates internal state (pending buffer), calls _emit",
+      "calls": [
+        "LineWriter._emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.flush",
+      "label": "Method",
+      "name": "LineWriter.flush",
+      "parent": "LineWriter",
+      "signature": "def flush(self) -> None:",
+      "description": "Performs no operation; it is a placeholder method.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter.close_line",
+      "label": "Method",
+      "name": "LineWriter.close_line",
+      "parent": "LineWriter",
+      "signature": "def close_line(self) -> None:",
+      "description": "Emits any remaining text held in the internal buffer that has not been terminated by a newline character.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls _emit if pending text exists",
+      "calls": [
+        "LineWriter._emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#LineWriter._emit",
+      "label": "Method",
+      "name": "LineWriter._emit",
+      "parent": "LineWriter",
+      "signature": "def _emit(self, line: str) -> None:",
+      "description": "Processes a line by removing carriage returns and splitting on carriage returns to ensure only the final version of a line is passed to the callback.",
+      "params": {
+        "line": "The line string to be emitted"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls the internal callback",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#_FdCapture",
+      "label": "Class",
+      "name": "_FdCapture",
+      "parent": "",
+      "signature": "class _FdCapture:",
+      "description": "Manages capturing output directed to a specific file descriptor (like stderr) by redirecting it to a pipe and reading from it in a separate daemon thread.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies system file descriptors using os.dup2, starts a daemon thread",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#_FdCapture.__init__",
+      "label": "Constructor",
+      "name": "_FdCapture.__init__",
+      "parent": "_FdCapture",
+      "signature": "def __init__(self, fd: int, callback: Callable[[str], None]):",
+      "description": "Initializes the capture mechanism by duplicating the target file descriptor, creating a pipe, and redirecting the target FD to the pipe's write end. It then starts a background thread to read from the pipe.",
+      "params": {
+        "fd": "The file descriptor to capture output from",
+        "callback": "The function to receive captured lines"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "duplicates file descriptors, creates and starts a thread",
+      "calls": [
+        "LineWriter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#_FdCapture._pump",
+      "label": "Method",
+      "name": "_FdCapture._pump",
+      "parent": "_FdCapture",
+      "signature": "def _pump(self) -> None:",
+      "description": "Runs in a daemon thread, continuously reading chunks of data from the pipe's read end. It decodes the chunks using an incremental UTF-8 decoder and passes the resulting text to the LineWriter's callback until EOF is reached.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "reads from a file descriptor, calls LineWriter.write",
+      "calls": [
+        "LineWriter.write"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#_FdCapture.stop",
+      "label": "Method",
+      "name": "_FdCapture.stop",
+      "parent": "_FdCapture",
+      "signature": "def stop(self) -> None:",
+      "description": "Restores the original file descriptor by using os.dup2 to replace the captured descriptor with the saved copy. It then closes the saved descriptor and waits for the background thread to terminate.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "modifies system file descriptors using os.dup2, joins a thread",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#capture_output",
+      "label": "Method",
+      "name": "capture_output",
+      "parent": "",
+      "signature": "@contextmanager\ndef capture_output(callback: Callable[[str], None], enabled: bool = True, native_stderr: bool = True) -> Iterator[None]:",
+      "description": "Context manager that redirects both standard output and standard error streams to a provided callback function for the duration of the block. Optionally, it also captures output from native libraries writing to file descriptor 2.",
+      "params": {
+        "callback": "A function that receives each line of output",
+        "enabled": "If False, the streams are left untouched",
+        "native_stderr": "If True, file descriptor 2 is captured via _FdCapture"
+      },
+      "returns": "An iterator yielding None",
+      "raises": [],
+      "side_effects": "replaces sys.stdout and sys.stderr, potentially starts _FdCapture",
+      "calls": [
+        "LineWriter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#KeepScreenOutput",
+      "label": "Class",
+      "name": "KeepScreenOutput",
+      "parent": "",
+      "signature": "class KeepScreenOutput:",
+      "description": "A wrapper class for prompt_toolkit output designed to prevent the wrapped application from interfering with the terminal state managed by alt_screen(). It delegates all other calls to the inner object.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#KeepScreenOutput.__init__",
+      "label": "Constructor",
+      "name": "KeepScreenOutput.__init__",
+      "parent": "KeepScreenOutput",
+      "signature": "def __init__(self, inner):",
+      "description": "Initializes the wrapper by storing the inner output object.",
+      "params": {
+        "inner": "The underlying output object"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#KeepScreenOutput.enter_alternate_screen",
+      "label": "Method",
+      "name": "KeepScreenOutput.enter_alternate_screen",
+      "parent": "KeepScreenOutput",
+      "signature": "def enter_alternate_screen(self) -> None:",
+      "description": "Passes the call through to the inner object, effectively ignoring any request to enter the alternate screen.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/screen.py#KeepScreenOutput.quit_alternate_screen",
+      "label": "Method",
+      "name": "KeepScreenOutput.quit_alternate_screen",
+      "parent": "KeepScreenOutput",
+      "signature": "def quit_alternate_screen(self) -> None:",
+      "description": "Passes the call through to the inner object, effectively ignoring any request to quit the alternate screen.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

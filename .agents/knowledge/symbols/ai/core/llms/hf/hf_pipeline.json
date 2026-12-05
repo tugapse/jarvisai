@@ -1,0 +1,56 @@
+{
+  "source_path": "/ai/core/llms/hf/hf_pipeline.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/hf/hf_pipeline.py#HFPipelineMixin",
+      "label": "Class",
+      "name": "HFPipelineMixin",
+      "parent": "",
+      "signature": "class HFPipelineMixin:",
+      "description": "Mixin class providing utility methods for preparing chat history and inputs for Hugging Face (HF) based LLM pipelines. It handles data cleaning to ensure alternating message roles and prepares the final input tensor based on the presence of a tokenizer and a system prompt.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/hf/hf_pipeline.py#HFPipelineMixin._ensure_alternating_roles",
+      "label": "Method",
+      "name": "HFPipelineMixin._ensure_alternating_roles",
+      "parent": "HFPipelineMixin",
+      "signature": "def _ensure_alternating_roles(self, messages: list) -> list:",
+      "description": "Cleans the list of messages to ensure that roles alternate sequentially. If consecutive messages share the same role, their contents are concatenated into a single entry. System messages are preserved at the beginning, and a warning is logged if the message count is reduced.",
+      "params": {
+        "messages": "A list of message dictionaries, each expected to have 'role' and 'content'."
+      },
+      "returns": "A new list of messages with alternating roles, or the original list if empty.",
+      "raises": [],
+      "side_effects": "Calls func.log if the message count is reduced.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/hf/hf_pipeline.py#HFPipelineMixin._prepare_input",
+      "label": "Method",
+      "name": "HFPipelineMixin._prepare_input",
+      "parent": "HFPipelineMixin",
+      "signature": "def _prepare_input(self, messages: list):",
+      "description": "Prepares the final input tensors for the tokenizer based on the message history. It first inserts the system prompt if missing. It prioritizes using tokenizer.apply_chat_template; if unavailable, it manually formats the conversation into a string using specific role prefixes before tokenizing.",
+      "params": {
+        "messages": "The list of message dictionaries to be tokenized."
+      },
+      "returns": "A dictionary containing PyTorch tensors ready for model input.",
+      "raises": [],
+      "side_effects": "Mutates the input 'messages' list by inserting a system message if required. Calls func.debug.",
+      "calls": [
+        "BaseModel.create_message",
+        "self.tokenizer"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

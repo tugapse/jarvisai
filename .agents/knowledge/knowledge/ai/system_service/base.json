@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "base.py",
+    "source_path": "/ai/system_service/base.py",
+    "doc_path": "/ai/system_service/base.json",
+    "type": "interface"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the abstract `ServiceBackend` interface, establishing a contract for managing the Brain Server lifecycle across various operating systems. It mandates methods for checking service status, rendering service definitions, and executing platform-specific commands. The architecture supports pluggable backends, allowing concrete implementations to handle OS-specific service management while adhering to a unified API for starting, stopping, and enabling services."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/system_service/base.py",
+      "target": "/ai/system_service/launcher.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "subprocess",
+      "abc",
+      "dataclasses",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

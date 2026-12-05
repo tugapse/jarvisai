@@ -1,0 +1,1164 @@
+{
+  "source_path": "/ai/modules/knowledge/store.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/knowledge/store.py#SKIP_DIRS",
+      "label": "Variable",
+      "name": "SKIP_DIRS",
+      "parent": "",
+      "signature": "SKIP_DIRS = {\".git\", \"node_modules\", \"__pycache__\", \".venv\", \"venv\", \"dist\", \"build\"}",
+      "description": "A set containing directory names that should be excluded during file system traversal when loading knowledge sources.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#STRUCTURAL",
+      "label": "Variable",
+      "name": "STRUCTURAL",
+      "parent": "",
+      "signature": "STRUCTURAL = \"defines\"",
+      "description": "A constant string used to represent structural relationships within the knowledge graph, indicating that one entity defines another.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#RRF_K",
+      "label": "Constant",
+      "name": "RRF_K",
+      "parent": "",
+      "signature": "RRF_K = 60",
+      "description": "The constant K used in Reciprocal Rank Fusion (RRF) to determine the decay rate of search scores.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#SYMBOL_DETAILS",
+      "label": "Variable",
+      "name": "SYMBOL_DETAILS",
+      "parent": "",
+      "signature": "SYMBOL_DETAILS = (\"description\", \"params\", \"returns\", \"raises\", \"side_effects\", \"calls\", \"docstring_drift\")",
+      "description": "A tuple listing the specific details fields that are copied from a Symbol object to a graph node.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VECTOR_CANDIDATES",
+      "label": "Constant",
+      "name": "VECTOR_CANDIDATES",
+      "parent": "",
+      "signature": "VECTOR_CANDIDATES = 40",
+      "description": "The maximum number of top candidates to retrieve from the vector index during a search query.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#Component",
+      "label": "Class",
+      "name": "Component",
+      "parent": "",
+      "signature": "class Component:",
+      "description": "Represents a structural component loaded from a source, holding its metadata, graph nodes, and dependencies.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#DocRecord",
+      "label": "Class",
+      "name": "DocRecord",
+      "parent": "",
+      "signature": "class DocRecord:",
+      "description": "Stores the record for a Markdown document, including its title, path, and parsed content chunks.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#DocRecord.headings",
+      "label": "Property",
+      "name": "DocRecord.headings",
+      "parent": "DocRecord",
+      "signature": "def headings(self) -> List[str]:",
+      "description": "Returns a list of unique headings found across all content chunks in the document record, maintaining order of first appearance.",
+      "params": {},
+      "returns": "a list of unique heading strings",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#SymbolSet",
+      "label": "Class",
+      "name": "SymbolSet",
+      "parent": "",
+      "signature": "class SymbolSet:",
+      "description": "Aggregates all symbol references found within a single source file, keyed by its file key.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#symbol_text",
+      "label": "Function",
+      "name": "symbol_text",
+      "parent": "",
+      "signature": "def symbol_text(sym: Symbol, source_path: str) -> str:",
+      "description": "Constructs a comprehensive, searchable text string for a given symbol by combining its name, label, signature, and description, prefixed by its source path.",
+      "params": {
+        "sym": "The Symbol object to serialize",
+        "source_path": "The path of the source file containing the symbol"
+      },
+      "returns": "a single string containing the searchable text",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#first_sentence",
+      "label": "Function",
+      "name": "first_sentence",
+      "parent": "",
+      "signature": "def first_sentence(text: str, size: int = 160) -> str:",
+      "description": "Extracts the first complete sentence from a given text, truncating it if it exceeds the specified size.",
+      "params": {
+        "text": "The input string to analyze",
+        "size": "The maximum allowed length of the returned sentence (default 160)"
+      },
+      "returns": "the first sentence, or the truncated text if it exceeds size",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#Item",
+      "label": "Class",
+      "name": "Item",
+      "parent": "",
+      "signature": "class Item:",
+      "description": "Represents a single searchable unit within the knowledge base, which can be a component summary, a document chunk, or a symbol entry.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#SourceState",
+      "label": "Class",
+      "name": "SourceState",
+      "parent": "",
+      "signature": "class SourceState:",
+      "description": "Maintains the state of a single knowledge source, aggregating its components, documents, symbols, and tracking loading errors.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#SourceState.items",
+      "label": "Method",
+      "name": "SourceState.items",
+      "parent": "SourceState",
+      "signature": "def items(self) -> List[Item]:",
+      "description": "Generates a list of all searchable Item objects contained within this source state by iterating over its components, documents, and symbols.",
+      "params": {},
+      "returns": "a list of Item objects",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_hash",
+      "label": "Function",
+      "name": "_hash",
+      "parent": "",
+      "signature": "def _hash(text: str) -> str:",
+      "description": "Computes the SHA1 hash of a given string, used to generate unique content identifiers for items.",
+      "params": {
+        "text": "The string content to hash"
+      },
+      "returns": "the hexadecimal SHA1 hash string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_TOKEN_RE",
+      "label": "Variable",
+      "name": "_TOKEN_RE",
+      "parent": "",
+      "signature": "_TOKEN_RE = re.compile(r\"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\\d+\")",
+      "description": "A compiled regular expression used to tokenize text, designed to split camelCase and handle various word structures.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_STOP",
+      "label": "Variable",
+      "name": "_STOP",
+      "parent": "",
+      "signature": "_STOP = { ... }",
+      "description": "A set containing common English stop words that are filtered out during the tokenization process to improve search relevance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_stem",
+      "label": "Function",
+      "name": "_stem",
+      "parent": "",
+      "signature": "def _stem(word: str) -> str:",
+      "description": "Applies a very light plural folding rule to a word, attempting to reduce common plural forms (e.g., 'classes' to 'class').",
+      "params": {
+        "word": "The word to be stemmed"
+      },
+      "returns": "the stemmed word",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#tokenize",
+      "label": "Function",
+      "name": "tokenize",
+      "parent": "",
+      "signature": "def tokenize(text: str) -> List[str]:",
+      "description": "Converts input text into a list of lower-cased, stemmed tokens. It handles splitting camelCase and snake_case identifiers into individual words, filtering out stop words.",
+      "params": {
+        "text": "The string content to tokenize"
+      },
+      "returns": "a list of processed word tokens",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#LexicalIndex",
+      "label": "Class",
+      "name": "LexicalIndex",
+      "parent": "",
+      "signature": "class LexicalIndex:",
+      "description": "Implements a small BM25 index over the texts of all searchable items, allowing for keyword-based retrieval.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#LexicalIndex.__init__",
+      "label": "Constructor",
+      "name": "LexicalIndex.__init__",
+      "parent": "LexicalIndex",
+      "signature": "def __init__(self, k1: float = 1.4, b: float = 0.75):",
+      "description": "Initializes the lexical index with parameters k1 and b used in the BM25 scoring formula.",
+      "params": {
+        "k1": "The k1 parameter for BM25 (default 1.4)",
+        "b": "The b parameter for BM25 (default 0.75)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#LexicalIndex.build",
+      "label": "Method",
+      "name": "LexicalIndex.build",
+      "parent": "LexicalIndex",
+      "signature": "def build(self, items: List[Item]) -> None:",
+      "description": "Constructs the index by processing a list of Item objects, calculating term frequencies (TF), document frequencies (DF), and average document length.",
+      "params": {
+        "items": "The list of Item objects to index"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#LexicalIndex.search",
+      "label": "Method",
+      "name": "LexicalIndex.search",
+      "parent": "LexicalIndex",
+      "signature": "def search(self, query: str, allowed: Optional[Set[str]] = None, limit: int = 50) -> List[Tuple[int, float]]:",
+      "description": "Searches the index using a query string, returning a list of (item_index, score) tuples, optionally restricted by source IDs.",
+      "params": {
+        "query": "The search query string",
+        "allowed": "Optional set of source IDs to restrict the search to",
+        "limit": "The maximum number of results to return (default 50)"
+      },
+      "returns": "a list of tuples containing the item index and its BM25 score",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VectorIndex",
+      "label": "Class",
+      "name": "VectorIndex",
+      "parent": "",
+      "signature": "class VectorIndex:",
+      "description": "Manages the vector index for a single source, interfacing with ChromaDBProvider to store and query embeddings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VectorIndex.__init__",
+      "label": "Constructor",
+      "name": "VectorIndex.__init__",
+      "parent": "VectorIndex",
+      "signature": "def __init__(self, db_path: str, spec: SourceSpec):",
+      "description": "Initializes the vector index by creating a ChromaDB provider instance for a specific source, generating a unique collection name.",
+      "params": {
+        "db_path": "The directory path for ChromaDB collections",
+        "spec": "The SourceSpec object for the source being indexed"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VectorIndex.sync",
+      "label": "Method",
+      "name": "VectorIndex.sync",
+      "parent": "VectorIndex",
+      "signature": "def sync(self, items: List[Item]) -> Tuple[int, int]:",
+      "description": "Synchronizes the vector index with the provided list of items, deleting stale entries and upserting new or updated items.",
+      "params": {
+        "items": "The list of Item objects to synchronize"
+      },
+      "returns": "a tuple containing the count of items updated and the count of items deleted",
+      "raises": [],
+      "side_effects": "modifies the ChromaDB collection by deleting and inserting vectors",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#VectorIndex.query",
+      "label": "Method",
+      "name": "VectorIndex.query",
+      "parent": "VectorIndex",
+      "signature": "def query(self, vector: List[float], top_k: int) -> List[Tuple[str, float]]:",
+      "description": "Queries the vector index using a provided embedding vector, returning the IDs and scores of the top K nearest neighbors.",
+      "params": {
+        "vector": "The embedding vector for the query",
+        "top_k": "The number of top results to retrieve"
+      },
+      "returns": "a list of tuples containing the item ID and its similarity score",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore",
+      "label": "Class",
+      "name": "KnowledgeStore",
+      "parent": "",
+      "signature": "class KnowledgeStore:",
+      "description": "Serves as the central, thread-safe, in-memory knowledge base, aggregating structural knowledge from various sources like component JSON, symbol JSON, and Markdown documents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#KnowledgeStore.__init__",
+      "label": "Constructor",
+      "name": "KnowledgeStore.__init__",
+      "parent": "KnowledgeStore",
+      "signature": "def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False, background: bool = True):",
+      "description": "Initializes the knowledge store, setting up internal data structures, locks, and initializing the lexical index. It determines if vector indexing should be used based on provided arguments.",
+      "params": {
+        "db_path": "Directory for ChromaDB collections (required if vector indexing is used)",
+        "use_vectors": "Boolean flag to enable semantic (embedding) indexing",
+        "background": "Boolean flag to control whether vector synchronization runs in a background thread"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeTools.__init__"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#has_sources",
+      "label": "Method",
+      "name": "KnowledgeStore.has_sources",
+      "parent": "KnowledgeStore",
+      "signature": "def has_sources(self) -> bool:",
+      "description": "Checks if the knowledge store currently contains any loaded sources.",
+      "params": {},
+      "returns": "True if sources are present, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#source_ids",
+      "label": "Method",
+      "name": "KnowledgeStore.source_ids",
+      "parent": "KnowledgeStore",
+      "signature": "def source_ids(self) -> List[str]:",
+      "description": "Returns a list of unique identifiers for all sources currently loaded in the knowledge store.",
+      "params": {},
+      "returns": "a list of source IDs",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#list_sources",
+      "label": "Method",
+      "name": "KnowledgeStore.list_sources",
+      "parent": "KnowledgeStore",
+      "signature": "def list_sources(self) -> List[Dict[str, Any]]:",
+      "description": "Generates a summary list detailing the contents and status of every loaded source, including counts for components, docs, symbols, and vector readiness.",
+      "params": {},
+      "returns": "a list of dictionaries summarizing each source",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#has_source_path",
+      "label": "Method",
+      "name": "KnowledgeStore.has_source_path",
+      "parent": "KnowledgeStore",
+      "signature": "def has_source_path(self, path: str) -> bool:",
+      "description": "Checks if any loaded source specification matches the provided absolute path.",
+      "params": {
+        "path": "The file system path to check"
+      },
+      "returns": "True if a matching source path exists, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#add_source",
+      "label": "Method",
+      "name": "KnowledgeStore.add_source",
+      "parent": "KnowledgeStore",
+      "signature": "def add_source(self, spec: SourceSpec, reload: bool = False) -> Dict[str, Any]:",
+      "description": "Loads or reloads a knowledge source specified by SourceSpec. It walks the path, loads JSON/MD files, updates the state, rebuilds the graph, and schedules vector synchronization.",
+      "params": {
+        "spec": "The SourceSpec defining the source to load",
+        "reload": "If True, forces a reload even if the source is already present"
+      },
+      "returns": "a dictionary summarizing the loaded source (id, components, docs, errors)",
+      "raises": [
+        "FileNotFoundError when the path does not exist"
+      ],
+      "side_effects": "reads files from disk, updates internal state, triggers graph rebuild and vector sync",
+      "calls": [
+        "KnowledgeStore._source_summary",
+        "KnowledgeStore._walk",
+        "KnowledgeStore._load_file",
+        "KnowledgeStore._rebuild",
+        "KnowledgeStore._schedule_vector_sync",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#ingest_documents",
+      "label": "Method",
+      "name": "KnowledgeStore.ingest_documents",
+      "parent": "KnowledgeStore",
+      "signature": "def ingest_documents(self, source_id: str, documents: Iterable[Dict[str, Any]]) -> Dict[str, Any]:",
+      "description": "Feeds documents directly into the knowledge base for a specific source ID, allowing ingestion of component JSON, symbol JSON, or Markdown dicts.",
+      "params": {
+        "source_id": "The ID of the target source",
+        "documents": "An iterable of document dictionaries"
+      },
+      "returns": "a dictionary summarizing the ingestion results for the source",
+      "raises": [],
+      "side_effects": "mutates the state of the specified source, triggers graph rebuild and vector sync",
+      "calls": [
+        "KnowledgeStore._add_component",
+        "KnowledgeStore._add_symbols",
+        "KnowledgeStore._add_doc",
+        "KnowledgeStore._rebuild",
+        "KnowledgeStore._schedule_vector_sync"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#remove_source",
+      "label": "Method",
+      "name": "KnowledgeStore.remove_source",
+      "parent": "KnowledgeStore",
+      "signature": "def remove_source(self, source_id: str) -> bool:",
+      "description": "Removes a specified source from the knowledge base and cleans up its associated vector index.",
+      "params": {
+        "source_id": "The ID of the source to remove"
+      },
+      "returns": "True if the source was found and removed, False otherwise",
+      "raises": [],
+      "side_effects": "removes the source from internal state and vector cache",
+      "calls": [
+        "KnowledgeStore._rebuild"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_source_summary",
+      "label": "Method",
+      "name": "_source_summary",
+      "parent": "KnowledgeStore",
+      "signature": "def _source_summary(state: SourceState) -> Dict[str, Any]:",
+      "description": "Generates a summary dictionary containing key metrics (component count, doc count, symbol count, error count) for a given SourceState.",
+      "params": {
+        "state": "The SourceState object to summarize"
+      },
+      "returns": "a dictionary containing source statistics",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_walk",
+      "label": "Method",
+      "name": "_walk",
+      "parent": "KnowledgeStore",
+      "signature": "def _walk(root: str) -> List[str]:",
+      "description": "Recursively traverses a directory structure, collecting all files ending in .json, .md, or .markdown, while skipping predefined directories.",
+      "params": {
+        "root": "The root directory to start the traversal from"
+      },
+      "returns": "a list of full file paths found",
+      "raises": [],
+      "side_effects": "reads directory contents",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_load_file",
+      "label": "Method",
+      "name": "_load_file",
+      "parent": "KnowledgeStore",
+      "signature": "def _load_file(self, state: SourceState, file_path: str, root: str) -> None:",
+      "description": "Loads a single file based on its extension and the source's kind. It parses JSON for components/symbols or reads Markdown for documents, adding them to the SourceState.",
+      "params": {
+        "state": "The SourceState object to populate",
+        "file_path": "The full path of the file to load",
+        "root": "The root directory of the source"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "reads file content from disk, mutates the SourceState",
+      "calls": [
+        "KnowledgeStore._add_component",
+        "KnowledgeStore._add_symbols",
+        "KnowledgeStore._add_doc",
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_add_component",
+      "label": "Method",
+      "name": "_add_component",
+      "parent": "KnowledgeStore",
+      "signature": "def _add_component(self, state: SourceState, data: Dict[str, Any], origin: str) -> None:",
+      "description": "Parses component data using parse_component, generates a unique key, and creates a Component object, storing it in the SourceState.",
+      "params": {
+        "state": "The SourceState object to modify",
+        "data": "The raw dictionary data from the component JSON file",
+        "origin": "A string indicating where the data originated (e.g., file path)"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the SourceState by adding a Component",
+      "calls": [
+        "ai.modules.knowledge.schema.parse_component",
+        "KnowledgeStore._component_key",
+        "_hash"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_add_symbols",
+      "label": "Method",
+      "name": "_add_symbols",
+      "parent": "KnowledgeStore",
+      "signature": "def _add_symbols(self, state: SourceState, data: Dict[str, Any], origin: str) -> None:",
+      "description": "Parses symbol data using parse_symbols, generates a file key, and creates a SymbolSet object to store the symbols in the SourceState.",
+      "params": {
+        "state": "The SourceState object to modify",
+        "data": "The raw dictionary data from the symbol JSON file",
+        "origin": "A string indicating where the data originated (e.g., file path)"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the SourceState by adding a SymbolSet",
+      "calls": [
+        "ai.modules.knowledge.schema.parse_symbols",
+        "ai.modules.knowledge.schema.file_key",
+        "_hash"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_component_key",
+      "label": "Method",
+      "name": "_component_key",
+      "parent": "KnowledgeStore",
+      "signature": "def _component_key(state: SourceState, source_path: str) -> str:",
+      "description": "Determines the unique key for a component, prioritizing the full file key if a name clash exists with another file in the same source.",
+      "params": {
+        "state": "The SourceState object",
+        "source_path": "The full path of the component source file"
+      },
+      "returns": "the unique component key string",
+      "raises": [],
+      "side_effects": "mutates state.clashes and state.components if a clash is resolved",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_add_doc",
+      "label": "Method",
+      "name": "_add_doc",
+      "parent": "KnowledgeStore",
+      "signature": "def _add_doc(self, state: SourceState, text: str, key: str, rel_path: str) -> None:",
+      "description": "Parses Markdown text using parse_markdown, creates a DocRecord, and stores it in the SourceState using the provided key and relative path.",
+      "params": {
+        "state": "The SourceState object to modify",
+        "text": "The raw Markdown content string",
+        "key": "The key for the document",
+        "rel_path": "The relative path of the document"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the SourceState by adding a DocRecord",
+      "calls": [
+        "ai.modules.knowledge.docs_loader.parse_markdown",
+        "ai.modules.knowledge.schema.relative_key",
+        "_hash"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_rebuild",
+      "label": "Method",
+      "name": "_rebuild",
+      "parent": "KnowledgeStore",
+      "signature": "def _rebuild(self) -> None:",
+      "description": "Reconstructs the entire knowledge graph, lexical index, and internal mappings by iterating over all loaded sources, components, and documents.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "replaces self.graph, self._components, self._names, self._items, and builds the lexical index",
+      "calls": [
+        "KnowledgeGraph.add_node",
+        "KnowledgeGraph.add_relation",
+        "ai.modules.knowledge.schema.file_key",
+        "ai.modules.knowledge.schema.path_key",
+        "KnowledgeStore._match",
+        "KnowledgeStore._symbol_node",
+        "KnowledgeStore._symbol_component",
+        "KnowledgeStore._doc_component",
+        "KnowledgeStore._items",
+        "LexicalIndex.build"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_match",
+      "label": "Method",
+      "name": "_match",
+      "parent": "KnowledgeStore",
+      "signature": "def _match(key: Optional[str], names: Dict[str, str]) -> Optional[str]:",
+      "description": "Attempts to resolve a given key (like a doc link) to a known component key by checking for exact matches or suffix/prefix relationships within the known names.",
+      "params": {
+        "key": "The key to resolve",
+        "names": "A dictionary mapping keys to their canonical names"
+      },
+      "returns": "the resolved component key, or None if no match is found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_schedule_vector_sync",
+      "label": "Method",
+      "name": "_schedule_vector_sync",
+      "parent": "KnowledgeStore",
+      "signature": "def _schedule_vector_sync(self, source_id: str) -> None:",
+      "description": "Initiates the vector synchronization process for a given source ID, either synchronously or by starting a daemon thread based on the store's configuration.",
+      "params": {
+        "source_id": "The ID of the source whose vectors need syncing"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "starts a background thread if background mode is enabled",
+      "calls": [
+        "KnowledgeStore._vector_sync"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_vector_sync",
+      "label": "Method",
+      "name": "_vector_sync",
+      "parent": "KnowledgeStore",
+      "signature": "def _vector_sync(self, source_id: str) -> None:",
+      "description": "Performs the actual synchronization of the vector index for a source, querying the index for existing items and updating/deleting based on the current state's items.",
+      "params": {
+        "source_id": "The ID of the source to sync"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "modifies the vector index in ChromaDB, potentially changing the store's vector_ready status",
+      "calls": [
+        "VectorIndex.sync",
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_allowed",
+      "label": "Method",
+      "name": "_allowed",
+      "parent": "KnowledgeStore",
+      "signature": "def _allowed(self, sources: Optional[Iterable[str]]) -> Optional[Set[str]]:",
+      "description": "Determines the set of allowed source IDs for visibility checks, returning None if no restrictions are provided.",
+      "params": {
+        "sources": "An iterable of source IDs to restrict visibility to"
+      },
+      "returns": "a set of allowed source IDs or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_visible_components",
+      "label": "Method",
+      "name": "_visible_components",
+      "parent": "KnowledgeStore",
+      "signature": "def _visible_components(self, allowed: Optional[Set[str]]) -> Dict[str, Component]:",
+      "description": "Filters the store's components to return only those whose source ID is present in the allowed set, or all components if no restriction is given.",
+      "params": {
+        "allowed": "Optional set of source IDs to filter by"
+      },
+      "returns": "a dictionary containing only the visible components",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_visible_docs",
+      "label": "Method",
+      "name": "_visible_docs",
+      "parent": "KnowledgeStore",
+      "signature": "def _visible_docs(self, docs: List[DocRecord], allowed: Optional[Set[str]]) -> List[DocRecord]:",
+      "description": "Filters a list of DocRecord objects to include only those whose source ID is in the allowed set, or all documents if no restriction is given.",
+      "params": {
+        "docs": "The list of DocRecord objects to filter",
+        "allowed": "Optional set of source IDs to filter by"
+      },
+      "returns": "a list of visible DocRecord objects",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#resolve_key",
+      "label": "Method",
+      "name": "resolve_key",
+      "parent": "KnowledgeStore",
+      "signature": "def resolve_key(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[str]:",
+      "description": "Maps a user-provided path string (which might be a file path or a bare name) to the canonical key of a known component or document.",
+      "params": {
+        "path": "The path or name to resolve",
+        "sources": "Optional iterable of source IDs to restrict resolution"
+      },
+      "returns": "the canonical key string of the resolved entity, or None if not found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_component_view",
+      "label": "Method",
+      "name": "_component_view",
+      "parent": "KnowledgeStore",
+      "signature": "def _component_view(self, comp: Component) -> Dict[str, Any]:",
+      "description": "Creates a simplified view dictionary for a Component, including its path, name, type, source ID, and stale status.",
+      "params": {
+        "comp": "The Component object"
+      },
+      "returns": "a dictionary representing the component view",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_display",
+      "label": "Method",
+      "name": "_display",
+      "parent": "KnowledgeStore",
+      "signature": "def _display(self, key: str) -> str:",
+      "description": "Retrieves the human-readable path associated with a given internal key, checking the component first, then the graph node, falling back to the key itself.",
+      "params": {
+        "key": "The internal key to display"
+      },
+      "returns": "the path string associated with the key",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_symbol_cards",
+      "label": "Method",
+      "name": "_symbol_cards",
+      "parent": "KnowledgeStore",
+      "signature": "def _symbol_cards(self, key: str) -> List[Dict[str, Any]]:",
+      "description": "Generates a list of summary cards for all symbols associated with a component key, including name, kind, signature, and a one-sentence description.",
+      "params": {
+        "key": "The component key"
+      },
+      "returns": "a list of symbol card dictionaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore._display",
+        "first_sentence"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#get_component",
+      "label": "Method",
+      "name": "get_component",
+      "parent": "KnowledgeStore",
+      "signature": "def get_component(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves the full knowledge record for a component identified by a path. If a component is not found, it attempts to return the primary associated document record instead.",
+      "params": {
+        "path": "The path to the component or document",
+        "sources": "Optional iterable of source IDs to restrict visibility"
+      },
+      "returns": "a dictionary containing the full component/document record, or None if nothing is found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.resolve_key",
+        "KnowledgeStore._allowed",
+        "KnowledgeStore._visible_components",
+        "KnowledgeStore._visible_docs",
+        "KnowledgeStore._display",
+        "KnowledgeGraph.get_neighbors",
+        "KnowledgeGraph.get_incoming",
+        "KnowledgeGraph.edges_out",
+        "KnowledgeGraph.edges_in"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#find_symbol",
+      "label": "Method",
+      "name": "find_symbol",
+      "parent": "KnowledgeStore",
+      "signature": "def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10) -> List[Dict[str, Any]]:",
+      "description": "Searches the entire knowledge base for symbols matching a given name. It prioritizes exact matches, followed by case-insensitive partial matches, and returns rich details for each found symbol.",
+      "params": {
+        "name": "The name of the symbol to find",
+        "sources": "Optional iterable of source IDs to restrict the search",
+        "limit": "The maximum number of results to return (default 10)"
+      },
+      "returns": "a list of dictionaries, each containing the symbol's details (path, signature, description, etc.)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore._allowed",
+        "KnowledgeStore._visible_components",
+        "KnowledgeGraph.nodes"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#neighbors",
+      "label": "Method",
+      "name": "neighbors",
+      "parent": "KnowledgeStore",
+      "signature": "def neighbors(self, path: str, direction: str = \"both\", relation: Optional[str] = None, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves graph neighbors for a given path, showing what the entity uses (outgoing) and what uses it (incoming), optionally filtered by relation type and source visibility.",
+      "params": {
+        "path": "The path to the entity",
+        "direction": "The direction of traversal ('out', 'in', or 'both')",
+        "relation": "Optional specific relationship type to filter by",
+        "sources": "Optional iterable of source IDs to restrict visibility"
+      },
+      "returns": "a dictionary containing lists of 'uses' and 'used_by' neighbors, or None if the path cannot be resolved",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.resolve_key",
+        "KnowledgeStore._display",
+        "KnowledgeGraph.edges_out",
+        "KnowledgeGraph.edges_in"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#read_doc",
+      "label": "Method",
+      "name": "read_doc",
+      "parent": "KnowledgeStore",
+      "signature": "def read_doc(self, path: str, section: Optional[str] = None, sources: Optional[Iterable[str]] = None, max_chars: int = 4000) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves documentation for a component. If no section is specified, it returns an overview of the first chunk; otherwise, it returns the text content of the specified section, truncated if necessary.",
+      "params": {
+        "path": "The path to the component whose documentation is requested",
+        "section": "Optional specific heading section to read",
+        "sources": "Optional iterable of source IDs to restrict visibility",
+        "max_chars": "The maximum number of characters to return for the section text (default 4000)"
+      },
+      "returns": "a dictionary containing the path, title, and either sections list or the requested section text",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore.resolve_key",
+        "KnowledgeStore._allowed",
+        "KnowledgeStore._visible_docs",
+        "KnowledgeGraph.get_node"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#mark_stale",
+      "label": "Method",
+      "name": "mark_stale",
+      "parent": "KnowledgeStore",
+      "signature": "def mark_stale(self, path: str) -> bool:",
+      "description": "Marks a component as stale, indicating that its source file has been modified by the agent and its knowledge may be outdated.",
+      "params": {
+        "path": "The path of the component to flag as stale"
+      },
+      "returns": "True if the component key was successfully found and marked, False otherwise",
+      "raises": [],
+      "side_effects": "mutates the internal set of stale keys",
+      "calls": [
+        "KnowledgeStore.resolve_key"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#clear_stale",
+      "label": "Method",
+      "name": "clear_stale",
+      "parent": "KnowledgeStore",
+      "signature": "def clear_stale(self, path: str) -> bool:",
+      "description": "Removes the stale flag from a component, signifying that its knowledge has been successfully regenerated or verified.",
+      "params": {
+        "path": "The path of the component to clear the stale flag for"
+      },
+      "returns": "True if the component key was found in the stale set and removed, False otherwise",
+      "raises": [],
+      "side_effects": "mutates the internal set of stale keys",
+      "calls": [
+        "KnowledgeStore.resolve_key"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#stale_keys",
+      "label": "Method",
+      "name": "stale_keys",
+      "parent": "KnowledgeStore",
+      "signature": "def stale_keys(self) -> List[str]:",
+      "description": "Returns a sorted list of all component keys currently flagged as stale within the knowledge store.",
+      "params": {},
+      "returns": "a sorted list of stale component keys",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#is_stale",
+      "label": "Method",
+      "name": "is_stale",
+      "parent": "KnowledgeStore",
+      "signature": "def is_stale(self, key: str) -> bool:",
+      "description": "Checks if a specific component key is currently marked as stale.",
+      "params": {
+        "key": "The component key to check"
+      },
+      "returns": "True if the key is in the stale set, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_vector_hits",
+      "label": "Method",
+      "name": "_vector_hits",
+      "parent": "KnowledgeStore",
+      "signature": "def _vector_hits(self, query: str, allowed: Optional[Set[str]]) -> List[Item]:",
+      "description": "Executes semantic search by querying all available vector indexes for sources that are ready, embedding the query, and collecting the top candidates from each index.",
+      "params": {
+        "query": "The query string to embed and search against",
+        "allowed": "Optional set of source IDs to restrict the search"
+      },
+      "returns": "a list of Item objects ranked by semantic score",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "VectorIndex.query",
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_group_key",
+      "label": "Method",
+      "name": "_group_key",
+      "parent": "KnowledgeStore",
+      "signature": "def _group_key(self, it: Item) -> str:",
+      "description": "Determines the canonical grouping key for an Item, which is either the component key, the file key for a symbol, or the doc key for a document section.",
+      "params": {
+        "it": "The Item object"
+      },
+      "returns": "the canonical key string representing the entity's owner",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#_snippet",
+      "label": "Method",
+      "name": "_snippet",
+      "parent": "KnowledgeStore",
+      "signature": "def _snippet(text: str, query: str, size: int = 240) -> str:",
+      "description": "Generates a short, context-aware snippet from a block of text based on the query terms, ensuring the snippet is centered around the first matching term.",
+      "params": {
+        "text": "The source text",
+        "query": "The search query",
+        "size": "The desired maximum size of the snippet (default 240)"
+      },
+      "returns": "a string snippet with ellipsis markers if truncated",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "tokenize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#search",
+      "label": "Method",
+      "name": "search",
+      "parent": "KnowledgeStore",
+      "signature": "def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]:",
+      "description": "Performs a hybrid search combining lexical (BM25) and semantic (vector) results. It fuses the rankings using Reciprocal Rank Fusion (RRF) and groups the results by component to provide a final, ranked list.",
+      "params": {
+        "query": "The search query string",
+        "top_k": "The maximum number of final results to return (default 5)",
+        "sources": "Optional iterable of source IDs to restrict the search"
+      },
+      "returns": "a list of dictionaries, where each dictionary represents a ranked, grouped result",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeStore._allowed",
+        "LexicalIndex.search",
+        "KnowledgeStore._vector_hits",
+        "KnowledgeStore._group_key",
+        "KnowledgeStore._snippet"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/store.py#stats",
+      "label": "Method",
+      "name": "stats",
+      "parent": "KnowledgeStore",
+      "signature": "def stats(self) -> Dict[str, Any]:",
+      "description": "Returns a dictionary containing various statistics about the current state of the knowledge store, such as the number of sources, components, documents, and items.",
+      "params": {},
+      "returns": "a dictionary of internal statistics",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

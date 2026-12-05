@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "BaseVoiceModule",
+    "source_path": "/ai/modules/voice/base_module.py",
+    "doc_path": "/ai/modules/voice/base_module.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides the abstract base class for managing the entire text-to-speech pipeline, orchestrating asynchronous generation and playback using dedicated threads. It handles initialization of audio hardware, volume scaling, and ensures graceful shutdown by waiting for audio buffers to drain. Its primary role is to abstract the pipeline flow, leaving specific inference logic to subclasses."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/voice/base_module.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "pyaudio",
+      "numpy"
+    ],
+    "has_side_effects": true
+  }
+}

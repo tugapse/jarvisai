@@ -1,0 +1,426 @@
+{
+  "source_path": "/ai/services/local_server.py",
+  "symbols": [
+    {
+      "id": "ai/services/local_server.py#SERVER_ENGINES",
+      "label": "Constant",
+      "name": "SERVER_ENGINES",
+      "parent": "",
+      "signature": "SERVER_ENGINES = (\"gguf\", \"causal_lm\", \"seq2seq_lm\")",
+      "description": "A tuple listing the types of model engines that are considered shareable across servers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#SESSION_FOLDER",
+      "label": "Constant",
+      "name": "SESSION_FOLDER",
+      "parent": "",
+      "signature": "SESSION_FOLDER = \"cli\"",
+      "description": "A string defining the folder where the server stores the history of requests originating from this machine's CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#PROBE_TIMEOUT",
+      "label": "Constant",
+      "name": "PROBE_TIMEOUT",
+      "parent": "",
+      "signature": "PROBE_TIMEOUT = 1.5",
+      "description": "A float specifying the maximum time, in seconds, that the system waits for a response from a server endpoint during probing.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#AUTO",
+      "label": "Constant",
+      "name": "AUTO",
+      "parent": "",
+      "signature": "AUTO = \"auto\"",
+      "description": "A string constant representing the default or automatic mode for server usage.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#NEVER",
+      "label": "Constant",
+      "name": "NEVER",
+      "parent": "",
+      "signature": "NEVER = \"never\"",
+      "description": "A string constant representing the mode where local server usage is explicitly disabled.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#model_key",
+      "label": "Function",
+      "name": "model_key",
+      "parent": "",
+      "signature": "model_key(name: Optional[str]) -> str",
+      "description": "Generates a standardized, lowercased string key for a model configuration based on its name or path. It strips the .json extension if present, defaulting to 'default' if the input is null or empty.",
+      "params": {
+        "name": "The model name or path"
+      },
+      "returns": "A standardized model key string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#server_mode",
+      "label": "Function",
+      "name": "server_mode",
+      "parent": "",
+      "signature": "server_mode(config) -> str",
+      "description": "Determines the operational mode ('auto' or 'never') based on the value of USE_LOCAL_SERVER in the provided configuration. It defaults to 'auto' if the configuration is missing or invalid, and raises an error for unrecognized values.",
+      "params": {
+        "config": "The configuration dictionary"
+      },
+      "returns": "The determined mode string ('auto' or 'never')",
+      "raises": [
+        "func.error when USE_LOCAL_SERVER has an invalid value"
+      ],
+      "side_effects": "",
+      "calls": [
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#is_server_engine",
+      "label": "Function",
+      "name": "is_server_engine",
+      "parent": "",
+      "signature": "is_server_engine(model_config: dict) -> bool",
+      "description": "Checks if a given model configuration dictionary specifies a model type that is recognized as a shareable server engine type.",
+      "params": {
+        "model_config": "The model configuration dictionary"
+      },
+      "returns": "True if the model type is in SERVER_ENGINES, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#same_model",
+      "label": "Function",
+      "name": "same_model",
+      "parent": "",
+      "signature": "same_model(key: str, model_config: dict, server_key: str, find_config: Callable[[str], Optional[dict]]) -> bool",
+      "description": "Compares if the model represented by the local configuration matches the model reported by the server. It matches if the keys are identical or if the model properties (type and filename) match across both configurations.",
+      "params": {
+        "key": "The standardized key of the local model configuration",
+        "model_config": "The local model configuration dictionary",
+        "server_key": "The key reported by the server",
+        "find_config": "A callable used to retrieve the local configuration for the server's key"
+      },
+      "returns": "True if the models match, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "find_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#activity_state",
+      "label": "Function",
+      "name": "activity_state",
+      "parent": "",
+      "signature": "activity_state(activity: Optional[str]) -> str",
+      "description": "Translates a server's raw activity string into a standardized state ('idle', 'chats', or 'busy'). It classifies activity as 'chats' if it starts with 'busy:' but does not contain the word 'agent'.",
+      "params": {
+        "activity": "The raw activity string from the server registry"
+      },
+      "returns": "The standardized activity state string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#local_token_path",
+      "label": "Function",
+      "name": "local_token_path",
+      "parent": "",
+      "signature": "local_token_path(pid, pid_directory: Optional[str] = None) -> str",
+      "description": "Constructs the full file path where a specific server's authentication token is stored within the PID directory. If no directory is provided, it retrieves the default PID directory via DirectoryManager.",
+      "params": {
+        "pid": "The process ID of the server",
+        "pid_directory": "Optional path to the PID directory"
+      },
+      "returns": "The full path to the token file",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "DirectoryManager.get_pid_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#read_local_token",
+      "label": "Function",
+      "name": "read_local_token",
+      "parent": "",
+      "signature": "read_local_token(server: dict, pid_directory: Optional[str] = None) -> Optional[str]",
+      "description": "Reads the authentication token file associated with a registered server's PID. It returns the token content if successfully read, or None if an OSError occurs (e.g., file not found).",
+      "params": {
+        "server": "The server registry entry containing the PID",
+        "pid_directory": "Optional path to the PID directory"
+      },
+      "returns": "The token string, or None if reading fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#remove_stale_tokens",
+      "label": "Function",
+      "name": "remove_stale_tokens",
+      "parent": "",
+      "signature": "remove_stale_tokens(pid_directory: str) -> None",
+      "description": "Scans the specified PID directory for token files. It deletes any token file whose corresponding PID is not currently running, effectively cleaning up tokens left by crashed processes.",
+      "params": {
+        "pid_directory": "The directory containing PID token files"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Deletes files from the file system",
+      "calls": [
+        "ProcessManager.is_process_running"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#session_id",
+      "label": "Function",
+      "name": "session_id",
+      "parent": "",
+      "signature": "session_id() -> str",
+      "description": "Generates a unique session identifier for the current CLI process. It initializes this ID upon the first call using the current timestamp and process ID to ensure session isolation.",
+      "params": {},
+      "returns": "A unique session ID string",
+      "raises": [],
+      "side_effects": "Mutates the global _SESSION_ID variable",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#client_config",
+      "label": "Function",
+      "name": "client_config",
+      "parent": "",
+      "signature": "client_config(server: dict, server_model: str, model_config: dict, on_busy: Optional[str] = None, entry: Optional[dict] = None) -> dict",
+      "description": "Constructs a JARVIS client configuration dictionary tailored to route inference requests to a specific remote server. It merges the local model's properties with server-specific details like the endpoint, session ID, and any provided context from the server's listing.",
+      "params": {
+        "server": "The server registry entry containing the endpoint",
+        "server_model": "The config key the server is expected to load",
+        "model_config": "The local model configuration dictionary, providing sampling and display properties",
+        "on_busy": "Optional string defining server behavior if it is busy",
+        "entry": "The server's specific listing of the model, containing context like n_ctx or vision capabilities"
+      },
+      "returns": "A dictionary representing the JARVIS client configuration",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "session_id"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#ServerRoute",
+      "label": "Class",
+      "name": "ServerRoute",
+      "parent": "",
+      "signature": "class ServerRoute(dataclass):",
+      "description": "Represents a successful route to a JARVIS server capable of running the requested model. It encapsulates the server details, the model key it runs, and whether the client should request a model switch.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder",
+      "label": "Class",
+      "name": "LocalServerFinder",
+      "parent": "",
+      "signature": "class LocalServerFinder:",
+      "description": "Service responsible for locating a suitable, running JARVIS server instance on the local machine that can handle a specific model configuration. It checks server health, model availability, and current activity status before determining the best routing strategy.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder.__init__",
+      "label": "Constructor",
+      "name": "LocalServerFinder.__init__",
+      "parent": "LocalServerFinder",
+      "signature": "def __init__(self, instances: Optional[Callable[[], List[dict]]] = None, fetch: Optional[Callable[[str, str], object]] = None, find_config: Optional[Callable[[str], Optional[dict]]] = None):",
+      "description": "Initializes the finder by setting up its dependencies for instance discovery, network communication, and configuration lookup. It defaults to using the process registry, HTTP GET, and model orchestrator for these functions if none are provided.",
+      "params": {
+        "instances": "A callable that returns a list of running JARVIS instances",
+        "fetch": "A callable to perform HTTP GET requests to a server endpoint",
+        "find_config": "A callable to load a local model configuration by its key"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder._registry_instances",
+      "label": "Method",
+      "name": "LocalServerFinder._registry_instances",
+      "parent": "LocalServerFinder",
+      "signature": "def _registry_instances() -> List[dict]:",
+      "description": "Retrieves a list of all running JARVIS process instances by querying the process registry directory. It delegates the actual listing to ProcessManager.",
+      "params": {},
+      "returns": "A list of process instance dictionaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ProcessManager.list_instances"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder._http_get",
+      "label": "Method",
+      "name": "LocalServerFinder._http_get",
+      "parent": "LocalServerFinder",
+      "signature": "def _http_get(endpoint: str, path: str):",
+      "description": "Performs an HTTP GET request to a specified endpoint and path using httpx. It raises an exception if the response status code is not successful, and returns the response body as a JSON object.",
+      "params": {
+        "endpoint": "The base URL of the server",
+        "path": "The specific API path to query"
+      },
+      "returns": "The JSON response body",
+      "raises": [
+        "httpx.HTTPStatusError when the response status is not successful"
+      ],
+      "side_effects": "Performs network I/O",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder._find_config",
+      "label": "Method",
+      "name": "LocalServerFinder._find_config",
+      "parent": "LocalServerFinder",
+      "signature": "def _find_config(key: str) -> Optional[dict]:",
+      "description": "Loads a local model configuration dictionary corresponding to a given key by first finding the configuration file path using ModelOrchestrator and then loading it using EngineManager. It returns None if the file is not found or if loading fails.",
+      "params": {
+        "key": "The model configuration key"
+      },
+      "returns": "The model configuration dictionary, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ModelOrchestrator.find_config_file",
+        "EngineManager.load_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder.servers",
+      "label": "Method",
+      "name": "LocalServerFinder.servers",
+      "parent": "LocalServerFinder",
+      "signature": "def servers(self) -> List[dict]:",
+      "description": "Filters the list of all known process instances to return only those that are running as a server and are not the current process. It handles exceptions during registry access gracefully by returning an empty list.",
+      "params": {},
+      "returns": "A list of server instance dictionaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.instances"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder._entry",
+      "label": "Method",
+      "name": "LocalServerFinder._entry",
+      "parent": "LocalServerFinder",
+      "signature": "def _entry(self, server: dict, key: str) -> Optional[dict]:",
+      "description": "Fetches the server's specific listing for a given model key by querying the `/api/v1/model-configs` endpoint. It returns the relevant configuration entry if found, or None if the fetch fails or the listing is malformed.",
+      "params": {
+        "server": "The server registry entry",
+        "key": "The model configuration key to look up"
+      },
+      "returns": "The model configuration entry from the server, or None",
+      "raises": [],
+      "side_effects": "Performs network I/O",
+      "calls": [
+        "self.fetch"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder.route",
+      "label": "Method",
+      "name": "LocalServerFinder.route",
+      "parent": "LocalServerFinder",
+      "signature": "def route(self, config_name: Optional[str], model_config: dict) -> Optional[ServerRoute]:",
+      "description": "Determines the optimal routing strategy for a given model configuration. It first checks if the model is a supported server engine. It then iterates through available servers, checking health and model compatibility. It prioritizes a direct match (switch=False) over a switchable match (switch=True), returning None if no suitable server is found.",
+      "params": {
+        "config_name": "The name of the model configuration",
+        "model_config": "The loaded configuration dictionary for the model"
+      },
+      "returns": "A ServerRoute object if a suitable server is found, or None if the model must be loaded locally",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.fetch",
+        "activity_state",
+        "same_model",
+        "self._entry"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/local_server.py#LocalServerFinder.describe",
+      "label": "Method",
+      "name": "LocalServerFinder.describe",
+      "parent": "LocalServerFinder",
+      "signature": "def describe(self, route: ServerRoute) -> str:",
+      "description": "Generates a human-readable string describing the chosen routing strategy. It explicitly states whether the server is being used directly or if the client must instruct the server to switch models.",
+      "params": {
+        "route": "The ServerRoute object detailing the routing decision"
+      },
+      "returns": "A descriptive string of the routing action",
+      "raises": [],
+      "side_effects": "",
+      "calls": []
+    }
+  ]
+}

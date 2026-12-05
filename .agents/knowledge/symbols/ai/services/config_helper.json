@@ -1,0 +1,43 @@
+{
+  "source_path": "/ai/services/config_helper.py",
+  "symbols": [
+    {
+      "id": "ai/services/config_helper.py#CliConfig",
+      "label": "Class",
+      "name": "CliConfig",
+      "parent": "",
+      "signature": "class CliConfig:",
+      "description": "Service that applies command-line arguments to the ProgramConfig instance. It reads arguments parsed from the command line and updates the central ProgramConfig object with user-specified settings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/config_helper.py#CliConfig.apply_cli_args_to_config",
+      "label": "Method",
+      "name": "CliConfig.apply_cli_args_to_config",
+      "parent": "CliConfig",
+      "signature": "def apply_cli_args_to_config(config: ProgramConfig, args: Optional[argparse.Namespace]):",
+      "description": "Applies command-line argument values to the program configuration. It checks for various arguments like model name, local server flag, system prompt paths, and logging verbosity, updating the config object accordingly. If no arguments are provided, it returns immediately.",
+      "params": {
+        "config": "The ProgramConfig instance to be modified",
+        "args": "The namespace object containing parsed command-line arguments"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the provided ProgramConfig instance; calls sys.exit(1) if a required system prompt file is not found.",
+      "calls": [
+        "config.set",
+        "func.debug",
+        "config.get",
+        "os.path.join",
+        "os.path.exists",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

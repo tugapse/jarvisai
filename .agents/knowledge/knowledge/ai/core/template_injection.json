@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "TemplateInjection",
+    "source_path": "/ai/core/template_injection.py",
+    "doc_path": "/ai/core/template_injection.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, TemplateInjection, is responsible for dynamically modifying a base system prompt by injecting content from external Markdown template files. It relies on configuration settings to locate these templates and uses string replacement logic to substitute placeholders within the system template. Its primary role is to bridge static system prompts with dynamic, external context provided by various configuration entries."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/template_injection.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/template_injection.py",
+      "target": "/ai/functions.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os"
+    ],
+    "has_side_effects": false
+  }
+}

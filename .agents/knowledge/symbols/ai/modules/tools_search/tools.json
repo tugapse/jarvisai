@@ -1,0 +1,66 @@
+{
+  "source_path": "/ai/modules/tools_search/tools.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/tools_search/tools.py#smart_search",
+      "label": "Function",
+      "name": "smart_search",
+      "parent": "",
+      "signature": "def smart_search(**kwargs) -> Dict[str, Any]:",
+      "description": "Searches the entire project or a specified folder for a pattern within file names and contents. It resolves the path, compiles patterns, and iterates through files, either using the external 'grep' utility or a Python implementation if 'grep' is unavailable. It returns paginated results containing matched filenames and content lines.",
+      "params": {
+        "kwargs": "A dictionary containing search parameters like 'pattern', 'path', 'exclude_dirs', and 'page'."
+      },
+      "returns": "A dictionary containing the status, pagination metadata, matched filenames, and matched content.",
+      "raises": [],
+      "side_effects": "Reads the file system by walking directories and executing external 'grep' or reading files internally.",
+      "calls": [
+        "ai.tools.base._resolve_path",
+        "ai.tools.base._sanitize_output_path",
+        "ai.tools.base.ensure_list",
+        "ai.tools.base.get_project_root",
+        "shutil.which",
+        "_python_grep"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/tools_search/tools.py#_python_grep",
+      "label": "Function",
+      "name": "_python_grep",
+      "parent": "",
+      "signature": "def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list:",
+      "description": "Implements grep functionality in Python, searching for a pattern across files in a given root directory or a single file. It skips binary files and formats output as 'path:N:text' or 'path-N-text', inserting '--' separators between match groups.",
+      "params": {
+        "pattern": "The regex or plain text pattern to search for.",
+        "root": "The root directory or file path to search within.",
+        "is_excluded": "A function used to check if a path should be excluded from the search.",
+        "context": "The number of surrounding lines to include for each match, defaulting to 1."
+      },
+      "returns": "A list of strings representing the formatted search results.",
+      "raises": [],
+      "side_effects": "Reads content from files on disk.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/tools_search/tools.py#grep_file",
+      "label": "Function",
+      "name": "grep_file",
+      "parent": "",
+      "signature": "def grep_file(**kwargs) -> Dict[str, Any]:",
+      "description": "Locates lines matching a pattern within a single specified file. It validates the path, compiles the regex, reads the file content, and returns matches along with context lines, respecting a maximum match limit.",
+      "params": {
+        "kwargs": "A dictionary containing search parameters like 'pattern', 'path', 'context', 'ignore_case', and 'max_matches'."
+      },
+      "returns": "A dictionary containing the status, the path searched, total matches, and the formatted output.",
+      "raises": [],
+      "side_effects": "Reads the content of a specified file from disk.",
+      "calls": [
+        "ai.tools.base._resolve_path",
+        "ai.tools.base._sanitize_output_path"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

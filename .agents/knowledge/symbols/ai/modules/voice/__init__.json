@@ -1,0 +1,19 @@
+{
+  "source_path": "/ai/modules/voice/__init__.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/voice/__init__.py#",
+      "label": "Function",
+      "name": "__init__",
+      "parent": "",
+      "signature": "",
+      "description": "Initializes the voice package, serving as the entry point for all voice-related functionalities within the AI system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

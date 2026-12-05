@@ -1,0 +1,57 @@
+{
+  "source_path": "/ai/agents/payload_limits.py",
+  "symbols": [
+    {
+      "id": "ai/agents/payload_limits.py#DEFAULT_TOOL_RESULT_MAX_CHARS",
+      "label": "Constant",
+      "name": "DEFAULT_TOOL_RESULT_MAX_CHARS",
+      "parent": "",
+      "signature": "DEFAULT_TOOL_RESULT_MAX_CHARS = 12000",
+      "description": "Defines the default maximum character limit for tool result payloads before truncation occurs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/payload_limits.py#_truncate_text",
+      "label": "Function",
+      "name": "_truncate_text",
+      "parent": "",
+      "signature": "def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):",
+      "description": "Truncates a given string of text to fit within a specified budget, generating a detailed note indicating the line range for subsequent retrieval. It splits the text into lines and stops appending lines once the budget is exceeded, adjusting the next read point based on the remaining lines.",
+      "params": {
+        "text": "The full string content to be truncated",
+        "budget": "The maximum character budget for the truncated content",
+        "first_line": "The starting line number for the current chunk (default 1)",
+        "file_total": "The total line count of the file, used for calculating the final chunk end (default 0)"
+      },
+      "returns": "A string containing the truncated content followed by a detailed truncation note.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/payload_limits.py#cap_tool_result",
+      "label": "Function",
+      "name": "cap_tool_result",
+      "parent": "",
+      "signature": "def cap_tool_result(result: Any, max_chars: int = DEFAULT_TOOL_RESULT_MAX_CHARS) -> Any:",
+      "description": "Enforces size constraints on a tool result payload. If the serialized result exceeds the maximum character limit, it either truncates the content or returns a dictionary indicating truncation and providing a preview and instructions for retrieving the rest. It handles both generic results and results containing file contents.",
+      "params": {
+        "result": "The original tool result object",
+        "max_chars": "The maximum allowed character size for the payload (defaults to DEFAULT_TOOL_RESULT_MAX_CHARS)"
+      },
+      "returns": "The original result if it fits within the limit, or a modified dictionary indicating truncation.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_truncate_text"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

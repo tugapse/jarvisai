@@ -170,13 +170,13 @@ def build(prog, args, directory_manager) -> None:
     """
     import os
     import sys
-    import time
     import ai.functions as func
     from ai.cli import knowledge_view as view
     if getattr(args, "build_knowledge", None) is None:
         return
     module = prog.modules["knowledge"] if prog.modules else None
     if module is None:
+        view.busy.stop()
         func.error("The knowledge module is disabled (KNOWLEDGE_ENABLED).")
         sys.exit(1)
     service = module.get_instance().service
@@ -189,11 +189,15 @@ def build(prog, args, directory_manager) -> None:
         "export_dir": getattr(args, "kb_export", None),
     }
     options = dict(mode=args.kb_mode, files=files, max_files=args.kb_max or None, force=args.kb_force)
+    view.busy.start("Looking for files to build")   # keeps the spinner from the start, if any
+    view.busy.update("Looking for files to build")
     try:
         preview = service.preview(project, **options, **overrides)
     except Exception as e:
+        view.busy.stop()
         func.error(f"Knowledge build failed: {e}")
         sys.exit(1)
+    view.busy.stop()
 
     if not preview["files"]:
         func.out(view.render_nothing_to_do(preview))
@@ -216,7 +220,7 @@ def build(prog, args, directory_manager) -> None:
         func.error("No model loaded. Cannot build knowledge.")
         sys.exit(1)
     live = sys.stdout.isatty()
-    started = time.time()
+    eta = view.Eta(preview["calls"])
 
     def progress(event):
         if event["event"] == "start":
@@ -226,10 +230,7 @@ def build(prog, args, directory_manager) -> None:
             return
         if live:
             sys.stdout.write("\r\033[2K")
-        eta = None
-        if event["event"] == "done" and event["index"]:
-            eta = (time.time() - started) / event["index"] * (event["total"] - event["index"]) / 60
-        line = view.render_progress(event, eta)
+        line = view.render_progress(event, eta.finish(event.get("seconds", 0)))
         if line:
             func.out(line)
 

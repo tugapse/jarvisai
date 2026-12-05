@@ -1,0 +1,88 @@
+{
+  "source_path": "/ai/modules/server/services/client_access.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/services/client_access.py#Viewer",
+      "label": "Class",
+      "name": "Viewer",
+      "parent": "",
+      "signature": "@dataclass class Viewer:",
+      "description": "Represents a client's viewing context, storing whether the client is paired and its associated owner ID. It provides methods to determine visibility and write permissions for chat sessions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/client_access.py#Viewer.can_see",
+      "label": "Method",
+      "name": "Viewer.can_see",
+      "parent": "Viewer",
+      "signature": "def can_see(self, session_owner: Optional[str]) -> bool:",
+      "description": "Determines if the viewer has permission to see a specific chat session. It returns True if the viewer is paired, or if the viewer has an owner and that owner matches the session owner.",
+      "params": {
+        "session_owner": "The owner ID of the session being checked"
+      },
+      "returns": "True if the viewer can see the session, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/client_access.py#Viewer.can_write",
+      "label": "Method",
+      "name": "Viewer.can_write",
+      "parent": "Viewer",
+      "signature": "def can_write(self, session_owner: Optional[str], exists: bool) -> bool:",
+      "description": "Checks if the viewer has permission to write to a session. It allows writing if the viewer is paired, if the session does not exist, or if the viewer is a cookie-less client (owner is None). Otherwise, it requires the session owner to match the viewer's owner.",
+      "params": {
+        "session_owner": "The owner ID of the session being checked",
+        "exists": "Boolean indicating if the session already exists"
+      },
+      "returns": "True if the viewer can write to the session, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/client_access.py#client_id",
+      "label": "Function",
+      "name": "client_id",
+      "parent": "",
+      "signature": "def client_id(request) -> Optional[str]:",
+      "description": "Retrieves the client's unique identifier by checking request cookies first, then request state, and finally request headers. Returns None if no ID can be found through these sources.",
+      "params": {
+        "request": "The request object containing cookies, state, and headers"
+      },
+      "returns": "The client ID string, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/client_access.py#viewer",
+      "label": "Function",
+      "name": "viewer",
+      "parent": "",
+      "signature": "def viewer(request) -> Viewer:",
+      "description": "Constructs and returns a Viewer object based on the provided request. It first checks the request state for authentication, uses the authentication object to determine if the client is paired, and then determines the client's owner using the client ID.",
+      "params": {
+        "request": "The request object containing application state and headers"
+      },
+      "returns": "A Viewer instance",
+      "raises": [],
+      "side_effects": "reads request.app.state to find authentication status",
+      "calls": [
+        "auth.peek_device",
+        "client_id",
+        "owner_key"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

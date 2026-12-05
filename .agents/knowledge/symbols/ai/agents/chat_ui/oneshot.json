@@ -1,0 +1,286 @@
+{
+  "source_path": "/ai/agents/chat_ui/oneshot.py",
+  "symbols": [
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#ANSI_ESCAPE",
+      "label": "Variable",
+      "name": "ANSI_ESCAPE",
+      "parent": "",
+      "signature": "ANSI_ESCAPE = re.compile(r\"\\x1b\\[[0-9;]*m\")",
+      "description": "A compiled regular expression used to strip ANSI color codes from output text.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#MAX_PROMPT_LINES",
+      "label": "Variable",
+      "name": "MAX_PROMPT_LINES",
+      "parent": "",
+      "signature": "MAX_PROMPT_LINES = 6",
+      "description": "Defines the maximum number of lines to display for a prompt preview before truncation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO",
+      "label": "Class",
+      "name": "OneShotIO",
+      "parent": "ChatIO",
+      "signature": "class OneShotIO(ChatIO):",
+      "description": "A ChatIO implementation that writes directly to stdout and uses blocking input() for permission requests.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.__init__",
+      "label": "Constructor",
+      "name": "OneShotIO.__init__",
+      "parent": "OneShotIO",
+      "signature": "def __init__(self, out: Optional[TextIO] = None, read: Callable[[str], str] = input, interactive: Optional[bool] = None):",
+      "description": "Initializes the IO handler by setting output streams, input reading function, and interactivity status.",
+      "params": {
+        "out": "The stream where output is directed, defaults to sys.stdout.",
+        "read": "The function used to read a single line of user input, defaults to input().",
+        "interactive": "A boolean indicating if user interaction is possible, defaults to checking if stdin is a TTY."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "sets self.interactive based on sys.stdin.isatty() if interactive is None",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.blocking_user_input",
+      "label": "Property",
+      "name": "OneShotIO.blocking_user_input",
+      "parent": "OneShotIO",
+      "signature": "def blocking_user_input(self) -> bool:",
+      "description": "Determines if questions should be answered inline, which is true if the instance is interactive or if an auto-reply is set.",
+      "params": {},
+      "returns": "True if the user can answer inline, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.emit",
+      "label": "Method",
+      "name": "OneShotIO.emit",
+      "parent": "OneShotIO",
+      "signature": "def emit(self, event) -> None:",
+      "description": "Increments the count of tools executed since the last reply when a TOOL_RESULT event is received.",
+      "params": {
+        "event": "The agent event received."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates self._tools_since_reply",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.request_user_input",
+      "label": "Method",
+      "name": "OneShotIO.request_user_input",
+      "parent": "OneShotIO",
+      "signature": "def request_user_input(self, agent: str, prompt: str) -> str:",
+      "description": "Reads the user's reply when the agent hands control back to USER. If non-interactive, it returns the configured auto_reply if tools have run since the last reply; otherwise, it returns an empty string. In interactive mode, it prompts the user and handles Ctrl+C/EOF by returning an empty string.",
+      "params": {
+        "agent": "The agent identifier.",
+        "prompt": "The prompt associated with the user hand-off."
+      },
+      "returns": "The user's reply string, or an empty string if interrupted or auto-replied.",
+      "raises": [],
+      "side_effects": "mutates self._tools_since_reply and self._auto_replied",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.write",
+      "label": "Method",
+      "name": "OneShotIO.write",
+      "parent": "OneShotIO",
+      "signature": "def write(self, text: str) -> None:",
+      "description": "Writes text to the configured output stream, stripping ANSI escape codes if the output stream is not a TTY.",
+      "params": {
+        "text": "The string content to write."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes to self.out",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO.request_permission",
+      "label": "Method",
+      "name": "OneShotIO.request_permission",
+      "parent": "OneShotIO",
+      "signature": "def request_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Displays a permission request box and waits for user input. If not interactive, it defaults to PERMISSION_NO. If interactive, it reads input and returns PERMISSION_ALWAYS, PERMISSION_YES, or PERMISSION_NO based on the answer.",
+      "params": {
+        "tool": "The name of the tool being requested.",
+        "params": "A dictionary containing the parameters for the tool."
+      },
+      "returns": "The permission choice (PERMISSION_ALWAYS, PERMISSION_YES, or PERMISSION_NO).",
+      "raises": [],
+      "side_effects": "writes to self.out, mutates self._rows and self._erase_rows state",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO._rows",
+      "label": "Method",
+      "name": "OneShotIO._rows",
+      "parent": "OneShotIO",
+      "signature": "def _rows(text: str) -> int:",
+      "description": "Calculates the number of terminal rows required to display a given string, accounting for line wrapping based on terminal width.",
+      "params": {
+        "text": "The string content to measure."
+      },
+      "returns": "The calculated number of rows.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#OneShotIO._erase_rows",
+      "label": "Method",
+      "name": "OneShotIO._erase_rows",
+      "parent": "OneShotIO",
+      "signature": "def _erase_rows(self, rows: int) -> None:",
+      "description": "Moves the cursor up by a specified number of rows and clears the screen to the end, but only if color is enabled and the row count is within terminal limits.",
+      "params": {
+        "rows": "The number of lines to move up and clear."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes control characters to self.out",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#VoiceAgentIO",
+      "label": "Class",
+      "name": "VoiceAgentIO",
+      "parent": "OneShotIO",
+      "signature": "class VoiceAgentIO(OneShotIO):",
+      "description": "A specialized IO handler for voice mode, which behaves like OneShotIO but skips reading user input from the terminal.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#VoiceAgentIO.blocking_user_input",
+      "label": "Property",
+      "name": "VoiceAgentIO.blocking_user_input",
+      "parent": "VoiceAgentIO",
+      "signature": "blocking_user_input = False",
+      "description": "Overrides the base class property to always return False, indicating that user input is never read.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#VoiceAgentIO.request_user_input",
+      "label": "Method",
+      "name": "VoiceAgentIO.request_user_input",
+      "parent": "VoiceAgentIO",
+      "signature": "def request_user_input(self, agent: str, prompt: str) -> str:",
+      "description": "Always returns an empty string, as user input is never expected in this mode.",
+      "params": {
+        "agent": "The agent identifier.",
+        "prompt": "The prompt associated with the user hand-off."
+      },
+      "returns": "An empty string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#_prompt_preview",
+      "label": "Function",
+      "name": "_prompt_preview",
+      "parent": "",
+      "signature": "def _prompt_preview(prompt: str) -> str:",
+      "description": "Shortens a given prompt string if it exceeds MAX_PROMPT_LINES, ensuring only the beginning lines and a count indicator are shown.",
+      "params": {
+        "prompt": "The full prompt string."
+      },
+      "returns": "The preview string, potentially truncated.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#_pipeline_option",
+      "label": "Function",
+      "name": "_pipeline_option",
+      "parent": "",
+      "signature": "def _pipeline_option(pipeline: str) -> str:",
+      "description": "Generates a '--pipeline NAME' argument string for the resume hint, unless the pipeline name is 'default'.",
+      "params": {
+        "pipeline": "The pipeline identifier string."
+      },
+      "returns": "A string containing the pipeline flag, or an empty string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/chat_ui/oneshot.py#run_one_shot",
+      "label": "Function",
+      "name": "run_one_shot",
+      "parent": "",
+      "signature": "def run_one_shot(prog, prompt: str, pipeline: str = \"default.json\", session_id: Optional[str] = None, directory_manager=None, io: Optional[OneShotIO] = None, full_access: bool = False):",
+      "description": "Executes a single agent request to completion, formatting the output to resemble the chat UI style. It initializes the IO handler, builds the orchestrator, runs the loop, and renders the final summary or resume hint.",
+      "params": {
+        "prog": "The program identifier.",
+        "prompt": "The initial user prompt for the agent.",
+        "pipeline": "The pipeline configuration file name, defaults to \"default.json\".",
+        "session_id": "Optional unique identifier for the session.",
+        "directory_manager": "A manager responsible for directory operations.",
+        "io": "An instance of OneShotIO to handle I/O.",
+        "full_access": "If True, tools run without prompting for permission."
+      },
+      "returns": "The orchestrator's RunResult.",
+      "raises": [
+        "ValueError when the pipeline cannot be loaded or the LLM is not available."
+      ],
+      "side_effects": "mutates the state of the IO instance and closes the orchestrator.",
+      "calls": [
+        "build_orchestrator.build_orchestrator",
+        "io.write",
+        "io.state.start_turn",
+        "orchestrator.run_loop",
+        "R.render_turn_summary",
+        "io.state.busy = False",
+        "orchestrator.close"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

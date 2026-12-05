@@ -1,0 +1,120 @@
+{
+  "source_path": "/ai/agents/agent.py",
+  "symbols": [
+    {
+      "id": "ai/agents/agent.py#load_pipeline_config",
+      "label": "Function",
+      "name": "load_pipeline_config",
+      "parent": "",
+      "signature": "def load_pipeline_config(prog, pipeline_file: str) -> dict:",
+      "description": "Loads the pipeline configuration JSON file by searching through absolute paths, user-specific directories, and system-wide directories. It verifies that all referenced prompt files exist in the system prompts directory before returning the configuration.",
+      "params": {
+        "prog": "The main program object, used to access configuration and directories.",
+        "pipeline_file": "The name or path of the pipeline configuration file (e.g., \"my_pipeline.json\")."
+      },
+      "returns": "A dictionary containing the loaded configuration if successful, or an empty dictionary if loading fails.",
+      "raises": [
+        "func.error if pipeline config is not found",
+        "func.error if any referenced prompt file is missing"
+      ],
+      "side_effects": "Reads files from disk, calls DirectoryManager methods to resolve paths.",
+      "calls": [
+        "DirectoryManager.get_system_pipelines_directory",
+        "DirectoryManager.get_user_pipelines_directory",
+        "os.path.isabs",
+        "os.path.join",
+        "os.path.exists",
+        "DirectoryManager.resolve_prompt_file",
+        "json.load"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent.py#build_orchestrator",
+      "label": "Function",
+      "name": "build_orchestrator",
+      "parent": "",
+      "signature": "def build_orchestrator(prog, pipeline_file: str = \"default.json\", io=None, directory_manager: Optional[DirectoryManager] = None) -> AgentOrchestrator:",
+      "description": "Constructs a fully wired AgentOrchestrator by first loading the pipeline configuration. It then initializes the LLMConnector, populates the ToolRegistry with built-in and user-defined tools, and finally instantiates the orchestrator.",
+      "params": {
+        "prog": "The main program object (provides the LLM and module registry).",
+        "pipeline_file": "Name or path of the pipeline configuration (defaults to \"default.json\").",
+        "io": "Optional AgentIO channel (defaults to the classic terminal output).",
+        "directory_manager": "Optional directory service (used to locate user tools)."
+      },
+      "returns": "A ready-to-run AgentOrchestrator.",
+      "raises": [
+        "ValueError if the pipeline cannot be loaded",
+        "ValueError if the LLM is not available"
+      ],
+      "side_effects": "Reads configuration files, interacts with DirectoryManager to find user tools.",
+      "calls": [
+        "load_pipeline_config",
+        "LLMConnector",
+        "ToolRegistry.register_category",
+        "load_and_register_user_tools",
+        "AgentOrchestrator"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent.py#Agent",
+      "label": "Class",
+      "name": "Agent",
+      "parent": "Events",
+      "signature": "class Agent(Events):",
+      "description": "A high-level agent facade that encapsulates the full agentic loop. It manages the initialization of all necessary components, including the Tool Registry, LLM Connector, and Agent Orchestrator, providing the primary interface for running an agentic workflow.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent.py#Agent.__init__",
+      "label": "Constructor",
+      "name": "Agent.__init__",
+      "parent": "Agent",
+      "signature": "def __init__(self, prog, pipeline_file: str = \"default.json\"):",
+      "description": "Initializes the agent and its core components by loading the pipeline configuration. It then sets up the ToolRegistry, initializes the LLMConnector, and creates the AgentOrchestrator using the loaded configuration and components.",
+      "params": {
+        "prog": "The main program object, providing access to config, LLM, etc.",
+        "pipeline_file": "Path to the agent pipeline configuration (defaults to \"default.json\")."
+      },
+      "returns": "",
+      "raises": [
+        "ValueError if the agent pipeline configuration cannot be loaded"
+      ],
+      "side_effects": "Reads pipeline configuration from disk via load_pipeline_config, initializes internal components.",
+      "calls": [
+        "load_pipeline_config",
+        "ToolRegistry",
+        "LLMConnector",
+        "AgentOrchestrator"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent.py#Agent.run",
+      "label": "Method",
+      "name": "Agent.run",
+      "parent": "Agent",
+      "signature": "def run(self, user_prompt: str, session_id: str = \"\"):",
+      "description": "Starts the agent's execution loop with a given prompt. It checks if a session ID is provided; if not, it generates a new UUID and logs the start of a new session before delegating the core execution to the orchestrator.",
+      "params": {
+        "user_prompt": "The initial user request or objective.",
+        "session_id": "An existing session ID to resume; defaults to an empty string, triggering new session creation."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Generates a new UUID if session_id is empty, calls func.log to record session start.",
+      "calls": [
+        "uuid.uuid4",
+        "func.log",
+        "AgentOrchestrator.run_loop"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

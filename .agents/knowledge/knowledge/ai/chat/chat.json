@@ -1,0 +1,42 @@
+{
+  "component": {
+    "name": "chat",
+    "source_path": "/ai/chat/chat.py",
+    "doc_path": "/ai/chat/chat.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the core interactive chat session management system. It handles the main conversational loop, user input parsing, command execution (like /clear or /agent), and deferred file attachment workflow. It maintains conversational state, including chat history limits, and integrates with event systems to trigger agent tasks or standard message sending."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/chat/chat.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat.py",
+      "target": "/ai/core/events.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "sys.platform"
+    ],
+    "external_dependencies": [
+      "prompt_toolkit"
+    ],
+    "has_side_effects": true
+  }
+}

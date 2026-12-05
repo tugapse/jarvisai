@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "KnowledgeGraph",
+    "source_path": "/ai/modules/knowledge/graph.py",
+    "doc_path": "/ai/modules/knowledge/graph.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements an in-memory, directed, labeled knowledge graph structure designed for efficient relationship querying. It manages nodes with arbitrary attributes and stores edges using dual adjacency lists (in/out) for O(degree) lookups. Core functionalities include adding nodes and relations, performing Breadth-First Search (BFS) pathfinding up to a specified depth, and generating a Graphviz DOT representation of the current state."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/graph.py",
+      "target": "/__init__.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "collections",
+      "typing"
+    ],
+    "has_side_effects": false
+  }
+}

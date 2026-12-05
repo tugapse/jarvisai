@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "hf",
+    "source_path": "/ai/core/llms/hf/__init__.py",
+    "doc_path": "/ai/core/llms/hf/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the public entry point for the Hugging Face LLM integration package. It aggregates and exposes the core abstractions necessary for interacting with Hugging Face models. Specifically, it imports and makes available the HFEngineMixin, HFModelLoaderMixin, and HFPipelineMixin. Its role is purely organizational, providing a unified interface to the underlying engine, loading, and pipeline logic within the repository."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/hf/__init__.py",
+      "target": "/ai/core/llms/hf/hf_engine.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/__init__.py",
+      "target": "/ai/core/llms/hf/hf_loader.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/__init__.py",
+      "target": "/ai/core/llms/hf/hf_pipeline.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

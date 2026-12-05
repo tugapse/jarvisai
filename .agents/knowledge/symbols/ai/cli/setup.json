@@ -1,0 +1,109 @@
+{
+  "source_path": "/ai/cli/setup.py",
+  "symbols": [
+    {
+      "id": "src/ai/cli/setup.py#DEFAULTS",
+      "label": "Variable",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary holding default values for CLI arguments, specifically for installation and configuration overwriting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/setup.py#LEGACY",
+      "label": "Variable",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary mapping legacy command-line arguments to their modern CLI equivalents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/setup.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the 'install' and 'config' subcommands with the provided subparsers object. It sets default values for these commands, enabling engine installation by default for 'install' and setting up the 'reset' action for 'config'.",
+      "params": {
+        "subparsers": "The object used to register subcommands.",
+        "parent": "The parent object for command registration."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.cli.base.add_command",
+        "ai.cli.base.add_actions"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/setup.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "Adds specific legacy command-line arguments, such as --install and --overwrite-config, to a provided parser object.",
+      "params": {
+        "parser": "The parser object to which arguments are added."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/setup.py#install",
+      "label": "Function",
+      "name": "install",
+      "parent": "",
+      "signature": "def install(prog, args, directory_manager) -> None:",
+      "description": "Handles the installation or updating of necessary engine components based on the 'args.install' flag. It determines the project root either from the executable path (frozen) or the file path (unfrozen). It then checks for the installer script and executes it either via subprocess (frozen) or by dynamically loading and running the module (unfrozen).",
+      "params": {
+        "prog": "The program name.",
+        "args": "The parsed arguments containing the --install flag.",
+        "directory_manager": "The manager responsible for directory operations."
+      },
+      "returns": "None",
+      "raises": [
+        "FileNotFoundError when the engine installer script or virtual environment is missing",
+        "ImportError when the installer module cannot be loaded"
+      ],
+      "side_effects": "Executes external processes (subprocess.run) when frozen, or modifies state via module execution when not frozen. Calls sys.exit(0) upon completion.",
+      "calls": [
+        "ai.functions.out",
+        "importlib.util.spec_from_file_location",
+        "importlib.util.module_from_spec",
+        "spec.loader.exec_module"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/setup.py#MAINTENANCE",
+      "label": "Variable",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple listing functions that require maintenance, specifically including the 'install' function.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

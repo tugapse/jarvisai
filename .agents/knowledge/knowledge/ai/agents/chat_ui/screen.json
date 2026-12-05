@@ -1,0 +1,29 @@
+{
+  "component": {
+    "name": "screen",
+    "source_path": "/ai/agents/chat_ui/screen.py",
+    "doc_path": "/ai/agents/chat_ui/screen.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides low-level utilities for managing terminal interaction within a chat UI context. It implements context managers like `alt_screen` to safely switch to and restore the terminal's alternate screen, and `capture_output` to redirect stdout/stderr to a callback. It also includes `_FdCapture` for capturing native file descriptor output, ensuring robust state management for TUI applications."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/screen.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing",
+      "contextlib",
+      "io",
+      "threading",
+      "codecs"
+    ],
+    "has_side_effects": true
+  }
+}

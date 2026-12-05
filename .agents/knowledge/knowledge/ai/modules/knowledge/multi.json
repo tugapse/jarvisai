@@ -1,0 +1,48 @@
+{
+  "component": {
+    "name": "multi",
+    "source_path": "/ai/modules/knowledge/multi.py",
+    "doc_path": "/ai/modules/knowledge/multi.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides a unified, read-only interface for querying knowledge aggregated across multiple distinct projects within the repository. It manages multiple KnowledgeStore instances, one for each registered project, allowing for cross-project searching and resource location. It orchestrates knowledge retrieval by resolving project labels and merging search results based on score. The component supports locating resources by path prefix and provides tools for listing projects and querying documentation."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/modules/knowledge/registry.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/modules/knowledge/store.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/modules/knowledge/tools.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/modules/knowledge/project_paths.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

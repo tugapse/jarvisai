@@ -1,0 +1,356 @@
+{
+  "source_path": "/ai/agents/xml_response_parser.py",
+  "symbols": [
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser",
+      "label": "Class",
+      "name": "ResponseParser",
+      "parent": "",
+      "signature": "class ResponseParser:",
+      "description": "Service that parses a raw string containing an AI response, expecting it to be structured as XML or JSON within <response> tags.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.CODE_PARAMS",
+      "label": "Constant",
+      "name": "CODE_PARAMS",
+      "parent": "",
+      "signature": "CODE_PARAMS = (\"search\", \"replace\", \"content\")",
+      "description": "A tuple defining parameter tags whose values are considered code or text where leading whitespace is meaningful.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._trim_block",
+      "label": "Method",
+      "name": "ResponseParser._trim_block",
+      "parent": "ResponseParser",
+      "signature": "def _trim_block(text: str, keep_indent: bool = True) -> str:",
+      "description": "Cleans a tool parameter value by removing blank first/last lines if it is a block, or stripping entirely if it is an inline value.",
+      "params": {
+        "text": "The raw text content of the parameter value",
+        "keep_indent": "Boolean flag determining if indentation should be preserved for block values"
+      },
+      "returns": "The cleaned string value",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._param_value",
+      "label": "Method",
+      "name": "ResponseParser._param_value",
+      "parent": "ResponseParser",
+      "signature": "def _param_value(cls, raw: str, tag: str = \"content\") -> str:",
+      "description": "Processes a raw string parameter value by first unescaping HTML entities, then unwrapping CDATA if present, and finally trimming the resulting text based on the parameter tag.",
+      "params": {
+        "raw": "The raw string content from the XML tag",
+        "tag": "The tag name, used to determine if indentation should be kept during trimming (default: \"content\")"
+      },
+      "returns": "The processed and trimmed string value",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._extract_params",
+      "label": "Method",
+      "name": "ResponseParser._extract_params",
+      "parent": "ResponseParser",
+      "signature": "def _extract_params(self, element: Optional[ET.Element]) -> Dict[str, Any]:",
+      "description": "Extracts parameters from an XML element, parsing them as JSON if the parser mode is set to \"json\", or as individual text fields otherwise.",
+      "params": {
+        "element": "The XML element containing the parameters"
+      },
+      "returns": "A dictionary containing the extracted parameters",
+      "raises": [
+        "JSONDecodeError when the element text is present but invalid JSON"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._preprocess_xml",
+      "label": "Method",
+      "name": "ResponseParser._preprocess_xml",
+      "parent": "ResponseParser",
+      "signature": "def _preprocess_xml(self, xml_string: str) -> str:",
+      "description": "Cleans common formatting errors from LLM-generated XML strings, such as replacing non-breaking spaces and normalizing whitespace around tags, before attempting standard XML parsing.",
+      "params": {
+        "xml_string": "The raw XML string input"
+      },
+      "returns": "The cleaned XML string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._sanitize_block",
+      "label": "Method",
+      "name": "ResponseParser._sanitize_block",
+      "parent": "ResponseParser",
+      "signature": "def _sanitize_block(self, xml_string: str, tag: str) -> str:",
+      "description": "Sanitizes a specific XML tag's content by escaping '<' and '>' characters within it, preventing parsing errors during aggressive salvage attempts.",
+      "params": {
+        "xml_string": "The XML string to sanitize",
+        "tag": "The name of the tag whose content needs sanitization"
+      },
+      "returns": "The XML string with the specified tag's content escaped",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._sanitize_tool_params",
+      "label": "Method",
+      "name": "ResponseParser._sanitize_tool_params",
+      "parent": "ResponseParser",
+      "signature": "def _sanitize_tool_params(self, xml_string: str) -> str:",
+      "description": "Escapes rogue '<' and '>' characters inside individual <tool_parameters> child tags, specifically when the parser mode is not JSON, to handle unescaped code snippets.",
+      "params": {
+        "xml_string": "The XML string containing tool parameters"
+      },
+      "returns": "The XML string with tool parameter content sanitized",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.TOP_LEVEL_TAGS",
+      "label": "Constant",
+      "name": "TOP_LEVEL_TAGS",
+      "parent": "",
+      "signature": "TOP_LEVEL_TAGS = (\"thought\", \"manifest\", \"notes\", \"action\", \"response_to_user\")",
+      "description": "A tuple listing all top-level XML tags that define the structure of a valid AI response.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.FREE_TEXT_TAGS",
+      "label": "Constant",
+      "name": "FREE_TEXT_TAGS",
+      "parent": "",
+      "signature": "FREE_TEXT_TAGS = (\"thought\", \"notes\", \"response_to_user\")",
+      "description": "A tuple listing tags whose content is treated as free text during regex extraction.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.ACTION_FIELDS",
+      "label": "Constant",
+      "name": "ACTION_FIELDS",
+      "parent": "",
+      "signature": "ACTION_FIELDS = (\"tool_name\", \"agent_target\", \"message_to_target\", \"task_for_target\")",
+      "description": "A tuple listing specific fields expected within the <action> block for tool invocation or targeting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.NULL_VALUES",
+      "label": "Constant",
+      "name": "NULL_VALUES",
+      "parent": "",
+      "signature": "NULL_VALUES = (\"\", \"null\", \"none\", \"nil\", \"n/a\")",
+      "description": "A tuple containing string representations of null or empty values used to determine if an instruction is present.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser.parse",
+      "label": "Method",
+      "name": "ResponseParser.parse",
+      "parent": "ResponseParser",
+      "signature": "def parse(self, raw_string: str) -> Dict[str, Any]:",
+      "description": "Parses an agent response string by first attempting strict XML parsing, then falling back to re-wrapping known tags, and finally to regex field extraction if necessary.",
+      "params": {
+        "raw_string": "The raw string output from the AI agent"
+      },
+      "returns": "A dictionary containing the parsed response structure, or a FAILED status dictionary",
+      "raises": [
+        "Exception when system errors occur during parsing"
+      ],
+      "side_effects": "Calls func.debug and func.log upon successful recovery",
+      "calls": [
+        "ResponseParser._strip_noise",
+        "ResponseParser._parse_xml_block",
+        "ResponseParser._extract_fields",
+        "ResponseParser._candidate_block",
+        "ResponseParser._merge",
+        "ResponseParser._has_instruction",
+        "func.debug",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._strip_noise",
+      "label": "Method",
+      "name": "ResponseParser._strip_noise",
+      "parent": "ResponseParser",
+      "signature": "def _strip_noise(text: str) -> str:",
+      "description": "Removes common noise from the input text, specifically markdown code fences (```) and surrounding <think> blocks, while also removing the Byte Order Mark (BOM).",
+      "params": {
+        "text": "The raw input string"
+      },
+      "returns": "The cleaned string without noise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._candidate_block",
+      "label": "Method",
+      "name": "ResponseParser._candidate_block",
+      "parent": "ResponseParser",
+      "signature": "def _candidate_block(self, text: str) -> str:",
+      "description": "Attempts to wrap the entire input text into a complete <response>...</response> block by finding the earliest top-level tag and truncating at the last closing tag.",
+      "params": {
+        "text": "The raw text input"
+      },
+      "returns": "A string wrapped in <response> tags, or an empty string if no top-level tags are found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._clean_value",
+      "label": "Method",
+      "name": "ResponseParser._clean_value",
+      "parent": "ResponseParser",
+      "signature": "def _clean_value(value: str) -> str:",
+      "description": "Strips CDATA wrappers from a value, or unescapes HTML entities if no CDATA is present, returning the stripped result.",
+      "params": {
+        "value": "The raw string value"
+      },
+      "returns": "The cleaned string value",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._find_tag",
+      "label": "Method",
+      "name": "ResponseParser._find_tag",
+      "parent": "ResponseParser",
+      "signature": "def _find_tag(self, text: str, tag: str, stop_tags=()) -> Optional[re.Match]:",
+      "description": "Searches for a specific tag structure (<tag>...</tag>) in the text. If the closing tag is missing, it searches until the next specified stop tag or the end of the text.",
+      "params": {
+        "text": "The text to search within",
+        "tag": "The name of the tag to find",
+        "stop_tags": "A tuple of tags that should terminate the search content"
+      },
+      "returns": "A regex match object, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._extract_fields",
+      "label": "Method",
+      "name": "ResponseParser._extract_fields",
+      "parent": "ResponseParser",
+      "signature": "def _extract_fields(self, text: str) -> Dict[str, Any]:",
+      "description": "Extracts all known fields from the text using regular expressions, tolerating structural breaks like missing wrappers or truncated tags. It handles CDATA masking to prevent false matches.",
+      "params": {
+        "text": "The raw text input"
+      },
+      "returns": "A dictionary containing extracted fields",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ResponseParser._find_tag",
+        "ResponseParser._clean_value"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._extract_params_text",
+      "label": "Method",
+      "name": "ResponseParser._extract_params_text",
+      "parent": "ResponseParser",
+      "signature": "def _extract_params_text(self, inner: str) -> Dict[str, Any]:",
+      "description": "Extracts parameters from a raw text block by iterating over matching tags and using _param_value to process the content, supporting both JSON and structured text extraction.",
+      "params": {
+        "inner": "The raw string content of the tool_parameters block"
+      },
+      "returns": "A dictionary of extracted parameters",
+      "raises": [
+        "JSONDecodeError when the inner text is present but invalid JSON"
+      ],
+      "side_effects": "",
+      "calls": [
+        "ResponseParser._clean_value",
+        "ResponseParser._param_value"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._merge",
+      "label": "Method",
+      "name": "ResponseParser._merge",
+      "parent": "ResponseParser",
+      "signature": "def _merge(primary: Dict[str, Any], fallback: Dict[str, Any]) -> Dict[str, Any]:",
+      "description": "Combines results from the primary (XML) parse and the fallback (Regex) parse, prioritizing the primary results unless they are empty.",
+      "params": {
+        "primary": "The result dictionary from the strict XML parsing attempt",
+        "fallback": "The result dictionary from the regex extraction attempt"
+      },
+      "returns": "A merged dictionary containing the best available data from both parsing methods",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/xml_response_parser.py#ResponseParser._has_instruction",
+      "label": "Method",
+      "name": "ResponseParser._has_instruction",
+      "parent": "ResponseParser",
+      "signature": "def _has_instruction(self, result: Dict[str, Any]) -> bool:",
+      "description": "Determines if the parsed result constitutes an actionable instruction by checking for a non-null tool name, a non-empty agent target, or a non-empty user response.",
+      "params": {
+        "result": "The parsed response dictionary"
+      },
+      "returns": "Boolean indicating if an actionable instruction is present",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

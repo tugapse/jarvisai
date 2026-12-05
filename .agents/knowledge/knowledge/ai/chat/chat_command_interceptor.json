@@ -1,0 +1,41 @@
+{
+  "component": {
+    "name": "ChatCommandInterceptor",
+    "source_path": "/ai/chat/chat_command_interceptor.py",
+    "doc_path": "/ai/chat/chat_command_interceptor.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a command interceptor for a chat session, hooking into the chat event system to process user commands. It manages core session lifecycle operations, including saving the current chat state to JSON files and loading previous sessions back into the chat object. It provides structured command handling for built-in commands like /save, /load, and /list, while also supporting extensible custom commands."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/chat/chat_command_interceptor.py",
+      "target": "/ai/chat/chat.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat_command_interceptor.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat_command_interceptor.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/chat/chat_command_interceptor.py",
+      "target": "/ai/extras/__init__.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os"
+    ],
+    "has_side_effects": true
+  }
+}

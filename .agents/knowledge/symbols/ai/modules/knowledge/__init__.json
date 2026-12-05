@@ -1,0 +1,75 @@
+{
+  "source_path": "/ai/modules/knowledge/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/modules/knowledge/__init__.py#KnowledgeGraph",
+      "label": "Class",
+      "name": "KnowledgeGraph",
+      "parent": "",
+      "signature": "from ai.modules.knowledge.graph import KnowledgeGraph",
+      "description": "Represents the core knowledge graph structure used by the system. It aggregates knowledge from various sources for graph storage.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/__init__.py#SourceSpec",
+      "label": "Class",
+      "name": "SourceSpec",
+      "parent": "",
+      "signature": "from ai.modules.knowledge.sources import SourceSpec, resolve_sources, agent_allowed_sources",
+      "description": "Defines the specification for a knowledge source. It is used to describe where knowledge can be loaded from.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/__init__.py#KnowledgeStore",
+      "label": "Class",
+      "name": "KnowledgeStore",
+      "parent": "",
+      "signature": "from ai.modules.knowledge.store import KnowledgeStore",
+      "description": "Manages the persistence and retrieval of knowledge. It acts as the interface for interacting with the stored knowledge.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/__init__.py#resolve_sources",
+      "label": "Function",
+      "name": "resolve_sources",
+      "parent": "",
+      "signature": "from ai.modules.knowledge.sources import SourceSpec, resolve_sources, agent_allowed_sources",
+      "description": "Processes configured knowledge sources to resolve their specifications. This function determines the actual sources available for use.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/__init__.py#agent_allowed_sources",
+      "label": "Function",
+      "name": "agent_allowed_sources",
+      "parent": "",
+      "signature": "from ai.modules.knowledge.sources import SourceSpec, resolve_sources, agent_allowed_sources",
+      "description": "Checks which knowledge sources are permitted for a given agent. It filters available sources based on agent permissions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "ContextSentinel",
+    "source_path": "/ai/agents/context_sentinel.py",
+    "doc_path": "/ai/agents/context_sentinel.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a context pressure manager for AI agents, monitoring payload size against defined limits. Its primary role is to prevent context overflow by intelligently distilling large tool outputs into concise technical fact sheets. It archives these distilled facts into external vector memory and subsequently prunes the agent's conversation history to maintain operational efficiency and relevance."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/context_sentinel.py",
+      "target": "/ai/agents/context_sentinel.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/context_sentinel.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/context_sentinel.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

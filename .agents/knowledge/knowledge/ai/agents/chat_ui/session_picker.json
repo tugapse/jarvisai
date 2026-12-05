@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "session_picker.py",
+    "source_path": "/ai/agents/chat_ui/session_picker.py",
+    "doc_path": "/ai/agents/chat_ui/session_picker.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides an interactive, keyboard-driven user interface for selecting a specific agent session from a provided list. It utilizes prompt_toolkit to render sessions, allowing filtering via text input and navigation using arrow keys. The core logic handles session display, filtering based on ID or content, and returning the selected session ID upon user confirmation."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/chat_ui/session_picker.py",
+      "target": "/ai/agents/chat_ui/renderer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/session_picker.py",
+      "target": "/ai/agents/chat_ui/session_picker.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "prompt_toolkit"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "component": {
+    "name": "stream_orchestrator.py",
+    "source_path": "/ai/services/stream_orchestrator.py",
+    "doc_path": "/ai/services/stream_orchestrator.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component orchestrates the entire lifecycle of processing a token stream originating from an AI model. It is responsible for token sanitization, routing tokens to appropriate handlers (UI or Tool), and managing the accumulation of text output. It coordinates interactions with the SpeechBridge for voice relay and the OutputPrinter for console display, ensuring robust handling of interruptions and tool call events."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/services/stream_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/modules/voice/speech_bridge.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/stream_orchestrator.py",
+      "target": "/ai/extras/output_printer.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "OpenAIAPIModel",
+    "source_path": "/ai/core/llms/open_ai.py",
+    "doc_path": "/ai/core/llms/open_ai.json",
+    "type": "model"
+  },
+  "vector_memory": {
+    "semantic_summary": "OpenAIAPIModel provides a unified OpenAI-compatible API interface supporting both standard OpenAI and Azure OpenAI Foundry endpoints. It flattens tool calls and execution results into pure-text format to enforce the Sentinel interception protocol while explicitly disabling native SDK retries in favor of repository-managed retry mechanisms. The component handles dynamic system prompts, parameter adaptations for reasoning models, token telemetry tracking, and both synchronous and streaming text generation with live Sentinel token interception."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/open_ai.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/open_ai.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/open_ai.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/open_ai.py",
+      "target": "/ai/core/llms/api_retry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/open_ai.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_MODEL_NAME",
+      "AI_API_KEY",
+      "AI_API_VERSION",
+      "AI_AZURE_ENDPOINT"
+    ],
+    "external_dependencies": [
+      "openai",
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

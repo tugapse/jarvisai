@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "tool_preview.py",
+    "source_path": "/ai/agents/tool_preview.py",
+    "doc_path": "/ai/agents/tool_preview.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component is responsible for generating human-readable, often colorized, previews of tool calls that require Human-In-The-Loop (HIL) approval. It handles specific preview logic for tools like 'execute_command', 'write_file', and 'patch_file' by formatting command lines, file content, or diffs. It integrates with approval scope logic to determine if an 'always' scope description should be appended to the final request summary."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/tool_preview.py",
+      "target": "/ai/agents/approval_scope.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/tool_preview.py",
+      "target": "/ai/tools/mcp_admin_tools.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "difflib",
+      "os",
+      "shutil",
+      "textwrap"
+    ],
+    "has_side_effects": true
+  }
+}

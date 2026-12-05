@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "console",
+    "source_path": "/ai/extras/console.py",
+    "doc_path": "/ai/extras/console.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides the ConsoleChatReader class, responsible for reading and displaying structured chat history from a JSON file directly to the console. It manages the loading process, ensuring file existence, and iterates through messages to apply speaker-specific formatting. Token processing is handled by ConsoleTokenFormatter, which manages state to highlight code blocks delimited by '``' during output."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/chat/chat.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/extras/console.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

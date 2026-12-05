@@ -1,0 +1,36 @@
+{
+  "component": {
+    "name": "PromptLoader",
+    "source_path": "/ai/services/prompt_loader.py",
+    "doc_path": "/ai/services/prompt_loader.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, PromptLoader, is responsible for the complex logic of locating, reading, and preparing system prompts for AI interactions. It implements a strict search order: explicit path, user templates, system templates, and finally a built-in default. It utilizes configuration settings to determine search directories and ensures that even empty files trigger a fallback to a hardcoded default prompt if the setting was 'default'. The final content is processed through a TemplateInjection object before being returned."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/prompt_loader.py",
+      "target": "/ai/core/template_injection.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

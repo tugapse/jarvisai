@@ -1,0 +1,35 @@
+{
+  "component": {
+    "name": "totp",
+    "source_path": "/ai/modules/server/services/totp.py",
+    "doc_path": "/ai/modules/server/services/totp.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements Time-based One-Time Password (TOTP) functionality adhering to RFC 6238 standards, designed to secure access to critical agent tools. It provides utilities to generate secure secrets, construct provisioning URIs, and verify user-provided codes against a stored secret file. The verification process enforces non-replayability by tracking the last accepted time step within a defined clock drift window."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/totp.py",
+      "target": "/ai/modules/server/services/totp.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "base64",
+      "hashlib",
+      "hmac",
+      "json",
+      "os",
+      "secrets",
+      "struct",
+      "threading",
+      "time",
+      "typing",
+      "urllib.parse"
+    ],
+    "has_side_effects": true
+  }
+}

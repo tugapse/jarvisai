@@ -1,0 +1,119 @@
+{
+  "source_path": "/ai/services/stream_orchestrator.py",
+  "symbols": [
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamResult",
+      "label": "Class",
+      "name": "StreamResult",
+      "parent": "",
+      "signature": "@dataclass class StreamResult:",
+      "description": "Holds the final results after processing a streaming response. It stores the complete text, an interruption flag, and a list of tool calls executed during the stream.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamOrchestrator",
+      "label": "Class",
+      "name": "StreamOrchestrator",
+      "parent": "",
+      "signature": "class StreamOrchestrator:",
+      "description": "Orchestrates the processing of a token stream from an AI model. It manages token sanitization, routes tokens to handlers (UI/Tool), and interfaces with voice and output systems.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamOrchestrator.__init__",
+      "label": "Constructor",
+      "name": "StreamOrchestrator.__init__",
+      "parent": "StreamOrchestrator",
+      "signature": "def __init__(self, voice_module: Any, output_printer: OutputPrinter, handler_manager: Any, token_processor: Any, debug_voice: bool = False, on_tool_call: Optional[Callable[[Any], None]] = None):",
+      "description": "Initializes the StreamOrchestrator by setting up its dependencies, including the speech bridge, output printer, and handler manager. It initializes internal state variables like accumulated text and tool call lists.",
+      "params": {
+        "voice_module": "The module responsible for voice interaction.",
+        "output_printer": "The component responsible for printing tokens to the console.",
+        "handler_manager": "The manager responsible for processing token chains (UI/Tool logic).",
+        "token_processor": "The processor responsible for formatting tokens.",
+        "debug_voice": "If True, enables debug logging for the voice bridge.",
+        "on_tool_call": "An optional callback function executed when a tool call is detected."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Initializes internal state variables and creates a SpeechBridge instance.",
+      "calls": [
+        "SpeechBridge.__init__"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamOrchestrator._sanitize",
+      "label": "Method",
+      "name": "StreamOrchestrator._sanitize",
+      "parent": "StreamOrchestrator",
+      "signature": "def _sanitize(self, token: str) -> str:",
+      "description": "Sanitizes a raw token by performing Unicode normalization using NFKC and removing specific control characters defined by the regex r'[\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f]'. It preserves accents and emoji.",
+      "params": {
+        "token": "The raw string token received from the stream."
+      },
+      "returns": "The sanitized string token.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamOrchestrator.run",
+      "label": "Method",
+      "name": "StreamOrchestrator.run",
+      "parent": "StreamOrchestrator",
+      "signature": "def run(self, stream_generator) -> StreamResult:",
+      "description": "Processes the entire token stream generator by iterating over tokens. It handles native tool calls (dictionaries), sanitizes string tokens, routes them through the handler, and relays displayable content to the speech bridge. It catches KeyboardInterrupt to signal interruption.",
+      "params": {
+        "stream_generator": "An iterable yielding raw tokens from the AI model stream."
+      },
+      "returns": "A StreamResult object containing the final accumulated text and tool calls.",
+      "raises": [
+        "KeyboardInterrupt when the user interrupts the process",
+        "Exception for any other unexpected error during streaming"
+      ],
+      "side_effects": "Mutates internal state (self.tool_calls, self.accumulated_text, self.started_response). Calls SpeechBridge.abort() or SpeechBridge.flush() upon completion or interruption.",
+      "calls": [
+        "StreamOrchestrator._sanitize",
+        "OutputPrinter.process_token",
+        "StreamOrchestrator.handler.process_token_chain",
+        "StreamOrchestrator._display_and_relay",
+        "OutputPrinter.flush",
+        "SpeechBridge.flush",
+        "SpeechBridge.abort"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/stream_orchestrator.py#StreamOrchestrator._display_and_relay",
+      "label": "Method",
+      "name": "StreamOrchestrator._display_and_relay",
+      "parent": "StreamOrchestrator",
+      "signature": "def _display_and_relay(self, content: str):",
+      "description": "Displays the provided content to the user and relays it to the speech bridge. It sets the started_response flag on the first call, updates the accumulated text, prints the formatted content to standard output, and feeds the content to the speech bridge.",
+      "params": {
+        "content": "The processed string content to be displayed and spoken."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.started_response and self.accumulated_text. Writes to standard output via func.out and calls SpeechBridge.feed.",
+      "calls": [
+        "StreamOrchestrator.processor.process_token",
+        "func.out",
+        "SpeechBridge.feed"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

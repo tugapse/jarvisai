@@ -1,0 +1,545 @@
+{
+  "source_path": "/ai/core/llms/gguf_model.py",
+  "symbols": [
+    {
+      "id": "/ai/core/llms/gguf_model.py#_engine_log",
+      "label": "Variable",
+      "name": "_engine_log",
+      "parent": "",
+      "signature": "collections.deque(maxlen=200)",
+      "description": "A thread-safe buffer that stores log messages from the llama.cpp engine, preventing them from being printed to the terminal by default.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#_GPU_OOM_MARKERS",
+      "label": "Variable",
+      "name": "_GPU_OOM_MARKERS",
+      "parent": "",
+      "signature": "(\"out of memory\", \"unable to allocate cuda\", \"failed to allocate cuda\", \"unable to allocate vulkan\", \"erroroutofdevicememory\", \"failed to allocate rocm\", \"unable to allocate metal\")",
+      "description": "A tuple containing strings used to identify common low-level GPU memory allocation failure messages within the engine log.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#_gpu_oom_in",
+      "label": "Function",
+      "name": "_gpu_oom_in",
+      "parent": "",
+      "signature": "def _gpu_oom_in(log_text: str) -> bool:",
+      "description": "Checks if a given log string contains any of the predefined GPU Out-Of-Memory markers, indicating a failed GPU allocation.",
+      "params": {
+        "log_text": "The log text string to check."
+      },
+      "returns": "True if a GPU OOM marker is found, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#_callback_ref",
+      "label": "Variable",
+      "name": "_callback_ref",
+      "parent": "",
+      "signature": "_log_callback_type(_null_log_callback)",
+      "description": "A ctypes function pointer reference to the internal logging callback function, used to hook into llama.cpp logging.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#_null_log_callback",
+      "label": "Function",
+      "name": "_null_log_callback",
+      "parent": "",
+      "signature": "def _null_log_callback(level, message, user_data):",
+      "description": "Captures log lines from llama.cpp into the in-memory buffer (_engine_log) instead of printing them to standard output.",
+      "params": {
+        "level": "",
+        "message": "The log message received from llama.cpp.",
+        "user_data": ""
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates _engine_log",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM",
+      "label": "Class",
+      "name": "GGUFImageLLM",
+      "parent": "BaseModel",
+      "signature": "class GGUFImageLLM(BaseModel):",
+      "description": "Implements the LLM interface using llama-cpp bindings for GGUF models. It manages model loading, tokenization, streaming, and resource cleanup, supporting optional vision input via a projector.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._shared_mem_lock",
+      "label": "Variable",
+      "name": "_shared_mem_lock",
+      "parent": "GGUFImageLLM",
+      "signature": "threading.Lock()",
+      "description": "A threading lock used to guard access to shared resources, primarily the llama_model instance, during concurrent operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.GPU_HEADROOM_MB",
+      "label": "Constant",
+      "name": "GPU_HEADROOM_MB",
+      "parent": "GGUFImageLLM",
+      "signature": "384",
+      "description": "Defines the minimum amount of free GPU memory (in MB) that must remain after model loading to allow for safe generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.PENALTY_KEYS",
+      "label": "Constant",
+      "name": "PENALTY_KEYS",
+      "parent": "GGUFImageLLM",
+      "signature": "(\"presence_penalty\", \"frequency_penalty\", \"repeat_penalty\")",
+      "description": "A tuple listing the specific sampling penalty keys that can be configured for the model.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.__init__",
+      "label": "Constructor",
+      "name": "GGUFImageLLM.__init__",
+      "parent": "GGUFImageLLM",
+      "signature": "def __init__(self, model_name: str, gguf_filename: str, model_repo_id: str = \"\", system_prompt: str = \"\", n_ctx: int = 4000, model_params: dict = {}, mmproj_filename: str = \"\", **kwargs):",
+      "description": "Initializes the GGUF LLM engine by setting up internal state, extracting penalties and stop strings, and preparing for model loading. It calls _load_llm_params to handle file fetching and Llama object instantiation.",
+      "params": {
+        "model_name": "The display name for the model.",
+        "gguf_filename": "The specific filename of the GGUF model to load.",
+        "model_repo_id": "The Hugging Face repository ID where the model is hosted.",
+        "system_prompt": "The initial system prompt context for the model.",
+        "n_ctx": "The maximum context window size for the model.",
+        "model_params": "Dictionary of parameters to pass to Llama initialization (e.g., temperature).",
+        "mmproj_filename": "Optional vision projector file in the same repo; enables image input.",
+        "kwargs": "Additional keyword arguments passed to the base class."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets internal state variables, calls func.log and func.debug.",
+      "calls": [
+        "func.log",
+        "self.config_penalties",
+        "self._load_llm_params"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.config_penalties",
+      "label": "Method",
+      "name": "GGUFImageLLM.config_penalties",
+      "parent": "GGUFImageLLM",
+      "signature": "def config_penalties(cls, kwargs: dict) -> Dict[str, float]:",
+      "description": "Extracts sampling penalties from the provided keyword arguments dictionary, converting them to floats. These penalties are configuration-level and are not passed directly to Llama initialization.",
+      "params": {
+        "kwargs": "The dictionary containing potential penalty arguments."
+      },
+      "returns": "A dictionary mapping penalty keys to their float values.",
+      "raises": [],
+      "side_effects": "Mutates the input kwargs dictionary by removing penalty keys.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.request_penalties",
+      "label": "Method",
+      "name": "GGUFImageLLM.request_penalties",
+      "parent": "GGUFImageLLM",
+      "signature": "def request_penalties(self, options: dict) -> Dict[str, float]:",
+      "description": "Combines the penalties configured during initialization with any penalties provided in the current request's options, allowing request-level overrides.",
+      "params": {
+        "options": "The options dictionary from the current request."
+      },
+      "returns": "A dictionary containing the final, merged penalties to be used for generation.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._load_llm_params",
+      "label": "Method",
+      "name": "GGUFImageLLM._load_llm_params",
+      "parent": "GGUFImageLLM",
+      "signature": "def _load_llm_params(self, **kwargs) -> None:",
+      "description": "Manages the entire process of loading the GGUF model. It first attempts to download the model file using hf_hub_download, checks for vision handlers, instantiates the Llama object within a shared memory lock, and validates GPU headroom before applying chat template configurations.",
+      "params": {
+        "kwargs": "Additional keyword arguments passed during initialization."
+      },
+      "returns": "None.",
+      "raises": [
+        "GpuMemoryError when GPU memory headroom is insufficient after loading.",
+        "RuntimeError when loading fails for reasons other than GPU memory exhaustion."
+      ],
+      "side_effects": "Downloads files from Hugging Face Hub, initializes the Llama object, modifies self.llama_model, and calls gc.collect() upon OOM.",
+      "calls": [
+        "func.debug",
+        "hf_hub_download",
+        "self._load_vision_handler",
+        "self._check_gpu_headroom",
+        "self._apply_template_kwargs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.template_kwargs",
+      "label": "Method",
+      "name": "GGUFImageLLM.template_kwargs",
+      "parent": "GGUFImageLLM",
+      "signature": "def template_kwargs(cls, kwargs: dict) -> Dict[str, Any]:",
+      "description": "Extracts chat template specific variables (like 'enable_thinking') from the model properties dictionary, preparing them for rendering the chat template.",
+      "params": {
+        "kwargs": "The dictionary containing potential template arguments."
+      },
+      "returns": "A dictionary containing variables to render the chat template.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._apply_template_kwargs",
+      "label": "Method",
+      "name": "GGUFImageLLM._apply_template_kwargs",
+      "parent": "GGUFImageLLM",
+      "signature": "def _apply_template_kwargs(self, extra: Dict[str, Any]) -> None:",
+      "description": "Wraps the model's existing chat handler to inject custom template variables (like 'enable_thinking') into the Jinja rendering process for every request.",
+      "params": {
+        "extra": "A dictionary containing template variables to inject."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Modifies self.llama_model.chat_handler.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._check_gpu_headroom",
+      "label": "Method",
+      "name": "GGUFImageLLM._check_gpu_headroom",
+      "parent": "GGUFImageLLM",
+      "signature": "def _check_gpu_headroom(self, headroom_mb: int, load_kwargs: dict, model_path: str = \"\") -> None:",
+      "description": "Checks the available GPU memory after the model has loaded. If the remaining free memory is less than the required headroom_mb, it forcibly unloads the model and raises GpuMemoryError, prompting the caller to retry with fewer GPU layers.",
+      "params": {
+        "headroom_mb": "The required minimum free GPU memory in MB.",
+        "load_kwargs": "The keyword arguments used during model loading.",
+        "model_path": "The path to the loaded model file."
+      },
+      "returns": "None.",
+      "raises": [
+        "GpuMemoryError when remaining GPU memory is below the required headroom."
+      ],
+      "side_effects": "Sets self.llama_model to None and calls gc.collect() if memory is insufficient.",
+      "calls": [
+        "ai.services.gpu_advisor.nvidia_snapshot"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._generate_in_thread",
+      "label": "Method",
+      "name": "GGUFImageLLM._generate_in_thread",
+      "parent": "GGUFImageLLM",
+      "signature": "def _generate_in_thread(self, messages: List[Dict[str, str]], gen_options: dict, output_queue: queue.Queue):",
+      "description": "Executes the streaming inference process in a dedicated thread. It iterates over chunks from the Llama model, yields reasoning content, checks for tool call sentinels, and updates token metrics before signaling completion.",
+      "params": {
+        "messages": "The conversation history to send to the model.",
+        "gen_options": "Dictionary containing generation parameters (e.g., max_new_tokens, temperature).",
+        "output_queue": "Queue used to stream results back to the main thread."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates self.token_info_count, calls self.trigger, and sends data to output_queue.",
+      "calls": [
+        "self.handle_sentinel",
+        "self._update_token_metrics",
+        "self.trigger"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._update_token_metrics",
+      "label": "Method",
+      "name": "GGUFImageLLM._update_token_metrics",
+      "parent": "GGUFImageLLM",
+      "signature": "def _update_token_metrics(self, messages: List[Dict[str, str]], gen_options: dict):",
+      "description": "Calculates and updates the token usage statistics for the current generation, setting the prompt count and total token count on the token_info_count object.",
+      "params": {
+        "messages": "The conversation history used for the generation.",
+        "gen_options": "The generation options dictionary."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates self.token_info_count.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.get_message_tokens",
+      "label": "Method",
+      "name": "GGUFImageLLM.get_message_tokens",
+      "parent": "GGUFImageLLM",
+      "signature": "def get_message_tokens(self, messages: List[Dict[str, str]]) -> int:",
+      "description": "Calculates the number of tokens contained within a list of messages. It attempts to use the model's tokenizer; if that fails, it falls back to a rough character count approximation.",
+      "params": {
+        "messages": "The list of message dictionaries."
+      },
+      "returns": "The estimated token count (integer).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.llama_model.tokenize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._download",
+      "label": "Method",
+      "name": "GGUFImageLLM._download",
+      "parent": "GGUFImageLLM",
+      "signature": "def _download(self, filename: str) -> str:",
+      "description": "Retrieves the local path of a file from the Hugging Face Hub, attempting to use the local cache first and downloading from the remote repository if not found locally.",
+      "params": {
+        "filename": "The name of the file to download."
+      },
+      "returns": "The local path string of the downloaded or cached file.",
+      "raises": [],
+      "side_effects": "Performs network I/O via hf_hub_download.",
+      "calls": [
+        "hf_hub_download"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._load_vision_handler",
+      "label": "Method",
+      "name": "GGUFImageLLM._load_vision_handler",
+      "parent": "GGUFImageLLM",
+      "signature": "def _load_vision_handler(self):",
+      "description": "Loads the appropriate multimodal chat handler based on the model name. It downloads the necessary projector file (mmproj) and instantiates either Gemma4ChatHandler or MTMDChatHandler from llama_cpp.",
+      "params": {},
+      "returns": "The initialized chat handler object.",
+      "raises": [],
+      "side_effects": "Performs file download via self._download.",
+      "calls": [
+        "self._download",
+        "llama_chat_format.Gemma4ChatHandler",
+        "llama_chat_format.MTMDChatHandler"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.load_images",
+      "label": "Method",
+      "name": "GGUFImageLLM.load_images",
+      "parent": "GGUFImageLLM",
+      "signature": "def load_images(self, images: list) -> dict:",
+      "description": "Converts a list of image objects into the specific dictionary format required by the model's content structure, suitable for vision-enabled models.",
+      "params": {
+        "images": "A list of image objects."
+      },
+      "returns": "A dictionary formatted for image content parts.",
+      "raises": [
+        "ValueError if the model does not support vision."
+      ],
+      "side_effects": "",
+      "calls": [
+        "self.image_to_data_url"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._attach_images",
+      "label": "Method",
+      "name": "GGUFImageLLM._attach_images",
+      "parent": "GGUFImageLLM",
+      "signature": "def _attach_images(self, messages: list, images: list) -> list:",
+      "description": "Modifies the last user message in the message history to incorporate image parts. It replaces the existing content with a structure containing both the image parts and the original text content.",
+      "params": {
+        "messages": "The original list of message dictionaries.",
+        "images": "The list of image objects to attach."
+      },
+      "returns": "The modified list of message dictionaries.",
+      "raises": [],
+      "side_effects": "Mutates the input messages list.",
+      "calls": [
+        "self.load_images"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.chat",
+      "label": "Method",
+      "name": "GGUFImageLLM.chat",
+      "parent": "GGUFImageLLM",
+      "signature": "def chat(self, messages: list, images: list = None, stream: bool = True, options: dict = {}):",
+      "description": "Initiates the conversation with the LLM. If streaming is enabled, it returns a token generator; otherwise, it returns the full response or a parsed tool action. It first updates token metrics and attaches images if provided.",
+      "params": {
+        "messages": "The list of conversation messages.",
+        "images": "Optional list of images to include in the prompt.",
+        "stream": "If True, returns a generator for streaming output; otherwise, returns the final result.",
+        "options": "A dictionary of runtime generation parameters."
+      },
+      "returns": "A generator yielding tokens/calls if stream=True, or the final response (text or tool action) if stream=False.",
+      "raises": [
+        "ValueError if the model does not support vision and images are provided."
+      ],
+      "side_effects": "Clears the stop event, updates token metrics, and potentially starts a background thread.",
+      "calls": [
+        "self.check_system_prompt",
+        "self._update_token_metrics",
+        "self._attach_images",
+        "self.request_penalties",
+        "self._stream_chat",
+        "self._sync_chat"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._stream_chat",
+      "label": "Method",
+      "name": "GGUFImageLLM._stream_chat",
+      "parent": "GGUFImageLLM",
+      "signature": "def _stream_chat(self, safe_messages: list, current_options: dict):",
+      "description": "Manages the streaming inference flow by spawning a background thread to run _generate_in_thread. It yields results from the queue until a termination sentinel (None) is received or a tool call is detected, at which point it triggers a tool detection event.",
+      "params": {
+        "safe_messages": "The conversation history, copied and prepared for streaming.",
+        "current_options": "The generation options dictionary."
+      },
+      "returns": "A generator yielding tokens or a function_call dictionary.",
+      "raises": [],
+      "side_effects": "Starts a new thread (_generation_thread) and communicates results via a queue.",
+      "calls": [
+        "self._generate_in_thread",
+        "self.trigger"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM._sync_chat",
+      "label": "Method",
+      "name": "GGUFImageLLM._sync_chat",
+      "parent": "GGUFImageLLM",
+      "signature": "def _sync_chat(self, safe_messages: list, current_options: dict, applied_max_new_tokens: int):",
+      "description": "Executes the synchronous, blocking inference call to the Llama model. It extracts the resulting text and then uses ToolRegistry to check if the text contains manual tags indicating a tool action, returning the action or the raw text.",
+      "params": {
+        "safe_messages": "The conversation history, copied and prepared for synchronous generation.",
+        "current_options": "The generation options dictionary.",
+        "applied_max_new_tokens": "The maximum number of tokens allowed for completion."
+      },
+      "returns": "The parsed tool action if found, otherwise the raw text response.",
+      "raises": [],
+      "side_effects": "Calls self.trigger to signal completion.",
+      "calls": [
+        "ToolRegistry.parse_manual_tags",
+        "self.trigger"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.list",
+      "label": "Method",
+      "name": "GGUFImageLLM.list",
+      "parent": "GGUFImageLLM",
+      "signature": "def list(self) -> list:",
+      "description": "Returns a list describing the models available through this instance, specifically listing the model's name and type if the model is successfully loaded.",
+      "params": {},
+      "returns": "A list of dictionaries describing available models.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.request_shutdown",
+      "label": "Method",
+      "name": "GGUFImageLLM.request_shutdown",
+      "parent": "GGUFImageLLM",
+      "signature": "def request_shutdown(self):",
+      "description": "Initiates a full shutdown sequence for the LLM engine by calling the base class's shutdown method and then explicitly calling unload() to free GPU resources.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls super().request_shutdown() and self.unload().",
+      "calls": [
+        "super().request_shutdown",
+        "self.unload"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.unload",
+      "label": "Method",
+      "name": "GGUFImageLLM.unload",
+      "parent": "GGUFImageLLM",
+      "signature": "def unload(self):",
+      "description": "Safely frees the underlying llama.cpp model resources. It first signals any running generation thread to stop, waits for it to finish, then acquires the shared lock to set llama_model to None, closes the Llama object, and attempts to clear the CUDA cache if PyTorch is available.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates self.llama_model, calls gc.collect(), and potentially calls torch.cuda.empty_cache().",
+      "calls": [
+        "self.stop_generation_event.set",
+        "thread.join",
+        "model_to_unload.close",
+        "gc.collect",
+        "torch.cuda.empty_cache"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/gguf_model.py#GGUFImageLLM.__del__",
+      "label": "Method",
+      "name": "GGUFImageLLM.__del__",
+      "parent": "GGUFImageLLM",
+      "signature": "def __del__(self, _is_finalizing=sys.is_finalizing):",
+      "description": "Acts as a finalizer to ensure that the model resources are unloaded when the object is garbage collected, unless the interpreter is in the finalization phase.",
+      "params": {
+        "_is_finalizing": "Boolean indicating if the interpreter is finalizing."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls self.unload() if not in finalization mode.",
+      "calls": [
+        "self.unload"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "source_path": "/ai/chat/chat_command_interceptor.py",
+  "symbols": [
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor",
+      "label": "Class",
+      "name": "ChatCommandInterceptor",
+      "parent": "",
+      "signature": "class ChatCommandInterceptor:",
+      "description": "Service that intercepts and handles commands within an active chat session. It registers itself to listen for command start events on the attached Chat object and routes commands to appropriate handlers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.__init__",
+      "label": "Constructor",
+      "name": "ChatCommandInterceptor.__init__",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def __init__(self, chat: Chat, root_folder: str) -> None:",
+      "description": "Initializes the interceptor by storing the chat object and the session root folder. It then registers the instance's run method to listen for the Chat.EVENT_COMMAND_STARTED event.",
+      "params": {
+        "chat": "The chat object to attach this interceptor to",
+        "root_folder": "The root folder where chat sessions are stored"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Registers the run method with the provided chat object.",
+      "calls": [
+        "Chat.add_event"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.run",
+      "label": "Method",
+      "name": "ChatCommandInterceptor.run",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def run(self, command_text: str) -> None:",
+      "description": "Handles an incoming command string by splitting it into parts. It checks the command to determine if it is a known built-in command (/save, /load, /list), a custom extra command, or an unknown command. It ensures the chat command is terminated regardless of the outcome.",
+      "params": {
+        "command_text": "The text of the command to handle"
+      },
+      "returns": "None",
+      "raises": [
+        "Exception when an unhandled error occurs during command execution"
+      ],
+      "side_effects": "Calls self.chat.terminate_command() in the finally block; logs warnings or errors via func.out/func.error.",
+      "calls": [
+        "ChatCommandInterceptor._session_name",
+        "ChatCommandInterceptor.save_session",
+        "ChatCommandInterceptor.load_session",
+        "ChatCommandInterceptor.list_sessions",
+        "ChatCommandInterceptor.handle_extra_command",
+        "Chat.terminate_command",
+        "func.out",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.COMMANDS",
+      "label": "Constant",
+      "name": "COMMANDS",
+      "parent": "",
+      "signature": "COMMANDS = (\"/save NAME\", \"/load NAME\", \"/list\", \"/clear\", \"/agent\")",
+      "description": "A tuple defining the set of recognized built-in command patterns that the interceptor checks against.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor._session_name",
+      "label": "Method",
+      "name": "ChatCommandInterceptor._session_name",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def _session_name(raw: str) -> str:",
+      "description": "Converts a raw input string into a valid, filesystem-safe filename for session storage. It strips directory components and ensures the filename ends with '.json' if it does not already.",
+      "params": {
+        "raw": "The raw string input from the command"
+      },
+      "returns": "The validated and formatted filename, or an empty string if the input is invalid.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "os.path.basename"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.handle_extra_command",
+      "label": "Method",
+      "name": "ChatCommandInterceptor.handle_extra_command",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def handle_extra_command(self, command:str):",
+      "description": "Serves as a placeholder method intended to handle custom commands registered in the interceptor. If this method is called without being overridden by a subclass, it raises a NotImplementedError.",
+      "params": {
+        "command": "The full command string to handle"
+      },
+      "returns": "None",
+      "raises": [
+        "NotImplementedError when the specific command handler is not implemented"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.save_session",
+      "label": "Method",
+      "name": "ChatCommandInterceptor.save_session",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def save_session(self, filename: str) -> None:",
+      "description": "Saves the current state of the chat session to a specified file. It first ensures the root storage directory exists, then serializes the chat's message history to JSON in the target file.",
+      "params": {
+        "filename": "The name of the file to save the session to"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Creates directories in self.root_folder if they do not exist; writes data to the filesystem.",
+      "calls": [
+        "os.makedirs",
+        "os.path.join",
+        "json.dump",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.load_session",
+      "label": "Method",
+      "name": "ChatCommandInterceptor.load_session",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def load_session(self, filename: str) -> None:",
+      "description": "Loads a chat session from a specified file into the current chat object's message history. It first verifies file existence; if found, it reads the JSON content, updates self.chat.messages, and then renders the loaded messages using ConsoleChatReader.",
+      "params": {
+        "filename": "The name of the file to load the session from"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Reads data from the filesystem; mutates self.chat.messages; prints messages to console via ConsoleChatReader.",
+      "calls": [
+        "os.path.exists",
+        "os.path.join",
+        "json.load",
+        "ConsoleChatReader",
+        "ConsoleChatReader._print_chat",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/chat/chat_command_interceptor.py#ChatCommandInterceptor.list_sessions",
+      "label": "Method",
+      "name": "ChatCommandInterceptor.list_sessions",
+      "parent": "ChatCommandInterceptor",
+      "signature": "def list_sessions(self) -> None:",
+      "description": "Lists all files present in the configured root folder that appear to be chat sessions. If the root folder does not exist, it prints a message indicating no sessions are saved.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Reads the contents of the filesystem directory.",
+      "calls": [
+        "os.path.isdir",
+        "os.listdir",
+        "os.path.isfile",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

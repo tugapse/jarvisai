@@ -1,0 +1,182 @@
+{
+  "source_path": "/ai/core/llms/hf/hf_engine.py",
+  "symbols": [
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#CustomStoppingCriteria",
+      "label": "Class",
+      "name": "CustomStoppingCriteria",
+      "parent": "",
+      "signature": "class CustomStoppingCriteria:",
+      "description": "Class that implements custom stopping criteria for model generation by checking an external threading.Event. It allows external control over the generation loop.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#CustomStoppingCriteria.__init__",
+      "label": "Constructor",
+      "name": "CustomStoppingCriteria.__init__",
+      "parent": "CustomStoppingCriteria",
+      "signature": "def __init__(self, stop_event: threading.Event):",
+      "description": "Initializes the stopping criteria by storing the provided threading.Event object.",
+      "params": {
+        "stop_event": "The threading.Event object used to signal termination."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#CustomStoppingCriteria.__call__",
+      "label": "Method",
+      "name": "CustomStoppingCriteria.__call__",
+      "parent": "CustomStoppingCriteria",
+      "signature": "def __call__(self, input_ids: 'torch.LongTensor', scores: 'torch.FloatTensor', **kwargs) -> bool:",
+      "description": "Checks if the associated stop event has been set. It returns True if the event is set, signaling that generation should cease.",
+      "params": {
+        "input_ids": "The input token IDs.",
+        "scores": "The scores tensor.",
+        "**kwargs": "Additional keyword arguments passed to the criteria."
+      },
+      "returns": "True if the stop event is set, indicating generation should stop.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin",
+      "label": "Class",
+      "name": "HFEngineMixin",
+      "parent": "",
+      "signature": "class HFEngineMixin:",
+      "description": "Mixin class that encapsulates the logic for Hugging Face model interactions, including parameter extraction, thread orchestration, and generation loops.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin._extract_generation_params",
+      "label": "Method",
+      "name": "HFEngineMixin._extract_generation_params",
+      "parent": "HFEngineMixin",
+      "signature": "def _extract_generation_params(self, options: dict) -> tuple:",
+      "description": "Extracts and standardizes generation parameters by merging self.options with user-provided options. It determines values for max_new_tokens, do_sample, top_k, top_p, temperature, and the appropriate EOS/PAD token ID.",
+      "params": {
+        "options": "A dictionary containing user-specified generation options."
+      },
+      "returns": "A tuple containing (max_new_tokens, do_sample, top_k, top_p, temperature, eos_token_id).",
+      "raises": [],
+      "side_effects": "Calls func.log if no EOS or PAD token ID is found.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin._generate_in_thread",
+      "label": "Method",
+      "name": "HFEngineMixin._generate_in_thread",
+      "parent": "HFEngineMixin",
+      "signature": "def _generate_in_thread(self, model, tokenizer, generation_kwargs, error_queue, streamer, stop_event: threading.Event):",
+      "description": "Executes the model generation process within a separate thread. It wraps model.generate() with error handling for CUDA/Runtime errors and general exceptions, ensuring the stop event is cleared and the streamer is ended in the finally block.",
+      "params": {
+        "model": "The loaded Hugging Face model instance.",
+        "tokenizer": "The loaded Hugging Face tokenizer instance.",
+        "generation_kwargs": "Dictionary of arguments passed to model.generate.",
+        "error_queue": "A queue to place error messages if generation fails.",
+        "streamer": "The TextIteratorStreamer used for streaming output.",
+        "stop_event": "The threading.Event used to signal the thread to stop."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Puts error messages into error_queue upon failure; calls streamer.end() and clears stop_event in finally block.",
+      "calls": [
+        "func.debug",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin.join_generation_thread",
+      "label": "Method",
+      "name": "HFEngineMixin.join_generation_thread",
+      "parent": "HFEngineMixin",
+      "signature": "def join_generation_thread(self, timeout: float = None):",
+      "description": "Waits for the background generation thread to complete execution. If the thread is still active after the specified timeout, it logs a warning.",
+      "params": {
+        "timeout": "The maximum time in seconds to wait for the thread to join. Defaults to None (wait indefinitely)."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Calls func.log; clears self.stop_generation_event.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin._generate_response",
+      "label": "Method",
+      "name": "HFEngineMixin._generate_response",
+      "parent": "HFEngineMixin",
+      "signature": "def _generate_response(self, input_data, options: dict = {}):",
+      "description": "Synchronously generates a response by first extracting generation parameters, then constructing generation arguments. It optionally injects TurboQuantCache if available before calling model.generate() and finally decodes the output tensor into a string.",
+      "params": {
+        "input_data": "The input data required for generation (e.g., tokenized input).",
+        "options": "A dictionary of optional generation parameters to override defaults."
+      },
+      "returns": "The decoded string response from the model.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "HFEngineMixin._extract_generation_params"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin.list",
+      "label": "Method",
+      "name": "HFEngineMixin.list",
+      "parent": "HFEngineMixin",
+      "signature": "def list(self):",
+      "description": "Lists available Hugging Face models by logging a message directing the user to the Hugging Face model repository.",
+      "params": {},
+      "returns": "A list containing a descriptive message.",
+      "raises": [],
+      "side_effects": "Calls func.log.",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/llms/hf/hf_engine.py#HFEngineMixin.pull",
+      "label": "Method",
+      "name": "HFEngineMixin.pull",
+      "parent": "HFEngineMixin",
+      "signature": "def pull(self, model_name, stream=True):",
+      "description": "Downloads and loads a specified Hugging Face model and tokenizer. It uses load_pretrained twice: once for the tokenizer and once for the causal language model. It yields status messages if stream is True, or returns a single message if stream is False.",
+      "params": {
+        "model_name": "The identifier of the model to pull from Hugging Face.",
+        "stream": "If True, yields status messages during the pull process; otherwise, returns a single message."
+      },
+      "returns": "A status message string if stream is False.",
+      "raises": [],
+      "side_effects": "Calls func.log; calls load_pretrained.",
+      "calls": [
+        "func.log",
+        "ai.core.hf_cache.load_pretrained"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

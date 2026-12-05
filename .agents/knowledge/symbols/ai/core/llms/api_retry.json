@@ -1,0 +1,283 @@
+{
+  "source_path": "/ai/core/llms/api_retry.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/api_retry.py#TRANSIENT_STATUS",
+      "label": "Constant",
+      "name": "TRANSIENT_STATUS",
+      "parent": "",
+      "signature": "",
+      "description": "A set containing HTTP status codes that are considered transient failures and are eligible for automatic retries.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#TRANSIENT_STATUS_NAMES",
+      "label": "Constant",
+      "name": "TRANSIENT_STATUS_NAMES",
+      "parent": "",
+      "signature": "",
+      "description": "A set containing string names of exceptions that indicate transient API failures.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#TRANSIENT_CLASS_HINTS",
+      "label": "Constant",
+      "name": "TRANSIENT_CLASS_HINTS",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple of class names that hint at a transient error condition, used by the transient check logic.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#LLMAPIError",
+      "label": "Class",
+      "name": "LLMAPIError",
+      "parent": "",
+      "signature": "class LLMAPIError(RuntimeError):",
+      "description": "Represents a failure during a remote model call that is not due to the model's output. It tracks provider, transient status, HTTP status, and if the failure occurred mid-stream.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#LLMAPIError.__init__",
+      "label": "Constructor",
+      "name": "LLMAPIError.__init__",
+      "parent": "LLMAPIError",
+      "signature": "def __init__(self, message: str, provider: str = \"LLM\", transient: bool = False, status: Optional[int] = None, partial: bool = False, attempts: int = 1):",
+      "description": "Initializes the LLMAPIError instance with details about the failure, such as the provider, whether it is transient, and if the failure was partial.",
+      "params": {
+        "message": "The primary error message.",
+        "provider": "The name of the API provider (default: \"LLM\").",
+        "transient": "Flag indicating if the error is transient (default: False).",
+        "status": "The HTTP status code if known (default: None).",
+        "partial": "Flag indicating if the failure occurred after some output was streamed (default: False).",
+        "attempts": "The number of attempts made before failure (default: 1)."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#LLMAPIError.user_message",
+      "label": "Method",
+      "name": "LLMAPIError.user_message",
+      "parent": "LLMAPIError",
+      "signature": "def user_message(self) -> str:",
+      "description": "Generates a user-friendly message describing the API error, appending the total number of attempts made if more than one attempt was required.",
+      "params": {},
+      "returns": "A formatted string describing the error.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#status_of",
+      "label": "Function",
+      "name": "status_of",
+      "parent": "",
+      "signature": "def status_of(exc: BaseException) -> Optional[int]:",
+      "description": "Attempts to extract the best-effort HTTP status code from a given exception object by checking common attributes like status_code, code, or http_status.",
+      "params": {
+        "exc": "The exception object to inspect."
+      },
+      "returns": "The integer HTTP status code if found, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#is_transient",
+      "label": "Function",
+      "name": "is_transient",
+      "parent": "",
+      "signature": "def is_transient(exc: BaseException) -> bool:",
+      "description": "Determines if an exception warrants a retry by checking if it is an LLMAPIError marked as transient, or if it matches known transient error types (like TimeoutError or ConnectionError). It also checks HTTP status codes and exception names against predefined transient lists.",
+      "params": {
+        "exc": "The exception object to evaluate."
+      },
+      "returns": "True if the exception is considered transient, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#retry_after_seconds",
+      "label": "Function",
+      "name": "retry_after_seconds",
+      "parent": "",
+      "signature": "def retry_after_seconds(exc: BaseException) -> Optional[float]:",
+      "description": "Extracts the 'Retry-After' header value from an exception's response object, returning it as a float if present and valid.",
+      "params": {
+        "exc": "The exception object expected to contain response headers."
+      },
+      "returns": "The time in seconds specified in the Retry-After header, or None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#RetryPolicy",
+      "label": "Class",
+      "name": "RetryPolicy",
+      "parent": "",
+      "signature": "class RetryPolicy:",
+      "description": "Manages the configuration for API call retries, defining parameters like maximum attempts, base delay, and timeouts.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#RetryPolicy.from_config",
+      "label": "Method",
+      "name": "RetryPolicy.from_config",
+      "parent": "RetryPolicy",
+      "signature": "def from_config(cls, *sources: dict) -> \"RetryPolicy\":",
+      "description": "Constructs a RetryPolicy instance by iterating over provided configuration dictionaries and extracting specific settings like max_retries, timeout, and base_delay.",
+      "params": {
+        "sources": "A variable number of dictionaries containing configuration settings."
+      },
+      "returns": "A fully configured RetryPolicy instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#RetryPolicy.delay",
+      "label": "Method",
+      "name": "RetryPolicy.delay",
+      "parent": "RetryPolicy",
+      "signature": "def delay(self, attempt: int, exc: Optional[BaseException] = None) -> float:",
+      "description": "Calculates the appropriate delay duration for a given retry attempt. It prioritizes any 'Retry-After' header found on the exception; otherwise, it computes an exponentially increasing backoff time, applying jitter.",
+      "params": {
+        "attempt": "The 1-based index of the current retry attempt.",
+        "exc": "The exception object, used to check for Retry-After headers."
+      },
+      "returns": "The calculated delay in seconds.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "retry_after_seconds"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#wrap_error",
+      "label": "Function",
+      "name": "wrap_error",
+      "parent": "",
+      "signature": "def wrap_error(exc: BaseException, provider: str, attempts: int, partial: bool = False) -> LLMAPIError:",
+      "description": "Wraps an existing exception into an LLMAPIError. If the input is already an LLMAPIError, it updates the attempt count. Otherwise, it creates a new LLMAPIError, determining its transient status and HTTP status based on the input exception.",
+      "params": {
+        "exc": "The original exception that occurred.",
+        "provider": "The name of the API provider.",
+        "attempts": "The total number of attempts made.",
+        "partial": "Flag indicating if the failure happened after some output was streamed (default: False)."
+      },
+      "returns": "A new or updated LLMAPIError instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "is_transient",
+        "status_of"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#_wait",
+      "label": "Function",
+      "name": "_wait",
+      "parent": "",
+      "signature": "def _wait(seconds: float, stop_event: Optional[threading.Event]) -> bool:",
+      "description": "Pauses execution for the specified number of seconds. If a stop_event is provided, it waits on that event; otherwise, it waits on a newly created event, returning False if the stop_event is set during the wait.",
+      "params": {
+        "seconds": "The duration to wait.",
+        "stop_event": "An optional threading.Event used to interrupt the wait."
+      },
+      "returns": "True if the wait completed normally, False if interrupted by the stop_event.",
+      "raises": [],
+      "side_effects": "blocks the thread for 'seconds' duration.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#call_with_retry",
+      "label": "Function",
+      "name": "call_with_retry",
+      "parent": "",
+      "signature": "def call_with_retry(fn: Callable[[], T], policy: RetryPolicy, provider: str, stop_event: Optional[threading.Event] = None) -> T:",
+      "description": "Executes a non-streaming function call, automatically retrying upon encountering transient errors up to the policy's maximum limit. If the error is permanent or the retry limit is exceeded, it wraps and raises the error.",
+      "params": {
+        "fn": "A zero-argument callable function representing the API call.",
+        "policy": "The RetryPolicy defining retry behavior.",
+        "provider": "The name of the API provider.",
+        "stop_event": "An optional threading.Event to allow external interruption."
+      },
+      "returns": "The result returned by the successful execution of the function fn.",
+      "raises": [
+        "LLMAPIError when the error is permanent or max retries are exceeded"
+      ],
+      "side_effects": "logs warnings upon transient failures and waits between retries.",
+      "calls": [
+        "RetryPolicy.delay",
+        "_wait",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/api_retry.py#stream_with_retry",
+      "label": "Function",
+      "name": "stream_with_retry",
+      "parent": "",
+      "signature": "def stream_with_retry(open_stream: Callable[[], Iterable[Any]], policy: RetryPolicy, provider: str, stop_event: Optional[threading.Event] = None) -> Iterator[Any]:",
+      "description": "Iterates over a streaming API response, transparently retrying transient errors that occur before the first chunk is yielded. If an error occurs after any chunks have been delivered, it raises an LLMAPIError marked as partial, as the partial result cannot be replayed.",
+      "params": {
+        "open_stream": "A callable that returns an iterable stream of response chunks.",
+        "policy": "The RetryPolicy defining retry behavior.",
+        "provider": "The name of the API provider.",
+        "stop_event": "An optional threading.Event to allow external interruption."
+      },
+      "returns": "An iterator yielding the response chunks.",
+      "raises": [
+        "LLMAPIError when the error is permanent or max retries are exceeded",
+        "LLMAPIError when failure occurs after partial data delivery"
+      ],
+      "side_effects": "logs warnings upon transient failures before the first token and waits between retries.",
+      "calls": [
+        "RetryPolicy.delay",
+        "_wait",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

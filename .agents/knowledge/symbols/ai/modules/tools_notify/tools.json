@@ -1,0 +1,74 @@
+{
+  "source_path": "/ai/modules/tools_notify/tools.py",
+  "symbols": [
+    {
+      "id": "ai/modules/tools_notify/tools.py#URGENCY",
+      "label": "Constant",
+      "name": "URGENCY",
+      "parent": "",
+      "signature": "URGENCY = (\"low\", \"normal\", \"critical\")",
+      "description": "A tuple defining the valid urgency levels for notifications: low, normal, and critical.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_notify/tools.py#_notify_command",
+      "label": "Function",
+      "name": "_notify_command",
+      "parent": "",
+      "signature": "def _notify_command(title: str, message: str, urgency: str) -> Optional[List[str]]:",
+      "description": "Builds the appropriate command as a list of arguments based on the operating system and the availability of system notification utilities. It checks for 'notify-send' on Linux or 'osascript' on macOS.",
+      "params": {
+        "title": "The title to display in the notification.",
+        "message": "The main content message for the notification.",
+        "urgency": "The urgency level ('low', 'normal', or 'critical')."
+      },
+      "returns": "A list of strings representing the command arguments if a suitable notifier is found, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "shutil.which"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_notify/tools.py#_applescript_str",
+      "label": "Function",
+      "name": "_applescript_str",
+      "parent": "",
+      "signature": "def _applescript_str(value: str) -> str:",
+      "description": "Escapes a given string value to be safely embedded within an AppleScript string literal, ensuring quotes and backslashes are correctly handled.",
+      "params": {
+        "value": "The string content to be escaped."
+      },
+      "returns": "The escaped string suitable for embedding in AppleScript.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/tools_notify/tools.py#send_notification",
+      "label": "Method",
+      "name": "send_notification",
+      "parent": "tool",
+      "signature": "def send_notification(**kwargs) -> Dict[str, Any]:",
+      "description": "Shows a desktop notification to the user when an event occurs, allowing the agent to signal completion or require attention. It sanitizes inputs, checks for platform-specific notification tools, and falls back to a terminal bell if no desktop notifier is found.",
+      "params": {
+        "kwargs": "A dictionary containing notification parameters, including 'message', 'title', and 'urgency'."
+      },
+      "returns": "A dictionary indicating the status ('SUCCESS' or 'FAILED') and the method used or the error encountered.",
+      "raises": [],
+      "side_effects": "Writes to stdout if no desktop notifier is available; executes external system commands.",
+      "calls": [
+        "_notify_command",
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

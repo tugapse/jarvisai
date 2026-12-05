@@ -1,0 +1,50 @@
+{
+  "component": {
+    "name": "functions",
+    "source_path": "/ai/functions.py",
+    "doc_path": "/ai/functions.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides core system interaction functions, handling tasks such as gathering concise system information for LLM prompts, recursively searching directories for files, and robustly reading/writing file contents. It manages application logging across different levels (INFO, ERROR, DEBUG) to both console and persistent log files. Furthermore, it includes path resolution logic to intelligently locate files either in user-defined directories or via direct paths, ensuring application stability through directory creation and error handling."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/functions.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/functions.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/functions.py",
+      "target": "/ai/core/context_file.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "ACTIVE_ERROR_FILENAME",
+      "SESSION_ERROR_FILENAME",
+      "ACTIVE_LOG_FILENAME",
+      "SESSION_LOG_FILENAME",
+      "LOCK_LOG",
+      "LOCK_DEBUG",
+      "ProgramSetting.ROOT_DIRECTORY"
+    ],
+    "external_dependencies": [
+      "pathlib",
+      "os",
+      "sys",
+      "platform",
+      "socket",
+      "getpass",
+      "datetime",
+      "tempfile"
+    ],
+    "has_side_effects": true
+  }
+}

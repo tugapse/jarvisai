@@ -1,0 +1,32 @@
+{
+  "component": {
+    "name": "runner.py",
+    "source_path": "/ai/system_service/runner.py",
+    "doc_path": "/ai/system_service/runner.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as the primary service runner and supervisor for the AI server process. It manages the entire lifecycle, including environment setup, continuous monitoring, and automated restarts upon failure. It implements crash detection logic based on configured thresholds to prevent infinite loops. The service prepares its environment by merging system and user-defined variables before entering the supervision loop, which handles both Linux and Windows process management."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/system_service/runner.py",
+      "target": "/ai/system_service/launcher.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_ASSISTANT_DIRECTORY",
+      "RUNTIME_ENV"
+    ],
+    "external_dependencies": [
+      "subprocess",
+      "time",
+      "datetime",
+      "pathlib",
+      "json"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "source_path": "/ai/model_config_manager.py",
+  "symbols": [
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager",
+      "label": "Class",
+      "name": "ModelConfigManager",
+      "parent": "",
+      "signature": "class ModelConfigManager:",
+      "description": "Service that manages the creation, loading, and saving of model configuration files, providing templates for various model types.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager.generate_default_config",
+      "label": "Method",
+      "name": "ModelConfigManager.generate_default_config",
+      "parent": "ModelConfigManager",
+      "signature": "def generate_default_config(model_name: str, model_type: ModelType) -> dict:",
+      "description": "Generates a default model configuration dictionary by looking up the appropriate generator function based on the provided model type. It calls the specific private generator method if found, or raises a ValueError if no template exists for the given model type.",
+      "params": {
+        "model_name": "The specific name of the model",
+        "model_type": "The architectural type of the model (e.g., Causal LM, Seq2Seq LM)"
+      },
+      "returns": "A dictionary representing the default model configuration.",
+      "raises": [
+        "ValueError when no config template is found for the model type"
+      ],
+      "side_effects": "",
+      "calls": [
+        "ModelConfigManager._generate_ollama_config",
+        "ModelConfigManager._generate_causal_lm_config",
+        "ModelConfigManager._generate_gguf_config",
+        "ModelConfigManager._generate_seq2seq_lm_config",
+        "ModelConfigManager._generate_gemini_config",
+        "ModelConfigManager._generate_openai_config",
+        "ModelConfigManager._generate_jarvis_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_seq2seq_lm_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_seq2seq_lm_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_seq2seq_lm_config(model_name):",
+      "description": "Generates a default configuration dictionary for a Hugging Face encoder-decoder model, using the provided model name as its repository ID.",
+      "params": {
+        "model_name": "The repo id of the Hugging Face encoder-decoder model"
+      },
+      "returns": "A dictionary representing the default Seq2Seq LM configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_gemini_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_gemini_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_gemini_config(model_name):",
+      "description": "Generates a default configuration dictionary for a Gemini model, which can utilize a GEMINI_API_KEY or gcloud credentials via vertex_ai.",
+      "params": {
+        "model_name": "The name of the Gemini model"
+      },
+      "returns": "A dictionary representing the default Gemini configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_openai_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_openai_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_openai_config(model_name):",
+      "description": "Generates a default configuration dictionary for an OpenAI-compatible API, allowing specification of a base URL or using default OpenAI settings.",
+      "params": {
+        "model_name": "The name of the OpenAI model"
+      },
+      "returns": "A dictionary representing the default OpenAI configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_jarvis_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_jarvis_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_jarvis_config(model_name):",
+      "description": "Generates a default configuration dictionary for a Jarvis Brain Server client, where the server model is specified in the properties.",
+      "params": {
+        "model_name": "The name of the Jarvis model"
+      },
+      "returns": "A dictionary representing the default Jarvis configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager.load_config",
+      "label": "Method",
+      "name": "ModelConfigManager.load_config",
+      "parent": "ModelConfigManager",
+      "signature": "def load_config(filepath: str) -> dict:",
+      "description": "Loads and parses a JSON model configuration file from the given path. It first checks for file existence, logging an error via func.debug if missing, and raises FileNotFoundError. It attempts to parse the content using json.load, catching and re-raising json.JSONDecodeError if the file format is invalid.",
+      "params": {
+        "filepath": "The path to the model configuration JSON file"
+      },
+      "returns": "The loaded model configuration dictionary.",
+      "raises": [
+        "FileNotFoundError when the specified file does not exist",
+        "json.JSONDecodeError if the file contains invalid JSON",
+        "Exception for other loading errors"
+      ],
+      "side_effects": "reads the file system",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager.save_config",
+      "label": "Method",
+      "name": "ModelConfigManager.save_config",
+      "parent": "ModelConfigManager",
+      "signature": "def save_config(config: dict, filepath: str):",
+      "description": "Saves the provided model configuration dictionary to a specified JSON file path. It serializes the dictionary using json.dump with an indent of 2 and prints an INFO message upon success, or an ERROR message upon failure.",
+      "params": {
+        "config": "The model configuration dictionary to save",
+        "filepath": "The path where the JSON file will be saved"
+      },
+      "returns": "",
+      "raises": [
+        "Exception if an error occurs during writing"
+      ],
+      "side_effects": "writes to the file system, prints to stdout",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_gguf_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_gguf_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_gguf_config(model_name):",
+      "description": "Generates a default configuration structure specifically for GGUF models, including parameters like n_gpu_layers and quantization settings.",
+      "params": {
+        "model_name": "The name of the model"
+      },
+      "returns": "A dictionary representing the default GGUF configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_causal_lm_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_causal_lm_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_causal_lm_config(model_name):",
+      "description": "Generates a default configuration structure specifically for Causal LM models, setting parameters such as device_map to 'auto' and defining sampling parameters.",
+      "params": {
+        "model_name": "The name of the model"
+      },
+      "returns": "A dictionary representing the default Causal LM configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_ollama_config",
+      "label": "Method",
+      "name": "ModelConfigManager._generate_ollama_config",
+      "parent": "ModelConfigManager",
+      "signature": "def _generate_ollama_config(model_name):",
+      "description": "Generates a default configuration structure specifically for Ollama models, setting standard inference parameters.",
+      "params": {
+        "model_name": "The name of the model"
+      },
+      "returns": "A dictionary representing the default Ollama configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

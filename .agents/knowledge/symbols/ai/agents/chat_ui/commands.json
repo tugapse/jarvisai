@@ -1,0 +1,334 @@
+{
+  "source_path": "/ai/agents/chat_ui/commands.py",
+  "symbols": [
+    {
+      "id": "/ai/agents/chat_ui/commands.py#Command",
+      "label": "Class",
+      "name": "Command",
+      "parent": "",
+      "signature": "class Command(BaseClass):",
+      "description": "Represents a slash command available in the chat UI, holding its name, help text, and the callable function that executes its logic.",
+      "params": {
+        "name": "The unique name of the command (e.g., \"/help\").",
+        "help": "A short description displayed in the help menu.",
+        "handler": "The callable function that processes the command execution.",
+        "allowed_while_busy": "A boolean indicating if the command can be executed while the agent is busy."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_help",
+      "label": "Function",
+      "name": "_help",
+      "parent": "",
+      "signature": "def _help(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Displays a comprehensive list of all available built-in commands and pipeline shortcuts, along with keyboard shortcuts for UI interaction. It iterates over registered commands to build the output.",
+      "params": {
+        "app": "The AgentChatApp instance managing the UI state.",
+        "arg": "The argument passed to the command (unused in this implementation)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes command list and key bindings to the application output stream.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_clear",
+      "label": "Function",
+      "name": "_clear",
+      "parent": "",
+      "signature": "def _clear(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Initiates a completely new chat session by calling the application's new session method and reports the new session ID to the user.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "creates a new session state within the application.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_model",
+      "label": "Function",
+      "name": "_model",
+      "parent": "",
+      "signature": "def _model(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Displays the currently active model configuration or switches the active model if a configuration name is provided as an argument. If no argument is given, it displays the current model name and usage instructions.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The configuration name of the model to switch to, or an empty string."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the application's program configuration by switching the model.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_session",
+      "label": "Function",
+      "name": "_session",
+      "parent": "",
+      "signature": "def _session(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Outputs diagnostic information about the current state of the chat session, including the session ID, active pipeline, and the current working directory.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes session details to the application output stream.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_resume",
+      "label": "Function",
+      "name": "_resume",
+      "parent": "",
+      "signature": "def _resume(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Lists all saved sessions in the current working directory or resumes a specific session if an index or ID is provided. It uses AgentSessionManager to fetch session data.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The index number or session ID to resume."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the application state by switching to a target session.",
+      "calls": [
+        "AgentSessionManager.list_sessions_detailed",
+        "render_session_row",
+        "resolve_session_id",
+        "app.switch_session",
+        "app.show_history"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_pipeline",
+      "label": "Function",
+      "name": "_pipeline",
+      "parent": "",
+      "signature": "def _pipeline(app: \"AgentChatApp\", arg: str) -> bool:",
+      "description": "Displays the currently active pipeline or switches the chat context to a specified pipeline name. It returns True if a switch occurred, which is used to determine if subsequent text input should be submitted as a message.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The name of the pipeline to switch to, or an empty string."
+      },
+      "returns": "True if the pipeline was successfully switched, False otherwise.",
+      "raises": [],
+      "side_effects": "mutates the application state by changing the active pipeline.",
+      "calls": [
+        "app.switch_pipeline",
+        "app.write"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_tools",
+      "label": "Function",
+      "name": "_tools",
+      "parent": "",
+      "signature": "def _tools(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Lists all available tools for every agent currently active within the running pipeline, showing the agent name and the count of tools it possesses.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes the list of agent tools to the application output stream.",
+      "calls": [
+        "app.orchestrator._allowed_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_thoughts",
+      "label": "Function",
+      "name": "_thoughts",
+      "parent": "",
+      "signature": "def _thoughts(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Toggles the visibility of the agent's internal reasoning thoughts by reading the current program configuration and updating the setting accordingly. It reports the new state.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the global program configuration.",
+      "calls": [
+        "ProgramConfig.get_current",
+        "ProgramConfig.set"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_compact",
+      "label": "Function",
+      "name": "_compact",
+      "parent": "",
+      "signature": "def _compact(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Triggers the application's context compaction mechanism, which typically involves consolidating context and managing memory.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the application's internal state regarding context and memory.",
+      "calls": [
+        "app.compact"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#MEMORY_USAGE",
+      "label": "Constant",
+      "name": "MEMORY_USAGE",
+      "parent": "",
+      "signature": "",
+      "description": "A formatted string detailing the usage syntax for the `/memory` command, including options for listing, searching, showing, forgetting, restoring, and checking conflicts.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_memory",
+      "label": "Function",
+      "name": "_memory",
+      "parent": "",
+      "signature": "def _memory(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Handles long-term memory operations by interacting with the orchestrator's vector memory. It partitions the argument to determine the action (list, search, show, forget, restore, conflicts) and executes the corresponding memory operation.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The command arguments specifying the memory action (e.g., 'search TEXT' or 'all')."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "reads and potentially modifies the long-term memory state.",
+      "calls": [
+        "ltm.list_memories",
+        "view.render_list",
+        "view.render_detail",
+        "ltm.search",
+        "ltm.get_memory",
+        "ltm.forget",
+        "ltm.restore",
+        "ltm.conflict_groups",
+        "view.render_groups"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_exit",
+      "label": "Function",
+      "name": "_exit",
+      "parent": "",
+      "signature": "def _exit(app: \"AgentChatApp\", arg: str) -> None:",
+      "description": "Terminates the chat application by calling the application's exit method.",
+      "params": {
+        "app": "The AgentChatApp instance.",
+        "arg": "The argument passed to the command (unused)."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "shuts down the application process.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#COMMANDS",
+      "label": "Variable",
+      "name": "COMMANDS",
+      "parent": "",
+      "signature": "COMMANDS: Dict[str, Command] = {c.name: c for c in [...]}",
+      "description": "A dictionary mapping command names (strings) to their corresponding Command objects, serving as the registry for all built-in slash commands.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_COMMAND_RE",
+      "label": "Variable",
+      "name": "_COMMAND_RE",
+      "parent": "",
+      "signature": "re.compile(r\"^/[A-Za-z0-9][\\w-]*$\")",
+      "description": "A compiled regular expression used to validate if a string conforms to the standard format of a valid slash command (starting with '/' followed by alphanumeric characters and hyphens).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_shortcut_handler",
+      "label": "Function",
+      "name": "_shortcut_handler",
+      "parent": "",
+      "signature": "def _shortcut_handler(pipeline: str) -> Callable[[\"AgentChatApp\", str], None]:",
+      "description": "Creates and returns a handler function specifically designed for pipeline shortcuts. This returned handler executes the pipeline switch and, if successful, submits any subsequent text argument as a message to the active pipeline.",
+      "params": {
+        "pipeline": "The name of the pipeline associated with this shortcut."
+      },
+      "returns": "A callable function matching the command handler signature.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_pipeline"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#_normalize_command",
+      "label": "Function",
+      "name": "_normalize_command",
+      "parent": "",
+      "signature": "def _normalize_command(value) -> Optional[str]:",
+      "description": "Normalizes an input string to ensure it is a valid, properly formatted slash command. It prepends '/' if missing and validates the format against the command regex.",
+      "params": {
+        "value": "The raw string input to be normalized."
+      },
+      "returns": "The normalized command string (starting with '/') if valid, or None otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/agents/chat_ui/commands.py#pipeline_shortcuts",
+      "label": "Function",
+      "name": "pipeline_shortcuts",
+      "parent": "",
+      "signature": "def pipeline_shortcuts(directory_manager=None) -> Dict[str, Command]:",
+      "description": "Scans system and user pipeline directories for JSON files containing command definitions. It parses these files, normalizes the commands, and constructs a dictionary of Command objects, respecting precedence rules (built-in commands win over shortcuts).",
+      "params": {
+        "directory_manager": "An optional DirectoryManager instance to use for path resolution."
+      },
+      "returns": "A dictionary mapping command strings to Command objects defined by pipelines.",
+      "raises": [],
+      "side_effects": "reads files from the file system.",
+      "calls": [
+        "DirectoryManager.get_system_pipelines_directory",
+        "DirectoryManager.get_user_pipelines_directory",
+        "glob.glob",
+        "json.load"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

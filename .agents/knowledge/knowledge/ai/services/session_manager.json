@@ -1,0 +1,38 @@
+{
+  "component": {
+    "name": "SessionManager",
+    "source_path": "/ai/services/session_manager.py",
+    "doc_path": "/ai/services/session_manager.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, SessionManager, is responsible for managing the lifecycle and path generation for application sessions. Its core function, initialize_session_paths, determines a unique session timestamp by checking for a 'warm' session ID in the logs directory, reusing it if it is less than 5 minutes old. It then constructs specific file paths for chat history JSON and LLM thinking logs based on this timestamp. Finally, it updates several global logging filenames using the determined session identifier."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/session_manager.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "time",
+      "datetime",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

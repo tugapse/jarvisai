@@ -1,0 +1,43 @@
+{
+  "component": {
+    "name": "ui_orchestrator.py",
+    "source_path": "/ai/services/ui_orchestrator.py",
+    "doc_path": "/ai/services/ui_orchestrator.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The UIOrchestrator service is responsible for managing all user-facing feedback mechanisms within the assistant, acting as the central coordinator for visual output. It initializes and configures the logging, token printing, and thinking display handlers based on global application settings. Its primary roles include setting up display systems upon initialization and resetting state between user interactions."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/thinking_log_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/output_printer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/extras/__init__.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/ui_orchestrator.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

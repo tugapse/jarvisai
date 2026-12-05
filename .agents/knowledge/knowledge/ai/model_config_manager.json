@@ -1,0 +1,38 @@
+{
+  "component": {
+    "name": "model_config_manager",
+    "source_path": "/ai/model_config_manager.py",
+    "doc_path": "/ai/model_config_manager.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module, ModelConfigManager, serves as a centralized configuration factory for various AI models. It provides static methods to generate default configuration dictionaries based on a specified model type (e.g., Gemini, Ollama, Causal LM). It also handles the persistence layer, allowing configurations to be loaded from or saved to JSON files, ensuring strict adherence to defined model structures."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/model_config_manager.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "sys",
+      "argparse"
+    ],
+    "has_side_effects": true
+  }
+}

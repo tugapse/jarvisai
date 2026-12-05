@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "session_manager.py",
+    "source_path": "/ai/modules/server/services/session_manager.py",
+    "doc_path": "/ai/modules/server/services/session_manager.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the SessionManager service, responsible for the complete lifecycle management of application sessions stored as JSON files. It provides methods to list, load, save, update content, update titles, and delete sessions within a strictly controlled root directory. Crucially, it enforces path safety using _resolve_session_path to prevent directory traversal attacks during file operations."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/session_manager.py",
+      "target": "/ai/modules/server/services/session_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "pathlib",
+      "typing",
+      "json"
+    ],
+    "has_side_effects": true
+  }
+}

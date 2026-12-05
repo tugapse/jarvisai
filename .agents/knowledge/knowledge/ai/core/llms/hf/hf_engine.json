@@ -1,0 +1,51 @@
+{
+  "component": {
+    "name": "hf_engine",
+    "source_path": "/ai/core/llms/hf/hf_engine.py",
+    "doc_path": "/ai/core/llms/hf/hf_engine.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the core engine for interacting with Hugging Face models, managing both synchronous and asynchronous inference flows. It handles parameter extraction, including setting defaults for sampling and token limits, and orchestrates model loading via a 'pull' mechanism. It integrates custom stopping criteria for thread-safe, interruptible generation and manages potential runtime errors during inference."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/core/llms/base_llm.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/core/events.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/tools/tool_registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/llms/hf/hf_engine.py",
+      "target": "/ai/core/hf_cache.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "torch",
+      "transformers"
+    ],
+    "has_side_effects": true
+  }
+}

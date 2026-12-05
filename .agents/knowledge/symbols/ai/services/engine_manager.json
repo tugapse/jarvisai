@@ -1,0 +1,267 @@
+{
+  "source_path": "/ai/services/engine_manager.py",
+  "symbols": [
+    {
+      "id": "ai/services/engine_manager.py#EngineManager",
+      "label": "Class",
+      "name": "EngineManager",
+      "parent": "",
+      "signature": "class EngineManager:",
+      "description": "Service that manages the creation, loading, and saving of model configuration files, and handles the instantiation of model objects with environment checks.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager.is_engine_installed",
+      "label": "Method",
+      "name": "EngineManager.is_engine_installed",
+      "parent": "EngineManager",
+      "signature": "def is_engine_installed(module_type: Union[ModelType,EngineType], module_name: str = \"\") -> bool:",
+      "description": "Checks the installed_engines.json config by determining the correct path based on environment variables or execution context. It loads the JSON and checks the state for the corresponding engine ID; returns True if the engine ID is not mapped, allowing the model to proceed.",
+      "params": {
+        "module_type": "The type of model or engine to check (ModelType or EngineType).",
+        "module_name": "An optional name associated with the module type, used for specific checks."
+      },
+      "returns": "True if the engine/model is marked as installed in the configuration, False otherwise.",
+      "raises": [],
+      "side_effects": "Reads the installed_engines.json file from disk based on environment configuration.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager.generate_default_config",
+      "label": "Method",
+      "name": "EngineManager.generate_default_config",
+      "parent": "EngineManager",
+      "signature": "def generate_default_config(model_name: str, model_type: ModelType) -> dict:",
+      "description": "Generates a default model configuration dictionary containing standard parameters like max_new_tokens, temperature, and top_p. It modifies the temperature and top_p specifically if the model type is SEQ2SEQ_LM.",
+      "params": {
+        "model_name": "The name to assign to the model configuration.",
+        "model_type": "The type of the model (e.g., GGUF, OPEN_AI)."
+      },
+      "returns": "A dictionary containing default configuration settings for the model.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager.load_config",
+      "label": "Method",
+      "name": "EngineManager.load_config",
+      "parent": "EngineManager",
+      "signature": "def load_config(filepath: str) -> dict:",
+      "description": "Loads and parses a JSON model configuration file from the specified filepath. It logs errors if the file is not found or if the content is not valid JSON.",
+      "params": {
+        "filepath": "The full path to the JSON configuration file."
+      },
+      "returns": "The parsed model configuration dictionary.",
+      "raises": [
+        "FileNotFoundError: If the specified file does not exist.",
+        "json.JSONDecodeError: If the file content is not valid JSON.",
+        "Exception: For other I/O or reading errors."
+      ],
+      "side_effects": "Reads the file system.",
+      "calls": [
+        "func.error",
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager.save_config",
+      "label": "Method",
+      "name": "EngineManager.save_config",
+      "parent": "EngineManager",
+      "signature": "def save_config(config: dict, filepath: str):",
+      "description": "Saves a model configuration dictionary to a specified JSON file path, formatted with an indent of 2. It logs errors if the file writing fails.",
+      "params": {
+        "config": "The dictionary containing the model configuration to save.",
+        "filepath": "The destination path for the JSON file."
+      },
+      "returns": "",
+      "raises": [
+        "Exception: If there is an error during file writing."
+      ],
+      "side_effects": "Writes to the file system.",
+      "calls": [
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager.load_model_instance",
+      "label": "Method",
+      "name": "EngineManager.load_model_instance",
+      "parent": "EngineManager",
+      "signature": "def load_model_instance(model_config: dict, system_prompt: str, tool_registry:Optional[ToolRegistry]) -> BaseModel:",
+      "description": "Loads and instantiates an LLM model based on its configuration. It first validates that 'model_name' and 'model_type' exist, checks if the required engine is installed via is_engine_installed, and then calls the appropriate private creation method. It sets the model state in ProcessManager upon successful instantiation.",
+      "params": {
+        "model_config": "The configuration dictionary loaded from a file.",
+        "system_prompt": "The system prompt to be used when initializing the model.",
+        "tool_registry": "An optional registry containing available tools for the model."
+      },
+      "returns": "An instantiated LLM model object (BaseModel).",
+      "raises": [
+        "ValueError: If the configuration is invalid, the model type is unknown, or the required engine is not installed.",
+        "Exception: For errors during the actual model instantiation process."
+      ],
+      "side_effects": "Mutates the global state via ProcessManager.set_state(\"model\", model_name).",
+      "calls": [
+        "EngineManager.is_engine_installed",
+        "ProcessManager.set_state",
+        "EngineManager._create_causal_lm",
+        "EngineManager._create_seq2seq_lm",
+        "EngineManager._create_ollama_model",
+        "EngineManager._create_gguf_model",
+        "EngineManager._create_gemini_model",
+        "EngineManager._create_openai_model",
+        "EngineManager._create_jarvis_model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_causal_lm",
+      "label": "Method",
+      "name": "EngineManager._create_causal_lm",
+      "parent": "EngineManager",
+      "signature": "def _create_causal_lm(model_name: str, system_prompt: str, quantization_bits: int, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates a HuggingFaceModel for Causal Language Models. It passes the model name, system prompt, quantization level, and parameter dictionaries to the HuggingFaceModel constructor.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "quantization_bits": "The quantization level.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated HuggingFaceModel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_seq2seq_lm",
+      "label": "Method",
+      "name": "EngineManager._create_seq2seq_lm",
+      "parent": "EngineManager",
+      "signature": "def _create_seq2seq_lm(model_name: str, system_prompt: str, quantization_bits: int, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates a T5Model, which is used for encoder-decoder models such as T5, FLAN-T5, or BART. It passes the necessary configuration details to the T5Model constructor.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "quantization_bits": "The quantization level.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated T5Model.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_ollama_model",
+      "label": "Method",
+      "name": "EngineManager._create_ollama_model",
+      "parent": "EngineManager",
+      "signature": "def _create_ollama_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates an OllamaModel. It passes the model name, system prompt, and parameter dictionaries to the OllamaModel constructor.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated OllamaModel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_gguf_model",
+      "label": "Method",
+      "name": "EngineManager._create_gguf_model",
+      "parent": "EngineManager",
+      "signature": "def _create_gguf_model(model_name: str, system_prompt: str, model_properties: dict, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates a GGUFImageLLM. It extracts specific properties like 'gguf_filename' and 'n_ctx' from model_properties, validates the presence of 'gguf_filename', and passes all relevant parameters to the GGUFImageLLM constructor.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "model_properties": "The full model properties dictionary.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated GGUFImageLLM.",
+      "raises": [
+        "ValueError: If 'gguf_filename' is missing from model properties."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_gemini_model",
+      "label": "Method",
+      "name": "EngineManager._create_gemini_model",
+      "parent": "EngineManager",
+      "signature": "def _create_gemini_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates a GeminiAPIModel. It checks for the presence of 'vertex_ai' within other_llm_kwargs to determine if the Vertex AI implementation should be used.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model, including 'vertex_ai'."
+      },
+      "returns": "The instantiated GeminiAPIModel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_openai_model",
+      "label": "Method",
+      "name": "EngineManager._create_openai_model",
+      "parent": "EngineManager",
+      "signature": "def _create_openai_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates an OpenAIAPIModel. It passes the model name, system prompt, and all relevant parameters from the configuration to the constructor.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated OpenAIAPIModel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/engine_manager.py#EngineManager._create_jarvis_model",
+      "label": "Method",
+      "name": "EngineManager._create_jarvis_model",
+      "parent": "EngineManager",
+      "signature": "def _create_jarvis_model(model_name: str, system_prompt: str, model_params: dict, other_llm_kwargs: dict) -> BaseModel:",
+      "description": "Instantiates a JarvisAiModel. It specifically checks if 'n_ctx' is present in model_properties and includes it in the kwargs passed to the constructor if found.",
+      "params": {
+        "model_name": "The name of the model.",
+        "system_prompt": "The system prompt.",
+        "model_params": "Dictionary of model parameters.",
+        "other_llm_kwargs": "Additional keyword arguments for the model."
+      },
+      "returns": "The instantiated JarvisAiModel.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

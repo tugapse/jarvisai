@@ -1,0 +1,19 @@
+{
+  "source_path": "/ai/entities/__init__.py",
+  "symbols": [
+    {
+      "id": "/ai/entities/__init__.py#",
+      "label": "Function",
+      "name": "__init__",
+      "parent": "",
+      "signature": "from .model_enums import *",
+      "description": "Initializes the AI Entities package by importing all contents from the .model_enums module. This makes all defined enumerations and components directly available under the ai.entities namespace.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Imports all symbols from .model_enums into the current module's namespace.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/core/__init__.py",
+    "doc_path": "/ai/core/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the package initialization point for the AI core module. Its primary role is to establish the namespace for the `ai.core` package, making core AI functionalities accessible within the repository structure. It contains no runtime logic, configuration, or external dependencies, acting purely as a structural entry point for the package."
+  },
+  "graph_edges": [],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

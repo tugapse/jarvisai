@@ -1,0 +1,218 @@
+{
+  "source_path": "/ai/agents/agent_io.py",
+  "symbols": [
+    {
+      "id": "ai/agents/agent_io.py#AgentEventType",
+      "label": "Enum",
+      "name": "AgentEventType",
+      "parent": "",
+      "signature": "class AgentEventType(str, Enum):",
+      "description": "Defines the distinct kinds of events that the agent orchestrator emits to signal state changes or requests.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#AgentEvent",
+      "label": "Type",
+      "name": "AgentEvent",
+      "parent": "",
+      "signature": "class AgentEvent:",
+      "description": "Represents a single discrete event emitted by the orchestrator, carrying type information and associated data.",
+      "params": {
+        "type": "The kind of event, specified by AgentEventType.",
+        "agent": "Optional identifier for the agent associated with the event.",
+        "text": "The primary textual content of the event.",
+        "data": "A dictionary containing arbitrary, event-specific metadata."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#PERMISSION_YES",
+      "label": "Constant",
+      "name": "PERMISSION_YES",
+      "parent": "",
+      "signature": "",
+      "description": "A constant string representing affirmative permission.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#PERMISSION_NO",
+      "label": "Constant",
+      "name": "PERMISSION_NO",
+      "parent": "",
+      "signature": "",
+      "description": "A constant string representing negative permission.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#PERMISSION_ALWAYS",
+      "label": "Constant",
+      "name": "PERMISSION_ALWAYS",
+      "parent": "",
+      "signature": "",
+      "description": "A constant string representing automatic permission.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#AgentIO",
+      "label": "Class",
+      "name": "AgentIO",
+      "parent": "",
+      "signature": "class AgentIO:",
+      "description": "Serves as the base interface for I/O operations, allowing the orchestrator to communicate with external systems like a terminal or UI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#AgentIO.emit",
+      "label": "Method",
+      "name": "AgentIO.emit",
+      "parent": "AgentIO",
+      "signature": "def emit(self, event: AgentEvent) -> None:",
+      "description": "Receives and processes an event emitted by the orchestrator, delegating the actual rendering or handling to subclasses.",
+      "params": {
+        "event": "The AgentEvent object received from the orchestrator."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#AgentIO.request_permission",
+      "label": "Method",
+      "name": "AgentIO.request_permission",
+      "parent": "AgentIO",
+      "signature": "def request_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Asks the user whether a specific gated tool should be allowed to run, returning 'y', 'n', or 'a' based on the implementation.",
+      "params": {
+        "tool": "The name of the tool requiring permission.",
+        "params": "A dictionary containing the parameters for the tool."
+      },
+      "returns": "A string ('y', 'n', or 'a') indicating the user's decision.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#AgentIO.request_user_input",
+      "label": "Method",
+      "name": "AgentIO.request_user_input",
+      "parent": "AgentIO",
+      "signature": "def request_user_input(self, agent: str, prompt: str) -> str:",
+      "description": "Prompts the user with a given message and waits for input, returning the user's response.",
+      "params": {
+        "agent": "The identifier of the agent asking the question.",
+        "prompt": "The message displayed to the user asking for input."
+      },
+      "returns": "The user's input as a string; returns an empty string if the user provides no input.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#ConsoleIO",
+      "label": "Class",
+      "name": "ConsoleIO",
+      "parent": "AgentIO",
+      "signature": "class ConsoleIO(AgentIO):",
+      "description": "Implements the classic terminal behavior for I/O, suitable for one-shot runs, by utilizing TerminalUI for rendering and blocking standard input.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#ConsoleIO.emit",
+      "label": "Method",
+      "name": "ConsoleIO.emit",
+      "parent": "ConsoleIO",
+      "signature": "def emit(self, event: AgentEvent) -> None:",
+      "description": "Routes incoming agent events to the appropriate TerminalUI function based on the event type, handling specific logic for tool calls and logging.",
+      "params": {
+        "event": "The AgentEvent object received from the orchestrator."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TerminalUI.header",
+        "TerminalUI.status",
+        "TerminalUI.message",
+        "TerminalUI.agent_step",
+        "TerminalUI.log_step",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#ConsoleIO.request_permission",
+      "label": "Method",
+      "name": "ConsoleIO.request_permission",
+      "parent": "ConsoleIO",
+      "signature": "def request_permission(self, tool: str, params: Dict[str, Any]) -> str:",
+      "description": "Displays a formatted authorization prompt for a tool, reads user input from stdin, and returns 'y', 'n', or 'a' based on the response.",
+      "params": {
+        "tool": "The name of the tool requiring permission.",
+        "params": "A dictionary containing the parameters for the tool."
+      },
+      "returns": "A string ('y', 'n', or 'a') indicating the user's decision.",
+      "raises": [],
+      "side_effects": "writes to stdout, reads from stdin",
+      "calls": [
+        "ai.agents.tool_preview.describe_tool_request",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/agent_io.py#ConsoleIO.request_user_input",
+      "label": "Method",
+      "name": "ConsoleIO.request_user_input",
+      "parent": "ConsoleIO",
+      "signature": "def request_user_input(self, agent: str, prompt: str) -> str:",
+      "description": "Prompts the user with the provided message and blocks execution until input is received from the standard input stream.",
+      "params": {
+        "agent": "The identifier of the agent asking the question.",
+        "prompt": "The message displayed to the user asking for input."
+      },
+      "returns": "The user's input as a string, stripped of surrounding whitespace.",
+      "raises": [],
+      "side_effects": "reads from stdin",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

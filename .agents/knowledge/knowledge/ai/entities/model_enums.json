@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "model_enums",
+    "source_path": "/ai/entities/model_enums.py",
+    "doc_path": "/ai/entities/model_enums.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as a centralized definition hub for enumerations critical to the system's AI infrastructure. It defines types such as EngineType, ModelType, and InferenceBackend, which categorize supported LLM engines (e.g., HUGGINGFACE, GEMINI_API), model architectures (e.g., CAUSAL_LM, SEQ2SEQ_LM), and computational hardware backends (e.g., GPU_CUDA, CPU). Its role is purely declarative, providing standardized string identifiers for system components without containing any execution logic."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/entities/model_enums.py",
+      "target": "/ai/entities/model_enums.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "enum"
+    ],
+    "has_side_effects": false
+  }
+}

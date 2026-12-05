@@ -1,0 +1,40 @@
+{
+  "source_path": "/ai/core/llms/load_errors.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/load_errors.py#GpuMemoryError",
+      "label": "Class",
+      "name": "GpuMemoryError",
+      "parent": "",
+      "signature": "class GpuMemoryError(RuntimeError):",
+      "description": "Exception that signals the model could not fit within the available GPU memory, indicating a failure in the engine's GPU allocation process. It stores diagnostic information about the failure, such as the model path and relevant log lines.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/load_errors.py#GpuMemoryError.__init__",
+      "label": "Constructor",
+      "name": "GpuMemoryError.__init__",
+      "parent": "GpuMemoryError",
+      "signature": "def __init__(self, message: str, model_path: str = \"\", n_gpu_layers: Optional[int] = None, log_tail: str = \"\"):",
+      "description": "Initializes the GpuMemoryError instance, setting the base error message and capturing optional diagnostic details like the model path, requested GPU layers, and the engine's last log lines.",
+      "params": {
+        "message": "The primary error message describing the failure.",
+        "model_path": "The file path of the model that failed to load, defaults to an empty string.",
+        "n_gpu_layers": "The number of GPU layers requested for offloading, defaults to None.",
+        "log_tail": "The tail end of the engine's logs for diagnostic purposes, defaults to an empty string."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "RuntimeError.__init__"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

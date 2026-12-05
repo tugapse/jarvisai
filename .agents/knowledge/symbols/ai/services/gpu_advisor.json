@@ -1,0 +1,437 @@
+{
+  "source_path": "/ai/services/gpu_advisor.py",
+  "symbols": [
+    {
+      "id": "ai/services/gpu_advisor.py#GpuHolder",
+      "label": "Class",
+      "name": "GpuHolder",
+      "parent": "",
+      "signature": "@dataclass class GpuHolder:",
+      "description": "Represents a process currently utilizing GPU memory. It stores the process ID, name, and the amount of memory used.",
+      "params": {
+        "pid": "The process ID of the holder",
+        "name": "The name of the process",
+        "used_mb": "The amount of memory used in MB",
+        "instance": "The registry entry if the holder is a JARVIS instance"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuSnapshot",
+      "label": "Class",
+      "name": "GpuSnapshot",
+      "parent": "",
+      "signature": "@dataclass class GpuSnapshot:",
+      "description": "Holds the current state of GPU memory, including total memory, free memory, and a list of processes holding memory.",
+      "params": {
+        "free_mb": "The amount of free GPU memory in MB",
+        "total_mb": "The total GPU memory in MB",
+        "holders": "A list of GpuHolder objects"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#Choice",
+      "label": "Class",
+      "name": "Choice",
+      "parent": "",
+      "signature": "@dataclass class Choice:",
+      "description": "Represents a possible action the user can take, containing a descriptive label and a callable function to execute the action.",
+      "params": {
+        "label": "A human-readable label for the choice",
+        "run": "A callable function that executes the chosen action"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#nvidia_snapshot",
+      "label": "Function",
+      "name": "nvidia_snapshot",
+      "parent": "",
+      "signature": "def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]:",
+      "description": "Queries the NVIDIA system monitoring tool to retrieve the free and total GPU memory, along with a list of processes currently using GPU memory. Returns None if the tool cannot be executed or if an error occurs.",
+      "params": {
+        "timeout": "The maximum time in seconds to wait for the nvidia-smi command to complete (default 5.0)"
+      },
+      "returns": "A GpuSnapshot object containing memory stats and holders, or None if the query fails",
+      "raises": [
+        "OSError when nvidia-smi returns a non-zero exit code"
+      ],
+      "side_effects": "Executes external system command 'nvidia-smi'",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#_gb",
+      "label": "Function",
+      "name": "_gb",
+      "parent": "",
+      "signature": "def _gb(mb: int) -> str:",
+      "description": "Converts a memory size given in megabytes (MB) into a human-readable string representation in Gigabytes (GB).",
+      "params": {
+        "mb": "The memory size in megabytes"
+      },
+      "returns": "A string representing the memory size in GB",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor",
+      "label": "Class",
+      "name": "GpuAdvisor",
+      "parent": "",
+      "signature": "class GpuAdvisor:",
+      "description": "Service that resolves a GpuMemoryError by analyzing GPU usage and suggesting strategies to load a model, such as using a remote server or loading it partially on the GPU.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor.PARTIAL_HEADROOM",
+      "label": "Constant",
+      "name": "PARTIAL_HEADROOM",
+      "parent": "GpuAdvisor",
+      "signature": "PARTIAL_HEADROOM = 0.6",
+      "description": "A constant defining the fraction of free memory that is reserved for model layers during partial loading, leaving the remainder for KV cache and buffers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor.__init__",
+      "label": "Constructor",
+      "name": "GpuAdvisor.__init__",
+      "parent": "GpuAdvisor",
+      "signature": "def __init__(self, config_name: str, model_config: dict, system_prompt: str, tool_registry=None, loader: Optional[Callable] = None, snapshot: Optional[Callable[[], Optional[GpuSnapshot]]] = None, instances: Optional[Callable[[], List[dict]]] = None, interactive: Optional[bool] = None, ask: Callable[[str], str] = input, find_config: Optional[Callable[[str], Optional[dict]]] = None, auto_server: bool = True):",
+      "description": "Initializes the advisor by setting up necessary callables for GPU snapshotting, instance listing, and configuration lookup. It determines if the operation should be interactive based on terminal availability.",
+      "params": {
+        "config_name": "The model config that failed (e.g., \"default\")",
+        "model_config": "The loaded configuration dictionary of the model",
+        "system_prompt": "The system prompt to be passed to the model",
+        "tool_registry": "A registry of available tools",
+        "loader": "A callable used to build a model from a configuration (defaults to EngineManager.load_model_instance)",
+        "snapshot": "A callable to fetch the current GPU state (defaults to nvidia_snapshot)",
+        "instances": "A callable to list live JARVIS instances (defaults to _registry_instances)",
+        "interactive": "A boolean indicating if user interaction is possible (defaults to system terminal check)",
+        "ask": "A callable used to read user input (defaults to input)",
+        "find_config": "A callable to load another configuration by key, used for server model matching",
+        "auto_server": "If True, automatically selects an existing matching server when not interactive"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "EngineManager.load_model_instance",
+        "nvidia_snapshot",
+        "GpuAdvisor._registry_instances",
+        "GpuAdvisor._find_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._registry_instances",
+      "label": "Method",
+      "name": "GpuAdvisor._registry_instances",
+      "parent": "GpuAdvisor",
+      "signature": "def _registry_instances() -> List[dict]:",
+      "description": "Lists all running JARVIS instances by querying the process manager via the directory manager. This acts as the default source for instance discovery.",
+      "params": {},
+      "returns": "A list of dictionaries, where each dictionary represents a running JARVIS instance",
+      "raises": [],
+      "side_effects": "Interacts with ProcessManager and DirectoryManager to list running processes",
+      "calls": [
+        "ProcessManager.list_instances",
+        "DirectoryManager.get_pid_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._find_config",
+      "label": "Method",
+      "name": "GpuAdvisor._find_config",
+      "parent": "GpuAdvisor",
+      "signature": "def _find_config(key: str) -> Optional[dict]:",
+      "description": "Locates and loads a configuration dictionary for a given key by first finding the relevant configuration file path using ModelOrchestrator.",
+      "params": {
+        "key": "The configuration key to look up"
+      },
+      "returns": "The loaded configuration dictionary, or None if the path is not found or loading fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ModelOrchestrator.find_config_file",
+        "EngineManager.load_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._servers",
+      "label": "Method",
+      "name": "GpuAdvisor._servers",
+      "parent": "GpuAdvisor",
+      "signature": "def _servers(self) -> List[dict]:",
+      "description": "Filters the list of all running instances to return only those that are configured as servers and possess an endpoint, excluding the current process.",
+      "params": {},
+      "returns": "A list of dictionaries representing available JARVIS servers",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._same_model",
+      "label": "Method",
+      "name": "GpuAdvisor._same_model",
+      "parent": "GpuAdvisor",
+      "signature": "def _same_model(self, server_key: str) -> bool:",
+      "description": "Determines if a remote server's model is the same as the current model being analyzed. This check verifies if the keys match or if the configurations correspond to the same model file.",
+      "params": {
+        "server_key": "The model key reported by the server"
+      },
+      "returns": "True if the models are considered the same, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "same_model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._via_server",
+      "label": "Method",
+      "name": "GpuAdvisor._via_server",
+      "parent": "GpuAdvisor",
+      "signature": "def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None):",
+      "description": "Constructs a client configuration pointing to a specified JARVIS server and loads the model through the advisor's loader. It logs messages regarding the server usage and handles specific logic if the server is busy.",
+      "params": {
+        "server": "A dictionary containing the server's details",
+        "server_model": "The model key of the server",
+        "on_busy": "Optional status ('wait' or 'force') dictating how the server handles being busy"
+      },
+      "returns": "The loaded model instance",
+      "raises": [],
+      "side_effects": "Logs messages to standard output/logging system",
+      "calls": [
+        "client_config",
+        "func.log",
+        "self.loader"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._upper_bound",
+      "label": "Method",
+      "name": "GpuAdvisor._upper_bound",
+      "parent": "GpuAdvisor",
+      "signature": "def _upper_bound(self, error: GpuMemoryError, free_mb: Optional[int]) -> int:",
+      "description": "Calculates the theoretical maximum number of GPU layers that can be loaded based on available free memory. It considers the model's layer count and adjusts this limit based on the size of the model file per layer.",
+      "params": {
+        "error": "The GpuMemoryError object indicating the failure",
+        "free_mb": "The amount of free GPU memory available"
+      },
+      "returns": "The maximum number of layers that can potentially fit on the GPU (minimum 0)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self._block_count",
+        "os.path.getsize"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._block_count",
+      "label": "Method",
+      "name": "GpuAdvisor._block_count",
+      "parent": "GpuAdvisor",
+      "signature": "def _block_count(model_path: str) -> Optional[int]:",
+      "description": "Reads the GGUF metadata from a model file to determine the total number of layers. It specifically reads only the vocabulary metadata to avoid loading the full weights.",
+      "params": {
+        "model_path": "The path to the model file"
+      },
+      "returns": "The number of layers as an integer, or None if the file is invalid or metadata cannot be read",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "llama_cpp.Llama"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor.load_partial",
+      "label": "Method",
+      "name": "GpuAdvisor.load_partial",
+      "parent": "GpuAdvisor",
+      "signature": "def load_partial(self, error: GpuMemoryError):",
+      "description": "Initiates the process of loading the model with the maximum possible number of layers onto the GPU, down to CPU-only mode, without prompting the user for input.",
+      "params": {
+        "error": "The GpuMemoryError that triggered the advisor"
+      },
+      "returns": "The partially loaded model instance",
+      "raises": [
+        "GpuMemoryError when even CPU-only loading fails"
+      ],
+      "side_effects": "",
+      "calls": [
+        "self.snapshot",
+        "self._partial"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._try_layers",
+      "label": "Method",
+      "name": "GpuAdvisor._try_layers",
+      "parent": "GpuAdvisor",
+      "signature": "def _try_layers(self, layers: int):",
+      "description": "Attempts to load the model with a specified number of GPU layers. If the load fails due to insufficient VRAM, it records the failure and cleans up the attempt before returning None.",
+      "params": {
+        "layers": "The target number of GPU layers to load"
+      },
+      "returns": "The loaded model instance if successful, or None if GpuMemoryError occurs",
+      "raises": [],
+      "side_effects": "Mutates the internal state by setting _last_error upon failure; performs garbage collection",
+      "calls": [
+        "copy.deepcopy",
+        "self.loader"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._unload",
+      "label": "Method",
+      "name": "GpuAdvisor._unload",
+      "parent": "GpuAdvisor",
+      "signature": "def _unload(llm) -> None:",
+      "description": "Safely attempts to unload a loaded language model instance by calling its 'unload' method if it exists. It handles potential exceptions during unloading and performs garbage collection.",
+      "params": {
+        "llm": "The loaded language model instance"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the state by calling the unload method on the LLM and triggering garbage collection",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._partial",
+      "label": "Method",
+      "name": "GpuAdvisor._partial",
+      "parent": "GpuAdvisor",
+      "signature": "def _partial(self, error: GpuMemoryError, free_mb: Optional[int]):",
+      "description": "Executes a binary search to find the optimal number of GPU layers that fit the model, starting from the maximum calculated bound down to CPU-only. It iteratively tests layer counts, unloading previous attempts to free memory.",
+      "params": {
+        "error": "The GpuMemoryError that triggered the advisor",
+        "free_mb": "The amount of free GPU memory available"
+      },
+      "returns": "The best-fitting loaded model instance",
+      "raises": [
+        "GpuMemoryError if no layers (even CPU-only) can be loaded"
+      ],
+      "side_effects": "Mutates internal state by setting _last_error; performs logging and garbage collection",
+      "calls": [
+        "self._upper_bound",
+        "self._try_layers",
+        "self._unload",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._describe",
+      "label": "Method",
+      "name": "GpuAdvisor._describe",
+      "parent": "GpuAdvisor",
+      "signature": "def _describe(self, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[str]:",
+      "description": "Generates a list of descriptive strings summarizing the GPU state. It reports on available free memory and lists processes holding memory, distinguishing between local processes and remote JARVIS servers.",
+      "params": {
+        "snapshot": "The current GPU snapshot",
+        "servers": "A list of available JARVIS servers"
+      },
+      "returns": "A list of strings detailing the GPU usage and available servers",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._choices",
+      "label": "Method",
+      "name": "GpuAdvisor._choices",
+      "parent": "GpuAdvisor",
+      "signature": "def _choices(self, error: GpuMemoryError, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[Choice]:",
+      "description": "Generates a list of actionable choices based on the GPU memory error, available servers, and the current state. Choices include using an existing server, asking a server to switch, forcing a switch, or attempting a partial local load.",
+      "params": {
+        "error": "The GpuMemoryError that triggered the advisor",
+        "snapshot": "The current GPU snapshot",
+        "servers": "A list of available JARVIS servers"
+      },
+      "returns": "A list of Choice objects representing possible actions",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self._same_model",
+        "self._via_server"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor.resolve",
+      "label": "Method",
+      "name": "GpuAdvisor.resolve",
+      "parent": "GpuAdvisor",
+      "signature": "def resolve(self, error: GpuMemoryError):",
+      "description": "Serves as the main entry point for resolving a GpuMemoryError. It first describes the GPU state, then generates choices, and either automatically selects a policy (if non-interactive) or prompts the user for selection, finally executing the chosen action.",
+      "params": {
+        "error": "The GpuMemoryError that needs resolution"
+      },
+      "returns": "The loaded model instance, or None if the user cancels or the operation fails",
+      "raises": [],
+      "side_effects": "Prints descriptive messages to the output stream",
+      "calls": [
+        "self.snapshot",
+        "self._servers",
+        "self._describe",
+        "self._choices",
+        "self._run",
+        "self.ask"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/gpu_advisor.py#GpuAdvisor._run",
+      "label": "Method",
+      "name": "GpuAdvisor._run",
+      "parent": "GpuAdvisor",
+      "signature": "def _run(choice: Choice):",
+      "description": "Executes the chosen action provided by a Choice object. It wraps the execution in error handling to catch GpuMemoryError (if even CPU-only fails) or any other exception, logging the failure appropriately.",
+      "params": {
+        "choice": "The Choice object containing the action to run"
+      },
+      "returns": "The result of the choice's execution, or None if an error occurred",
+      "raises": [],
+      "side_effects": "Logs errors to the output stream",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

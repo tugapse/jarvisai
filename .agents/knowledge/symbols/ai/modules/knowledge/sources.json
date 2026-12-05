@@ -1,0 +1,103 @@
+{
+  "source_path": "/ai/modules/knowledge/sources.py",
+  "symbols": [
+    {
+      "id": "ai/modules/knowledge/sources.py#SOURCE_KINDS",
+      "label": "Constant",
+      "name": "SOURCE_KINDS",
+      "parent": "",
+      "signature": "SOURCE_KINDS = (\"auto\", \"knowledge\", \"docs\", \"symbols\")",
+      "description": "A tuple defining the recognized kinds of knowledge sources.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/sources.py#SourceSpec",
+      "label": "Class",
+      "name": "SourceSpec",
+      "parent": "",
+      "signature": "class SourceSpec(object):",
+      "description": "Data structure representing a single, resolved knowledge source.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/sources.py#_slug",
+      "label": "Function",
+      "name": "_slug",
+      "parent": "",
+      "signature": "def _slug(text: str) -> str:",
+      "description": "Converts a string into a URL-friendly slug by replacing non-alphanumeric characters with hyphens and stripping leading/trailing separators.",
+      "params": {
+        "text": "The input string to be slugified"
+      },
+      "returns": "the slugified string, defaulting to \"knowledge\" if the input results in an empty string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/sources.py#parse_source_entry",
+      "label": "Function",
+      "name": "parse_source_entry",
+      "parent": "",
+      "signature": "def parse_source_entry(entry: Any, base_dir: Optional[str] = None) -> Optional[SourceSpec]:",
+      "description": "Transforms a raw configuration entry, which can be a path string or a dictionary, into a structured SourceSpec. It resolves relative paths against a base directory, handles special root paths starting with \"@ROOT\", and ensures the kind is one of the predefined valid types, defaulting to \"auto\" if unrecognized.",
+      "params": {
+        "entry": "A path string or a dict containing path, id, and kind",
+        "base_dir": "The directory against which relative paths should be resolved, defaults to the current working directory"
+      },
+      "returns": "A SourceSpec object if parsing is successful, or None if the entry is unusable or lacks a path",
+      "raises": [],
+      "side_effects": "logs a warning via ai.functions.log if the entry type is invalid or the kind is unknown",
+      "calls": [
+        "func.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/sources.py#resolve_sources",
+      "label": "Function",
+      "name": "resolve_sources",
+      "parent": "",
+      "signature": "def resolve_sources(*groups: Optional[Iterable[Any]], base_dir: Optional[str] = None) -> List[SourceSpec]:",
+      "description": "Aggregates and resolves multiple groups of source entries provided from various origins. It processes entries sequentially, skipping those with paths already seen. It ensures unique IDs by appending numerical suffixes if a collision occurs, and returns the final, deduplicated list of SourceSpec objects.",
+      "params": {
+        "groups": "One or more iterables containing source entries (strings or dicts)",
+        "base_dir": "The base directory for path resolution"
+      },
+      "returns": "A list of unique and resolved SourceSpec objects",
+      "raises": [],
+      "side_effects": "mutates internal sets (seen_paths, seen_ids) to track processed entries",
+      "calls": [
+        "parse_source_entry"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/knowledge/sources.py#agent_allowed_sources",
+      "label": "Function",
+      "name": "agent_allowed_sources",
+      "parent": "",
+      "signature": "def agent_allowed_sources(agent_config: Optional[dict]) -> Optional[List[str]]:",
+      "description": "Determines the specific list of source IDs an agent is permitted to access based on its configuration. If no configuration is provided, or if the configuration lacks a \"knowledge\" key, it returns None, implying the agent can see all sources.",
+      "params": {
+        "agent_config": "A dictionary containing the agent's configuration settings"
+      },
+      "returns": "A list of allowed source IDs (strings), or None if the configuration is missing or lacks the \"knowledge\" key",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

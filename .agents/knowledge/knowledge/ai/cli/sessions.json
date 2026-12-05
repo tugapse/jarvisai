@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "sessions",
+    "source_path": "/ai/cli/sessions.py",
+    "doc_path": "/ai/cli/sessions.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines the command-line interface structure for listing saved agent sessions within the current working directory. It registers the 'sessions list' command, which triggers the retrieval of sessions using AgentSessionManager from the current path. It handles the output, reporting sessions or a 'not found' message, and ensures a clean exit upon completion."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/sessions.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/sessions.py",
+      "target": "/ai/agents/session_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/sessions.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

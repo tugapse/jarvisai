@@ -1,0 +1,901 @@
+{
+  "source_path": "/ai/modules/server/brain_hub.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/brain_hub.py#ON_BUSY_WAIT",
+      "label": "Constant",
+      "name": "ON_BUSY_WAIT",
+      "parent": "",
+      "signature": "ON_BUSY_WAIT = \"wait\"",
+      "description": "Policy constant indicating that a model swap should queue and wait until current work finishes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ON_BUSY_FAIL",
+      "label": "Constant",
+      "name": "ON_BUSY_FAIL",
+      "parent": "",
+      "signature": "ON_BUSY_FAIL = \"fail\"",
+      "description": "Policy constant indicating that a model swap should immediately raise ModelBusyError if the model is busy.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ON_BUSY_FORCE",
+      "label": "Constant",
+      "name": "ON_BUSY_FORCE",
+      "parent": "",
+      "signature": "ON_BUSY_FORCE = \"force\"",
+      "description": "Policy constant indicating that a model swap should cancel ongoing work and force the model swap.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ON_BUSY_POLICIES",
+      "label": "Constant",
+      "name": "ON_BUSY_POLICIES",
+      "parent": "",
+      "signature": "ON_BUSY_POLICIES = (ON_BUSY_WAIT, ON_BUSY_FAIL, ON_BUSY_FORCE)",
+      "description": "Tuple containing all valid on-busy model swap policy options.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease",
+      "label": "Class",
+      "name": "ModelLease",
+      "parent": "",
+      "signature": "class ModelLease:",
+      "description": "Represents a single active usage lease of the loaded model for a chat generation session. Acts as a context manager that automatically releases the lease on exit.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease.__init__",
+      "label": "Constructor",
+      "name": "ModelLease.__init__",
+      "parent": "ModelLease",
+      "signature": "def __init__(self, hub: \"BrainHub\")",
+      "description": "Initializes the lease reference with a parent BrainHub instance and sets released status to False.",
+      "params": {
+        "hub": "BrainHub orchestrator instance managing the model lease"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease.released",
+      "label": "Property",
+      "name": "ModelLease.released",
+      "parent": "ModelLease",
+      "signature": "@property def released(self) -> bool",
+      "description": "Returns whether this model lease has already been released.",
+      "params": {},
+      "returns": "True if released, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease.release",
+      "label": "Method",
+      "name": "ModelLease.release",
+      "parent": "ModelLease",
+      "signature": "def release(self) -> None",
+      "description": "Idempotently releases the model lease and signals generation end to the parent BrainHub.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Decrements active generation count in BrainHub if not previously released.",
+      "calls": [
+        "BrainHub._end_generation"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease.__enter__",
+      "label": "Method",
+      "name": "ModelLease.__enter__",
+      "parent": "ModelLease",
+      "signature": "def __enter__(self)",
+      "description": "Enters the context manager block and returns self.",
+      "params": {},
+      "returns": "Self (ModelLease instance).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#ModelLease.__exit__",
+      "label": "Method",
+      "name": "ModelLease.__exit__",
+      "parent": "ModelLease",
+      "signature": "def __exit__(self, *exc)",
+      "description": "Exits the context manager block and automatically releases the model lease.",
+      "params": {
+        "*exc": "Exception information passed by context manager on exit"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Triggers lease release via release().",
+      "calls": [
+        "ModelLease.release"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub",
+      "label": "Class",
+      "name": "BrainHub",
+      "parent": "",
+      "signature": "class BrainHub:",
+      "description": "Central orchestrator managing loaded LLM model instances, concurrency locks, session history JSON persistence, idle model unloading, and remote relay forwarding.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.RELAY_TIMEOUT",
+      "label": "Constant",
+      "name": "BrainHub.RELAY_TIMEOUT",
+      "parent": "BrainHub",
+      "signature": "RELAY_TIMEOUT = 5.0",
+      "description": "Timeout duration in seconds for relay HTTP requests sent to remote Brain Server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.RELAY_CACHE_SECONDS",
+      "label": "Constant",
+      "name": "BrainHub.RELAY_CACHE_SECONDS",
+      "parent": "BrainHub",
+      "signature": "RELAY_CACHE_SECONDS = 10.0",
+      "description": "Time-to-live duration in seconds for caching remote model configuration responses.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.RELAY_SESSION_FOLDER",
+      "label": "Constant",
+      "name": "BrainHub.RELAY_SESSION_FOLDER",
+      "parent": "BrainHub",
+      "signature": "RELAY_SESSION_FOLDER = \"relay\"",
+      "description": "Subfolder name used on remote Brain Server for storing history of relayed inference sessions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.IDLE_UNLOAD_DEFAULT_MINUTES",
+      "label": "Constant",
+      "name": "BrainHub.IDLE_UNLOAD_DEFAULT_MINUTES",
+      "parent": "BrainHub",
+      "signature": "IDLE_UNLOAD_DEFAULT_MINUTES = 10",
+      "description": "Default inactivity duration in minutes before unloading an idle model from memory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.IDLE_CHECK_SECONDS",
+      "label": "Constant",
+      "name": "BrainHub.IDLE_CHECK_SECONDS",
+      "parent": "BrainHub",
+      "signature": "IDLE_CHECK_SECONDS = 30.0",
+      "description": "Interval in seconds between idle model check iterations in background unloader thread.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.__init__",
+      "label": "Constructor",
+      "name": "BrainHub.__init__",
+      "parent": "BrainHub",
+      "signature": "def __init__(self, config: ProgramConfig, relay_url: Optional[str] = None)",
+      "description": "Initializes the BrainHub instance, orchestrator, reentrant locks, initial session history, and optional remote relay configuration.",
+      "params": {
+        "config": "ProgramConfig instance for configuration parameters",
+        "relay_url": "Optional remote Brain Server URL for relay mode execution"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Instantiates ModelOrchestrator and sets up initial empty history state.",
+      "calls": [
+        "ModelOrchestrator.__init__",
+        "BrainHub.new_history"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.new_history",
+      "label": "Method",
+      "name": "BrainHub.new_history",
+      "parent": "BrainHub",
+      "signature": "def new_history(self, session_title: Optional[str], session_id: str, session_folder: Optional[str]) -> dict",
+      "description": "Constructs and returns a fresh, empty session history dictionary structure.",
+      "params": {
+        "session_title": "Optional title for the new session",
+        "session_id": "Unique identifier string for the session",
+        "session_folder": "Optional storage subfolder path for session files"
+      },
+      "returns": "A dictionary representing an empty session history structure.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.route_memory",
+      "label": "Method",
+      "name": "BrainHub.route_memory",
+      "parent": "BrainHub",
+      "signature": "def route_memory(self, session_filepath: str, session_title: Optional[str], session_id: str, session_folder: Optional[str])",
+      "description": "Swaps the active session JSON file path, resets internal history state, and loads existing messages from disk.",
+      "params": {
+        "session_filepath": "Full file path to the session JSON file",
+        "session_title": "Title assigned to the session",
+        "session_id": "ID assigned to the session",
+        "session_folder": "Subfolder associated with the session"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Updates self.history_file and self.history, and reads JSON data from disk.",
+      "calls": [
+        "BrainHub.new_history",
+        "BrainHub.load_history_from_json"
+      ],
+      "docstring_drift": "The docstring states that it instructs the History Manager to hot-swap the file, but the code updates internal attributes directly and reads disk files using load_history_from_json."
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.add_history_message",
+      "label": "Method",
+      "name": "BrainHub.add_history_message",
+      "parent": "BrainHub",
+      "signature": "def add_history_message(self, role: str, content: str, images: Optional[list] = None)",
+      "description": "Appends a message with timestamp and optional images to current session history and flushes state to disk.",
+      "params": {
+        "role": "Sender role for the message (e.g., 'user', 'assistant')",
+        "content": "Text content of the message",
+        "images": "Optional list of image references or paths"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.history in place and saves formatted JSON to self.history_file.",
+      "calls": [
+        "BrainHub.get_timestamp",
+        "BrainHub.save_history_to_json"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.load_history_from_json",
+      "label": "Method",
+      "name": "BrainHub.load_history_from_json",
+      "parent": "BrainHub",
+      "signature": "def load_history_from_json(self, filepath: str)",
+      "description": "Reads session JSON file into memory, validating structural fields and handling missing or corrupted JSON files gracefully.",
+      "params": {
+        "filepath": "Path to the JSON history file to load"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.history dictionary.",
+      "calls": [
+        "func.debug",
+        "func.log",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.save_history_to_json",
+      "label": "Method",
+      "name": "BrainHub.save_history_to_json",
+      "parent": "BrainHub",
+      "signature": "def save_history_to_json(self, filepath: str)",
+      "description": "Writes the current in-memory history state to a JSON file formatted with indentation.",
+      "params": {
+        "filepath": "File path where history data should be written"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Writes formatted JSON data to the filesystem.",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.get_timestamp",
+      "label": "Method",
+      "name": "BrainHub.get_timestamp",
+      "parent": "BrainHub",
+      "signature": "def get_timestamp(self) -> str",
+      "description": "Generates and returns an ISO-formatted timestamp string representing current date and time.",
+      "params": {},
+      "returns": "ISO-formatted timestamp string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.model_key",
+      "label": "Method",
+      "name": "BrainHub.model_key",
+      "parent": "BrainHub",
+      "signature": "@staticmethod def model_key(name: Optional[str]) -> str",
+      "description": "Normalizes a model config name or path into a canonical key (lowercased, normalized slashes, without .json extension).",
+      "params": {
+        "name": "Raw model name or path string"
+      },
+      "returns": "Normalized model key string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.SWAP_WAIT_TIMEOUT",
+      "label": "Constant",
+      "name": "BrainHub.SWAP_WAIT_TIMEOUT",
+      "parent": "BrainHub",
+      "signature": "SWAP_WAIT_TIMEOUT = 300.0",
+      "description": "Maximum duration in seconds to wait for active work to finish during a 'wait' policy model swap.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.FORCE_STOP_TIMEOUT",
+      "label": "Constant",
+      "name": "BrainHub.FORCE_STOP_TIMEOUT",
+      "parent": "BrainHub",
+      "signature": "FORCE_STOP_TIMEOUT = 30.0",
+      "description": "Maximum duration in seconds to wait for cancelled work to stop during a 'force' policy model swap.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.agent_running",
+      "label": "Property",
+      "name": "BrainHub.agent_running",
+      "parent": "BrainHub",
+      "signature": "@property def agent_running(self) -> bool",
+      "description": "Gets or sets whether a web agent run is currently executing. Setter notifies condition variable and updates process activity.",
+      "params": {},
+      "returns": "True if an agent run is active, False otherwise.",
+      "raises": [],
+      "side_effects": "Setter acquires lock, updates _agent_running flag, notifies condition variable _idle, and publishes activity state.",
+      "calls": [
+        "BrainHub._publish_activity"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.busy",
+      "label": "Property",
+      "name": "BrainHub.busy",
+      "parent": "BrainHub",
+      "signature": "@property def busy(self) -> bool",
+      "description": "Returns whether the loaded model is currently in use by chat generations or an active agent run.",
+      "params": {},
+      "returns": "True if generations count > 0 or agent_running is True.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.add_cancel_hook",
+      "label": "Method",
+      "name": "BrainHub.add_cancel_hook",
+      "parent": "BrainHub",
+      "signature": "def add_cancel_hook(self, hook: Callable[[], None]) -> None",
+      "description": "Registers a callback hook invoked when a forced model swap cancels ongoing work.",
+      "params": {
+        "hook": "Callable with no arguments to cancel running work"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Appends hook function to internal list _cancel_hooks.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.acquire",
+      "label": "Method",
+      "name": "BrainHub.acquire",
+      "parent": "BrainHub",
+      "signature": "def acquire(self, model_id: str, system_prompt: str, model_config_data: Optional[dict] = None, on_busy: str = ON_BUSY_WAIT) -> ModelLease",
+      "description": "Loads the specified model and acquires a ModelLease under lock in a single step.",
+      "params": {
+        "model_id": "Model configuration ID or key to load",
+        "system_prompt": "System prompt instruction text",
+        "model_config_data": "Optional model configuration dictionary",
+        "on_busy": "Busy handling policy string ('wait', 'fail', or 'force')"
+      },
+      "returns": "A ModelLease context manager instance.",
+      "raises": [],
+      "side_effects": "Increments internal generation counter and publishes updated activity state.",
+      "calls": [
+        "BrainHub.get_brain",
+        "BrainHub._publish_activity",
+        "ModelLease.__init__"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.stop_generation_for",
+      "label": "Method",
+      "name": "BrainHub.stop_generation_for",
+      "parent": "BrainHub",
+      "signature": "def stop_generation_for(self, lease: ModelLease) -> bool",
+      "description": "Triggers the engine's stop generation event if the specified lease is the sole user of the loaded model.",
+      "params": {
+        "lease": "ModelLease instance to stop generation for"
+      },
+      "returns": "True if stop event was set, False otherwise.",
+      "raises": [],
+      "side_effects": "Sets underlying engine stop_generation_event if lease is sole user.",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.release_with",
+      "label": "Method",
+      "name": "BrainHub.release_with",
+      "parent": "BrainHub",
+      "signature": "@staticmethod def release_with(owner, lease: ModelLease) -> None",
+      "description": "Registers a weak reference finalizer that releases the lease when owner is garbage collected.",
+      "params": {
+        "owner": "Object whose garbage collection triggers lease release",
+        "lease": "ModelLease instance to release"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Attaches finalizer to owner.",
+      "calls": [
+        "ModelLease.release"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._end_generation",
+      "label": "Method",
+      "name": "BrainHub._end_generation",
+      "parent": "BrainHub",
+      "signature": "def _end_generation(self) -> None",
+      "description": "Decrements active generation count, notifies condition variable _idle, and publishes updated activity state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Decrements _generations counter, notifies _idle condition variable, updates state.",
+      "calls": [
+        "BrainHub._publish_activity"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._describe_usage",
+      "label": "Method",
+      "name": "BrainHub._describe_usage",
+      "parent": "BrainHub",
+      "signature": "def _describe_usage(self) -> str",
+      "description": "Constructs a string describing active usages of the loaded model (active agent run or chat count).",
+      "params": {},
+      "returns": "String description of current model usage or 'nothing'.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._publish_activity",
+      "label": "Method",
+      "name": "BrainHub._publish_activity",
+      "parent": "BrainHub",
+      "signature": "def _publish_activity(self) -> None",
+      "description": "Updates last activity timestamp and records active model state string in ProcessManager.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Updates self._last_activity and calls ProcessManager.set_state.",
+      "calls": [
+        "ProcessManager.set_state",
+        "BrainHub._describe_usage"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._wait_until_idle",
+      "label": "Method",
+      "name": "BrainHub._wait_until_idle",
+      "parent": "BrainHub",
+      "signature": "def _wait_until_idle(self, key: str, on_busy: str) -> None",
+      "description": "Enforces model swap busy policies ('wait', 'fail', 'force') when swapping models while work is ongoing.",
+      "params": {
+        "key": "Target model key being swapped to",
+        "on_busy": "Busy handling policy string"
+      },
+      "returns": "",
+      "raises": [
+        "ValueError when on_busy policy is invalid",
+        "ModelBusyError when model is busy under fail policy or when swap wait times out"
+      ],
+      "side_effects": "Executes cancel hooks, signals engine stop event if forced, and waits on _idle condition.",
+      "calls": [
+        "func.out",
+        "func.error",
+        "BrainHub._describe_usage",
+        "BrainHub._publish_activity"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.get_brain",
+      "label": "Method",
+      "name": "BrainHub.get_brain",
+      "parent": "BrainHub",
+      "signature": "def get_brain(self, model_id: str, system_prompt: str, model_config_data: Optional[dict] = None, on_busy: str = ON_BUSY_WAIT)",
+      "description": "Ensures requested model is loaded and active, unloading previous models and applying busy handling policy if needed.",
+      "params": {
+        "model_id": "Model configuration ID or key",
+        "system_prompt": "System prompt text for model",
+        "model_config_data": "Optional custom model configuration dictionary",
+        "on_busy": "Busy handling policy strategy (wait, fail, force)"
+      },
+      "returns": "Active LLM instance object managed by ModelOrchestrator.",
+      "raises": [
+        "ModelNotFoundError when model config file does not exist",
+        "ModelLoadError when config is invalid, non-loadable locally, or loading fails",
+        "ModelBusyError when model is in use and busy policy refuses or times out"
+      ],
+      "side_effects": "Unloads previous model, loads new model via ModelOrchestrator, updates ProcessManager state.",
+      "calls": [
+        "BrainHub.model_key",
+        "BrainHub._relay_config",
+        "ModelOrchestrator.find_config_file",
+        "BrainHub.list_available_models",
+        "EngineManager.load_config",
+        "BrainHub.is_loadable",
+        "BrainHub._wait_until_idle",
+        "BrainHub.unload_brain",
+        "ModelOrchestrator.load",
+        "ProcessManager.set_state",
+        "BrainHub._publish_activity",
+        "func.debug",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.unload_brain",
+      "label": "Method",
+      "name": "BrainHub.unload_brain",
+      "parent": "BrainHub",
+      "signature": "def unload_brain(self)",
+      "description": "Unloads active model, freeing GPU/CPU memory and resetting orchestrator and hub state.",
+      "params": {},
+      "returns": "Key of unloaded model, or None if no model was loaded.",
+      "raises": [],
+      "side_effects": "Resets orchestrator model properties and calls unload() on active engine.",
+      "calls": [
+        "func.out",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.idle_unload_seconds",
+      "label": "Method",
+      "name": "BrainHub.idle_unload_seconds",
+      "parent": "BrainHub",
+      "signature": "def idle_unload_seconds(self) -> float",
+      "description": "Reads SERVER_IDLE_UNLOAD_MINUTES configuration and computes idle unload timeout in seconds.",
+      "params": {},
+      "returns": "Idle timeout in seconds, or 0.0 if disabled or operating in relay mode.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ProgramConfig.get",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.unload_if_idle",
+      "label": "Method",
+      "name": "BrainHub.unload_if_idle",
+      "parent": "BrainHub",
+      "signature": "def unload_if_idle(self, idle_seconds: Optional[float] = None) -> Optional[str]",
+      "description": "Unloads loaded model if inactive duration exceeds specified limit and no work, swap, or knowledge build is running.",
+      "params": {
+        "idle_seconds": "Optional override for idle timeout limit in seconds"
+      },
+      "returns": "Key of unloaded model, or None if nothing was unloaded.",
+      "raises": [],
+      "side_effects": "Unloads model and clears model state in ProcessManager if idle limit reached.",
+      "calls": [
+        "BrainHub.idle_unload_seconds",
+        "BrainHub.unload_brain",
+        "ProcessManager.set_state",
+        "BrainHub._publish_activity",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._write_idle_setting",
+      "label": "Method",
+      "name": "BrainHub._write_idle_setting",
+      "parent": "BrainHub",
+      "signature": "def _write_idle_setting(self) -> None",
+      "description": "Writes default SERVER_IDLE_UNLOAD_MINUTES setting to configuration file if missing.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "May invoke add_missing_to_file on configuration object.",
+      "calls": [
+        "ProgramConfig.get",
+        "ProgramConfig.add_missing_to_file",
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.start_idle_unloader",
+      "label": "Method",
+      "name": "BrainHub.start_idle_unloader",
+      "parent": "BrainHub",
+      "signature": "def start_idle_unloader(self) -> bool",
+      "description": "Starts background thread that periodically checks and unloads idle models.",
+      "params": {},
+      "returns": "True if thread is started or already running, False if idle unload is disabled.",
+      "raises": [],
+      "side_effects": "Spawns background daemon thread 'brain-idle-unload' and writes missing config setting.",
+      "calls": [
+        "BrainHub._write_idle_setting",
+        "BrainHub.idle_unload_seconds",
+        "BrainHub.unload_if_idle",
+        "func.out",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.stop_idle_unloader",
+      "label": "Method",
+      "name": "BrainHub.stop_idle_unloader",
+      "parent": "BrainHub",
+      "signature": "def stop_idle_unloader(self) -> None",
+      "description": "Signals background idle unloader thread to stop executing.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sets internal threading event _idle_stop.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.is_loadable",
+      "label": "Method",
+      "name": "BrainHub.is_loadable",
+      "parent": "BrainHub",
+      "signature": "@staticmethod def is_loadable(config_data: dict) -> bool",
+      "description": "Checks whether model configuration can be loaded locally (returns False for 'jarvis' client configs).",
+      "params": {
+        "config_data": "Model configuration dictionary"
+      },
+      "returns": "True if model is loadable on local server, False if model_type is 'jarvis'.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.has_vision",
+      "label": "Method",
+      "name": "BrainHub.has_vision",
+      "parent": "BrainHub",
+      "signature": "@staticmethod def has_vision(config_data: dict) -> bool",
+      "description": "Determines whether model configuration supports image vision capabilities.",
+      "params": {
+        "config_data": "Model configuration dictionary"
+      },
+      "returns": "True if model_type is gemini or gguf with vision projector filename, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.list_model_configs",
+      "label": "Method",
+      "name": "BrainHub.list_model_configs",
+      "parent": "BrainHub",
+      "signature": "def list_model_configs(self, folder: Optional[str] = None) -> list",
+      "description": "Lists all model configurations known to local orchestrator or remote relay server, optionally filtered by subfolder.",
+      "params": {
+        "folder": "Optional subfolder filter path string"
+      },
+      "returns": "List of dictionaries describing available model configs and capabilities.",
+      "raises": [],
+      "side_effects": "Reads model configuration files from disk or queries remote relay server.",
+      "calls": [
+        "BrainHub._remote_model_configs",
+        "ModelOrchestrator.list_config_files",
+        "EngineManager.load_config",
+        "BrainHub.is_loadable",
+        "BrainHub.has_vision"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._relay_get",
+      "label": "Method",
+      "name": "BrainHub._relay_get",
+      "parent": "BrainHub",
+      "signature": "def _relay_get(self, path: str, params: Optional[dict] = None)",
+      "description": "Executes HTTP GET request against remote relay Brain Server endpoint.",
+      "params": {
+        "path": "API path endpoint on remote server",
+        "params": "Optional query parameter dictionary"
+      },
+      "returns": "Parsed JSON response dictionary or list.",
+      "raises": [
+        "httpx.HTTPError on network or HTTP failure status"
+      ],
+      "side_effects": "Performs synchronous HTTP GET request.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.relay_health",
+      "label": "Method",
+      "name": "BrainHub.relay_health",
+      "parent": "BrainHub",
+      "signature": "def relay_health(self) -> dict",
+      "description": "Queries health status endpoint of remote Brain Server in relay mode.",
+      "params": {},
+      "returns": "Response dictionary from remote /api/health endpoint.",
+      "raises": [
+        "httpx.HTTPError on network or HTTP status failure"
+      ],
+      "side_effects": "Performs outbound HTTP request.",
+      "calls": [
+        "BrainHub._relay_get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._remote_model_configs",
+      "label": "Method",
+      "name": "BrainHub._remote_model_configs",
+      "parent": "BrainHub",
+      "signature": "def _remote_model_configs(self, refresh: bool = False) -> list",
+      "description": "Fetches and caches model configs from remote Brain Server.",
+      "params": {
+        "refresh": "Forces cache update when True"
+      },
+      "returns": "List of remote model configuration dictionaries.",
+      "raises": [],
+      "side_effects": "Updates self._relay_cache and self._relay_list_failed status flags.",
+      "calls": [
+        "BrainHub._relay_get",
+        "BrainHub.model_key",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub._relay_config",
+      "label": "Method",
+      "name": "BrainHub._relay_config",
+      "parent": "BrainHub",
+      "signature": "def _relay_config(self, key: str, on_busy: str) -> dict",
+      "description": "Constructs a 'jarvis' model configuration object pointing inference requests for key to remote Brain Server.",
+      "params": {
+        "key": "Model key requested on remote Brain Server",
+        "on_busy": "Busy policy strategy string"
+      },
+      "returns": "Configuration dictionary for jarvis engine client.",
+      "raises": [
+        "ModelNotFoundError when model key is not loadable on remote Brain Server"
+      ],
+      "side_effects": "",
+      "calls": [
+        "BrainHub._remote_model_configs",
+        "BrainHub.list_available_models",
+        "func.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.list_available_models",
+      "label": "Method",
+      "name": "BrainHub.list_available_models",
+      "parent": "BrainHub",
+      "signature": "def list_available_models(self) -> list",
+      "description": "Returns list of loadable model keys available locally or remotely.",
+      "params": {},
+      "returns": "List of model key strings.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "BrainHub.list_model_configs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/brain_hub.py#BrainHub.get_stats",
+      "label": "Method",
+      "name": "BrainHub.get_stats",
+      "parent": "BrainHub",
+      "signature": "def get_stats(self) -> dict",
+      "description": "Retrieves token usage metrics and context window statistics from active LLM engine.",
+      "params": {},
+      "returns": "Dictionary of model statistics, or {'active': False} if no model is loaded.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

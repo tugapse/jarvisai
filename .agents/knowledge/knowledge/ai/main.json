@@ -1,0 +1,177 @@
+{
+  "component": {
+    "name": "main",
+    "source_path": "/ai/main.py",
+    "doc_path": "/ai/main.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script serves as the primary entry point and orchestrator for the JARVIS system. It manages the application lifecycle by handling argument parsing, dependency validation, and configuration loading. It initializes core managers like DirectoryManager and ProcessManager before entering the main execution loop, which can be an interactive chat, a server mode, or a maintenance task. It ensures graceful shutdown via signal handling."
+  },
+  "graph_nodes": [
+    {
+      "id": "/ai/main.py#get_project_version",
+      "label": "Function",
+      "name": "get_project_version",
+      "signature": "def get_project_version() -> str"
+    },
+    {
+      "id": "/ai/main.py#check_dependencies",
+      "label": "Function",
+      "name": "check_dependencies",
+      "signature": "def check_dependencies():"
+    },
+    {
+      "id": "/ai/main.py#hack_warnings",
+      "label": "Function",
+      "name": "hack_warnings",
+      "signature": "def hack_warnings():"
+    },
+    {
+      "id": "/ai/main.py#load_args",
+      "label": "Function",
+      "name": "load_args",
+      "signature": "def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:"
+    },
+    {
+      "id": "/ai/main.py#_instance_mode",
+      "label": "Function",
+      "name": "_instance_mode",
+      "signature": "def _instance_mode(args, maintenance_keys) -> str:"
+    },
+    {
+      "id": "/ai/main.py#signal_exit_code",
+      "label": "Function",
+      "name": "signal_exit_code",
+      "signature": "def signal_exit_code(signum: int, serving: bool = False) -> int:"
+    },
+    {
+      "id": "/ai/main.py#run",
+      "label": "Function",
+      "name": "run",
+      "signature": "def run():"
+    },
+    {
+      "id": "/ai/main.py#shutdown_handler",
+      "label": "Function",
+      "name": "shutdown_handler",
+      "signature": "def shutdown_handler(signum, frame):"
+    },
+    {
+      "id": "/ai/main.py#__version__",
+      "label": "Variable",
+      "name": "__version__",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#__logo",
+      "label": "Variable",
+      "name": "__logo",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#directory_manager",
+      "label": "Variable",
+      "name": "directory_manager",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#process_manager",
+      "label": "Variable",
+      "name": "process_manager",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#maintenance_keys",
+      "label": "Variable",
+      "name": "maintenance_keys",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#prog",
+      "label": "Variable",
+      "name": "prog",
+      "signature": ""
+    },
+    {
+      "id": "/ai/main.py#is_server",
+      "label": "Variable",
+      "name": "is_server",
+      "signature": ""
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/entities/model_enums.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/program.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/cli/knowledge_view.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/cli_args.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/main.py",
+      "target": "/ai/system_service/runner.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TQDM_DISABLE",
+      "BITSANDBYTES_NOWELCOME",
+      "TRANSFORMERS_VERBOSITY"
+    ],
+    "external_dependencies": [
+      "os",
+      "sys",
+      "importlib.util",
+      "argparse",
+      "warnings",
+      "logging",
+      "traceback",
+      "time",
+      "signal",
+      "gc",
+      "re",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

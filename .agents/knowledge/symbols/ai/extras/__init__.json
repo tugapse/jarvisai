@@ -1,0 +1,19 @@
+{
+  "source_path": "/ai/extras/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/extras/__init__.py#HandlerManager",
+      "label": "Class",
+      "name": "HandlerManager",
+      "parent": "",
+      "signature": "class HandlerManager:",
+      "description": "Manages handlers for AI operations. It is exposed directly by this package initialization file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}
