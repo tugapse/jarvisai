@@ -112,6 +112,8 @@ def test_build_job_runs_in_background(tmp_path, monkeypatch):
     assert hub.agent_running is False and hub.knowledge_building is False
     assert module.get_instance().get_component("app/main.py")["summary"] == "Entry point."
     assert client.get("/api/v1/knowledge/build/nope").status_code == 404
+    bad = client.post("/api/v1/knowledge/build", json={"cwd": str(project), "only": "docs,doc"})
+    assert bad.status_code == 400 and "unknown kind 'doc'" in bad.json()["detail"]
 
     agents.busy = True
     assert client.post("/api/v1/knowledge/build", json={"cwd": str(project)}).status_code == 409

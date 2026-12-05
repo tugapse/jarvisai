@@ -7,7 +7,7 @@ import pytest
 
 import ai.modules.knowledge.builder as builder_mod
 from ai.modules.knowledge.builder import (
-    pin_source_path,
+    parse_kinds, pin_source_path,
     KnowledgeBuilder, KnowledgeService, clean_output, resolve_build_config, validate_output,
 )
 from ai.modules.knowledge.knowledge_module import KnowledgeModule
@@ -186,6 +186,13 @@ class TestOutputChecks:
         assert out == "handles ____@tool, <|im_end|> and <think> tags" and seen["intercept"] is False
         assert llm.intercept_tools is True and llm.system_prompt == "orig"
 
+    def test_parse_kinds(self):
+        assert parse_kinds(None) is None and parse_kinds("") is None
+        assert parse_kinds("docs, Knowledge") == ["docs", "knowledge"]
+        assert parse_kinds(["symbols", "docs,symbols"]) == ["symbols", "docs"]
+        with pytest.raises(ValueError, match="unknown kind 'doc'"):
+            parse_kinds("doc")
+
     def test_pin_source_path(self):
         text = '{"source_path": "src/app/a.py", "symbols": []}'
         assert json.loads(pin_source_path("symbols", text, "app/a.py"))["source_path"] == "/app/a.py"
@@ -347,3 +354,8 @@ class TestTools:
         assert res["done"] == ["app/util.py"]
         assert store.has_sources() and store.find_symbol("helper")
         assert tools["update_knowledge"](paths=["@ROOT/README.md"])["status"] == "FAILED"
+
+        calls = len(llm.calls)
+        res = tools["update_knowledge"](paths=["@ROOT/src/app/util.py"], kinds=["docs", "symbols"])
+        assert res["done"] == ["app/util.py"] and len(llm.calls) == calls + 2
+        assert "unknown kind" in tools["update_knowledge"](kinds="doc")["error"]

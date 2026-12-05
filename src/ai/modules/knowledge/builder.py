@@ -32,6 +32,27 @@ from ai.modules.knowledge.sources import SourceSpec
 
 KINDS = ("docs", "knowledge", "symbols")
 JSON_KINDS = ("knowledge", "symbols")
+
+
+def parse_kinds(value: Any) -> Optional[List[str]]:
+    """
+    The kinds to build from 'docs,knowledge', ['docs', 'symbols'] or None (None: all of them).
+    Raises ValueError on an unknown kind, so a typo doesn't quietly build everything.
+    """
+    if value is None:
+        return None
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    kinds: List[str] = []
+    for item in items:
+        for part in str(item).split(","):
+            kind = part.strip().lower()
+            if not kind:
+                continue
+            if kind not in KINDS:
+                raise ValueError(f"unknown kind '{kind}' (use {', '.join(KINDS)})")
+            if kind not in kinds:
+                kinds.append(kind)
+    return kinds or None
 TASKS = {
     "docs": ("code/create-code-documentation", ".md"),
     "knowledge": ("code/extract-knowledge", ".json"),
@@ -154,7 +175,7 @@ def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = N
         out = os.path.join(os.path.expanduser(base), project_slug(project))
     out = os.path.abspath(os.path.expanduser(out))
 
-    chosen = tuple(k for k in (kinds or KINDS) if k in KINDS) or KINDS
+    chosen = tuple(parse_kinds(kinds) or KINDS)
     return BuildConfig(project=project, source_root=os.path.normpath(os.path.abspath(root)),
                        extensions=exts, output_dir=out, kinds=chosen)
 

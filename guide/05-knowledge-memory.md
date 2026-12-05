@@ -102,7 +102,7 @@ several minutes). The default configs stop at 8k output tokens, which cuts the s
 |--------|---------|-------------|
 | `SRC` (after `ai knowledge build`) | `src/` if it exists, else `.` | Source root. |
 | `--mode` | `changed` | `missing` (never built or failed), `changed` (also files whose content changed), `all`, `diff[:branch]` (changed vs a git branch, default `master`). |
-| `--only` | all three | `docs`, `knowledge` or `symbols`. |
+| `--only` | all three | Kinds to build, comma separated: `docs`, `knowledge`, `symbols` (e.g. `--only docs,knowledge`). |
 | `--ext` | the last build's, then `KNOWLEDGE_EXTENSIONS`, then every text file | Extensions, comma separated, or `all`. |
 | `--files` | — | Only these files, comma separated. |
 | `--max` | no limit | Stop after N files. |
