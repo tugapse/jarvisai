@@ -1,5 +1,25 @@
 # Changelog
 
+## [v3.21.0] - 2026-12-05
+
+### Features
+- feat(knowledge): Copy the built knowledge into the project with --export
+- feat(knowledge): Let builds pick several kinds from the CLI, the API and update_knowledge
+- feat(models): Add the gemma4-kb config for knowledge builds of large files
+- feat(knowledge): Rewrite the docs prompt as a guide for coding assistants
+- feat(knowledge): Add a symbols build step that describes every class and function
+- feat(knowledge): Add a JSON repair module for malformed model output
+
+### Bug Fixes
+- fix(gguf): Drop the hardcoded User: stop strings and let the model config set its own
+- fix(knowledge): Read the build reply straight from the model so quoted <think> tags don't drop output
+- fix(knowledge): Turn tool interception off while building so quoted tokens don't cut the output
+- fix(knowledge): Pin the symbols source_path to the built file and allow empty symbol lists
+
+### Maintenance
+- docs(knowledge): Document the symbols step and the new per-file guide
+- chore(docs): Remove old docs and knowledge
+
 ## [v3.20.0] - 2026-12-04
 
 ### Features
