@@ -6,7 +6,7 @@ here, next to the agents; only inference goes to the Brain Server.
 """
 
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -20,7 +20,7 @@ class BuildRequest(BaseModel):
     cwd: Optional[str] = None                # project folder (absolute, or relative to the agent workspace)
     mode: Optional[str] = "changed"          # missing | changed | all | diff[:branch]
     files: Optional[List[str]] = None
-    only: Optional[str] = None               # docs | knowledge
+    only: Optional[Union[str, List[str]]] = None   # kinds to build: 'docs,knowledge' or a list; None: all
     source_root: Optional[str] = None
     extensions: Optional[List[str]] = None   # None: the last build's, config, or every text file; ["all"]: every text file
     max_files: Optional[int] = None
@@ -137,10 +137,15 @@ def build_status(request: Request, cwd: Optional[str] = None):
 def start_build(request: Request, body: BuildRequest):
     """Starts a background build of a project's knowledge with the loaded model."""
     from ai.modules.server.services.agent_runs import AgentApiError
+    from ai.modules.knowledge.builder import parse_kinds
     project = _project(request, body.cwd)
     try:
+        kinds = parse_kinds(body.only)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    try:
         job = _builds(request).start(project, mode=body.mode or "changed", files=body.files,
-                                     kinds=[body.only] if body.only else None, source_root=body.source_root,
+                                     kinds=kinds, source_root=body.source_root,
                                      extensions=body.extensions, max_files=body.max_files, force=body.force)
     except AgentApiError as e:
         raise HTTPException(status_code=e.status, detail=e.detail)

@@ -7,6 +7,7 @@ import pytest
 
 import ai.modules.knowledge.builder as builder_mod
 from ai.modules.knowledge.builder import (
+    parse_kinds, pin_source_path,
     KnowledgeBuilder, KnowledgeService, clean_output, resolve_build_config, validate_output,
 )
 from ai.modules.knowledge.knowledge_module import KnowledgeModule
@@ -29,6 +30,10 @@ class FakeLLM:
         self.calls.append(messages)
         context = messages[3]["content"]
         source = context.split("CURRENT SOURCE: ", 1)[1].split(" |", 1)[0]
+        if "SYMBOL REFERENCE" in messages[1]["content"]:
+            return json.dumps({"source_path": f"/{source}", "symbols": [
+                {"name": "helper", "label": "Function", "signature": "def helper()",
+                 "description": "Returns the answer."}]})
         if "CURRENT TARGET:" in context and ".json" in context.split("\n", 1)[0]:
             if self.bad_json_times > 0:
                 self.bad_json_times -= 1
@@ -141,11 +146,59 @@ class TestOutputChecks:
         assert clean_output("knowledge", 'Here you go: {"a": 1} hope it helps') == '{"a": 1}\n'
         assert clean_output("docs", "```markdown\n# Doc\ntext\n```") == "# Doc\ntext\n"
 
+    def test_clean_output_repairs_llm_json(self):
+        # missing comma, trailing chatter
+        assert json.loads(clean_output("symbols", 'Here: {"source_path": "/a.py"\n "symbols": []} ok')) == \
+            {"source_path": "/a.py", "symbols": []}
+        # cut off before the last closers
+        cut = '{"source_path": "/a.py", "symbols": [{"name": "f", "description": "Does it."}'
+        assert json.loads(clean_output("symbols", cut))["symbols"][0]["name"] == "f"
+        # beyond repair: left as it was, so validation reports it
+        assert clean_output("knowledge", '{"a": "open') == '{"a": "open\n'
+
     def test_validate(self):
         assert validate_output("knowledge", "{bad") .startswith("invalid JSON")
         assert validate_output("knowledge", '{"x": 1}') == "JSON has no 'component' object"
         assert "schema" in validate_output("knowledge", '{"component": {"name": "x"}}')
         assert validate_output("docs", "too short") == "documentation too short"
+
+    def test_validate_symbols(self):
+        ok = {"source_path": "/a.py", "symbols": [{"name": "A.run", "label": "Method", "params": {"x": "y"}}]}
+        assert validate_output("symbols", json.dumps(ok)) is None
+        assert validate_output("symbols", "{bad").startswith("invalid JSON")
+        assert "schema" in validate_output("symbols", '{"symbols": []}')
+        assert validate_output("symbols", '{"source_path": "/a.py", "symbols": [{"name": ""}]}') == \
+            "schema: symbols.0.name: Value error, symbol name is required"
+        assert clean_output("symbols", 'Here: {"source_path": "/a.py", "symbols": []} done') == \
+            '{"source_path": "/a.py", "symbols": []}\n'
+
+    def test_default_llm_call_keeps_quoted_tokens(self):
+        seen = {}
+
+        class Model:
+            system_prompt, intercept_tools = "orig", True
+
+            def chat(self, messages, stream=True):
+                seen["intercept"] = self.intercept_tools
+                yield from ["<think>plan</think>\n", "handles ____@tool, <|im_end|> ", "and <think> tags"]
+        llm = Model()
+        out = builder_mod.default_llm_call(llm)([], "sys")
+        assert out == "handles ____@tool, <|im_end|> and <think> tags" and seen["intercept"] is False
+        assert llm.intercept_tools is True and llm.system_prompt == "orig"
+
+    def test_parse_kinds(self):
+        assert parse_kinds(None) is None and parse_kinds("") is None
+        assert parse_kinds("docs, Knowledge") == ["docs", "knowledge"]
+        assert parse_kinds(["symbols", "docs,symbols"]) == ["symbols", "docs"]
+        with pytest.raises(ValueError, match="unknown kind 'doc'"):
+            parse_kinds("doc")
+
+    def test_pin_source_path(self):
+        text = '{"source_path": "src/app/a.py", "symbols": []}'
+        assert json.loads(pin_source_path("symbols", text, "app/a.py"))["source_path"] == "/app/a.py"
+        same = '{"source_path": "/app/a.py", "symbols": []}'
+        assert pin_source_path("symbols", same, "app/a.py") == same
+        assert pin_source_path("docs", "# x", "app/a.py") == "# x"
 
 
 class TestBuilder:
@@ -188,7 +241,7 @@ class TestBuilder:
         b2 = KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm)
         assert b2.status()["docs"]["outdated"] == 1
         assert b2.run()["done"] == ["app/util.py"]
-        assert len(llm.calls) == calls + 2
+        assert len(llm.calls) == calls + 3   # docs, knowledge, symbols
 
     def test_invalid_output_is_retried_then_recorded(self, project, tmp_path):
         llm = FakeLLM(bad_json_times=4)  # both files fail twice (first try + retry)
@@ -216,7 +269,7 @@ class TestBuilder:
         llm = FakeLLM()
         b2 = KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm)
         assert b2.run(files=["@ROOT/src/app/main.py", "src/app/notes.txt"])["done"] == ["app/main.py"]
-        assert len(llm.calls) == 2
+        assert len(llm.calls) == 3   # docs, knowledge, symbols
 
     def test_too_large_for_context(self, project, tmp_path):
         llm = SimpleNamespace(token_info_count=SimpleNamespace(max_context_window=200, max_output_tokens=100))
@@ -253,10 +306,41 @@ class TestServiceAndRegistry:
         assert report["done"] == ["app/main.py", "app/util.py"]
         entry = registry.get(str(project))
         assert entry["build"]["source_root"] == "src" and entry["build"]["extensions"] == ["py"]
-        assert {s["id"] for s in entry["sources"]} == {"proj-docs", "proj-knowledge"}
+        assert {s["id"] for s in entry["sources"]} == {"proj-docs", "proj-knowledge", "proj-symbols"}
         card = store.get_component("app/main.py")
         assert card["summary"].startswith("Summary of app/main.py") and card["doc"]["path"] == "app/main.md"
         assert store.stale_keys() == []      # regenerated knowledge is current again
+
+    def test_export_copies_outputs_into_the_project_and_is_remembered(self, project, registry, tmp_path):
+        service = KnowledgeService(store=None, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb"),
+                                                                      "KNOWLEDGE_EXTENSIONS": ["py"]})
+        report = service.build(str(project), llm_call=FakeLLM(), export_dir=".agents/knowledge")
+        export = project / ".agents" / "knowledge"
+        assert report["export"]["path"] == str(export) and report["export"]["copied"] == 6
+        assert (export / "docs" / "app" / "main.md").is_file()
+        assert (export / "knowledge" / "app" / "util.json").is_file()
+        assert (export / "symbols").is_dir()
+        assert not list(export.rglob(".state.json"))
+        assert registry.get(str(project))["build"]["export"] == ".agents/knowledge"
+
+        # Later builds export without the flag; a file gone from the output goes from the copy too.
+        stale = export / "docs" / "app" / "old.md"
+        stale.write_text("gone")
+        report = service.build(str(project), llm_call=FakeLLM(), files=["app/main.py"], force=True)
+        assert report["export"]["removed"] == 1 and not stale.exists()
+
+        # '' turns it off.
+        assert service.export(str(project), export_dir="") == {}
+        assert registry.get(str(project))["build"]["export"] == ""
+        assert service.build(str(project), llm_call=FakeLLM())["export"] == {}
+
+    def test_export_folder_is_never_scanned_as_source(self, project, tmp_path):
+        cfg = make_config(project, tmp_path)
+        cfg.source_root = str(project)
+        cfg.export_dir = str(project / "kbcopy")
+        (project / "kbcopy").mkdir()
+        (project / "kbcopy" / "x.py").write_text("x = 1\n")
+        assert not any(f.startswith("kbcopy/") for f in KnowledgeBuilder(cfg).scan())
 
     def test_module_loads_registered_sources_for_a_project(self, project, registry, tmp_path):
         service = KnowledgeService(store=None, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb")})
@@ -265,7 +349,7 @@ class TestServiceAndRegistry:
         store = module.get_instance()
         assert not store.has_sources()
         loaded = module.ensure_project(str(project))
-        assert len(loaded) == 2 and store.get_component("app/util.py")
+        assert len(loaded) == 3 and store.get_component("app/util.py")
         assert module.ensure_project(str(project)) == []     # already loaded
 
     def test_add_sources_remembers_for_project(self, project, registry, tmp_path):
@@ -301,3 +385,8 @@ class TestTools:
         assert res["done"] == ["app/util.py"]
         assert store.has_sources() and store.find_symbol("helper")
         assert tools["update_knowledge"](paths=["@ROOT/README.md"])["status"] == "FAILED"
+
+        calls = len(llm.calls)
+        res = tools["update_knowledge"](paths=["@ROOT/src/app/util.py"], kinds=["docs", "symbols"])
+        assert res["done"] == ["app/util.py"] and len(llm.calls) == calls + 2
+        assert "unknown kind" in tools["update_knowledge"](kinds="doc")["error"]

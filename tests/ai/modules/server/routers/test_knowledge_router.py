@@ -81,6 +81,8 @@ def test_build_job_runs_in_background(tmp_path, monkeypatch):
     def fake_call(model):
         def call(messages, system):
             context = messages[3]["content"]
+            if "SYMBOL REFERENCE" in messages[1]["content"]:
+                return '{"source_path": "/app/main.py", "symbols": [{"name": "main", "description": "Returns 1."}]}'
             if ".json" in context.split("\n", 1)[0]:
                 return '{"component": {"name": "main", "source_path": "/app/main.py"}, "vector_memory": {"semantic_summary": "Entry point."}}'
             return "## Overview\n" + "The main module starts the application and returns one. " * 3
@@ -110,6 +112,8 @@ def test_build_job_runs_in_background(tmp_path, monkeypatch):
     assert hub.agent_running is False and hub.knowledge_building is False
     assert module.get_instance().get_component("app/main.py")["summary"] == "Entry point."
     assert client.get("/api/v1/knowledge/build/nope").status_code == 404
+    bad = client.post("/api/v1/knowledge/build", json={"cwd": str(project), "only": "docs,doc"})
+    assert bad.status_code == 400 and "unknown kind 'doc'" in bad.json()["detail"]
 
     agents.busy = True
     assert client.post("/api/v1/knowledge/build", json={"cwd": str(project)}).status_code == 409
