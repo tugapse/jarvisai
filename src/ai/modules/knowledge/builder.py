@@ -19,7 +19,6 @@ import json
 import os
 import re
 import subprocess
-import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -169,27 +168,30 @@ def _root_dir() -> str:
 
 # --------------------------------------------------------------------------- llm
 
+_LEADING_THINK_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.S)
+
+
 def default_llm_call(llm: Any) -> LLMCall:
-    """LLM call through ai.direct.ask (same path as `ai --task ... -o file`)."""
+    """
+    The model's whole reply, read straight from llm.chat. Not through ai.direct.ask: its display
+    chain takes a '<think>' quoted from the source for the model's own thinking and drops the rest.
+    Only a thinking block at the very start is removed.
+    """
     def call(messages: List[Dict[str, str]], system_prompt: str) -> str:
-        from ai.direct import ask
-        out = os.path.join(tempfile.gettempdir(), f"kb_build_{os.getpid()}_{threading.get_ident()}.md")
+        from ai.tools.tool_registry import ToolRegistry
         previous = getattr(llm, "system_prompt", None)
         intercept = getattr(llm, "intercept_tools", None)
         try:
             try:
                 llm.system_prompt = system_prompt
-                # the output is read whole: a '____' or '<|' quoted from the source must not
-                # be taken for a tool call and cut the stream
+                # a '____' or '<|' quoted from the source must not be taken for a tool call
                 llm.intercept_tools = False
             except Exception:
                 pass
-            if os.path.exists(out):
-                os.remove(out)
-            ask(llm, messages, write_to_file=True, output_filename=out, hide_think_anim=True,
-                print_output=False, stream=True)
-            with open(out, "r", encoding="utf-8") as f:
-                return f.read()
+            output = llm.chat(messages, stream=True)
+            tokens = [output] if isinstance(output, (str, dict)) else output
+            text = "".join(ToolRegistry.as_text(t) or "" for t in tokens)
+            return _LEADING_THINK_RE.sub("", text, count=1)
         finally:
             try:
                 llm.system_prompt = previous
@@ -197,8 +199,6 @@ def default_llm_call(llm: Any) -> LLMCall:
                     llm.intercept_tools = intercept
             except Exception:
                 pass
-            if os.path.exists(out):
-                os.remove(out)
     return call
 
 
