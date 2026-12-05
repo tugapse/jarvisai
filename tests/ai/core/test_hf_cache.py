@@ -238,6 +238,9 @@ def test_embedding_provider_loads_from_cache_without_touching_env(hf_home, monke
 
     provider = SentenceTransformerEmbeddingProvider()
     assert provider.model_name == "all-MiniLM-L6-v2"
+    assert calls == []                      # nothing loads until the model is used
+    provider.model
+    provider.model
     assert calls == [(str(snapshot.resolve()), {"local_files_only": True})]
     assert "HF_HUB_OFFLINE" not in os.environ
     assert "TRANSFORMERS_OFFLINE" not in os.environ
