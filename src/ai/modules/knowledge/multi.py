@@ -13,7 +13,7 @@ import ai.functions as func
 from ai.modules.knowledge.project_paths import project_path
 from ai.modules.knowledge.registry import KnowledgeRegistry, project_slug
 from ai.modules.knowledge.store import KnowledgeStore
-from ai.modules.knowledge.tools import KnowledgeTools
+from ai.tools.knowledge.tools import KnowledgeTools
 from ai.tools.base import tool
 
 

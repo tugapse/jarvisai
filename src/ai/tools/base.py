@@ -1,7 +1,7 @@
 """
 Shared building blocks for agent tools.
 
-Tool implementations live in app modules (``ai.modules.tools_*``); this module
+Tool implementations live in ``ai.tools.<category>`` packages; this module
 holds what they share: the ``@tool`` marker, the project root that ``@ROOT``
 refers to, and path helpers that keep tools inside the project.
 """

@@ -14,7 +14,7 @@ import ai.functions as func
 from ai.chat.chat import ChatRoles
 from ai.core.hf_cache import load_pretrained
 from ai.core.llms.base_llm import BaseModel
-from ai.modules.vector_memory.memory_tools import MemoryTools
+from ai.tools.memory.tools import MemoryTools
 
 DEFAULT_EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 

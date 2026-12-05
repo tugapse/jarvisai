@@ -274,7 +274,7 @@ class KnowledgeStore:
             use_vectors: Build semantic (embedding) indexes in addition to the lexical one.
             background: Sync the vector indexes in a background thread (False: synchronously, for tests).
         """
-        from ai.modules.knowledge.tools import KnowledgeTools
+        from ai.tools.knowledge.tools import KnowledgeTools
 
         self.db_path = db_path
         self.use_vectors = bool(use_vectors and db_path)

@@ -57,20 +57,48 @@ tool.
 
 | Category | Source | Tools |
 |----------|--------|-------|
-| `filesystem` | `modules/tools_filesystem` | `read_dir`, `read_file`, `read_files`, `write_file`, `patch_file`, `delete_file` |
-| `search` | `modules/tools_search` | `smart_search`, `grep_file` |
-| `shell` | `modules/tools_shell` | `execute_command` |
-| `web` | `modules/tools_web` | `web_search`, `web_read` |
-| `notify` | `modules/tools_notify` | `send_notification` |
-| `knowledge` | `modules/knowledge` | `search_knowledge`, `get_component`, `knowledge_neighbors`, `find_symbol`, `read_doc`, `knowledge_status`, `update_knowledge`, `ingest_knowledge` |
-| `memory` | `modules/vector_memory` | `query_memory`, `remember`, `trigger_reflection` |
+| `filesystem` | `tools/filesystem` | `read_dir`, `read_file`, `read_files`, `write_file`, `patch_file`, `delete_file` |
+| `search` | `tools/search` | `smart_search`, `grep_file` |
+| `shell` | `tools/shell` | `execute_command` |
+| `web` | `tools/web` | `web_search`, `web_read` |
+| `notify` | `tools/notify` | `send_notification` |
+| `knowledge` | `tools/knowledge` (registered by `modules/knowledge`) | `search_knowledge`, `get_component`, `knowledge_neighbors`, `find_symbol`, `read_doc`, `knowledge_status`, `update_knowledge`, `ingest_knowledge` |
+| `memory` | `tools/memory` (registered by `modules/vector_memory`) | `query_memory`, `remember`, `trigger_reflection` |
 | one per MCP server | `mcp_config.json` (enabled servers) | one gateway tool named after the server |
-| `mcp_servers` | `tools/mcp_admin_tools.py` | `list_mcp_servers`, `enable_mcp_server` (always asks) |
+| `mcp_servers` | `tools/mcp/admin.py` | `list_mcp_servers`, `enable_mcp_server` (always asks) |
 | yours | `user/tools/*.py` | whatever you write |
 
 Each built-in module can be turned off in `config.json`: `TOOLS_FILESYSTEM_ENABLED`,
 `TOOLS_SEARCH_ENABLED`, `TOOLS_SHELL_ENABLED`, `TOOLS_WEB_ENABLED`, `TOOLS_NOTIFY_ENABLED`
 (all `true` by default).
+
+Every category lives in its own folder, `src/ai/tools/<category>/`, with the tools in `tools.py`.
+
+### Adding a built-in category
+
+1. Create `src/ai/tools/<category>/tools.py` with the `@tool` functions (see the existing ones;
+   paths go through `resolve_path` from `ai.tools.base`).
+2. Create `src/ai/tools/<category>/__init__.py`:
+   ```python
+   """Clock tools: tell the time."""
+
+   from ai.tools.clock.tools import now
+
+   CATEGORY = "clock"              # what agents pass to open_tools
+   DESCRIPTION = "Tell the time."  # one line, at most 120 characters
+   ORDER = 60                      # place in the category list
+   TOOLS = [now]
+   ```
+3. That's it: `ai.tools.builtin` finds every package that declares `TOOLS` and the module
+   registry loads it as the module `tools_<category>`, on by default and off with
+   `"TOOLS_<CATEGORY>_ENABLED": false` (written to `config.json` on the next start). Add a
+   `ProgramSetting` member only if code reads the setting by name.
+4. Add the tools to a pipeline's `tools` list (or let agents open the category) and write tests
+   under `tests/ai/tools/`.
+
+A category that needs state (a store, a server connection) is a `ToolCategory` subclass instead,
+kept in its folder too (`tools/knowledge`, `tools/memory`, `tools/mcp`) and registered by the
+module that owns the state. For tools only you use, write a [user tool](#writing-your-own-tools).
 
 ## Built-in tools
 
@@ -340,9 +368,10 @@ ln -s ~/Code/jarvis-user-tools/tools/*.py ~/Ai/user/tools/
 | `src/ai/tools/tool_registry.py` | Registers categories and tools, builds descriptions, executes tools. |
 | `src/ai/tools/tool_loader.py` | Loads `user/tools/*.py`. |
 | `src/ai/cli/tools.py` | `ai tools create` (skeleton). |
-| `src/ai/tools/mcp_bridge.py` | Starts MCP servers and exposes one gateway tool per server. |
-| `src/ai/tools/mcp_config.py` | Merges the system and user MCP configs; enable/disable. |
-| `src/ai/tools/mcp_admin_tools.py` | `list_mcp_servers`, `enable_mcp_server`. |
+| `src/ai/tools/builtin.py` | Finds the built-in category packages (`TOOLS`) and builds their modules. |
+| `src/ai/tools/<category>/` | One folder per category: `filesystem`, `search`, `shell`, `web`, `notify`, `knowledge`, `memory`, `mcp`. |
+| `src/ai/tools/mcp/bridge.py` | Starts MCP servers and exposes one gateway tool per server. |
+| `src/ai/tools/mcp/config.py` | Merges the system and user MCP configs; enable/disable. |
+| `src/ai/tools/mcp/admin.py` | `list_mcp_servers`, `enable_mcp_server`. |
 | `src/ai/cli/mcp.py` | `ai mcp list / enable / disable`. |
 | `src/ai/agents/tool_catalog.py` | Categories as the agent sees them, and `open_tools`. |
-| `src/ai/modules/tools_*/` | The built-in tool modules. |

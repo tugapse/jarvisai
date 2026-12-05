@@ -55,7 +55,7 @@ Optional parts of JARVIS are **modules**, loaded by `ModuleRegistry` at startup:
 
 | Module | Loads | Enabled |
 |--------|-------|---------|
-| `tools_filesystem`, `tools_search`, `tools_shell`, `tools_web`, `tools_notify` | Built-in tool categories | by default |
+| `tools_filesystem`, `tools_search`, `tools_shell`, `tools_web`, `tools_notify` | Built-in tool categories (`src/ai/tools/<category>/`, found automatically) | by default |
 | `knowledge` | Project knowledge store and tools | by default |
 | `vector_memory` | Long-term memory | when its engine is installed |
 | `voice` | VibeVoice text-to-speech | `VOICE_ENABLED: true` |
@@ -68,8 +68,9 @@ A module subclasses `BaseModule` (`src/ai/modules/base_module.py`) and follows i
 (initialize, get the instance, shut down). Tool modules are `ToolModule`s: a module that is also a
 `ToolCategory`, so its tools reach the agents (see [Tools](04-tools.md)).
 
-Adding a module today means adding it to the manifest in `ModuleRegistry.__init__`; there's no
-plugin discovery.
+Adding a module today means adding it to the manifest in `ModuleRegistry.__init__`. The one
+exception is a built-in tool category: a folder `src/ai/tools/<category>/` that declares `TOOLS`
+is found and loaded on its own (see [Tools](04-tools.md#adding-a-built-in-category)).
 
 ## Events
 

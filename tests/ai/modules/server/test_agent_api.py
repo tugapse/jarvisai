@@ -32,7 +32,7 @@ class FakeOrchestrator:
         self.closed = False
 
     def run_loop(self, user_prompt, session_id):
-        from ai.modules.tools_filesystem.tools import write_file
+        from ai.tools.filesystem.tools import write_file
         from ai.tools.base import get_project_root
         self.prompt, self.cwd, self.root = user_prompt, os.getcwd(), get_project_root()
         # The real tools, as the agent calls them (the bug: they wrote to the server's folder).

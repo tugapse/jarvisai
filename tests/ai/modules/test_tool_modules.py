@@ -1,4 +1,4 @@
-"""Built-in tools as app modules (ai.modules.tools_*) and the new tools."""
+"""Built-in tools as app modules (ai/tools/<category>/) and the new tools."""
 
 import os
 from unittest.mock import MagicMock
@@ -71,8 +71,8 @@ class TestModules:
             assert ProgramSetting(f"{name.upper()}_ENABLED")
 
     def test_tool_module_lifecycle(self):
-        from ai.modules import tools_search
-        module = tools_search.create_module()
+        from ai.tools import builtin
+        module = builtin.create_module("search")
         assert module.get_instance() is module  # lazily initialized
         assert module.tool_names == ["smart_search", "grep_file"]
         module.shutdown()
@@ -112,14 +112,14 @@ class TestModules:
 
 class TestFilesystemTools:
     def test_read_files(self, project):
-        from ai.modules.tools_filesystem.tools import read_files
+        from ai.tools.filesystem.tools import read_files
         (project / "a.txt").write_text("A")
         (project / "b.txt").write_text("B")
         result = read_files(paths=["a.txt", "@ROOT/b.txt"])
         assert result == {"status": "SUCCESS", "files": {"@ROOT/a.txt": "A", "@ROOT/b.txt": "B"}}
 
     def test_read_files_reports_missing(self, project):
-        from ai.modules.tools_filesystem.tools import read_files
+        from ai.tools.filesystem.tools import read_files
         (project / "a.txt").write_text("A")
         result = read_files(paths=["a.txt", "nope.txt"])
         assert result["status"] == "FAILED" and result["files"]["@ROOT/a.txt"] == "A"
@@ -127,14 +127,14 @@ class TestFilesystemTools:
         assert read_files()["status"] == "FAILED"
 
     def test_delete_file(self, project):
-        from ai.modules.tools_filesystem.tools import delete_file
+        from ai.tools.filesystem.tools import delete_file
         target = project / "old.log"
         target.write_text("x")
         assert delete_file(path="@ROOT/old.log") == {"status": "SUCCESS", "path": "@ROOT/old.log"}
         assert not target.exists()
 
     def test_delete_empty_dir_only(self, project):
-        from ai.modules.tools_filesystem.tools import delete_file
+        from ai.tools.filesystem.tools import delete_file
         (project / "empty").mkdir()
         (project / "full").mkdir()
         (project / "full" / "f").write_text("x")
@@ -150,7 +150,7 @@ class TestFilesystemTools:
         ("missing.txt", "No such file"),
     ])
     def test_delete_refusals(self, project, path, message):
-        from ai.modules.tools_filesystem.tools import delete_file
+        from ai.tools.filesystem.tools import delete_file
         result = delete_file(path=path)
         assert result["status"] == "FAILED" and message in result["error"]
 
@@ -182,32 +182,32 @@ class TestGrepFile:
         return "@ROOT/m.py"
 
     def test_matches_with_context(self, code_file):
-        from ai.modules.tools_search.tools import grep_file
+        from ai.tools.search.tools import grep_file
         result = grep_file(path=code_file, pattern=r"def \w+", context=1)
         assert result["status"] == "SUCCESS" and result["total_matches"] == 2
         assert result["output"].splitlines() == ["2-", "3:def alpha():", "4-    return 1", "5-", "6:def beta():", "7-    return 2"]
 
     def test_separate_blocks_and_case(self, code_file):
-        from ai.modules.tools_search.tools import grep_file
+        from ai.tools.search.tools import grep_file
         result = grep_file(path=code_file, pattern="alpha", context=0)
         assert result["output"].splitlines() == ["3:def alpha():", "--", "9:class Alpha:"]
         strict = grep_file(path=code_file, pattern="alpha", context=0, ignore_case="false")
         assert strict["total_matches"] == 1
 
     def test_invalid_regex_falls_back_to_literal(self, project):
-        from ai.modules.tools_search.tools import grep_file
+        from ai.tools.search.tools import grep_file
         (project / "x.txt").write_text("call foo(bar\nother")
         result = grep_file(path="x.txt", pattern="foo(bar", context=0)
         assert result["output"] == "1:call foo(bar"
 
     def test_max_matches(self, project):
-        from ai.modules.tools_search.tools import grep_file
+        from ai.tools.search.tools import grep_file
         (project / "many.txt").write_text("\n".join("hit" for _ in range(10)))
         result = grep_file(path="many.txt", pattern="hit", context=0, max_matches=3)
         assert result["total_matches"] == 10 and "7 more matches" in result["output"]
 
     def test_errors(self, project):
-        from ai.modules.tools_search.tools import grep_file
+        from ai.tools.search.tools import grep_file
         assert grep_file(path="none.py", pattern="x")["status"] == "FAILED"
         assert grep_file(path="none.py")["status"] == "FAILED"
         (project / "e.txt").write_text("abc")
@@ -261,7 +261,7 @@ class FakeResponse:
 
 @pytest.fixture
 def fake_requests(monkeypatch):
-    from ai.modules.tools_web import tools as web
+    from ai.tools.web import tools as web
     fake = MagicMock()
     monkeypatch.setattr(web, "_requests", lambda: fake)
     return fake
@@ -269,7 +269,7 @@ def fake_requests(monkeypatch):
 
 class TestWebSearch:
     def test_parses_results_skipping_ads(self, fake_requests):
-        from ai.modules.tools_web.tools import web_search
+        from ai.tools.web.tools import web_search
         fake_requests.post.return_value = FakeResponse(DDG_HTML)
         result = web_search(query="python asyncio", max_results="5")
         assert result["status"] == "SUCCESS"
@@ -281,14 +281,14 @@ class TestWebSearch:
         assert fake_requests.post.call_args.kwargs["data"]["q"] == "python asyncio"
 
     def test_max_results_and_region(self, fake_requests):
-        from ai.modules.tools_web.tools import web_search
+        from ai.tools.web.tools import web_search
         fake_requests.post.return_value = FakeResponse(DDG_HTML)
         result = web_search(query="x", max_results=1, region="pt-pt")
         assert len(result["results"]) == 1
         assert fake_requests.post.call_args.kwargs["data"]["kl"] == "pt-pt"
 
     def test_bot_check_and_errors(self, fake_requests):
-        from ai.modules.tools_web.tools import web_search
+        from ai.tools.web.tools import web_search
         fake_requests.post.return_value = FakeResponse("<html>anomaly detected, captcha</html>")
         assert "bot check" in web_search(query="x")["error"]
         fake_requests.post.return_value = FakeResponse("", status=503)
@@ -298,7 +298,7 @@ class TestWebSearch:
         assert web_search()["status"] == "FAILED"
 
     def test_no_results(self, fake_requests):
-        from ai.modules.tools_web.tools import web_search
+        from ai.tools.web.tools import web_search
         fake_requests.post.return_value = FakeResponse("<html><body>No results.</body></html>")
         result = web_search(query="qwzxv")
         assert result["status"] == "SUCCESS" and result["results"] == []
@@ -306,7 +306,7 @@ class TestWebSearch:
 
 class TestWebRead:
     def test_html_to_clean_text(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse(PAGE_HTML)
         result = web_read(url="https://example.com/page")
         assert result["status"] == "SUCCESS"
@@ -321,18 +321,18 @@ class TestWebRead:
         assert result["truncated"] is False
 
     def test_truncation(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse("<p>" + "word " * 2000 + "</p>")
         result = web_read(url="https://e.com", max_chars=600)
         assert len(result["content"]) == 600 and result["truncated"] is True and result["total_chars"] > 600
 
     def test_plain_text_and_json(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse('{"a": 1}', content_type="application/json")
         assert web_read(url="https://api.e.com/x")["content"] == '{"a": 1}'
 
     def test_refusals(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse("PK..", content_type="application/zip")
         assert "Unsupported content type" in web_read(url="https://e.com/f.zip")["error"]
         assert web_read(url="file:///etc/passwd")["status"] == "FAILED"
@@ -341,7 +341,7 @@ class TestWebRead:
         assert "'ftp://e.com'" in web_read(url="ftp://e.com")["error"]   # shows what it got
 
     def test_root_prefix_is_stripped(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse(PAGE_HTML)
         assert web_read(url="@ROOT/https://example.com/page")["status"] == "SUCCESS"
         assert fake_requests.get.call_args[0][0] == "https://example.com/page"
@@ -349,7 +349,7 @@ class TestWebRead:
         assert "404" in web_read(url="https://e.com/missing")["error"]
 
     def test_bare_domain_gets_https(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse("<p>hi</p>")
         web_read(url="example.com/docs")
         assert fake_requests.get.call_args.args[0] == "https://example.com/docs"
@@ -360,7 +360,7 @@ class TestWebRead:
 class TestSendNotification:
     @pytest.fixture
     def linux(self, monkeypatch):
-        from ai.modules.tools_notify import tools as notify
+        from ai.tools.notify import tools as notify
         monkeypatch.setattr(notify.sys, "platform", "linux")
         monkeypatch.setattr(notify.shutil, "which", lambda name: f"/usr/bin/{name}")
         run = MagicMock(return_value=MagicMock(returncode=0, stderr="", stdout=""))
@@ -368,33 +368,33 @@ class TestSendNotification:
         return run
 
     def test_linux_notify_send_with_args_list(self, linux):
-        from ai.modules.tools_notify.tools import send_notification
+        from ai.tools.notify.tools import send_notification
         result = send_notification(title="Build", message='Done; rm -rf / "quoted"', urgency="critical")
         assert result == {"status": "SUCCESS", "method": "notify-send"}
         cmd = linux.call_args.args[0]
         assert cmd == ["notify-send", "--app-name=JARVIS", "--urgency=critical", "Build", 'Done; rm -rf / "quoted"']
 
     def test_defaults_and_validation(self, linux):
-        from ai.modules.tools_notify.tools import send_notification
+        from ai.tools.notify.tools import send_notification
         send_notification(message="hi", urgency="extreme")
         assert linux.call_args.args[0][2:] == ["--urgency=normal", "JARVIS", "hi"]
         assert send_notification()["status"] == "FAILED"
 
     def test_notifier_failure(self, linux):
-        from ai.modules.tools_notify.tools import send_notification
+        from ai.tools.notify.tools import send_notification
         linux.return_value = MagicMock(returncode=1, stderr="Cannot autolaunch D-Bus", stdout="")
         result = send_notification(message="hi")
         assert result["status"] == "FAILED" and "D-Bus" in result["error"]
 
     def test_macos_escapes_quotes(self, monkeypatch):
-        from ai.modules.tools_notify import tools as notify
+        from ai.tools.notify import tools as notify
         monkeypatch.setattr(notify.sys, "platform", "darwin")
         monkeypatch.setattr(notify.shutil, "which", lambda name: "/usr/bin/osascript" if name == "osascript" else None)
         cmd = notify._notify_command('T"1', 'say "hi"', "normal")
         assert cmd[:2] == ["osascript", "-e"] and 'say \\"hi\\"' in cmd[2]
 
     def test_no_notifier_falls_back_to_bell(self, monkeypatch):
-        from ai.modules.tools_notify import tools as notify
+        from ai.tools.notify import tools as notify
         monkeypatch.setattr(notify.sys, "platform", "linux")
         monkeypatch.setattr(notify.shutil, "which", lambda name: None)
         result = notify.send_notification(message="hi")
@@ -404,7 +404,7 @@ class TestSendNotification:
 class TestWebReadExtraction:
     def test_body_wrapper_classes_never_hide_the_page(self, fake_requests):
         """Regression: Wikipedia's <body> has classes like 'vector-toc-available'/'...-sidebar...'."""
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         html = ('<html><body class="skin-vector vector-toc-available has-sidebar">'
                 '<div class="mw-sidebar">Navigation links</div>'
                 '<div id="content"><h1>Asynchronous I/O</h1><p>' + "Real article text. " * 20 + '</p></div></body></html>')
@@ -414,7 +414,7 @@ class TestWebReadExtraction:
         assert "Navigation links" not in content
 
     def test_prefers_main_content_and_drops_chrome(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         html = ('<html><body><div class="sphinxsidebar" role="navigation"><p>Previous topic</p></div>'
                 '<header><p>Site header</p></header>'
                 '<div class="body" role="main"><h1>Doc</h1><p>' + "Useful docs. " * 30 + '<p>unclosed para<li>stray item</div>'
@@ -427,7 +427,7 @@ class TestWebReadExtraction:
 
     def test_charset_from_meta_when_header_has_none(self, fake_requests):
         """Regression: requests assumes ISO-8859-1 for text/html without charset (mojibake)."""
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         resp = FakeResponse('<html><head><meta charset="utf-8"><title>asyncio — I/O</title></head><body><p>ação</p></body></html>',
                             content_type="text/html")
         fake_requests.get.return_value = resp
@@ -435,7 +435,7 @@ class TestWebReadExtraction:
         assert result["title"] == "asyncio — I/O" and "ação" in result["content"]
 
     def test_blocked_site_hint(self, fake_requests):
-        from ai.modules.tools_web.tools import web_read
+        from ai.tools.web.tools import web_read
         fake_requests.get.return_value = FakeResponse("denied", status=403)
         assert "browser tool" in web_read(url="https://e.com")["error"]
 
@@ -476,7 +476,7 @@ class TestDocstringsAreAgentFacing:
 
 
     def test_memory_tool_docs_are_parseable(self):
-        from ai.modules.vector_memory.memory_tools import MemoryTools
+        from ai.tools.memory.tools import MemoryTools
         from ai.tools.tool_registry import ToolRegistry
         tools = MemoryTools(None).get_tools()
         schema = ToolRegistry.parse_docstring_to_schema("query_memory", tools["query_memory"])["parameters"]
@@ -493,18 +493,18 @@ class TestWriteFileGuards:
     """A lost 'content' parameter once wiped a 367-line CHANGELOG."""
 
     def test_missing_content_writes_nothing(self, project):
-        from ai.modules.tools_filesystem.tools import write_file
+        from ai.tools.filesystem.tools import write_file
         (project / "a.md").write_text("keep me")
         assert write_file(path="@ROOT/a.md")["status"] == "FAILED"
         assert (project / "a.md").read_text() == "keep me"
 
     def test_empty_content_does_not_replace_a_real_file(self, project):
-        from ai.modules.tools_filesystem.tools import write_file
+        from ai.tools.filesystem.tools import write_file
         (project / "a.md").write_text("keep me")
         assert write_file(path="@ROOT/a.md", content="  \n")["status"] == "FAILED"
         assert (project / "a.md").read_text() == "keep me"
 
     def test_empty_new_file_is_allowed(self, project):
-        from ai.modules.tools_filesystem.tools import write_file
+        from ai.tools.filesystem.tools import write_file
         assert write_file(path="@ROOT/empty.txt", content="")["status"] == "SUCCESS"
         assert (project / "empty.txt").read_text() == ""

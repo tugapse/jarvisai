@@ -393,10 +393,10 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `modules/knowledge/sources.py` | Source specs and per-agent scopes. |
 | `modules/knowledge/registry.py` | Per-project registry (`projects.json`). |
 | `modules/knowledge/builder.py` | `ai knowledge build` / `update_knowledge`. |
-| `modules/knowledge/tools.py` | The `knowledge` tool category. |
+| `tools/knowledge/tools.py` | The `knowledge` tool category. |
 | `modules/knowledge/multi.py` | All projects at once, for `ai knowledge query`. |
 | `modules/vector_memory/vector_memory.py` | LTM: embeddings, ChromaDB, ranking, reflection. |
-| `modules/vector_memory/memory_tools.py` | The `memory` tool category. |
+| `tools/memory/tools.py` | The `memory` tool category. |
 | `modules/vector_memory/multi_scope.py` | Memory of every project at once, for `ai knowledge query`. |
 | `modules/vector_memory/memory_view.py` | Text views for `ai memory` and `/memory`. |
 | `cli/memory.py` | `ai memory`. |

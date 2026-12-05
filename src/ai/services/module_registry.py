@@ -3,6 +3,7 @@ from ai.entities.model_enums import EngineType
 from ai.modules.base_module import BaseModule
 from ai.services.engine_manager import EngineManager
 from ai.config import ProgramConfig, ProgramSetting
+from ai.tools import builtin as builtin_tools
 import ai.functions as func
 
 # Shipped in assets/voices/ (from microsoft/VibeVoice demo/voices/streaming_model).
@@ -14,7 +15,8 @@ class ModuleRegistry:
     Supports dynamic loading/unloading and dictionary-style access.
     """
 
-    TOOL_MODULES = ("tools_filesystem", "tools_search", "tools_shell", "tools_web", "tools_notify")
+    # The built-in tool categories (ai/tools/<category>/ with TOOLS), as modules 'tools_<category>'.
+    TOOL_MODULES = tuple(builtin_tools.module_names())
 
     def __init__(self, config: ProgramConfig):
         """
@@ -33,7 +35,7 @@ class ModuleRegistry:
             "knowledge": self._load_knowledge_logic,
         }
 
-        # Built-in agent tool modules (ai.modules.tools_*). Enabled unless the config
+        # Built-in agent tool modules (ai/tools/<category>/). Enabled unless the config
         # explicitly sets "<NAME>_ENABLED": false.
         self._enabled_by_default = set()
         for name in self.TOOL_MODULES:
@@ -120,14 +122,13 @@ class ModuleRegistry:
 
     def _load_tool_module(self, name: str):
         """
-        Imports ai.modules.<name> and builds its ToolModule via create_module().
+        Builds the ToolModule of the built-in category package ai.tools.<category> (name 'tools_<category>').
 
         Returns:
             The initialized ToolModule, or None if it cannot be loaded.
         """
         try:
-            import importlib
-            module = importlib.import_module(f"ai.modules.{name}").create_module()
+            module = builtin_tools.create_module(name)
             module.initialize()
             return module
         except Exception as e:

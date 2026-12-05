@@ -42,7 +42,7 @@ def mcp_command(prog, args, directory_manager) -> None:
     import sys
     import ai.functions as func
     from ai.color import Color
-    from ai.tools import mcp_config
+    from ai.tools.mcp import config as mcp_config
 
     if action == "list":
         rows = mcp_config.describe(mcp_config.load_servers(directory_manager))

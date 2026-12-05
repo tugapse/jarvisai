@@ -24,9 +24,9 @@ src/ai/
 ├── chat/                    plain chat prompt                            → 1
 ├── agents/                  agent loop, parser, context, sessions        → 3. Agents
 │   └── chat_ui/             interactive agent chat                       → 1
-├── tools/                   @tool, categories, registry, MCP bridge      → 4. Tools
+├── tools/                   @tool, categories, registry                  → 4. Tools
+│   └── <category>/          one folder per tool category (web, mcp...)   → 4
 ├── modules/
-│   ├── tools_*/             built-in tool categories                     → 4
 │   ├── knowledge/           project knowledge                            → 5. Knowledge & memory
 │   ├── vector_memory/       long-term memory                             → 5
 │   ├── server/              Brain Server (FastAPI) + bundled web UI      → 7. Server

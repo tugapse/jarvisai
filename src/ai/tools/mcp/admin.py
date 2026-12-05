@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, List
 
 from ai.tools.base import tool
 from ai.tools.category import ToolCategory
-from ai.tools import mcp_config
+from ai.tools.mcp import config as mcp_config
 
 CATEGORY = "mcp_servers"
 ALWAYS_GATED = ("enable_mcp_server",)

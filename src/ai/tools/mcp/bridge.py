@@ -136,7 +136,7 @@ class MCPBridge:
         Loads several config files as one: servers are merged by name, later files win (so a user
         config can add a server, or override/disable one, without copying the others).
         """
-        from ai.tools.mcp_config import merge
+        from ai.tools.mcp.config import merge
         self.configured = merge(filepaths, on_error=lambda path, e: func.log(
             f"[MCP] Error reading {path}: {e}", level="ERROR"))
         self._load_servers(self.configured)

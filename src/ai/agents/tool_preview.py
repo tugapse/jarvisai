@@ -150,7 +150,7 @@ def request_summary(tool: str, params: Dict[str, Any]) -> Tuple[str, List[str]]:
 def always_scope(tool: str, params: Dict[str, Any]) -> Optional[str]:
     """What an "always" answer would cover, or None when it only covers this call."""
     from ai.agents.approval_scope import describe, rule_for
-    from ai.tools.mcp_admin_tools import ALWAYS_GATED
+    from ai.tools.mcp.admin import ALWAYS_GATED
 
     rule = rule_for(tool, params if isinstance(params, dict) else {}, ALWAYS_GATED)
     return describe(rule) if rule else None

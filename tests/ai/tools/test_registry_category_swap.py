@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from ai.modules.vector_memory.memory_tools import MemoryTools
+from ai.tools.memory.tools import MemoryTools
 from ai.modules.vector_memory.multi_scope import MultiMemoryTools
 from ai.tools.tool_registry import ToolRegistry
 
