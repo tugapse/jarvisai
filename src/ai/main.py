@@ -164,6 +164,10 @@ def run():
     and manages the main program loop or maintenance tasks.
     """
     parser, args = load_args()
+    if getattr(args, "build_knowledge", None) is not None:
+        # The start takes a few seconds (config, modules, embedding model): show it's running.
+        from ai.cli.knowledge_view import busy
+        busy.start("Preparing the knowledge build")
     if getattr(args, "service_run", False):
         # Started by the service definition: set its environment before the config loads. On
         # Windows this supervises 'ai server' and exits; on Linux the run carries on as the server.

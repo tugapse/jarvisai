@@ -98,3 +98,41 @@ def test_lazy_model_loads_only_when_used():
 def test_lazy_model_without_model_raises():
     with pytest.raises(RuntimeError):
         LazyModel(lambda: None).chat
+
+
+class _Tty:
+    def __init__(self, tty=True):
+        self.tty, self.text = tty, ""
+
+    def isatty(self):
+        return self.tty
+
+    def write(self, s):
+        self.text += s
+
+    def flush(self):
+        pass
+
+
+def test_busy_spins_on_a_terminal_and_clears_the_line():
+    import time
+    from ai.cli.knowledge_view import Busy
+    stream = _Tty()
+    busy = Busy(stream=stream, interval=0.01)
+    busy.start("Preparing the knowledge build")
+    time.sleep(0.05)
+    busy.update("Looking for files to build")
+    time.sleep(0.05)
+    busy.stop()
+    assert "Preparing the knowledge build…" in stream.text and "Looking for files to build…" in stream.text
+    assert stream.text.endswith("\r\033[2K") and not busy.active
+    busy.stop()     # a second stop does nothing
+
+
+def test_busy_stays_quiet_without_a_terminal():
+    from ai.cli.knowledge_view import Busy
+    stream = _Tty(tty=False)
+    busy = Busy(stream=stream)
+    busy.start("Preparing")
+    busy.stop()
+    assert stream.text == "" and not busy.active

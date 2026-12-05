@@ -177,6 +177,7 @@ def build(prog, args, directory_manager) -> None:
         return
     module = prog.modules["knowledge"] if prog.modules else None
     if module is None:
+        view.busy.stop()
         func.error("The knowledge module is disabled (KNOWLEDGE_ENABLED).")
         sys.exit(1)
     service = module.get_instance().service
@@ -189,11 +190,15 @@ def build(prog, args, directory_manager) -> None:
         "export_dir": getattr(args, "kb_export", None),
     }
     options = dict(mode=args.kb_mode, files=files, max_files=args.kb_max or None, force=args.kb_force)
+    view.busy.start("Looking for files to build")   # keeps the spinner from the start, if any
+    view.busy.update("Looking for files to build")
     try:
         preview = service.preview(project, **options, **overrides)
     except Exception as e:
+        view.busy.stop()
         func.error(f"Knowledge build failed: {e}")
         sys.exit(1)
+    view.busy.stop()
 
     if not preview["files"]:
         func.out(view.render_nothing_to_do(preview))
