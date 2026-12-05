@@ -7,6 +7,7 @@ import pytest
 
 import ai.modules.knowledge.builder as builder_mod
 from ai.modules.knowledge.builder import (
+    pin_source_path,
     KnowledgeBuilder, KnowledgeService, clean_output, resolve_build_config, validate_output,
 )
 from ai.modules.knowledge.knowledge_module import KnowledgeModule
@@ -170,6 +171,13 @@ class TestOutputChecks:
             "schema: symbols.0.name: Value error, symbol name is required"
         assert clean_output("symbols", 'Here: {"source_path": "/a.py", "symbols": []} done') == \
             '{"source_path": "/a.py", "symbols": []}\n'
+
+    def test_pin_source_path(self):
+        text = '{"source_path": "src/app/a.py", "symbols": []}'
+        assert json.loads(pin_source_path("symbols", text, "app/a.py"))["source_path"] == "/app/a.py"
+        same = '{"source_path": "/app/a.py", "symbols": []}'
+        assert pin_source_path("symbols", same, "app/a.py") == same
+        assert pin_source_path("docs", "# x", "app/a.py") == "# x"
 
 
 class TestBuilder:

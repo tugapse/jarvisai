@@ -267,6 +267,18 @@ def _repair_json(text: str, untrimmed: str) -> str:
     return text
 
 
+def pin_source_path(kind: str, text: str, rel: str) -> str:
+    """Valid symbols JSON gets source_path set to the file it was built from: models sometimes add 'src/'."""
+    if kind != "symbols":
+        return text
+    data = json.loads(text)
+    want = "/" + rel.replace(os.sep, "/").lstrip("/")
+    if data.get("source_path") == want:
+        return text
+    data["source_path"] = want
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def _schema_error(e: Exception) -> str:
     """'symbols.3.name: Value error, symbol name is required' rather than pydantic's '1 validation error for ...'."""
     errors = getattr(e, "errors", None)
@@ -610,6 +622,7 @@ class KnowledgeBuilder:
                     break
                 error = validate_output(kind, text)
                 if error is None:
+                    text = pin_source_path(kind, text, rel)
                     break
                 from ai.chat.chat import ChatRoles
                 from ai.core.llms.base_llm import BaseModel
