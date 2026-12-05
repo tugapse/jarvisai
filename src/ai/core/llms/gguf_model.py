@@ -101,6 +101,9 @@ class GGUFImageLLM(BaseModel):
 
         # The model properties arrive here as kwargs, so a penalty in kwargs is one the config set.
         self.penalties = self.config_penalties(kwargs)
+        # Optional stop strings from the config. None by default: the chat template ends the turn,
+        # and a fixed list cut any answer that quoted it (an old "User:" stop cut docs mid-sentence).
+        self.stop = list(kwargs.pop("stop", None) or [])
         self._load_llm_params(**kwargs)
 
     @classmethod
@@ -282,7 +285,7 @@ class GGUFImageLLM(BaseModel):
                     temperature=gen_options.get("temperature", 0.7),
                     top_p=gen_options.get("top_p", 0.95),
                     top_k=gen_options.get("top_k", 40),
-                    stop=["System Response:", "User:"],
+                    stop=getattr(self, "stop", None) or None,
                     **gen_options.get("penalties", {}),
                 )
 
@@ -470,6 +473,7 @@ class GGUFImageLLM(BaseModel):
                 temperature=current_options.get("temperature", 0.7),
                 top_p=current_options.get("top_p", 0.95),
                 top_k=current_options.get("top_k", 40),
+                stop=getattr(self, "stop", None) or None,
                 **current_options.get("penalties", {}),
             )
 

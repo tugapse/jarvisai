@@ -1,4 +1,4 @@
-"""GGUF: sampling penalties reach create_chat_completion, but only when the config sets them."""
+"""GGUF: sampling penalties and stop strings reach create_chat_completion, but only when the config sets them."""
 
 from types import SimpleNamespace
 
@@ -69,3 +69,13 @@ def test_streaming_passes_the_penalties_too():
     llm = engine({"presence_penalty": 1.5})
     assert "".join(llm.chat([{"role": "user", "content": "x"}], stream=True)) == "hi"
     assert llm.llama_model.calls[0]["presence_penalty"] == 1.5
+
+
+def test_no_stop_strings_unless_the_config_sets_them():
+    llm = engine({})
+    assert "".join(llm.chat([{"role": "user", "content": "x"}], stream=True)) == "hi"
+    llm.chat([{"role": "user", "content": "x"}], stream=False)
+    assert all(call["stop"] is None for call in llm.llama_model.calls)
+    llm.stop = ["###"]
+    llm.chat([{"role": "user", "content": "x"}], stream=False)
+    assert llm.llama_model.calls[-1]["stop"] == ["###"]
