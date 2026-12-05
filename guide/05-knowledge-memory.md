@@ -94,6 +94,9 @@ It makes **one model call per file and kind**: docs first, then knowledge and sy
 the doc as extra context. Use a model with a big enough context window for your largest files.
 Files that fail (too big for a small local model, for example) are recorded as failed; run
 `ai knowledge build --mode missing -md <bigger model>` to redo only those with another model.
+`agents/gemma4-kb` is a local config for that: Gemma 4 E4B fully on the GPU with a 64k context,
+32k output tokens, a q8_0 KV cache and a low temperature (about 6 GB of VRAM; a 1000-line file takes
+several minutes). The default configs stop at 8k output tokens, which cuts the symbols of large files.
 
 | Option | Default | Description |
 |--------|---------|-------------|
