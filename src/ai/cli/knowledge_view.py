@@ -151,12 +151,40 @@ def render_question(preview: Dict[str, Any]) -> str:
     return f"{head}\n  {R.GREEN}y{R.RESET} build   {R.RED}n{R.RESET} cancel"
 
 
-def render_progress(event: Dict[str, Any], eta_minutes: Optional[float] = None) -> Optional[str]:
+class Eta:
+    """
+    Two estimates of the time left, in minutes, from the model calls still to make:
+
+    - ``files``: the average of the calls so far (seconds the builder measured per file and kind);
+    - ``session``: the wall time since the previous finished call, times the calls left. It follows
+      what the build waits for right now, e.g. a free slot on a server busy with other models.
+    """
+
+    def __init__(self, calls: int, clock=None):
+        import time
+        self.calls = max(0, int(calls or 0))
+        self.clock = clock or time.time
+        self.finished = 0
+        self.model_seconds = 0.0
+        self.last = self.clock()
+
+    def finish(self, seconds: float) -> Dict[str, float]:
+        """Records a finished call (done or failed) and returns {"files", "session"} (minutes left)."""
+        now = self.clock()
+        gap, self.last = now - self.last, now
+        self.finished += 1
+        self.model_seconds += float(seconds or 0)
+        left = max(0, self.calls - self.finished)
+        return {"files": self.model_seconds / self.finished * left / 60, "session": gap * left / 60}
+
+
+def render_progress(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> Optional[str]:
     """One line per finished file and kind (the start of each one is shown by the live line)."""
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
     label = f"{event['kind']:<9} {event['file']}"
     if event["event"] == "done":
-        eta = f" · ETA {eta_minutes:.1f}m" if eta_minutes else ""
+        eta = (f" · ETA {eta['files']:.1f}m · session {eta['session']:.1f}m"
+               if eta and (eta.get("files") or eta.get("session")) else "")
         return f"{R.GREEN}{R.BULLET}{R.RESET} {where} {label} {R.GREY}{event['seconds']}s{eta}{R.RESET}"
     if event["event"] == "failed":
         return (f"{R.RED}{R.BULLET}{R.RESET} {where} {label}\n"

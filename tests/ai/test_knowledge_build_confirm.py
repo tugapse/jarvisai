@@ -136,3 +136,24 @@ def test_busy_stays_quiet_without_a_terminal():
     busy.start("Preparing")
     busy.stop()
     assert stream.text == "" and not busy.active
+
+
+def test_eta_has_a_files_and_a_session_estimate():
+    now = [0.0]
+    eta = view.Eta(calls=4, clock=lambda: now[0])
+    now[0] = 60                      # first call: 60 s of model time, 60 s of wall time
+    first = eta.finish(60)
+    assert first == {"files": 3.0, "session": 3.0}
+    now[0] = 360                     # second call: the model took 60 s, but it waited 4 more minutes
+    second = eta.finish(60)
+    assert second["files"] == 2.0 and second["session"] == 10.0
+    now[0] = 400
+    assert eta.finish(40)["session"] == 40 / 60     # follows the latest call, not the average
+    assert eta.finish(10) == {"files": 0.0, "session": 0.0}
+
+
+def test_progress_line_shows_both_estimates():
+    event = {"event": "done", "index": 1, "total": 2, "kind": "docs", "file": "a.py", "seconds": 60}
+    line = ANSI.sub("", view.render_progress(event, {"files": 2.0, "session": 10.0}))
+    assert line.endswith("60s · ETA 2.0m · session 10.0m")
+    assert "ETA" not in view.render_progress(event, {"files": 0.0, "session": 0.0})
