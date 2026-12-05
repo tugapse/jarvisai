@@ -1,8 +1,10 @@
 """
 KnowledgeStore: the agent's structural knowledge of a code base.
 
-It loads two kinds of sources (see sources.py):
+It loads three kinds of sources (see sources.py):
 - component JSON (``extract-knowledge`` contract, schema.py): summaries, symbols, dependency edges;
+- symbol JSON (``extract-symbols`` contract, schema.py): a description of every class/method/function,
+  merged into the component's symbol nodes and searchable one by one;
 - Markdown docs (docs_loader.py): heading sections for semantic search, linked to components.
 
 Everything lives in memory (graph + lexical index). When the vector engine is installed, a
@@ -25,14 +27,16 @@ import ai.functions as func
 from ai.modules.knowledge.docs_loader import DocChunk, parse_markdown
 from ai.modules.knowledge.graph import KnowledgeGraph
 from ai.modules.knowledge.schema import (
-    ComponentDoc, GraphEdge, GraphNode, code_first, file_key, looks_like_component, parse_component, path_key,
-    relative_key,
+    ComponentDoc, GraphEdge, GraphNode, Symbol, code_first, file_key, looks_like_component, looks_like_symbols,
+    parse_component, parse_symbols, path_key, relative_key,
 )
 from ai.modules.knowledge.sources import SourceSpec
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 STRUCTURAL = "defines"
 RRF_K = 60
+# Symbol fields copied to the graph node and returned by find_symbol (when not empty).
+SYMBOL_DETAILS = ("description", "params", "returns", "raises", "side_effects", "calls", "docstring_drift")
 VECTOR_CANDIDATES = 40
 
 
@@ -77,11 +81,34 @@ class DocRecord:
 
 
 @dataclass
+class SymbolSet:
+    """The symbol reference of one source file (extract-symbols output)."""
+    key: str             # file_key of the source file
+    source_id: str
+    source_path: str
+    symbols: List[Symbol]
+    content_hash: str
+
+
+def symbol_text(sym: Symbol, source_path: str) -> str:
+    """The searchable text of one symbol."""
+    kind = f" ({sym.label})" if sym.label else ""
+    return f"{sym.name}{kind} in {source_path}\n{sym.signature}\n{sym.description}".strip()
+
+
+def first_sentence(text: str, size: int = 160) -> str:
+    text = " ".join((text or "").split())
+    m = re.match(r"(.+?[.!?])(\s|$)", text)
+    out = m.group(1) if m else text
+    return out if len(out) <= size else out[:size - 3].rstrip() + "..."
+
+
+@dataclass
 class Item:
     """One searchable unit: a component summary or a doc chunk."""
     id: str
     source_id: str
-    kind: str            # component | doc_section
+    kind: str            # component | doc_section | symbol
     key: str             # component key or doc key
     text: str
     heading: str = ""
@@ -93,6 +120,7 @@ class SourceState:
     spec: SourceSpec
     components: Dict[str, Component] = field(default_factory=dict)
     docs: Dict[str, DocRecord] = field(default_factory=dict)
+    symbols: Dict[str, SymbolSet] = field(default_factory=dict)
     errors: List[str] = field(default_factory=list)
     # Names without extension shared by several files (card.component for .ts and .html): those
     # components are keyed by their full name (file_key) instead.
@@ -112,6 +140,11 @@ class SourceState:
                 text = f"{d.title} - {ch.heading}\n{ch.text}"
                 out.append(Item(id=f"d::{d.key}::{i}", source_id=d.source_id, kind="doc_section", key=d.key,
                                 text=text, heading=ch.heading, content_hash=_hash(text)))
+        for ss in self.symbols.values():
+            for sym in ss.symbols:
+                text = symbol_text(sym, ss.source_path)
+                out.append(Item(id=f"s::{ss.key}::{sym.name}", source_id=ss.source_id, kind="symbol", key=ss.key,
+                                text=text, heading=sym.name, content_hash=_hash(text)))
         return out
 
 
@@ -258,6 +291,9 @@ class KnowledgeStore:
         self._docs_by_key: Dict[str, List[DocRecord]] = defaultdict(list)
         self._docs_by_component: Dict[str, List[DocRecord]] = defaultdict(list)
         self._doc_component: Dict[Tuple[str, str], Optional[str]] = {}
+        self._symbols_by_component: Dict[str, List[Symbol]] = {}
+        self._symbol_component: Dict[Tuple[str, str], str] = {}
+        self._symbol_node: Dict[Tuple[str, str], str] = {}
         self._items: List[Item] = []
         self._item_by_id: Dict[str, Item] = {}
         self._lex = LexicalIndex()
@@ -283,6 +319,7 @@ class KnowledgeStore:
                 "components": len(s.components),
                 "docs": len(s.docs),
                 "sections": sum(len(d.chunks) for d in s.docs.values()),
+                "symbols": sum(len(ss.symbols) for ss in s.symbols.values()),
                 "errors": len(s.errors),
                 "semantic": s.vector_ready,
                 "stale": len([k for k in self._stale if k in s.components]),
@@ -329,8 +366,8 @@ class KnowledgeStore:
         """
         Feeds documents directly (server API / tools), merging them into ``source_id``.
 
-        Each document is either a component JSON object (extract-knowledge contract) or a
-        Markdown document ``{"path": "ai/x.md", "content": "..."}``.
+        Each document is a component JSON object (extract-knowledge contract), a symbol JSON
+        object (extract-symbols contract) or a Markdown document ``{"path": "ai/x.md", "content": "..."}``.
         """
         with self._lock:
             state = self._sources.get(source_id)
@@ -338,17 +375,19 @@ class KnowledgeStore:
                 state = SourceState(spec=SourceSpec(id=source_id, path=f"memory://{source_id}", kind="auto"))
             else:
                 state = SourceState(spec=state.spec, components=dict(state.components), docs=dict(state.docs),
-                                    errors=list(state.errors), clashes=set(state.clashes))
+                                    symbols=dict(state.symbols), errors=list(state.errors), clashes=set(state.clashes))
         for i, doc in enumerate(documents or []):
             if not isinstance(doc, dict):
                 state.errors.append(f"document {i}: not an object")
                 continue
             if looks_like_component(doc):
                 self._add_component(state, doc, origin=f"document {i}")
+            elif looks_like_symbols(doc):
+                self._add_symbols(state, doc, origin=f"document {i}")
             elif doc.get("content") is not None and doc.get("path"):
                 self._add_doc(state, str(doc["content"]), path_key(doc["path"]), str(doc["path"]))
             else:
-                state.errors.append(f"document {i}: neither component JSON nor {{path, content}}")
+                state.errors.append(f"document {i}: neither component JSON, symbol JSON nor {{path, content}}")
         state.loaded_at = time.time()
         with self._lock:
             self._sources[source_id] = state
@@ -368,7 +407,7 @@ class KnowledgeStore:
     @staticmethod
     def _source_summary(state: SourceState) -> Dict[str, Any]:
         return {"id": state.spec.id, "components": len(state.components), "docs": len(state.docs),
-                "errors": len(state.errors)}
+                "symbols": sum(len(ss.symbols) for ss in state.symbols.values()), "errors": len(state.errors)}
 
     @staticmethod
     def _walk(root: str) -> List[str]:
@@ -384,13 +423,17 @@ class KnowledgeStore:
         kind = state.spec.kind
         lower = file_path.lower()
         try:
-            if lower.endswith(".json") and kind in ("auto", "knowledge"):
+            if lower.endswith(".json") and kind in ("auto", "knowledge", "symbols"):
                 with open(file_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                if looks_like_component(data):
+                if looks_like_component(data) and kind != "symbols":
                     self._add_component(state, data, origin=file_path)
+                elif looks_like_symbols(data) and kind != "knowledge":
+                    self._add_symbols(state, data, origin=file_path)
                 elif kind == "knowledge":
                     state.errors.append(f"{file_path}: not a component document")
+                elif kind == "symbols":
+                    state.errors.append(f"{file_path}: not a symbol document")
             elif lower.endswith((".md", ".markdown")) and kind in ("auto", "docs"):
                 with open(file_path, "r", encoding="utf-8", errors="replace") as f:
                     text = f.read()
@@ -425,6 +468,25 @@ class KnowledgeStore:
             side_effects=bool(doc.metadata.has_side_effects),
             content_hash=_hash(json.dumps(data, sort_keys=True, default=str)),
         )
+
+    @staticmethod
+    def _add_symbols(state: SourceState, data: Dict[str, Any], origin: str) -> None:
+        try:
+            doc = parse_symbols(data)
+        except Exception as e:
+            state.errors.append(f"{origin}: {str(e).splitlines()[0]}")
+            return
+        key = file_key(doc.source_path)
+        if not key:
+            state.errors.append(f"{origin}: empty source_path")
+            return
+        seen, symbols = set(), []
+        for sym in doc.symbols:
+            if sym.name not in seen:   # the model sometimes repeats an entry
+                seen.add(sym.name)
+                symbols.append(sym)
+        state.symbols[key] = SymbolSet(key=key, source_id=state.spec.id, source_path=key, symbols=symbols,
+                                       content_hash=_hash(json.dumps(data, sort_keys=True, default=str)))
 
     @staticmethod
     def _component_key(state: SourceState, source_path: str) -> str:
@@ -496,6 +558,30 @@ class KnowledgeStore:
                 if target and target != key:
                     graph.add_relation(key, (e.relation or "depends_on").lower(), target)
 
+        # Symbol references: one node per symbol under its component (a node the component JSON
+        # already made gets the details). Files without a component get their own node.
+        symbols_by_component: Dict[str, List[Symbol]] = defaultdict(list)
+        symbol_component: Dict[Tuple[str, str], str] = {}
+        symbol_node: Dict[Tuple[str, str], str] = {}   # (owner, symbol name) -> graph node id
+        for state in self._sources.values():
+            for skey, ss in state.symbols.items():
+                comp_key = names.get(skey) or names.get(path_key(skey))
+                owner = comp_key or f"file:{skey}"
+                symbol_component[(state.spec.id, skey)] = owner
+                if owner in symbols_by_component:
+                    continue   # first source wins, like components
+                if not comp_key:
+                    graph.add_node(owner, kind="file", name=skey.rsplit("/", 1)[-1], path=ss.source_path,
+                                   source=ss.source_id)
+                symbols_by_component[owner] = ss.symbols
+                for sym in ss.symbols:
+                    sid = f"{owner}#{sym.name}"
+                    symbol_node[(owner, sym.name)] = sid
+                    fields = {k: getattr(sym, k) for k in ("label", "signature", "parent") + SYMBOL_DETAILS
+                              if getattr(sym, k)}
+                    graph.add_node(sid, kind="symbol", name=sym.name, component=owner, **fields)
+                    graph.add_relation(owner, STRUCTURAL, sid)
+
         docs_by_key: Dict[str, List[DocRecord]] = defaultdict(list)
         docs_by_component: Dict[str, List[DocRecord]] = defaultdict(list)
         doc_component: Dict[Tuple[str, str], Optional[str]] = {}
@@ -532,6 +618,9 @@ class KnowledgeStore:
         self._docs_by_key = docs_by_key
         self._docs_by_component = docs_by_component
         self._doc_component = doc_component
+        self._symbols_by_component = dict(symbols_by_component)
+        self._symbol_component = symbol_component
+        self._symbol_node = symbol_node
         self._items = items
         self._item_by_id = {it.id + "@" + it.source_id: it for it in items}
         self._lex.build(items)
@@ -638,6 +727,19 @@ class KnowledgeStore:
         node = self.graph.get_node(key) or {}
         return node.get("path") or key
 
+    def _symbol_cards(self, key: str) -> List[Dict[str, Any]]:
+        """The symbols of a component for its card: name, kind, signature and a one-sentence description."""
+        out = []
+        for sid in self.graph.get_neighbors(key, STRUCTURAL):
+            attrs = self.graph.get_node(sid) or {}
+            if not attrs.get("name"):
+                continue
+            card = {"name": attrs["name"], "kind": attrs.get("label", ""), "signature": attrs.get("signature", "")}
+            if attrs.get("description"):
+                card["description"] = first_sentence(attrs["description"])
+            out.append(card)
+        return out
+
     def get_component(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]:
         """Full record of a component: symbols, dependencies both ways, metadata, linked doc."""
         key = self.resolve_key(path, sources)
@@ -657,7 +759,7 @@ class KnowledgeStore:
             view = self._component_view(comp)
             view.update({
                 "summary": comp.summary,
-                "symbols": [{"name": n.name, "kind": n.label, "signature": n.signature} for n in comp.nodes if n.name],
+                "symbols": self._symbol_cards(key),
                 "uses": sorted({self._display(d) for r, d in self.graph.edges_out(key) if r != STRUCTURAL}),
                 "used_by": sorted({self._display(s) for r, s in self.graph.edges_in(key) if r != STRUCTURAL}),
                 "environment_variables": comp.env_vars,
@@ -674,7 +776,10 @@ class KnowledgeStore:
             return view
 
     def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        """Where a class/function/method/variable is defined (exact name first, then case-insensitive/partial)."""
+        """
+        Where a class/function/method/variable is defined (exact name first, then case-insensitive/partial),
+        with what it does when a symbol reference was loaded (description, params, returns, raises, ...).
+        """
         name = (name or "").strip()
         if not name:
             return []
@@ -684,11 +789,20 @@ class KnowledgeStore:
             visible = self._visible_components(allowed)
             exact, loose = [], []
             for nid, attrs in self.graph.nodes().items():
-                if attrs.get("kind") != "symbol" or attrs.get("component") not in visible:
+                if attrs.get("kind") != "symbol":
                     continue
+                owner = attrs.get("component")
+                if owner in visible:
+                    path = visible[owner].source_path
+                else:
+                    node = self.graph.get_node(owner) or {}
+                    if node.get("kind") != "file" or (allowed is not None and node.get("source") not in allowed):
+                        continue
+                    path = node.get("path", "")
                 sym = attrs.get("name", "")
                 entry = {"symbol": sym, "kind": attrs.get("label", ""), "signature": attrs.get("signature", ""),
-                         "path": visible[attrs["component"]].source_path}
+                         "path": path}
+                entry.update({k: attrs[k] for k in SYMBOL_DETAILS if attrs.get(k)})
                 if sym == name or sym == short or sym.endswith("." + short):
                     exact.append(entry)
                 elif short.lower() in sym.lower():
@@ -794,6 +908,8 @@ class KnowledgeStore:
     def _group_key(self, it: Item) -> str:
         if it.kind == "component":
             return it.key
+        if it.kind == "symbol":
+            return self._symbol_component.get((it.source_id, it.key)) or f"file:{it.key}"
         return self._doc_component.get((it.source_id, it.key)) or f"doc:{it.key}"
 
     @staticmethod
@@ -808,10 +924,11 @@ class KnowledgeStore:
     def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]:
         """
         Hybrid search (keyword BM25 + embeddings when ready, fused by reciprocal rank) over
-        component summaries and doc sections, grouped by component.
+        component summaries, doc sections and symbol descriptions, grouped by component.
 
         Returns:
-            Best-first list of {path, kind, name, type, summary, sections[{heading, snippet}], source, stale, score}.
+            Best-first list of {path, kind, name, type, summary, sections[{heading, snippet}],
+            symbols[{name, kind, description}], source, stale, score}.
         """
         if not query or not query.strip():
             return []
@@ -837,12 +954,16 @@ class KnowledgeStore:
                 gk = self._group_key(it)
                 g = groups.get(gk)
                 if g is None:
-                    g = groups[gk] = {"score": score, "sections": [], "_extra": 0.0}
+                    g = groups[gk] = {"score": score, "sections": [], "symbols": [], "_extra": 0.0}
                     comp = self._components.get(gk)
                     if comp and (allowed is None or comp.source_id in allowed):
                         g.update({"path": comp.source_path, "kind": "component", "name": comp.name,
                                   "type": comp.type, "summary": comp.summary, "source": comp.source_id,
                                   "stale": comp.key in self._stale})
+                    elif it.kind == "symbol":
+                        g.update({"path": it.key, "kind": "file", "name": it.key.rsplit("/", 1)[-1],
+                                  "type": "file", "summary": "", "source": it.source_id,
+                                  "stale": path_key(it.key) in self._stale})
                     else:
                         docs = self._docs_by_key.get(it.key, [])
                         doc = next((d for d in docs if d.source_id == it.source_id), docs[0] if docs else None)
@@ -855,15 +976,25 @@ class KnowledgeStore:
                 if it.kind == "doc_section" and len(g["sections"]) < 2 and \
                         all(s["heading"] != it.heading for s in g["sections"]):
                     g["sections"].append({"heading": it.heading, "snippet": self._snippet(it.text.split("\n", 1)[-1], query)})
+                elif it.kind == "symbol" and len(g["symbols"]) < 3:
+                    attrs = self.graph.get_node(self._symbol_node.get((gk, it.heading), "")) or {}
+                    sym = {"name": it.heading, "kind": attrs.get("label", "")}
+                    desc = attrs.get("description") or it.text.split("\n", 2)[-1]
+                    if desc:
+                        sym["description"] = first_sentence(desc, 200)
+                    g["symbols"].append(sym)
 
         ranked = sorted(groups.values(), key=lambda g: g["score"] + g["_extra"], reverse=True)[:max(1, top_k)]
         top = ranked[0]["score"] + ranked[0]["_extra"] if ranked else 1.0
         for g in ranked:
             g["score"] = round((g["score"] + g.pop("_extra")) / top, 3)
+            if not g["symbols"]:
+                del g["symbols"]
         return ranked
 
     def stats(self) -> Dict[str, Any]:
         with self._lock:
             return {"sources": len(self._sources), "components": len(self._components),
-                    "docs": sum(len(v) for v in self._docs_by_key.values()), "items": len(self._items),
+                    "docs": sum(len(v) for v in self._docs_by_key.values()),
+                    "symbols": sum(len(v) for v in self._symbols_by_component.values()), "items": len(self._items),
                     "graph": repr(self.graph)}
