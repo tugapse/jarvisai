@@ -170,7 +170,6 @@ def build(prog, args, directory_manager) -> None:
     """
     import os
     import sys
-    import time
     import ai.functions as func
     from ai.cli import knowledge_view as view
     if getattr(args, "build_knowledge", None) is None:
@@ -221,7 +220,7 @@ def build(prog, args, directory_manager) -> None:
         func.error("No model loaded. Cannot build knowledge.")
         sys.exit(1)
     live = sys.stdout.isatty()
-    started = time.time()
+    eta = view.Eta(preview["calls"])
 
     def progress(event):
         if event["event"] == "start":
@@ -231,10 +230,7 @@ def build(prog, args, directory_manager) -> None:
             return
         if live:
             sys.stdout.write("\r\033[2K")
-        eta = None
-        if event["event"] == "done" and event["index"]:
-            eta = (time.time() - started) / event["index"] * (event["total"] - event["index"]) / 60
-        line = view.render_progress(event, eta)
+        line = view.render_progress(event, eta.finish(event.get("seconds", 0)))
         if line:
             func.out(line)
 
