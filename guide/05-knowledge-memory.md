@@ -28,26 +28,50 @@ deeper.
 
 ### What it's made of
 
-Two kinds of files, one of each per source file:
+Three kinds of files, one of each per source file. Each answers a different question, so they
+don't repeat each other:
 
-**Component JSON** (task `code/extract-knowledge`): a structured summary.
+**Component JSON** (task `code/extract-knowledge`): what the file is and what it depends on.
 
 ```json
 {
   "component": { "name": "memory_manager", "source_path": "ai/agents/memory_manager.py",
                  "doc_path": "ai/agents/memory_manager.md", "type": "module" },
   "vector_memory": { "semantic_summary": "Per-agent memory: messages, history, notes ..." },
-  "graph_nodes": [ { "id": "MemoryManager", "label": "class", "signature": "class MemoryManager(...)" } ],
-  "graph_edges": [ { "source": "MemoryManager", "target": "ai/agents/agent_io.py", "relation": "depends_on" } ],
+  "graph_edges": [ { "source": "ai/agents/memory_manager.py", "target": "ai/agents/agent_io.py", "relation": "depends_on" } ],
   "metadata": { "environment_variables": [], "external_dependencies": ["json"], "has_side_effects": false }
 }
 ```
 
-Only `component.source_path` is required; unknown fields are kept.
+Only `component.source_path` is required; unknown fields are kept (an older `graph_nodes` list
+still loads, as symbols without descriptions).
 
-**Markdown doc** (task `code/create-code-documentation`): a readable page per file (overview,
-public API, implementation details, dependencies). It's split by headings into sections for
-search, and linked to its component through the path.
+**Symbol JSON** (task `code/extract-symbols`): what every class, method, function and constant
+does, in the spirit of Compodoc or Sphinx autodoc. The model reads it from the code; docstrings are
+only hints, and a docstring that no longer matches the code is reported in `docstring_drift`.
+
+```json
+{
+  "source_path": "/ai/agents/context_enricher.py",
+  "symbols": [
+    { "name": "ContextEnricher.enrich", "label": "Method", "parent": "ContextEnricher",
+      "signature": "def enrich(self, payload, agent, task, ...) -> Dict[str, Any]",
+      "description": "Adds knowledge and memory blocks to the payload; cached per task and touched files ...",
+      "params": { "payload": "the agent payload, changed in place" },
+      "returns": "the payload", "raises": [], "side_effects": "updates the internal cache",
+      "calls": ["ContextEnricher._knowledge_blocks", "KnowledgeStore.search"], "docstring_drift": "" }
+  ]
+}
+```
+
+`source_path` and each symbol's `name` are required. Each symbol is searchable on its own.
+
+**Markdown doc** (task `code/create-code-documentation`): a short guide for an assistant about to
+work on the file, with what the JSON files can't say: the tasks that should lead to it
+(*Look here to*), what lives elsewhere (*Not here*), its main flows step by step (*How it works*),
+recipes for the changes it's designed for (*Changing it*), *Contracts & pitfalls* and
+*Configuration*. It's split by headings into sections for search, and linked to its component
+through the path.
 
 Paths are matched loosely: `ai/agents/memory_manager.py`, `/ai/agents/memory_manager.md` and
 `ai\agents\memory_manager` are the same key.
@@ -63,26 +87,42 @@ This repo's own knowledge is in `_knowledge/` (JSON) and `_docs/` (Markdown).
 ./run.sh knowledge build --mode all           # regenerate everything
 ./run.sh knowledge build --mode diff:master   # files changed vs a branch
 ./run.sh knowledge build --files src/app/main.py --only knowledge
+./run.sh knowledge build --export                # also copy it into the project (.agents/knowledge)
 ./run.sh knowledge list                          # what's registered here, and coverage
 ```
 
-It makes **one model call per file and kind** (docs first, then knowledge, with the doc as extra
-context). Use a model with a big enough context window for your largest files.
+It makes **one model call per file and kind**: docs first, then knowledge and symbols, both with
+the doc as extra context. Use a model with a big enough context window for your largest files.
+Files that fail (too big for a small local model, for example) are recorded as failed; run
+`ai knowledge build --mode missing -md <bigger model>` to redo only those with another model.
+`agents/gemma4-kb` is a local config for that: Gemma 4 E4B fully on the GPU with a 64k context,
+32k output tokens, a q8_0 KV cache and a low temperature (about 6 GB of VRAM; a 1000-line file takes
+several minutes). The default configs stop at 8k output tokens, which cuts the symbols of large files.
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `SRC` (after `ai knowledge build`) | `src/` if it exists, else `.` | Source root. |
 | `--mode` | `changed` | `missing` (never built or failed), `changed` (also files whose content changed), `all`, `diff[:branch]` (changed vs a git branch, default `master`). |
-| `--only` | both | `docs` or `knowledge`. |
+| `--only` | all three | Kinds to build, comma separated: `docs`, `knowledge`, `symbols` (e.g. `--only docs,knowledge`). |
 | `--ext` | the last build's, then `KNOWLEDGE_EXTENSIONS`, then every text file | Extensions, comma separated, or `all`. |
 | `--files` | — | Only these files, comma separated. |
 | `--max` | no limit | Stop after N files. |
 | `--force` | off | Regenerate files that are up to date. |
+| `--export [DIR]` | off (`DIR`: `.agents/knowledge`) | After the build, copy the output into `DIR` in the project. Saved for the project; `--no-export` stops it. |
 
-**Output:** `<root>/knowledge/<project>-<hash>/docs/` and `.../knowledge/`, mirroring the source
-tree (`KNOWLEDGE_OUTPUT_DIR` changes the base). A `.state.json` in each keeps the hash and status of
+**Output:** `<root>/knowledge/<project>-<hash>/docs/`, `.../knowledge/` and `.../symbols/`, mirroring
+the source tree (`KNOWLEDGE_OUTPUT_DIR` changes the base). A `.state.json` in each keeps the hash and status of
 every source file, so `changed` needs no git and failed files are retried next time. Folders like
 `.git`, `node_modules`, `.venv`, `dist` and `build` are skipped.
+
+**A copy in the project.** `--export` copies `docs/`, `knowledge/` and `symbols/` into the project
+after the build (default `<project>/.agents/knowledge/`), so the knowledge can be committed with the
+code or read by other tools. The copy is a mirror: new and changed files are copied, files no longer
+in the output are removed, and the `.state.json` files stay out. The folder is saved with the
+project's build settings, so every later build copies too, from the CLI, the server or
+`update_knowledge`; `--no-export` turns it off. With nothing to build, `--export` copies the current
+output right away. Agents still load the knowledge from `<root>/knowledge/`, not from the copy, and
+the export folder is never scanned as source.
 
 **Which files.** Without `--ext` (and with nothing saved or configured), every text file is
 documented, except: hidden files and folders, files git ignores, binaries (images, fonts,
@@ -101,9 +141,12 @@ lists the others under `same_name`.
 The list of related project files is sent with each call, so dependency edges and doc links point
 at real files.
 
+The prompts are task templates (`<root>/user/task/code/*.md`, copied from `assets/templates/user/`
+on the first start). Edit your copy to change what is generated; delete it to use the shipped one.
+
 ### Sources and the per-project registry
 
-A **source** is a folder of component JSON and/or Markdown docs. Each project folder remembers its
+A **source** is a folder of component JSON, symbol JSON and/or Markdown docs. Each project folder remembers its
 sources in `<root>/system/knowledge/projects.json`, so you only add them once:
 
 - folders built with `ai knowledge build` are registered automatically;
@@ -118,7 +161,7 @@ sources in `<root>/system/knowledge/projects.json`, so you only add them once:
 
 More ways to add sources:
 - `KNOWLEDGE_SOURCES` in `config.json`: loaded for **every** project. Paths, or
-  `{"id": "...", "path": "...", "kind": "auto|knowledge|docs"}` (`auto` detects the kind).
+  `{"id": "...", "path": "...", "kind": "auto|knowledge|symbols|docs"}` (`auto` detects the kind).
 - `"knowledge": [...]` at the top of a pipeline: extra sources for that pipeline.
 - `"knowledge": ["id", ...]` on an agent in a pipeline: that agent **only** sees those sources.
 
@@ -135,10 +178,10 @@ It's recomputed only when the task or the touched files change.
 
 | Tool | What it does |
 |------|--------------|
-| `search_knowledge` | Search components and doc sections. |
-| `get_component` | Summary, symbols and dependencies of one file. |
+| `search_knowledge` | Search components, doc sections and symbol descriptions; results list the matching symbols. |
+| `get_component` | Summary, symbols (with a one-line description) and dependencies of one file. |
 | `knowledge_neighbors` | Files that a file depends on / that depend on it. |
-| `find_symbol` | Where a class or function is defined. |
+| `find_symbol` | Where a class or function is defined and what it does: description, params, returns, raises, side effects, calls. |
 | `read_doc` | The doc of a file, or one section of it. |
 | `knowledge_status` | Build coverage of the project. |
 | `update_knowledge` | Generate or refresh knowledge for some files. |

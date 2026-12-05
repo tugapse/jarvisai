@@ -80,7 +80,8 @@ class MultiProjectKnowledge:
         out = []
         for label, (path, store) in sorted(self.stores.items()):
             stats = store.stats()
-            out.append({"project": label, "path": path, "components": stats["components"], "docs": stats["docs"]})
+            out.append({"project": label, "path": path, "components": stats["components"], "docs": stats["docs"],
+                        "symbols": stats.get("symbols", 0)})
         return out
 
     def resolve_project(self, name: Optional[str]) -> Optional[str]:
@@ -274,7 +275,8 @@ class MultiKnowledgeTools(KnowledgeTools):
     @tool
     def search_knowledge(self, **kwargs) -> Dict[str, Any]:
         """
-        Search the knowledge of your projects (component summaries and documentation) by meaning.
+        Search the knowledge of your projects (component summaries, documentation and the descriptions of
+        every class/function) by meaning.
         Use it first to find which project and file is responsible for something.
 
         Args:
@@ -283,7 +285,7 @@ class MultiKnowledgeTools(KnowledgeTools):
             top_k (int, optional): How many results. Default 6.
 
         Returns:
-            results: best-first list of {project, path, file, summary, doc_sections}. Pass 'path' to the other tools.
+            results: best-first list of {project, path, file, summary, doc_sections, symbols}. Pass 'path' to the other tools.
         """
         query = kwargs.get("query") or kwargs.get("search")
         if not query:
@@ -310,6 +312,8 @@ class MultiKnowledgeTools(KnowledgeTools):
                 entry["file"] = h["file"]
             if h.get("sections"):
                 entry["doc_sections"] = h["sections"]
+            if h.get("symbols"):
+                entry["symbols"] = h["symbols"]
             results.append(entry)
         return {"status": "SUCCESS", "results": results}
 
@@ -366,14 +370,15 @@ class MultiKnowledgeTools(KnowledgeTools):
     @tool
     def find_symbol(self, **kwargs) -> Dict[str, Any]:
         """
-        Find where a class, function, method or variable is defined, in any project.
+        Find where a class, function, method or variable is defined, in any project, and what it does
+        (description, params, returns, raises, side effects, calls) when described.
 
         Args:
             name (string): Symbol name, e.g. 'SessionManager'.
             project (string, optional): Only this project (name from list_projects). Default: all projects.
 
         Returns:
-            matches: list of {project, symbol, kind, signature, path, file}.
+            matches: list of {project, symbol, kind, signature, path, file, description, ...} (empty fields left out).
         """
         name = kwargs.get("name") or kwargs.get("symbol") or kwargs.get("query")
         if not name:

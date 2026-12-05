@@ -4,34 +4,61 @@ KnowledgeBuilder: generates a project's knowledge with the loaded LLM, one call 
 Python port of the `ai-create-code-documentation` / `ai-extract-knowledge` shell engine:
 - docs: Markdown per source file (task `code/create-code-documentation`);
 - knowledge: component JSON per source file (task `code/extract-knowledge`), with the file's
-  doc as extra context when it exists.
+  doc as extra context when it exists;
+- symbols: symbol-by-symbol reference JSON per source file (task `code/extract-symbols`): every
+  class, method and function with its own description, read from the code (the doc is a hint).
 
-Outputs mirror the source tree under <output>/docs and <output>/knowledge. A `.state.json` per
+Outputs mirror the source tree under <output>/docs, <output>/knowledge and <output>/symbols. A `.state.json` per
 kind keeps the source sha and status of every file, so `changed` mode needs no git and failed
 files are retried. The manifest ([source -> target] lines) is sent inline, filtered to the files
 the source refers to (the shell engine only sent its path, which a direct call cannot read).
 """
 
+import filecmp
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
-import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import ai.functions as func
+from ai.modules.knowledge.json_repair import repair as repair_json
 from ai.modules.knowledge.registry import KnowledgeRegistry, project_key, project_slug
-from ai.modules.knowledge.schema import looks_like_component, parse_component
+from ai.modules.knowledge.schema import looks_like_component, parse_component, parse_symbols
 from ai.modules.knowledge.sources import SourceSpec
 
-KINDS = ("docs", "knowledge")
+KINDS = ("docs", "knowledge", "symbols")
+JSON_KINDS = ("knowledge", "symbols")
+
+
+def parse_kinds(value: Any) -> Optional[List[str]]:
+    """
+    The kinds to build from 'docs,knowledge', ['docs', 'symbols'] or None (None: all of them).
+    Raises ValueError on an unknown kind, so a typo doesn't quietly build everything.
+    """
+    if value is None:
+        return None
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    kinds: List[str] = []
+    for item in items:
+        for part in str(item).split(","):
+            kind = part.strip().lower()
+            if not kind:
+                continue
+            if kind not in KINDS:
+                raise ValueError(f"unknown kind '{kind}' (use {', '.join(KINDS)})")
+            if kind not in kinds:
+                kinds.append(kind)
+    return kinds or None
 TASKS = {
     "docs": ("code/create-code-documentation", ".md"),
     "knowledge": ("code/extract-knowledge", ".json"),
+    "symbols": ("code/extract-symbols", ".json"),
 }
 MODES = ("missing", "changed", "all", "diff", "files")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"}
@@ -66,6 +93,9 @@ class BuildConfig:
     extensions: List[str]            # empty: every text file
     output_dir: str                  # absolute: <output>/docs and <output>/knowledge
     kinds: Tuple[str, ...] = KINDS
+    # Absolute folder the generated kinds are copied to after each build (e.g. <project>/.agents/knowledge),
+    # or None for no copy.
+    export_dir: Optional[str] = None
     # Sources whose output keeps the full file name (foo.ts -> foo.ts.md) because another source
     # has the same name without extension (foo.html). Filled by KnowledgeBuilder.scan().
     full_name_targets: set = field(default_factory=set)
@@ -93,8 +123,7 @@ class BuildConfig:
         return os.path.basename(self.project.rstrip(os.sep)) or "project"
 
     def source_specs(self) -> List[SourceSpec]:
-        return [SourceSpec(id=f"{self.name}-{kind}", path=self.kind_dir(kind), kind="docs" if kind == "docs" else "knowledge")
-                for kind in KINDS]
+        return [SourceSpec(id=f"{self.name}-{kind}", path=self.kind_dir(kind), kind=kind) for kind in KINDS]
 
 
 def _norm_exts(exts: Iterable[str]) -> List[str]:
@@ -117,11 +146,14 @@ def _resolve_exts(value: Any) -> Optional[List[str]]:
 
 def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = None, config: Any = None,
                          source_root: Optional[str] = None, extensions: Optional[Iterable[str]] = None,
-                         output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None) -> BuildConfig:
+                         output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None,
+                         export_dir: Optional[str] = None) -> BuildConfig:
     """
     Build settings for a project: explicit values, then the project's registry entry, then config,
     then defaults (source root 'src' when it exists, every text file, output <root>/knowledge/<slug>).
     Extensions 'all' or '*' (or an empty list) mean every text file.
+    export_dir: folder (relative to the project) the output is copied to after each build; ''
+    turns a saved one off. None keeps the saved value.
     """
     project = project_key(project)
     saved = registry.build_config(project) if registry else {}
@@ -151,9 +183,60 @@ def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = N
         out = os.path.join(os.path.expanduser(base), project_slug(project))
     out = os.path.abspath(os.path.expanduser(out))
 
-    chosen = tuple(k for k in (kinds or KINDS) if k in KINDS) or KINDS
+    export = saved.get("export") if export_dir is None else export_dir
+    if export:
+        export = os.path.expanduser(export)
+        export = os.path.normpath(export if os.path.isabs(export) else os.path.join(project, export))
+    else:
+        export = None
+
+    chosen = tuple(parse_kinds(kinds) or KINDS)
     return BuildConfig(project=project, source_root=os.path.normpath(os.path.abspath(root)),
-                       extensions=exts, output_dir=out, kinds=chosen)
+                       extensions=exts, output_dir=out, kinds=chosen, export_dir=export)
+
+
+def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:
+    """
+    Mirrors every generated kind folder (<output>/docs, knowledge, symbols) into <export_dir>/<kind>:
+    new and changed files are copied, files no longer in the output are removed. Build state files
+    stay out. Returns {"path", "copied", "removed"} (empty dict without an export_dir).
+    """
+    if not cfg.export_dir:
+        return {}
+    export = cfg.export_dir
+    if os.path.normpath(export) == os.path.normpath(cfg.output_dir):
+        raise ValueError("The export folder is the build output itself.")
+    copied = removed = 0
+    for kind in KINDS:
+        src_dir, dst_dir = cfg.kind_dir(kind), os.path.join(export, kind)
+        if not os.path.isdir(src_dir):
+            continue
+        wanted = set()
+        for dirpath, _, filenames in os.walk(src_dir):
+            for name in filenames:
+                if name == STATE_FILE or name.endswith(".tmp"):
+                    continue
+                src = os.path.join(dirpath, name)
+                rel = os.path.relpath(src, src_dir)
+                wanted.add(rel)
+                dst = os.path.join(dst_dir, rel)
+                try:
+                    if os.path.isfile(dst) and filecmp.cmp(src, dst, shallow=False):
+                        continue
+                except OSError:
+                    pass
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(src, dst)
+                copied += 1
+        for dirpath, dirnames, filenames in os.walk(dst_dir, topdown=False):
+            for name in filenames:
+                path = os.path.join(dirpath, name)
+                if os.path.relpath(path, dst_dir) not in wanted:
+                    os.remove(path)
+                    removed += 1
+            if dirpath != dst_dir and not os.listdir(dirpath):
+                os.rmdir(dirpath)
+    return {"path": export, "copied": copied, "removed": removed}
 
 
 def _root_dir() -> str:
@@ -165,30 +248,37 @@ def _root_dir() -> str:
 
 # --------------------------------------------------------------------------- llm
 
+_LEADING_THINK_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.S)
+
+
 def default_llm_call(llm: Any) -> LLMCall:
-    """LLM call through ai.direct.ask (same path as `ai --task ... -o file`)."""
+    """
+    The model's whole reply, read straight from llm.chat. Not through ai.direct.ask: its display
+    chain takes a '<think>' quoted from the source for the model's own thinking and drops the rest.
+    Only a thinking block at the very start is removed.
+    """
     def call(messages: List[Dict[str, str]], system_prompt: str) -> str:
-        from ai.direct import ask
-        out = os.path.join(tempfile.gettempdir(), f"kb_build_{os.getpid()}_{threading.get_ident()}.md")
+        from ai.tools.tool_registry import ToolRegistry
         previous = getattr(llm, "system_prompt", None)
+        intercept = getattr(llm, "intercept_tools", None)
         try:
             try:
                 llm.system_prompt = system_prompt
+                # a '____' or '<|' quoted from the source must not be taken for a tool call
+                llm.intercept_tools = False
             except Exception:
                 pass
-            if os.path.exists(out):
-                os.remove(out)
-            ask(llm, messages, write_to_file=True, output_filename=out, hide_think_anim=True,
-                print_output=False, stream=True)
-            with open(out, "r", encoding="utf-8") as f:
-                return f.read()
+            output = llm.chat(messages, stream=True)
+            tokens = [output] if isinstance(output, (str, dict)) else output
+            text = "".join(ToolRegistry.as_text(t) or "" for t in tokens)
+            return _LEADING_THINK_RE.sub("", text, count=1)
         finally:
             try:
                 llm.system_prompt = previous
+                if intercept is not None:
+                    llm.intercept_tools = intercept
             except Exception:
                 pass
-            if os.path.exists(out):
-                os.remove(out)
     return call
 
 
@@ -235,12 +325,57 @@ def clean_output(kind: str, text: str) -> str:
     m = _FENCE_RE.match(text)
     if m:
         text = m.group(1).strip()
-    if kind == "knowledge":
+    if kind in JSON_KINDS:
+        raw = text
         start, end = text.find("{"), text.rfind("}")
         if start > 0 or (end != -1 and end < len(text) - 1):
             if start != -1 and end > start:
                 text = text[start:end + 1]
+        text = _repair_json(text, raw[start:] if start != -1 else raw)
     return text + "\n"
+
+
+def _repair_json(text: str, untrimmed: str) -> str:
+    """
+    JSON that doesn't parse goes through json_repair: the repaired text when it parses, else the
+    text as it was (validation then rejects it). The untrimmed variant (from the first '{' to the
+    end) covers output cut off before its last '}'.
+    """
+    try:
+        json.loads(text)
+        return text
+    except ValueError:
+        pass
+    for candidate in dict.fromkeys((text, untrimmed.strip())):
+        repaired = repair_json(candidate)
+        if repaired is not None:
+            return repaired.strip()
+    return text
+
+
+def pin_source_path(kind: str, text: str, rel: str) -> str:
+    """Valid symbols JSON gets source_path set to the file it was built from: models sometimes add 'src/'."""
+    if kind != "symbols":
+        return text
+    data = json.loads(text)
+    want = "/" + rel.replace(os.sep, "/").lstrip("/")
+    if data.get("source_path") == want:
+        return text
+    data["source_path"] = want
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def _schema_error(e: Exception) -> str:
+    """'symbols.3.name: Value error, symbol name is required' rather than pydantic's '1 validation error for ...'."""
+    errors = getattr(e, "errors", None)
+    if callable(errors):
+        try:
+            first = errors()[0]
+            where = ".".join(str(p) for p in first.get("loc", ()))
+            return f"{where}: {first.get('msg', '')}" if where else str(first.get("msg", ""))
+        except Exception:
+            pass
+    return str(e).splitlines()[0]
 
 
 def validate_output(kind: str, text: str) -> Optional[str]:
@@ -257,7 +392,17 @@ def validate_output(kind: str, text: str) -> Optional[str]:
         try:
             parse_component(data)
         except Exception as e:
-            return f"schema: {str(e).splitlines()[0]}"
+            return f"schema: {_schema_error(e)}"
+        return None
+    if kind == "symbols":
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            return f"invalid JSON: {e}"
+        try:
+            parse_symbols(data)
+        except Exception as e:
+            return f"schema: {_schema_error(e)}"
         return None
     if len(text.split()) < 20:
         return "documentation too short"
@@ -308,11 +453,13 @@ class KnowledgeBuilder:
         """
         root = self.config.source_root
         output = self.config.output_dir + os.sep
+        export = (self.config.export_dir + os.sep) if self.config.export_dir else None
         ignored = self._git_ignored(root) if self.config.all_files else set()
         out = []
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")
-                                 and not (os.path.join(dirpath, d) + os.sep).startswith(output))
+                                 and not (os.path.join(dirpath, d) + os.sep).startswith(output)
+                                 and not (export and (os.path.join(dirpath, d) + os.sep).startswith(export)))
             for name in filenames:
                 rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
                 if rel not in ignored and self._wanted(os.path.join(dirpath, name)):
@@ -522,7 +669,7 @@ class KnowledgeBuilder:
         task = self._template(TASKS[kind][0])
 
         content = source
-        if kind == "knowledge":
+        if kind in JSON_KINDS:
             doc = self.config.target_path("docs", rel)
             if os.path.isfile(doc):
                 content = self._read_text(doc) + DOC_SEPARATOR + source
@@ -563,6 +710,7 @@ class KnowledgeBuilder:
                     break
                 error = validate_output(kind, text)
                 if error is None:
+                    text = pin_source_path(kind, text, rel)
                     break
                 from ai.chat.chat import ChatRoles
                 from ai.core.llms.base_llm import BaseModel
@@ -705,11 +853,37 @@ class KnowledgeService:
         self.registry.set_build_config(
             cfg.project, source_root=os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/"),
             extensions=cfg.extensions, output=cfg.output_dir)
+        self.save_export(cfg)
         self.register_outputs(cfg)
         if self.store is not None:
             for rel in report["done"]:
                 self.store.clear_stale(os.path.join(cfg.source_root, rel))
+        report["export"] = self._export(cfg)
         return report
+
+    def save_export(self, cfg: BuildConfig) -> None:
+        """Remembers the export folder (relative to the project when inside it), or that there is none."""
+        value = ""
+        if cfg.export_dir:
+            rel = os.path.relpath(cfg.export_dir, cfg.project)
+            value = cfg.export_dir if rel.startswith("..") else rel.replace(os.sep, "/")
+        self.registry.set_build_config(cfg.project, export=value)
+
+    def export(self, project: str, **overrides) -> Dict[str, Any]:
+        """Copies the project's current output to its export folder now, without building."""
+        cfg = self.build_config(project, **overrides)
+        self.save_export(cfg)
+        return export_outputs(cfg)
+
+    @staticmethod
+    def _export(cfg: BuildConfig) -> Dict[str, Any]:
+        if not cfg.export_dir:
+            return {}
+        try:
+            return export_outputs(cfg)
+        except Exception as e:
+            func.error(f"Knowledge: could not export to {cfg.export_dir}: {e}")
+            return {"path": cfg.export_dir, "error": str(e)}
 
     def register_outputs(self, cfg: BuildConfig) -> None:
         """Registers the generated folders as the project's sources and (re)loads them in the store."""
