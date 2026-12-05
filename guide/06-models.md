@@ -148,6 +148,7 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `verbose` | llama.cpp logging. |
 | `enable_thinking` | Passed to the model's chat template on every request (e.g. Qwen 3.x). Only when set: without it the template decides (Qwen 3.5 doesn't think, Qwen 3 does). |
 | `chat_template_kwargs` | Any other chat template variables, e.g. `{"enable_thinking": false}`. Wins over `enable_thinking`. |
+| `stop` | Optional list of strings that end the generation. None by default: the chat template ends the turn. |
 | `presence_penalty`, `frequency_penalty`, `repeat_penalty` | Passed on every request, only when set: without them llama.cpp's defaults apply (0, 0 and 1.0). |
 
 GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
