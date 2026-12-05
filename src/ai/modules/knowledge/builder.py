@@ -175,9 +175,13 @@ def default_llm_call(llm: Any) -> LLMCall:
         from ai.direct import ask
         out = os.path.join(tempfile.gettempdir(), f"kb_build_{os.getpid()}_{threading.get_ident()}.md")
         previous = getattr(llm, "system_prompt", None)
+        intercept = getattr(llm, "intercept_tools", None)
         try:
             try:
                 llm.system_prompt = system_prompt
+                # the output is read whole: a '____' or '<|' quoted from the source must not
+                # be taken for a tool call and cut the stream
+                llm.intercept_tools = False
             except Exception:
                 pass
             if os.path.exists(out):
@@ -189,6 +193,8 @@ def default_llm_call(llm: Any) -> LLMCall:
         finally:
             try:
                 llm.system_prompt = previous
+                if intercept is not None:
+                    llm.intercept_tools = intercept
             except Exception:
                 pass
             if os.path.exists(out):
