@@ -172,18 +172,18 @@ class TestOutputChecks:
         assert clean_output("symbols", 'Here: {"source_path": "/a.py", "symbols": []} done') == \
             '{"source_path": "/a.py", "symbols": []}\n'
 
-    def test_default_llm_call_turns_tool_interception_off(self, monkeypatch):
-        import ai.direct
-        llm = SimpleNamespace(system_prompt="orig", intercept_tools=True)
+    def test_default_llm_call_keeps_quoted_tokens(self):
         seen = {}
 
-        def fake_ask(model, messages, output_filename=None, **kw):
-            seen["intercept"] = model.intercept_tools
-            with open(output_filename, "w") as f:
-                f.write("handles ____@tool and <|im_end|> tokens")
-        monkeypatch.setattr(ai.direct, "ask", fake_ask)
+        class Model:
+            system_prompt, intercept_tools = "orig", True
+
+            def chat(self, messages, stream=True):
+                seen["intercept"] = self.intercept_tools
+                yield from ["<think>plan</think>\n", "handles ____@tool, <|im_end|> ", "and <think> tags"]
+        llm = Model()
         out = builder_mod.default_llm_call(llm)([], "sys")
-        assert "<|im_end|>" in out and seen["intercept"] is False
+        assert out == "handles ____@tool, <|im_end|> and <think> tags" and seen["intercept"] is False
         assert llm.intercept_tools is True and llm.system_prompt == "orig"
 
     def test_pin_source_path(self):
