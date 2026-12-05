@@ -14,10 +14,12 @@ files are retried. The manifest ([source -> target] lines) is sent inline, filte
 the source refers to (the shell engine only sent its path, which a direct call cannot read).
 """
 
+import filecmp
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -91,6 +93,9 @@ class BuildConfig:
     extensions: List[str]            # empty: every text file
     output_dir: str                  # absolute: <output>/docs and <output>/knowledge
     kinds: Tuple[str, ...] = KINDS
+    # Absolute folder the generated kinds are copied to after each build (e.g. <project>/.agents/knowledge),
+    # or None for no copy.
+    export_dir: Optional[str] = None
     # Sources whose output keeps the full file name (foo.ts -> foo.ts.md) because another source
     # has the same name without extension (foo.html). Filled by KnowledgeBuilder.scan().
     full_name_targets: set = field(default_factory=set)
@@ -141,11 +146,14 @@ def _resolve_exts(value: Any) -> Optional[List[str]]:
 
 def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = None, config: Any = None,
                          source_root: Optional[str] = None, extensions: Optional[Iterable[str]] = None,
-                         output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None) -> BuildConfig:
+                         output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None,
+                         export_dir: Optional[str] = None) -> BuildConfig:
     """
     Build settings for a project: explicit values, then the project's registry entry, then config,
     then defaults (source root 'src' when it exists, every text file, output <root>/knowledge/<slug>).
     Extensions 'all' or '*' (or an empty list) mean every text file.
+    export_dir: folder (relative to the project) the output is copied to after each build; ''
+    turns a saved one off. None keeps the saved value.
     """
     project = project_key(project)
     saved = registry.build_config(project) if registry else {}
@@ -175,9 +183,60 @@ def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = N
         out = os.path.join(os.path.expanduser(base), project_slug(project))
     out = os.path.abspath(os.path.expanduser(out))
 
+    export = saved.get("export") if export_dir is None else export_dir
+    if export:
+        export = os.path.expanduser(export)
+        export = os.path.normpath(export if os.path.isabs(export) else os.path.join(project, export))
+    else:
+        export = None
+
     chosen = tuple(parse_kinds(kinds) or KINDS)
     return BuildConfig(project=project, source_root=os.path.normpath(os.path.abspath(root)),
-                       extensions=exts, output_dir=out, kinds=chosen)
+                       extensions=exts, output_dir=out, kinds=chosen, export_dir=export)
+
+
+def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:
+    """
+    Mirrors every generated kind folder (<output>/docs, knowledge, symbols) into <export_dir>/<kind>:
+    new and changed files are copied, files no longer in the output are removed. Build state files
+    stay out. Returns {"path", "copied", "removed"} (empty dict without an export_dir).
+    """
+    if not cfg.export_dir:
+        return {}
+    export = cfg.export_dir
+    if os.path.normpath(export) == os.path.normpath(cfg.output_dir):
+        raise ValueError("The export folder is the build output itself.")
+    copied = removed = 0
+    for kind in KINDS:
+        src_dir, dst_dir = cfg.kind_dir(kind), os.path.join(export, kind)
+        if not os.path.isdir(src_dir):
+            continue
+        wanted = set()
+        for dirpath, _, filenames in os.walk(src_dir):
+            for name in filenames:
+                if name == STATE_FILE or name.endswith(".tmp"):
+                    continue
+                src = os.path.join(dirpath, name)
+                rel = os.path.relpath(src, src_dir)
+                wanted.add(rel)
+                dst = os.path.join(dst_dir, rel)
+                try:
+                    if os.path.isfile(dst) and filecmp.cmp(src, dst, shallow=False):
+                        continue
+                except OSError:
+                    pass
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(src, dst)
+                copied += 1
+        for dirpath, dirnames, filenames in os.walk(dst_dir, topdown=False):
+            for name in filenames:
+                path = os.path.join(dirpath, name)
+                if os.path.relpath(path, dst_dir) not in wanted:
+                    os.remove(path)
+                    removed += 1
+            if dirpath != dst_dir and not os.listdir(dirpath):
+                os.rmdir(dirpath)
+    return {"path": export, "copied": copied, "removed": removed}
 
 
 def _root_dir() -> str:
@@ -394,11 +453,13 @@ class KnowledgeBuilder:
         """
         root = self.config.source_root
         output = self.config.output_dir + os.sep
+        export = (self.config.export_dir + os.sep) if self.config.export_dir else None
         ignored = self._git_ignored(root) if self.config.all_files else set()
         out = []
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")
-                                 and not (os.path.join(dirpath, d) + os.sep).startswith(output))
+                                 and not (os.path.join(dirpath, d) + os.sep).startswith(output)
+                                 and not (export and (os.path.join(dirpath, d) + os.sep).startswith(export)))
             for name in filenames:
                 rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
                 if rel not in ignored and self._wanted(os.path.join(dirpath, name)):
@@ -792,11 +853,37 @@ class KnowledgeService:
         self.registry.set_build_config(
             cfg.project, source_root=os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/"),
             extensions=cfg.extensions, output=cfg.output_dir)
+        self.save_export(cfg)
         self.register_outputs(cfg)
         if self.store is not None:
             for rel in report["done"]:
                 self.store.clear_stale(os.path.join(cfg.source_root, rel))
+        report["export"] = self._export(cfg)
         return report
+
+    def save_export(self, cfg: BuildConfig) -> None:
+        """Remembers the export folder (relative to the project when inside it), or that there is none."""
+        value = ""
+        if cfg.export_dir:
+            rel = os.path.relpath(cfg.export_dir, cfg.project)
+            value = cfg.export_dir if rel.startswith("..") else rel.replace(os.sep, "/")
+        self.registry.set_build_config(cfg.project, export=value)
+
+    def export(self, project: str, **overrides) -> Dict[str, Any]:
+        """Copies the project's current output to its export folder now, without building."""
+        cfg = self.build_config(project, **overrides)
+        self.save_export(cfg)
+        return export_outputs(cfg)
+
+    @staticmethod
+    def _export(cfg: BuildConfig) -> Dict[str, Any]:
+        if not cfg.export_dir:
+            return {}
+        try:
+            return export_outputs(cfg)
+        except Exception as e:
+            func.error(f"Knowledge: could not export to {cfg.export_dir}: {e}")
+            return {"path": cfg.export_dir, "error": str(e)}
 
     def register_outputs(self, cfg: BuildConfig) -> None:
         """Registers the generated folders as the project's sources and (re)loads them in the store."""

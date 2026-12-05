@@ -123,4 +123,17 @@ def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:
     text = f" {color}{label}{R.RESET}{R.GREY}{sep}{' · '.join(stats)} "
     width = min((width or R.terminal_width()) - 1, 100)
     rule = "─" * max(3, width - 3 - R.visible_len(text))
-    return f"\n{R.GREY}──{text}{rule}{R.RESET}\n  {R.GREY}output: {_home(report.get('output') or '')}{R.RESET}"
+    out = f"\n{R.GREY}──{text}{rule}{R.RESET}\n  {R.GREY}output: {_home(report.get('output') or '')}{R.RESET}"
+    export = report.get("export")
+    if export:
+        out += "\n" + render_export(export)
+    return out
+
+
+def render_export(export: Dict[str, Any]) -> str:
+    """One line about the copy of the knowledge into the project."""
+    path = _home(export.get("path") or "")
+    if export.get("error"):
+        return f"  {R.RED}export to {path} failed: {export['error']}{R.RESET}"
+    return (f"  {R.GREY}copied to: {path} ({_plural(export.get('copied', 0), 'file')} copied, "
+            f"{export.get('removed', 0)} removed){R.RESET}")
