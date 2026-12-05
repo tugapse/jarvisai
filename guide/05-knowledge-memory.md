@@ -87,6 +87,7 @@ This repo's own knowledge is in `_knowledge/` (JSON) and `_docs/` (Markdown).
 ./run.sh knowledge build --mode all           # regenerate everything
 ./run.sh knowledge build --mode diff:master   # files changed vs a branch
 ./run.sh knowledge build --files src/app/main.py --only knowledge
+./run.sh knowledge build --export                # also copy it into the project (.agents/knowledge)
 ./run.sh knowledge list                          # what's registered here, and coverage
 ```
 
@@ -107,11 +108,21 @@ several minutes). The default configs stop at 8k output tokens, which cuts the s
 | `--files` | — | Only these files, comma separated. |
 | `--max` | no limit | Stop after N files. |
 | `--force` | off | Regenerate files that are up to date. |
+| `--export [DIR]` | off (`DIR`: `.agents/knowledge`) | After the build, copy the output into `DIR` in the project. Saved for the project; `--no-export` stops it. |
 
 **Output:** `<root>/knowledge/<project>-<hash>/docs/`, `.../knowledge/` and `.../symbols/`, mirroring
 the source tree (`KNOWLEDGE_OUTPUT_DIR` changes the base). A `.state.json` in each keeps the hash and status of
 every source file, so `changed` needs no git and failed files are retried next time. Folders like
 `.git`, `node_modules`, `.venv`, `dist` and `build` are skipped.
+
+**A copy in the project.** `--export` copies `docs/`, `knowledge/` and `symbols/` into the project
+after the build (default `<project>/.agents/knowledge/`), so the knowledge can be committed with the
+code or read by other tools. The copy is a mirror: new and changed files are copied, files no longer
+in the output are removed, and the `.state.json` files stay out. The folder is saved with the
+project's build settings, so every later build copies too, from the CLI, the server or
+`update_knowledge`; `--no-export` turns it off. With nothing to build, `--export` copies the current
+output right away. Agents still load the knowledge from `<root>/knowledge/`, not from the copy, and
+the export folder is never scanned as source.
 
 **Which files.** Without `--ext` (and with nothing saved or configured), every text file is
 documented, except: hidden files and folders, files git ignores, binaries (images, fonts,

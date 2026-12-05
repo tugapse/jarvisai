@@ -311,6 +311,37 @@ class TestServiceAndRegistry:
         assert card["summary"].startswith("Summary of app/main.py") and card["doc"]["path"] == "app/main.md"
         assert store.stale_keys() == []      # regenerated knowledge is current again
 
+    def test_export_copies_outputs_into_the_project_and_is_remembered(self, project, registry, tmp_path):
+        service = KnowledgeService(store=None, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb"),
+                                                                      "KNOWLEDGE_EXTENSIONS": ["py"]})
+        report = service.build(str(project), llm_call=FakeLLM(), export_dir=".agents/knowledge")
+        export = project / ".agents" / "knowledge"
+        assert report["export"]["path"] == str(export) and report["export"]["copied"] == 6
+        assert (export / "docs" / "app" / "main.md").is_file()
+        assert (export / "knowledge" / "app" / "util.json").is_file()
+        assert (export / "symbols").is_dir()
+        assert not list(export.rglob(".state.json"))
+        assert registry.get(str(project))["build"]["export"] == ".agents/knowledge"
+
+        # Later builds export without the flag; a file gone from the output goes from the copy too.
+        stale = export / "docs" / "app" / "old.md"
+        stale.write_text("gone")
+        report = service.build(str(project), llm_call=FakeLLM(), files=["app/main.py"], force=True)
+        assert report["export"]["removed"] == 1 and not stale.exists()
+
+        # '' turns it off.
+        assert service.export(str(project), export_dir="") == {}
+        assert registry.get(str(project))["build"]["export"] == ""
+        assert service.build(str(project), llm_call=FakeLLM())["export"] == {}
+
+    def test_export_folder_is_never_scanned_as_source(self, project, tmp_path):
+        cfg = make_config(project, tmp_path)
+        cfg.source_root = str(project)
+        cfg.export_dir = str(project / "kbcopy")
+        (project / "kbcopy").mkdir()
+        (project / "kbcopy" / "x.py").write_text("x = 1\n")
+        assert not any(f.startswith("kbcopy/") for f in KnowledgeBuilder(cfg).scan())
+
     def test_module_loads_registered_sources_for_a_project(self, project, registry, tmp_path):
         service = KnowledgeService(store=None, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb")})
         service.build(str(project), llm_call=FakeLLM())
