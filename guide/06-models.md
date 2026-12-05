@@ -102,7 +102,7 @@ pick one with `--server PORT`. No pairing is needed (see
 | Folder | Configs |
 |--------|---------|
 | (root) | `default` (Gemma 4 E4B GGUF), `jarvis-remote` |
-| `agents/` | `default`, `flash`, `lite`, `gemma4-gguf`, `gemma4-26b-gguf`, `gemma4-100k`, `qwen36-35b-gguf` |
+| `agents/` | `default`, `flash`, `lite`, `gemma4-gguf`, `gemma4-26b-gguf`, `gemma4-100k`, `gemma4-kb`, `qwen36-35b-gguf` |
 | `chat/` | `default` |
 | `other/` | DeepSeek R1, Gemini (2.5, 2.5 Pro, flash), Gemma (GGUF and HF), Llama 3.1, Qwen 3 (GGUF CPU/GPU, HF), `jarvis-remote` |
 
@@ -144,9 +144,11 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `mmproj_filename` | Optional vision projector in the same repo; enables images. |
 | `n_gpu_layers` | Layers on the GPU. `-1` = all, `0` = CPU only. |
 | `n_ctx` | Context window (default 2048 if not set; set it). |
+| `type_k`, `type_v` | KV cache type (ggml type number, e.g. `8` = q8_0): about half the context memory of the f16 default, so more layers fit on the GPU. `type_v` needs flash attention (on by default). |
 | `verbose` | llama.cpp logging. |
 | `enable_thinking` | Passed to the model's chat template on every request (e.g. Qwen 3.x). Only when set: without it the template decides (Qwen 3.5 doesn't think, Qwen 3 does). |
 | `chat_template_kwargs` | Any other chat template variables, e.g. `{"enable_thinking": false}`. Wins over `enable_thinking`. |
+| `stop` | Optional list of strings that end the generation. None by default: the chat template ends the turn. |
 | `presence_penalty`, `frequency_penalty`, `repeat_penalty` | Passed on every request, only when set: without them llama.cpp's defaults apply (0, 0 and 1.0). |
 
 GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
