@@ -133,3 +133,11 @@ def test_models_server_actions():
 def test_models_load_force_and_no_wait_exclude_each_other():
     with pytest.raises(SystemExit):
         parse("models", "load", "small", "--force", "--no-wait")
+
+
+def test_knowledge_build_only_takes_several_kinds(capsys):
+    assert parse("knowledge", "build", "--only", "docs,knowledge").kb_only == ["docs", "knowledge"]
+    assert parse("knowledge", "build").kb_only is None
+    with pytest.raises(SystemExit):
+        parse("knowledge", "build", "--only", "doc")
+    assert "unknown kind 'doc'" in capsys.readouterr().err

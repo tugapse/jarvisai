@@ -49,7 +49,8 @@ def register(subparsers, parent):
     build.add_argument("build_knowledge", nargs="?", metavar="SRC", help="Source root (default: src/ if it exists, else .)")
     build.add_argument("--mode", dest="kb_mode", metavar="MODE",
                        help="missing | changed (default) | all | diff[:branch]")
-    build.add_argument("--only", dest="kb_only", choices=["docs", "knowledge", "symbols"], help="Generate only docs, knowledge or symbols")
+    build.add_argument("--only", dest="kb_only", type=_kinds_arg, metavar="KINDS",
+                       help="Generate only these kinds, comma separated: docs, knowledge, symbols (default: all)")
     build.add_argument("--ext", dest="kb_ext", metavar="EXTS", help="Source extensions, comma separated, or 'all' for every text file (default: the last build's, then KNOWLEDGE_EXTENSIONS, then all)")
     build.add_argument("--files", dest="kb_files", metavar="FILES", help="Only these files, comma separated")
     build.add_argument("--max", dest="kb_max", type=int, metavar="N", help="Stop after N files")
@@ -84,10 +85,19 @@ class _JoinMessage(argparse.Action):
             namespace.msg = text
 
 
+def _kinds_arg(value: str):
+    """--only docs,knowledge -> ['docs', 'knowledge'] (argparse reports an unknown kind)."""
+    from ai.modules.knowledge.builder import parse_kinds
+    try:
+        return parse_kinds(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e))
+
+
 def add_legacy(parser):
     parser.add_argument("--build-knowledge", nargs="?", const="", metavar="SRC", help=SUPPRESS)
     parser.add_argument("--kb-mode", metavar="MODE", help=SUPPRESS)
-    parser.add_argument("--kb-only", choices=["docs", "knowledge", "symbols"], help=SUPPRESS)
+    parser.add_argument("--kb-only", type=_kinds_arg, help=SUPPRESS)
     parser.add_argument("--kb-ext", metavar="EXTS", help=SUPPRESS)
     parser.add_argument("--kb-files", metavar="FILES", help=SUPPRESS)
     parser.add_argument("--kb-max", type=int, metavar="N", help=SUPPRESS)
@@ -164,7 +174,7 @@ def build(prog, args, directory_manager) -> None:
     overrides = {
         "source_root": args.build_knowledge or None,
         "extensions": [args.kb_ext] if args.kb_ext else None,
-        "kinds": [args.kb_only] if args.kb_only else None,
+        "kinds": args.kb_only,
     }
     options = dict(mode=args.kb_mode, files=files, max_files=args.kb_max or None, force=args.kb_force)
     try:

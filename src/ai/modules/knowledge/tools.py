@@ -225,7 +225,7 @@ class KnowledgeTools(ToolCategory):
         Args:
             path (string): Folder (or file) inside the project, e.g. '@ROOT/docs'.
             id (string, optional): Name for this source. Default: the folder name.
-            kind (string, optional): auto, knowledge (JSON only) or docs (Markdown only). Default auto.
+            kind (string, optional): auto, knowledge (component JSON), symbols (symbol JSON) or docs (Markdown). Default auto.
 
         Returns:
             Number of components and docs loaded.
@@ -286,14 +286,16 @@ class KnowledgeTools(ToolCategory):
     @tool
     def update_knowledge(self, **kwargs) -> Dict[str, Any]:
         """
-        Generate or refresh the project's knowledge base (documentation + component knowledge) with the model,
-        a few source files per call. Use it to create the knowledge of a project that has none, or to update
-        the files you changed. Each file takes one or two model calls, so keep batches small.
+        Generate or refresh the project's knowledge base (documentation, component knowledge and the symbol
+        reference) with the model, a few source files per call. Use it to create the knowledge of a project
+        that has none, or to update the files you changed. Each file takes one model call per kind, so keep
+        batches small.
 
         Args:
             paths (list, optional): Source files to (re)generate, e.g. '@ROOT/src/app/main.py'. Repeat the tag per file.
             mode (string, optional): Without paths: missing, changed (default: missing or outdated) or all.
             max_files (int, optional): Files to process in this call. Default 3, maximum 10.
+            kinds (list, optional): Only these kinds: docs, knowledge, symbols. Default: all three.
 
         Returns:
             done / failed files and how many are still remaining; call again to continue.
@@ -313,8 +315,14 @@ class KnowledgeTools(ToolCategory):
             max_files = max(1, min(10, int(kwargs.get("max_files", 3) or 3)))
         except (TypeError, ValueError):
             max_files = 3
+        from ai.modules.knowledge.builder import parse_kinds
         try:
-            report = service.build(get_project_root(), llm=self.llm, mode=mode, files=paths, max_files=max_files)
+            kinds = parse_kinds(kwargs.get("kinds") or kwargs.get("kind") or kwargs.get("only"))
+        except ValueError as e:
+            return {"status": "FAILED", "error": str(e)}
+        try:
+            report = service.build(get_project_root(), llm=self.llm, mode=mode, files=paths, max_files=max_files,
+                                   kinds=kinds)
         except Exception as e:
             func.error(f"update_knowledge failed: {e}")
             return {"status": "FAILED", "error": str(e)}
