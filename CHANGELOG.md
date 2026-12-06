@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.29.0] - 2026-12-06
+
+### Features
+- feat(agents): Add the `chat` pipeline: one read-only agent that answers in an editor chat and proposes changes as SEARCH/REPLACE patches
+- feat(server): Agent runs take `system_prompt` (a client's persona) and stream the answer as it is written (`answer_token` events); API level 5
+
 ## [v3.28.0] - 2026-12-06
 
 ### Features
