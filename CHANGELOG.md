@@ -1,5 +1,18 @@
 # Changelog
 
+## [v3.31.0] - 2026-12-06
+
+### Features
+- feat(server): Agent runs can compact a session (`action: "compact"` with `session_id`), as the TUI's /compact: context compressed, memory consolidated, a message says what was done (API level 7)
+- feat(server): GET /api/v1/agent/pipelines returns each pipeline's slash `command` (/plan, /knowledge) for clients
+
+### Bug Fixes
+- fix(cli): No abbreviated top-level options, so `ai knowledge build --mode` is not read as `--model`
+- fix(agents): The read-only chat agent answers with the file instead of calling write_file: its prompt says so, and an unauthorized write tool gets that hint
+
+### Documentation
+- docs: VS Code section in the server guide
+
 ## [v3.30.0] - 2026-12-06
 
 ### Features
