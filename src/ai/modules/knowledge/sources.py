@@ -56,7 +56,10 @@ def parse_source_entry(entry: Any, base_dir: Optional[str] = None) -> Optional[S
     if path.startswith("@ROOT"):
         path = path[len("@ROOT"):].lstrip("/\\") or "."
     if not os.path.isabs(path):
-        path = os.path.join(base_dir or os.getcwd(), path)
+        if not base_dir:
+            from ai.tools.base import working_directory
+            base_dir = working_directory()
+        path = os.path.join(base_dir, path)
     path = os.path.normpath(os.path.abspath(path))
 
     kind = str(kind).strip().lower()

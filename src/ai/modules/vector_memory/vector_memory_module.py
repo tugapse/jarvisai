@@ -1,5 +1,7 @@
 import threading
-from typing import Any, Optional
+from typing import Any, Dict, Optional
+
+MAX_CACHED_INSTANCES = 32  # (scope, session) pairs kept open; the oldest is dropped beyond
 import ai.functions as func
 from ai.modules.base_module import BaseModule
 from ai.core.llms.base_llm import BaseModel
@@ -25,6 +27,7 @@ class VectorMemoryModule(BaseModule):
         super().__init__(module_name="vector_memory", **kwargs)
         self.kwargs = kwargs
         self._lock = threading.Lock()
+        self._instances: Dict[tuple, VectorMemory] = {}
 
     def initialize(self, session_id: str, llm: Optional[BaseModel], scope_key: Optional[str] = None):
         """
@@ -40,11 +43,15 @@ class VectorMemoryModule(BaseModule):
         """
         scope_key = scope_key or session_id
         with self._lock:
-            if self._instance is not None and getattr(self._instance, "scope_key", None) == scope_key:
-                self._instance.session_id = session_id
-                if llm is not None and self._instance.llm is not None:
-                    self._instance.llm.llm = llm
-                return
+            # One instance per (scope, session): several agent runs (server) may use memory at
+            # once, each tagging its own session; they share the scope's collection and embedder.
+            cached = self._instances.get((scope_key, session_id))
+            if cached is not None:
+                if llm is not None and cached.llm is not None:
+                    cached.llm.llm = llm
+                self._instance = cached
+                self._is_initialized = True
+                return cached
 
             func.log(f"Initializing VectorMemory (scope {scope_key})...")
             try:
@@ -56,11 +63,16 @@ class VectorMemoryModule(BaseModule):
                     **self.kwargs
                 )
                 self._is_initialized = True
+                self._instances[(scope_key, session_id)] = self._instance
+                while len(self._instances) > MAX_CACHED_INSTANCES:
+                    self._instances.pop(next(iter(self._instances)))
                 func.log("VectorMemoryModule initialized successfully.")
+                return self._instance
             except Exception as e:
                 func.error(f"VectorMemory could not start: {e}")
                 self._instance = None
                 self._is_initialized = False
+                return None
 
     def get_instance(self) -> Optional[VectorMemory]:
         """
@@ -74,5 +86,6 @@ class VectorMemoryModule(BaseModule):
     def shutdown(self):
         """Handles any cleanup for the vector memory."""
         func.log("Shutting down VectorMemoryModule.")
+        self._instances.clear()
         self._instance = None
         self._is_initialized = False

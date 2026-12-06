@@ -10,6 +10,12 @@ from typing import Dict, Any, Optional, List
 import ai.functions as func
 from ai.services.directory_manager import DirectoryManager
 
+
+def _working_directory() -> str:
+    """The agent run's folder (server runs) or the process cwd: where sessions are stored."""
+    from ai.tools.base import working_directory
+    return working_directory()
+
 class AgentSessionManager:
     """
     Manages persistence for agent sessions.
@@ -65,7 +71,7 @@ class AgentSessionManager:
                                Defaults to the current working directory if None.
         """
         # 1. User working dir (hashed)
-        self.working_directory = os.path.normpath(os.path.abspath(working_directory or os.getcwd()))
+        self.working_directory = os.path.normpath(os.path.abspath(working_directory or _working_directory()))
         self.parent_dir = hashlib.sha256(self.working_directory.encode("utf-8")).hexdigest()[:16]
         self.session_id = session_id
 
@@ -315,7 +321,7 @@ class AgentSessionManager:
         Returns:
             list: A list of dictionaries, each containing 'session_id', 'filename', and 'user_request'.
         """
-        normalized_dir = os.path.normpath(os.path.abspath(working_directory or os.getcwd()))
+        normalized_dir = os.path.normpath(os.path.abspath(working_directory or _working_directory()))
         parent_dir = hashlib.sha256(normalized_dir.encode("utf-8")).hexdigest()[:16]
 
         storage_dir = os.path.join(AgentSessionManager._get_agents_storage_root(), parent_dir)
@@ -380,7 +386,7 @@ class AgentSessionManager:
             A list of dicts with 'session_id', 'user_request', 'last_user_message',
             'updated_at' (epoch seconds), 'turns' (committed states) and 'iteration'.
         """
-        normalized_dir = os.path.normpath(os.path.abspath(working_directory or os.getcwd()))
+        normalized_dir = os.path.normpath(os.path.abspath(working_directory or _working_directory()))
         parent_dir = hashlib.sha256(normalized_dir.encode("utf-8")).hexdigest()[:16]
         storage_dir = os.path.join(AgentSessionManager._get_agents_storage_root(), parent_dir)
         if not os.path.isdir(storage_dir):

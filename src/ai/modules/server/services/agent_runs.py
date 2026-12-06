@@ -144,23 +144,63 @@ class AgentRun:
                       "data": {"decision": "no", "cancelled": True}})
 
 
+DEFAULT_MAX_RUNS = 2
+RETAIN_FINISHED_SECONDS = 600  # a finished run stays replayable this long...
+RETAIN_FINISHED_RUNS = 20      # ...and at most this many finished runs are kept
+
+
 class AgentRunService:
-    """Starts, tracks and controls web agent runs."""
+    """
+    Starts, tracks and controls web agent runs. Several runs may go at once (up to
+    SERVER_AGENT_MAX_RUNS), each in its own folder, sharing the loaded model: their model calls take
+    turns (see llm_connector.llm_call_lock), so a run is not faster, but none has to wait for
+    another to finish.
+    """
 
     def __init__(self, brain_hub, config, modules=None, totp=None):
         self.brain_hub = brain_hub
         self.config = config
         self.modules = modules
         self.totp = totp  # TotpGuard; when enabled, approving TOTP tools needs a code
-        self.current: Optional[AgentRun] = None
+        self.runs: Dict[str, AgentRun] = {}  # by run id, oldest first; finished ones kept a while
         self.attached = None  # AttachedSessionHub: sessions the CLI runs; a run must not take them
         self._lock = threading.Lock()
         if hasattr(brain_hub, "add_cancel_hook"):
-            brain_hub.add_cancel_hook(self.cancel_current)  # a forced model swap stops the run
+            brain_hub.add_cancel_hook(self.cancel_all)  # a forced model swap stops every run
+
+    def active(self) -> List[AgentRun]:
+        """Runs still going, oldest first."""
+        return [r for r in list(self.runs.values()) if not r.finished.is_set()]
 
     @property
     def busy(self) -> bool:
-        return self.current is not None and not self.current.finished.is_set()
+        return bool(self.active())
+
+    @property
+    def current(self) -> Optional[AgentRun]:
+        """The newest run in progress, else the newest run (older clients follow one run)."""
+        runs = list(self.runs.values())
+        active = [r for r in runs if not r.finished.is_set()]
+        return (active or runs or [None])[-1]
+
+    def max_runs(self) -> int:
+        value = self.config.get(ProgramSetting.SERVER_AGENT_MAX_RUNS) if self.config else None
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            return DEFAULT_MAX_RUNS
+        return value
+
+    def uses_pipeline(self, name: str) -> bool:
+        return any(r.pipeline == name for r in self.active())
+
+    def _prune(self) -> None:
+        """Forgets finished runs older than RETAIN_FINISHED_SECONDS, keeping the newest few."""
+        now = time.time()
+        finished = [r for r in self.runs.values() if r.finished.is_set()]
+        for i, run in enumerate(finished):
+            too_old = run.finished_at is not None and now - run.finished_at > RETAIN_FINISHED_SECONDS
+            too_many = i < len(finished) - RETAIN_FINISHED_RUNS
+            if too_old or too_many:
+                self.runs.pop(run.run_id, None)
 
     # --- catalogue --------------------------------------------------------------------
 
@@ -418,7 +458,7 @@ class AgentRunService:
             AgentApiError: 400 bad input, 404 unknown task/pipeline/model, 409 busy or no model.
         """
         from ai.agents.agent import build_orchestrator
-        from ai.modules.server.brain_hub import ON_BUSY_WAIT
+        from ai.modules.server.brain_hub import ON_BUSY_FAIL, ON_BUSY_FORCE, ON_BUSY_WAIT
         from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 
         if self.attached is not None and self.attached.is_attached(session_id):
@@ -433,15 +473,25 @@ class AgentRunService:
         workdir = self.workdir(cwd)
 
         with self._lock:
-            if self.busy:
-                raise AgentApiError(409, "An agent run is already in progress.")
+            self._prune()
+            active = self.active()
+            if session_id and any(r.session_id == session_id for r in active):
+                raise AgentApiError(409, "This session already has a run in progress; wait for it or cancel it.")
+            if len(active) >= self.max_runs():
+                raise AgentApiError(409, f"{len(active)} agent runs are already in progress "
+                                         f"(SERVER_AGENT_MAX_RUNS = {self.max_runs()}).")
             if getattr(self.brain_hub, "knowledge_building", False):
                 raise AgentApiError(409, "A knowledge build is using the model; try again when it ends.")
             # Load and claim the model in one step under the hub lock, so no chat swaps it in between.
             with self.brain_hub._lock:
                 if model:
+                    # Runs in progress use the loaded model: another model is refused (a wait could
+                    # take as long as those runs), unless the client forces the swap (cancels them).
+                    policy = on_busy or ON_BUSY_WAIT
+                    if active and policy != ON_BUSY_FORCE:
+                        policy = ON_BUSY_FAIL
                     try:
-                        self.brain_hub.get_brain(model, "", on_busy=on_busy or ON_BUSY_WAIT)
+                        self.brain_hub.get_brain(model, "", on_busy=policy)
                     except ModelNotFoundError as e:
                         raise AgentApiError(404, str(e))
                     except ModelBusyError as e:
@@ -456,7 +506,7 @@ class AgentRunService:
             except BaseException:
                 self.brain_hub.agent_running = False
                 raise
-            self.current = run  # replaces the previous run, whose log expires here
+            self.runs[run.run_id] = run
 
         threading.Thread(target=self._run, args=(run, text, workdir), daemon=True,
                          name=f"agent-run-{run.run_id}").start()
@@ -469,25 +519,25 @@ class AgentRunService:
                        cwd=workdir, model=self.brain_hub.current_model_id, prompt=prompt or "")
         prog = SimpleNamespace(llm=self.brain_hub.orchestrator.llm, modules=self.modules)
         try:
-            run.orchestrator = build_orchestrator(prog, f"{pipeline}.json", io=WebAgentIO(run))
+            run.orchestrator = build_orchestrator(prog, f"{pipeline}.json", io=WebAgentIO(run), isolated_tools=True)
         except ValueError as e:
             raise AgentApiError(400, str(e))
-        run.orchestrator.llm_connector.extra_system_prompt = system_prompt or ""
-        run.orchestrator.llm_connector.on_token = run.on_token
+        connector = run.orchestrator.llm_connector
+        connector.extra_system_prompt = system_prompt or ""
+        connector.on_token = run.on_token
+        connector.output_name = f"llm_output_run-{run.run_id}.md"  # never the file of another run
         run.put({"type": "run", "run_id": run.run_id, "session_id": run.session_id})
         return run
 
     def _run(self, run: AgentRun, text: str, workdir: str) -> None:
-        import ai.tools.base as tool_base
+        from ai.tools.base import project_root
 
-        previous, previous_root = os.getcwd(), tool_base.PROJECT_ROOT
         try:
-            # Tools resolve @ROOT and relative paths from PROJECT_ROOT, which is fixed when the
-            # module is imported (the server's own folder); agent sessions use the cwd. Point
-            # both at the workdir so every file a run touches stays inside it.
-            tool_base.PROJECT_ROOT = workdir
-            os.chdir(workdir)
-            result = run.orchestrator.run_loop(user_prompt=text, session_id=run.session_id)
+            # Tools resolve @ROOT and relative paths, and sessions/memory pick their folder, from
+            # the run root of this thread: every file a run touches stays inside its own folder,
+            # whatever the other runs do (no process-wide chdir).
+            with project_root(workdir):
+                result = run.orchestrator.run_loop(user_prompt=text, session_id=run.session_id)
             run.put({"type": "done", "reason": getattr(result, "reason", "error"),
                      "message": getattr(result, "message", "")})
         except Exception as e:
@@ -495,8 +545,6 @@ class AgentRunService:
             run.put({"type": "error", "agent": None, "text": str(e), "data": {}})
             run.put({"type": "done", "reason": "error", "message": str(e)})
         finally:
-            tool_base.PROJECT_ROOT = previous_root
-            os.chdir(previous)
             try:
                 run.orchestrator.close()
             except Exception as e:
@@ -507,9 +555,10 @@ class AgentRunService:
             run.put(None)
 
     def get(self, run_id: str) -> AgentRun:
-        if self.current is None or self.current.run_id != run_id:
+        run = self.runs.get(run_id)
+        if run is None:
             raise AgentApiError(404, f"Run '{run_id}' not found.")
-        return self.current
+        return run
 
     def totp_tools(self) -> set:
         """
@@ -545,10 +594,32 @@ class AgentRunService:
         # So every viewer (not only the one that answered) closes the request.
         run.put({"type": "permission_answered", "request_id": request_id, "data": {"decision": decision}})
 
+    @staticmethod
+    def run_info(run: AgentRun) -> dict:
+        """What a client needs to show or reattach to a run."""
+        info = {"run_id": run.run_id, "session_id": run.session_id, "pipeline": run.pipeline,
+                "started": run.started, "cwd": run.cwd, "model": run.model, "prompt": run.prompt,
+                "last_seq": run.last_seq, "active": not run.finished.is_set()}
+        if run.finished.is_set():
+            info.update(finished=run.finished_at, reason=run.reason)
+        else:
+            info["pending_permissions"] = [{"request_id": rid, "tool": w.get("tool"), "params": w.get("params"),
+                                            "needs_totp": w.get("needs_totp", False)}
+                                           for rid, w in list(run.pending.items())]
+        return info
+
+    def list_runs(self) -> dict:
+        """``{"max_runs", "runs": [...]}``: runs in progress and recently finished, newest first."""
+        with self._lock:
+            self._prune()
+            runs = list(self.runs.values())
+        return {"max_runs": self.max_runs(), "runs": [self.run_info(r) for r in reversed(runs)]}
+
     def current_info(self) -> dict:
         """
-        The run in progress, or ``{"active": false, "last": {...}}`` with the last finished run
-        (``last`` is null when there was none since the server started).
+        The newest run in progress (plus ``active_runs``), or ``{"active": false, "last": {...}}``
+        with the last finished run (``last`` is null when there was none since the server started).
+        Kept for clients that follow one run; ``list_runs`` shows them all.
         """
         run = self.current
         if not self.busy:
@@ -558,19 +629,18 @@ class AgentRunService:
                         "pipeline": run.pipeline, "started": run.started, "finished": run.finished_at,
                         "reason": run.reason, "last_seq": run.last_seq}
             return {"active": False, "last": last}
-        return {"active": True, "run_id": run.run_id, "session_id": run.session_id, "pipeline": run.pipeline,
-                "started": run.started, "cwd": run.cwd, "model": run.model, "prompt": run.prompt,
-                "last_seq": run.last_seq,
-                "pending_permissions": [{"request_id": rid, "tool": w.get("tool"), "params": w.get("params"),
-                                         "needs_totp": w.get("needs_totp", False)}
-                                        for rid, w in list(run.pending.items())]}
+        info = self.run_info(run)
+        info["active_runs"] = len(self.active())
+        return info
 
     def cancel(self, run_id: str) -> None:
         self.get(run_id).cancel()
 
-    def cancel_current(self) -> None:
-        if self.busy:
-            self.current.cancel()
+    def cancel_all(self) -> None:
+        for run in self.active():
+            run.cancel()
+
+    cancel_current = cancel_all  # older name: a forced swap or unload stops every run
 
 
 _WINDOWS_HIDDEN = 0x2 | 0x4  # FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM
