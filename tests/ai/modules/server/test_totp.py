@@ -74,7 +74,7 @@ class TestPermissionAnswers:
     def pending(self, service, tool):
         import threading
         run = AgentRun("s", totp_tools=service.totp_tools())
-        service.current = run
+        service.runs[run.run_id] = run
         waiter = {"event": threading.Event(), "decision": "n", "tool": tool, "needs_totp": run.needs_totp(tool)}
         run.pending["r1"] = waiter
         return run, waiter

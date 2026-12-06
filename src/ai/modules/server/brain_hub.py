@@ -77,7 +77,7 @@ class BrainHub:
         # Signalled whenever the model stops being in use, so a waiting swap can proceed.
         self._idle = threading.Condition(self._lock)
         self._generations = 0           # chat generations holding a ModelLease
-        self._agent_running = False     # a web agent run uses the model for its whole run
+        self._agent_runs = 0            # web agent runs in progress; each uses the model for its whole run
         self.knowledge_building = False  # a knowledge build (server API) uses the model
         self._swap_target: Optional[str] = None
         self._cancel_hooks: List[Callable[[], None]] = []
@@ -224,20 +224,26 @@ class BrainHub:
 
     @property
     def agent_running(self) -> bool:
-        """True while a web agent run uses the model; chat requests are refused meanwhile."""
-        return self._agent_running
+        """True while web agent runs use the model; chat requests are refused meanwhile."""
+        return self._agent_runs > 0
 
     @agent_running.setter
     def agent_running(self, value: bool) -> None:
+        """True: one more run started; False: one run ended (several runs may share the model)."""
         with self._lock:
-            self._agent_running = bool(value)
+            self._agent_runs = self._agent_runs + 1 if value else max(0, self._agent_runs - 1)
             self._idle.notify_all()
             self._publish_activity()
 
     @property
+    def agent_runs(self) -> int:
+        """How many web agent runs use the model now."""
+        return self._agent_runs
+
+    @property
     def busy(self) -> bool:
         """True while any chat generation or agent run uses the loaded model."""
-        return self._generations > 0 or self._agent_running
+        return self._generations > 0 or self.agent_running
 
     def add_cancel_hook(self, hook: Callable[[], None]) -> None:
         """Registers a callable that cancels long-running work (an agent run) for a forced swap."""
@@ -265,7 +271,7 @@ class BrainHub:
             True when the stop was signalled.
         """
         with self._lock:
-            sole_user = not lease.released and self._generations == 1 and not self._agent_running
+            sole_user = not lease.released and self._generations == 1 and not self.agent_running
             stop_event = getattr(self.orchestrator.llm, "stop_generation_event", None)
             if not sole_user or stop_event is None:
                 func.debug("BrainHub: client gone, but other work shares the model; generation runs on.")
@@ -305,11 +311,11 @@ class BrainHub:
 
     def _describe_usage(self) -> str:
         parts = []
-        if self._agent_running:
-            parts.append("an agent run")
+        if self.agent_running:
+            parts.append("an agent run" if self._agent_runs == 1 else f"{self._agent_runs} agent runs")
         if self._generations:
             usage = self.slot_usage()
-            if usage is None or self._agent_running:
+            if usage is None or self.agent_running:
                 parts.append(f"{self._generations} chat{'s' if self._generations > 1 else ''}")
             else:
                 text = f"{usage['generating']} generating"
@@ -322,7 +328,7 @@ class BrainHub:
         """Mirrors the hub state into the process registry (an agent run publishes its own lines)."""
         # Every change of use (load, generation start/end, agent start/end) is activity.
         self._last_activity = self._clock()
-        if self._agent_running:
+        if self.agent_running:
             return
         if self.busy:
             text = f"busy: {self._describe_usage()}"

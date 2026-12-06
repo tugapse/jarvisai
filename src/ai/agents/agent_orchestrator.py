@@ -116,6 +116,8 @@ class AgentOrchestrator(Events):
         self.io: AgentIO = io or ConsoleIO()
         self.cancel_event = threading.Event()
         self.llm_connector = llm_connector
+        if hasattr(llm_connector, "cancel_event"):
+            llm_connector.cancel_event = self.cancel_event  # a call waiting for the model returns at once
         self.tool_registry = tool_registry
         self.pipeline_config = pipeline_config
         self.module_registry = module_registry
@@ -165,6 +167,12 @@ class AgentOrchestrator(Events):
         self.cancel_event.set()
         # Only stop the current generation stream. Do NOT call request_shutdown():
         # some engines (GGUF) unload the model there, which would kill the session.
+        # The engine's stop event is shared by every run on the model: the connector sets it
+        # only while its own generation is the running one.
+        stop = getattr(self.llm_connector, "stop_generation", None)
+        if callable(stop):
+            stop()
+            return
         llm = getattr(self.llm_connector, "llm", None)
         stop_event = getattr(llm, "stop_generation_event", None)
         if stop_event is not None:
@@ -1009,8 +1017,10 @@ class AgentOrchestrator(Events):
             from ai.tools.base import get_project_root
             scope = resolve_ltm_scope(self._setting(config, ProgramSetting.LTM_SCOPE, "project"),
                                       self.session_id or "default", get_project_root())
-            mod.initialize(self.session_id or "default", getattr(self.llm_connector, "llm", None), scope_key=scope)
-            self.vector_memory = mod.get_instance()
+            # The instance initialize returns is this run's own: get_instance() is the module's
+            # latest, which another run may have changed meanwhile (server).
+            opened = mod.initialize(self.session_id or "default", getattr(self.llm_connector, "llm", None), scope_key=scope)
+            self.vector_memory = opened if opened is not None else mod.get_instance()
         except Exception as e:
             func.error(f"VectorMemory initialization failed: {e}")
             self.vector_memory = None

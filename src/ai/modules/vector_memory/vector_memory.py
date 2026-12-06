@@ -504,19 +504,27 @@ class LLMProvider(LanguageModelProvider):
         if not self.llm:
             return ""
 
+        import uuid
+        from ai.agents.llm_connector import llm_call_lock
         from ai.direct import ask  # lazy: ai.direct imports modules that import this one
 
-        output_filename = f"{func.get_root_directory()}/logs/memory_output_active.md"
+        # Own file per call and the model's agent call lock: several agent runs may consolidate
+        # memory at the same time on one model.
+        output_filename = f"{func.get_root_directory()}/logs/memory_output_{uuid.uuid4().hex[:8]}.md"
+        system = next((m.get("content", "") for m in messages if m.get("role") == ChatRoles.SYSTEM), None)
         try:
-            ask(
-                self.llm,
-                messages,
-                hide_think_anim=True,
-                print_output=False,
-                output_filename=output_filename,
-                write_to_file=True,
-                stream=True
-            )
+            with llm_call_lock(self.llm):
+                if system is not None:
+                    self.llm.system_prompt = system
+                ask(
+                    self.llm,
+                    messages,
+                    hide_think_anim=True,
+                    print_output=False,
+                    output_filename=output_filename,
+                    write_to_file=True,
+                    stream=True
+                )
 
             if os.path.exists(output_filename):
                 with open(output_filename, "r", encoding="utf-8") as f:
@@ -527,6 +535,11 @@ class LLMProvider(LanguageModelProvider):
         except Exception as e:
             func.error(f"LLM Execution failed: {e}")
             return ""
+        finally:
+            try:
+                os.remove(output_filename)
+            except OSError:
+                pass
 
 
 _CHROMA_CLIENTS: Dict[str, Any] = {}
@@ -672,7 +685,10 @@ def resolve_ltm_scope(scope: Optional[str], session_id: str, workspace: Optional
         return f"session:{session_id}"
     if scope == "global":
         return "global"
-    return f"project:{os.path.abspath(workspace or os.getcwd())}"
+    if not workspace:
+        from ai.tools.base import working_directory
+        workspace = working_directory()
+    return f"project:{os.path.abspath(workspace)}"
 
 
 class VectorMemory:

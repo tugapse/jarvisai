@@ -1,5 +1,13 @@
 # Changelog
 
+## [v3.30.0] - 2026-12-06
+
+### Features
+- feat(server): Several agent runs at once (SERVER_AGENT_MAX_RUNS, default 2), each in its own folder with its own tools, session and memory, sharing the model; GET /api/v1/agent/runs lists them (API level 6)
+
+### Bug Fixes
+- fix(agents): Concurrent model calls no longer share the engine's system prompt, the output file or the stop signal; cancelling a run stops only its own generation
+
 ## [v3.29.1] - 2026-12-06
 
 ### Bug Fixes
