@@ -65,6 +65,10 @@ and sends only the model calls to the Brain Server. The web UI lists the Brain S
 Use it when the GPU is on one machine but the files you want agents to work on are on another.
 A relay pointing at itself is detected and refused.
 
+Embeddings (long-term memory, knowledge search) also come from the Brain Server
+(`POST /api/v1/embeddings`), so the relay machine never loads the embedding model; the memory
+database itself stays on the relay machine.
+
 ## Security
 
 The server is meant for your home network (and Tailscale), not the open internet.
@@ -285,6 +289,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 |------|-----------|
 | Health | `GET /api/health`, `GET /api/v1/stats` |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
+| Embeddings | `POST /api/v1/embeddings` (OpenAI-style, `all-MiniLM-L6-v2` only; a relay forwards to its Brain Server) |
 | Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
