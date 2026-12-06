@@ -9,6 +9,7 @@ The ways to talk to JARVIS, and when to use each.
 | [Agent chat](#agent-chat) | `./run.sh agent` | Work on a project: read, edit, run, search |
 | [One-shot agent](#one-shot-agent) | `./run.sh agent -m "..."` | A single agent task from a script or another terminal |
 | [Web UI](#web-ui) | `./run.sh server`, then a browser | Phone, tablet, or another PC |
+| [VS Code](#vs-code) | the jarvis-vscode extension + a server | Chat and agents inside the editor, on the open workspace |
 | [Voice](#voice) | `"VOICE_ENABLED": true` | Hearing the answers |
 | [Talking to JARVIS](#talking-to-jarvis-ai-voice) | `./run.sh voice` | "Hey jarvis", hands-free |
 
@@ -138,6 +139,32 @@ the terminal.
 Start the Brain Server on the machine with the model, then open `http://<server-ip>:9999` on any
 device on your network (pair it once with the code the server prints). It has chat, agent runs with
 approvals, saved sessions, a pipeline editor and knowledge search. See [Server](07-server.md).
+
+## VS Code
+
+The **jarvis-vscode** extension (a separate project, like the web UI) is another client of the
+server. It adds a chat panel to VS Code with the same reply for chat and agents: a live phase line,
+the steps (tools used), the answer streamed as it is written, and approval cards. Code blocks get
+*Apply* (a diff to accept or reject), and SEARCH/REPLACE patches are applied like `patch_file`.
+
+Agents read and write files where the server runs, so the usual setup is a **relay on the
+machine with VS Code** and the models on the GPU box:
+
+```bash
+./run.sh server --relay http://gpu-box:9999     # on the VS Code machine (or a service)
+# VS Code setting: "jarvis.serverUrl": "http://localhost:9999"
+# then "Jarvis: Pair Device" and type the code the relay prints
+```
+
+- **Chat mode** goes through the `chat` pipeline (one agent with read-only tools) when the server
+  is on the same machine and the device is paired; otherwise the extension asks the model directly
+  and runs its own read-only tools in the workspace.
+- **Agent mode** runs any pipeline in the open folder, with approvals in the editor.
+- Its conversations are server sessions in the `vscode` folder; it also writes commit messages with
+  the `commit` task from the Source Control bar.
+
+Setup, settings and troubleshooting are in the extension's own guide (`docs/guide.md` in
+jarvis-vscode); what it uses on the server is in [Server → VS Code](07-server.md#vs-code).
 
 ## Voice
 
