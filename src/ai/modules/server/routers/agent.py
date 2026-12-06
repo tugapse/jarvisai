@@ -30,6 +30,8 @@ class AgentRunRequest(BaseModel):
     cwd: Optional[str] = None
     # When `model` differs from the loaded one and chats still use it: wait (default) | fail | force
     on_busy: Optional[Literal["wait", "fail", "force"]] = None
+    # Extra instructions appended to every agent's system prompt of the run (a client's persona).
+    system_prompt: Optional[str] = None
 
 
 class PermissionAnswer(BaseModel):
@@ -215,7 +217,7 @@ async def start_run(payload: AgentRunRequest, request: Request):
     service = _service(request)
     run = await asyncio.to_thread(
         _call, service.start, payload.prompt, payload.pipeline, payload.task,
-        payload.model, payload.session_id, payload.cwd, payload.on_busy)
+        payload.model, payload.session_id, payload.cwd, payload.on_busy, payload.system_prompt)
     _audit(request, "agent_run", run_id=run.run_id, session_id=run.session_id,
            pipeline=payload.pipeline or "default", task=payload.task, model=payload.model, cwd=payload.cwd)
 

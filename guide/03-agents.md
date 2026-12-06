@@ -169,6 +169,7 @@ and who it can hand work to. These ship with JARVIS (in `system/pipelines/`):
 | Pipeline | Agents | When to use |
 |----------|--------|-------------|
 | `default` | `MASTER` alone, with every tool | The usual choice. One agent that plans and does the work. |
+| `chat` | `JARVIS` alone, reading files, knowledge, memory and the web; it writes nothing | Editor chat (jarvis-vscode): answers questions, reads what it needs, proposes changes as SEARCH/REPLACE patches in its answer. |
 | `small` | `MASTER` (manager) + `ENGINEER` (edits files), `SECRETARY` (reads and searches), `SYSTEM_OPERATOR` (runs commands) | Small models (~8B): each agent has fewer tools and a narrower job. |
 | `multi` | `MASTER` + `PLANNER` + `ENGINEER`, `SECRETARY`, `SYSTEM_OPERATOR` | Bigger tasks that benefit from a separate planning step. |
 | `knowledge` (`/knowledge`) | `LIBRARIAN`, with knowledge and memory tools only | Questions about all your projects, answered from their knowledge and long-term memory (`ai knowledge query`). |

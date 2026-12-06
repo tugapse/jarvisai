@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 import ai.functions as func
+from ai.agents.response_stream import ResponseStream
 from ai.agents.agent_io import (AgentEvent, AgentIO, PERMISSION_ALWAYS, PERMISSION_NO,
                                 PERMISSION_YES)
 from ai.config import ProgramSetting
@@ -48,6 +49,8 @@ class WebAgentIO(AgentIO):
         self.run = run
 
     def emit(self, event: AgentEvent) -> None:
+        if getattr(event.type, "value", str(event.type)) == "llm_request":
+            self.run.answer.reset()  # a new model call: its answer starts from nothing
         self.run.put({"type": getattr(event.type, "value", str(event.type)), "agent": event.agent,
                       "text": event.text, "data": _jsonable(event.data)})
 
@@ -89,6 +92,15 @@ class AgentRun:
         self.finished = threading.Event()
         self.finished_at: Optional[float] = None
         self.reason: Optional[str] = None
+        self.answer = ResponseStream()  # the live text of the answer, out of the raw tokens
+
+    def on_token(self, token: Any) -> None:
+        """A model token: always a ``token`` event, plus ``answer_token`` for answer text."""
+        text = str(token)
+        self.put({"type": "token", "text": text})
+        answer = self.answer.feed(text)
+        if answer:
+            self.put({"type": "answer_token", "text": answer})
 
     def needs_totp(self, tool: str) -> bool:
         return tool in self.totp_tools
@@ -393,10 +405,12 @@ class AgentRunService:
 
     def start(self, prompt: str, pipeline: Optional[str] = None, task: Optional[str] = None,
               model: Optional[str] = None, session_id: Optional[str] = None,
-              cwd: Optional[str] = None, on_busy: Optional[str] = None) -> AgentRun:
+              cwd: Optional[str] = None, on_busy: Optional[str] = None,
+              system_prompt: Optional[str] = None) -> AgentRun:
         """
         Validates the request, loads the model and starts the run thread.
 
+        ``system_prompt`` is appended to every agent's system prompt (a client's persona).
         ``on_busy`` applies when ``model`` differs from the loaded one while chats still use it:
         ``wait`` (default), ``fail`` or ``force`` (see BrainHub.get_brain).
 
@@ -438,7 +452,7 @@ class AgentRunService:
                     raise AgentApiError(409, "No model loaded; pass model.")
                 self.brain_hub.agent_running = True
             try:
-                run = self._build_run(build_orchestrator, session_id, pipeline, workdir, prompt)
+                run = self._build_run(build_orchestrator, session_id, pipeline, workdir, prompt, system_prompt)
             except BaseException:
                 self.brain_hub.agent_running = False
                 raise
@@ -448,7 +462,8 @@ class AgentRunService:
                          name=f"agent-run-{run.run_id}").start()
         return run
 
-    def _build_run(self, build_orchestrator, session_id, pipeline, workdir, prompt) -> AgentRun:
+    def _build_run(self, build_orchestrator, session_id, pipeline, workdir, prompt,
+                   system_prompt: Optional[str] = None) -> AgentRun:
         """Creates the run and its orchestrator on the loaded model."""
         run = AgentRun(session_id or str(uuid.uuid4()), totp_tools=self.totp_tools(), pipeline=pipeline,
                        cwd=workdir, model=self.brain_hub.current_model_id, prompt=prompt or "")
@@ -457,7 +472,8 @@ class AgentRunService:
             run.orchestrator = build_orchestrator(prog, f"{pipeline}.json", io=WebAgentIO(run))
         except ValueError as e:
             raise AgentApiError(400, str(e))
-        run.orchestrator.llm_connector.on_token = lambda token: run.put({"type": "token", "text": str(token)})
+        run.orchestrator.llm_connector.extra_system_prompt = system_prompt or ""
+        run.orchestrator.llm_connector.on_token = run.on_token
         run.put({"type": "run", "run_id": run.run_id, "session_id": run.session_id})
         return run
 
