@@ -293,6 +293,7 @@ that is already there keeps its value.
 | `SERVER_ALLOWED_ORIGINS` | `localhost:4200` | Browser origins allowed by CORS. |
 | `SERVER_RELAY_URL` | — | Brain Server for relay mode (same as `ai server --relay`). |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
+| `SERVER_AGENT_MAX_RUNS` | `2` | Agent runs (web, editor) that may go at the same time; they share the model and take turns on it. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
 | `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |

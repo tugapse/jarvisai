@@ -80,7 +80,8 @@ def load_pipeline_config(prog, pipeline_file: str) -> dict:
         func.error(f"Failed to parse pipeline config: {e}")
         return {}
 
-def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, directory_manager: Optional[DirectoryManager] = None) -> AgentOrchestrator:
+def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, directory_manager: Optional[DirectoryManager] = None,
+                       isolated_tools: bool = False) -> AgentOrchestrator:
     """
     Builds a fully wired AgentOrchestrator: pipeline config, LLM connector and
     a tool registry with system and user tools.
@@ -107,7 +108,9 @@ def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, direc
         raise ValueError("LLM not initialized. Cannot proceed with agent mode.")
 
     connector = LLMConnector(prog.llm)
-    registry = ToolRegistry()
+    # The server runs several orchestrators at once: each gets its own registry, so the tools a
+    # run binds to its memory/knowledge/MCP never replace another run's (the CLI keeps the singleton).
+    registry = ToolRegistry.isolated() if isolated_tools else ToolRegistry()
     # Built-in tools come from the enabled tool modules (ai/tools/<category>/).
     if prog.modules is not None and hasattr(prog.modules, "tool_categories"):
         for category in prog.modules.tool_categories():

@@ -33,8 +33,9 @@ class FakeOrchestrator:
 
     def run_loop(self, user_prompt, session_id):
         from ai.tools.filesystem.tools import write_file
-        from ai.tools.base import get_project_root
-        self.prompt, self.cwd, self.root = user_prompt, os.getcwd(), get_project_root()
+        from ai.tools.base import get_project_root, working_directory
+        # The run's folder as the agent's code sees it (per thread: no process-wide chdir).
+        self.prompt, self.cwd, self.root = user_prompt, working_directory(), get_project_root()
         # The real tools, as the agent calls them (the bug: they wrote to the server's folder).
         self.writes = [write_file(path="hello.txt", content="hi"),
                        write_file(path="../escape.txt", content="x"),
@@ -96,7 +97,7 @@ def orchestrators(monkeypatch):
     """Every fake orchestrator built; set ``.options`` to configure the next ones."""
     built = Built()
 
-    def build(prog, pipeline_file, io=None, directory_manager=None):
+    def build(prog, pipeline_file, io=None, directory_manager=None, isolated_tools=False):
         orch = FakeOrchestrator(io, **built.options)
         orch.pipeline_file, orch.llm = pipeline_file, prog.llm
         built.append(orch)
@@ -299,18 +300,52 @@ class TestBusyAndCancel:
         client.app.state.attached_sessions.detach(attached.attach_id)
         assert run(client, session_id="cli-session").status_code == 200
 
-    def test_second_run_chat_and_unload_are_409_while_running(self, client, orchestrators):
+    def test_runs_up_to_the_limit_then_409_and_chat_and_unload_wait(self, client, orchestrators):
         block = threading.Event()
         orchestrators.options = {"block": block}
-        run_ = client.app.state.agent_service.start("work", model="small")
-        assert run(client).status_code == 409
+        service = client.app.state.agent_service
+        first = service.start("work", model="small")
+        second = service.start("more work", model="small")  # SERVER_AGENT_MAX_RUNS defaults to 2
+        third = run(client)
+        assert third.status_code == 409 and "SERVER_AGENT_MAX_RUNS" in third.json()["detail"]
+        assert client.app.state.brain_hub.agent_runs == 2
         chat = client.post("/api/v1/chat/completions", json={
             "model": "small", "messages": [{"role": "user", "content": "hi"}]})
         assert chat.status_code == 409 and "Agent run" in chat.json()["detail"]
         assert client.post("/api/v1/model/unload").status_code == 409
         block.set()
-        run_.finished.wait(5)
+        first.finished.wait(5)
+        second.finished.wait(5)
         assert run(client).status_code == 200  # free again
+
+    def test_max_runs_setting(self, client, orchestrators, config):
+        values = {}
+        config.get.side_effect = lambda key, default=None: values.get(key, default)
+        values[ProgramSetting.SERVER_AGENT_MAX_RUNS] = 1
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        client.app.state.agent_service.start("work", model="small")
+        assert run(client).status_code == 409
+        block.set()
+
+    def test_the_same_session_twice_is_409(self, client, orchestrators):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        client.app.state.agent_service.start("work", model="small", session_id="s1")
+        response = run(client, session_id="s1")
+        assert response.status_code == 409 and "already has a run" in response.json()["detail"]
+        second = threading.Thread(target=lambda: run(client, session_id="s2"))  # streams until done
+        second.start()
+        block.set()
+        second.join(5)
+
+    def test_another_model_while_runs_go_is_409(self, client, orchestrators):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        first = client.app.state.agent_service.start("work", model="small")
+        assert run(client, model="big").status_code == 409
+        block.set()
+        first.finished.wait(5)
 
     def test_cancel_endpoint_stops_the_run(self, client, orchestrators):
         block = threading.Event()
@@ -507,11 +542,80 @@ class TestDetachedRuns:
         evs = events(client.get(f"/api/v1/agent/runs/{run_.run_id}/events", params={"after": 1}))
         assert evs[0]["seq"] == 2 and evs[-1]["type"] == "done"
 
-    def test_unknown_or_replaced_run_is_404(self, client, orchestrators):
+    def test_unknown_run_is_404_and_finished_runs_stay_replayable(self, client, orchestrators):
         old = events(run(client))[0]["run_id"]
         events(run(client))
         assert client.get("/api/v1/agent/runs/nope/events").status_code == 404
+        replay = client.get(f"/api/v1/agent/runs/{old}/events")
+        assert replay.status_code == 200 and events(replay)[-1]["type"] == "done"
+
+    def test_old_finished_runs_are_forgotten(self, client, orchestrators, monkeypatch):
+        import ai.modules.server.services.agent_runs as runs_module
+        monkeypatch.setattr(runs_module, "RETAIN_FINISHED_RUNS", 1)
+        old = events(run(client))[0]["run_id"]
+        events(run(client))
+        events(run(client))  # starting prunes: only the newest finished run is kept
         assert client.get(f"/api/v1/agent/runs/{old}/events").status_code == 404
+
+
+class TestConcurrentRuns:
+    def test_each_run_works_in_its_own_folder(self, client, orchestrators, workdir):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        service = client.app.state.agent_service
+        a = service.start("a", model="small", cwd="proj/a")
+        b = service.start("b", model="small", cwd="proj/b")
+        try:
+            for _ in range(100):
+                if len(orchestrators) == 2 and all(getattr(o, "writes", None) for o in orchestrators):
+                    break
+                threading.Event().wait(0.02)
+            by_prompt = {o.prompt: o for o in orchestrators}
+            assert by_prompt["a"].cwd == os.path.realpath(workdir / "proj" / "a")
+            assert by_prompt["b"].cwd == os.path.realpath(workdir / "proj" / "b")
+            assert (workdir / "proj" / "a" / "hello.txt").read_text() == "hi"
+            assert (workdir / "proj" / "b" / "hello.txt").read_text() == "hi"
+            assert not (workdir / "hello.txt").exists()
+        finally:
+            block.set()
+        a.finished.wait(5)
+        b.finished.wait(5)
+
+    def test_cancelling_one_run_leaves_the_other_running(self, client, orchestrators):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        service = client.app.state.agent_service
+        a = service.start("a", model="small")
+        b = service.start("b", model="small")
+        assert client.post(f"/api/v1/agent/runs/{a.run_id}/cancel", headers=AUTH).status_code == 200
+        assert not b.orchestrator.cancelled.is_set()
+        block.set()
+        assert next_event(a, "done")["reason"] == "cancelled"
+        assert next_event(b, "done")["reason"] == "done"
+
+    def test_list_runs_and_current(self, client, orchestrators):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        service = client.app.state.agent_service
+        a = service.start("a", model="small")
+        b = service.start("b", model="small")
+        listing = client.get("/api/v1/agent/runs", headers=AUTH).json()
+        assert listing["max_runs"] == 2
+        assert [r["run_id"] for r in listing["runs"]] == [b.run_id, a.run_id]
+        assert all(r["active"] for r in listing["runs"])
+        current = client.get("/api/v1/agent/runs/current", headers=AUTH).json()
+        assert current["active"] and current["run_id"] == b.run_id and current["active_runs"] == 2
+        block.set()
+        a.finished.wait(5)
+        b.finished.wait(5)
+        listing = client.get("/api/v1/agent/runs", headers=AUTH).json()
+        assert not any(r["active"] for r in listing["runs"]) and listing["runs"][0]["reason"] == "done"
+
+    def test_each_run_has_its_own_output_file(self, client, orchestrators):
+        events(run(client))
+        events(run(client))
+        names = {o.llm_connector.output_name for o in orchestrators}
+        assert len(names) == 2 and all(n.startswith("llm_output_run-") for n in names)
 
 
 def test_cancel_closes_pending_permissions_for_every_viewer(client, orchestrators):

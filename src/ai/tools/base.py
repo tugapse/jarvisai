@@ -8,6 +8,8 @@ refers to, and path helpers that keep tools inside the project.
 
 import json
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from types import ModuleType
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
@@ -15,9 +17,33 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 # tests (and embedders) can repoint it by assigning ai.tools.base.PROJECT_ROOT.
 PROJECT_ROOT = os.getcwd()
 
+# The folder of the agent run on this thread (server runs, several at a time). It wins over
+# PROJECT_ROOT, so concurrent runs never see each other's folder; unset elsewhere (the CLI).
+_RUN_ROOT: ContextVar[Optional[str]] = ContextVar("ai_run_root", default=None)
+
 
 def get_project_root() -> str:
-    return PROJECT_ROOT
+    return _RUN_ROOT.get() or PROJECT_ROOT
+
+
+def run_root() -> Optional[str]:
+    """The folder of the agent run on this thread, or None outside a server run."""
+    return _RUN_ROOT.get()
+
+
+def working_directory() -> str:
+    """Where relative paths and per-folder state belong: the run's folder, else the process cwd."""
+    return _RUN_ROOT.get() or os.getcwd()
+
+
+@contextmanager
+def project_root(path: str):
+    """Runs the block with ``path`` as @ROOT and working directory, for this thread only."""
+    token = _RUN_ROOT.set(os.path.realpath(path))
+    try:
+        yield
+    finally:
+        _RUN_ROOT.reset(token)
 
 
 def tool(func: Optional[Callable] = None, *, hil: bool = False):

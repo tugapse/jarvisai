@@ -97,6 +97,7 @@ class ProgramSetting(Enum):
     SERVER_TOTP_TOOLS = "SERVER_TOTP_TOOLS"              # Tools whose approval needs an authenticator code
     SERVER_RELAY_URL = "SERVER_RELAY_URL"          # Brain Server URL: --server runs agents here, inference there
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
+    SERVER_AGENT_MAX_RUNS = "SERVER_AGENT_MAX_RUNS"  # Agent runs at the same time (default 2; they share the model)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
     AGENT_SHARE_SESSION = "AGENT_SHARE_SESSION"  # true (default): an `ai agent` chat is shared with the JARVIS server running here, so the web UI can watch and drive it
     USE_LOCAL_SERVER = "USE_LOCAL_SERVER"  # auto (default): local models run on a JARVIS server already running here; never: always load here

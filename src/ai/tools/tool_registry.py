@@ -34,6 +34,19 @@ class ToolRegistry:
         """
         pass
 
+    @classmethod
+    def isolated(cls) -> "ToolRegistry":
+        """
+        A registry of its own, outside the singleton: for one agent run among several in a
+        process (the server), whose module tools (memory, knowledge, MCP) are bound to that run's
+        stores and must not replace another run's.
+        """
+        registry = object.__new__(cls)
+        registry._tools = {}
+        registry._categories = {}
+        registry._tool_category = {}
+        return registry
+
     def register_tool(self, name: str, func_ref: Callable):
         """
         Registers a callable function with a unique name in the registry, outside any category

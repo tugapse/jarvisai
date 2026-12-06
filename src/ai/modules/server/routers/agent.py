@@ -133,8 +133,8 @@ async def delete_pipeline(name: str, request: Request):
     """Deletes a pipeline (not ``default``; 409 while a run uses it)."""
     from ai.modules.server.services import pipelines
     service = _service(request)
-    if service.busy and service.current.pipeline == name:
-        raise HTTPException(status_code=409, detail=f"Pipeline '{name}' is used by the current run.")
+    if service.uses_pipeline(name):
+        raise HTTPException(status_code=409, detail=f"Pipeline '{name}' is used by a run in progress.")
     result = _pipeline_call(pipelines.delete, name)
     _audit(request, "pipeline_delete", name=name, source=result["source"])
     return result
@@ -252,6 +252,12 @@ async def _stream(run, after: int):
                 idle = 0.0
                 yield ": ping\n\n"
     yield "data: [DONE]\n\n"
+
+
+@router.get("/runs")
+async def list_runs(request: Request):
+    """Runs in progress and recently finished, newest first: ``{max_runs, runs: [...]}``."""
+    return _service(request).list_runs()
 
 
 @router.get("/runs/current")

@@ -72,17 +72,23 @@ class TestVectorMemoryModule(unittest.TestCase):
         self.module_wrapper.initialize(self.session_id, self.mock_connector)
         self.assertEqual(self.mock_vector_memory.call_args.kwargs["scope_key"], self.session_id)
 
-    def test_same_scope_reuses_instance(self):
-        """A new session in the same scope keeps the instance and updates its session id."""
+    def test_same_scope_and_session_reuses_instance(self):
+        """The same (scope, session) keeps its instance; the latest LLM is used."""
         self._instances_with_scope()
-        self.module_wrapper.initialize(self.session_id, self.mock_connector, scope_key="project:/x")
-        first = self.module_wrapper.get_instance()
-
-        self.module_wrapper.initialize("other-session-id", Mock(), scope_key="project:/x")
-
+        first = self.module_wrapper.initialize(self.session_id, self.mock_connector, scope_key="project:/x")
+        again = self.module_wrapper.initialize(self.session_id, Mock(), scope_key="project:/x")
         self.assertEqual(self.mock_vector_memory.call_count, 1)
+        self.assertIs(again, first)
         self.assertIs(self.module_wrapper.get_instance(), first)
-        self.assertEqual(first.session_id, "other-session-id")
+
+    def test_each_session_gets_its_own_instance(self):
+        """Two sessions in one scope (e.g. two server runs at once) never share session state."""
+        self._instances_with_scope()
+        first = self.module_wrapper.initialize(self.session_id, self.mock_connector, scope_key="project:/x")
+        other = self.module_wrapper.initialize("other-session-id", Mock(), scope_key="project:/x")
+        self.assertEqual(self.mock_vector_memory.call_count, 2)
+        self.assertIsNot(other, first)
+        self.assertIs(self.module_wrapper.initialize(self.session_id, Mock(), scope_key="project:/x"), first)
 
     def test_other_scope_opens_new_instance(self):
         self._instances_with_scope()

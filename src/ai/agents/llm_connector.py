@@ -1,4 +1,5 @@
 import os
+import threading
 from typing import Callable, Dict, Any, List, Optional
 
 import ai.functions as func
@@ -12,6 +13,28 @@ from ai.core.llms.api_retry import LLMAPIError
 
 # Whole-call retries when a stream drops after output started (cannot be resumed).
 PARTIAL_STREAM_RETRIES = 2
+
+DEFAULT_OUTPUT_NAME = "llm_output_active.md"
+
+_CALL_LOCKS_GUARD = threading.Lock()
+
+
+def llm_call_lock(llm: Any) -> "threading.RLock":
+    """
+    The lock every agent call on ``llm`` holds while it sets the engine's per-call state
+    (``system_prompt``, ``intercept_tools``) and generates. Engines read that state from the shared
+    model object, so two agent runs on one model must not interleave their calls; generation is
+    one at a time on the GPU anyway (GenerationSlot), so this costs no throughput there.
+    """
+    with _CALL_LOCKS_GUARD:
+        lock = getattr(llm, "_agent_call_lock", None)
+        if lock is None:
+            lock = threading.RLock()
+            try:
+                setattr(llm, "_agent_call_lock", lock)
+            except (AttributeError, TypeError):
+                pass  # an object that takes no attributes: each call gets its own (no sharing)
+        return lock
 
 class LLMConnector:
     """
@@ -35,6 +58,12 @@ class LLMConnector:
         self.directory_manager = DirectoryManager()
         # Optional per-token callback (set by interactive UIs for live progress).
         self.on_token: Optional[Callable[[str], None]] = None
+        # Where the raw answer is written (in system/logs/output). Server runs get their own name,
+        # so concurrent runs never read each other's answer.
+        self.output_name: str = DEFAULT_OUTPUT_NAME
+        # Set when the run is cancelled: a call still waiting for the model returns at once.
+        self.cancel_event: Optional[threading.Event] = None
+        self._in_call = False  # this connector holds the model (its generation is the running one)
         # Extra instructions from the client (e.g. a persona picked in an editor), appended to
         # every agent's system prompt of the run.
         self.extra_system_prompt: str = ""
@@ -81,7 +110,6 @@ class LLMConnector:
         try:
             with open(system_prompt_path, "r", encoding="utf-8") as f:
                 system_content = f.read()
-                self.llm.system_prompt = system_content
         except Exception as e:
             func.error(f"Failed to read prompt file: {e}")
             return {"status": "FAILED", "error": f"Prompt error: {e}"}
@@ -102,7 +130,6 @@ class LLMConnector:
                                "section and tool call exactly as it describes, and write nothing after a "
                                "tool call's ARGS.\n\n"
                                + self.extra_system_prompt.strip())
-        self.llm.system_prompt = system_content
 
 
         messages = [
@@ -218,7 +245,31 @@ class LLMConnector:
             func.error(f"LLMConnector: raw request failed: {e.user_message()}")
             return ""
 
+    def stop_generation(self) -> None:
+        """Stops this connector's generation, only if it is the one running on the model."""
+        if self._in_call:
+            stop_event = getattr(self.llm, "stop_generation_event", None)
+            if stop_event is not None:
+                stop_event.set()
+
     def _execute_llm_call(self, messages: List[Dict[str, str]]) -> str:
+        """
+        Runs one call under the model's agent call lock, with the engine's ``system_prompt``
+        set from the call's system message (engines read the attribute, some drop the message).
+        """
+        system = next((m.get("content", "") for m in messages if m.get("role") == ChatRoles.SYSTEM), None)
+        with llm_call_lock(self.llm):
+            if self.cancel_event is not None and self.cancel_event.is_set():
+                return ""  # cancelled while waiting for the model: the loop stops on it
+            if system is not None:
+                self.llm.system_prompt = system
+            self._in_call = True
+            try:
+                return self._generate(messages)
+            finally:
+                self._in_call = False
+
+    def _generate(self, messages: List[Dict[str, str]]) -> str:
         """
         Executes the LLM call using the underlying ask function and captures the output
         to a temporary file for reliable retrieval.
@@ -229,7 +280,7 @@ class LLMConnector:
         Returns:
             The content read from the output file, or an empty string if an error occurs.
         """
-        output_filename = f"{os.path.join(self.directory_manager.get_system_logs_directory(), "output", 'llm_output_active.md')}"
+        output_filename = os.path.join(self.directory_manager.get_system_logs_directory(), "output", self.output_name)
 
         # The whole answer is parsed afterwards: the chat's tool interception must not cut the
         # stream at a '____' (the plain format starts with one) or a '<|'.

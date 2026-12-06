@@ -17,7 +17,7 @@ def test_system_message_and_attribute_carry_the_injected_rules(tmp_path, monkeyp
     llm = SimpleNamespace(system_prompt="")
     connector = LLMConnector(llm)
     sent = []
-    monkeypatch.setattr(connector, "_execute_llm_call", lambda messages: sent.append(messages) or "<response></response>")
+    monkeypatch.setattr(connector, "_generate", lambda messages: sent.append(messages) or "<response></response>")
 
     connector.send_request({"task": "x"}, str(prompt), agent_config={
         "tools": ["read_file"], "tool_descriptions": "- read_file", "allowed_targets": ["SELF", "USER"],
@@ -50,7 +50,7 @@ def test_extra_system_prompt_is_appended_after_the_rules(tmp_path, monkeypatch):
     llm = SimpleNamespace(system_prompt="")
     connector = LLMConnector(llm)
     sent = []
-    monkeypatch.setattr(connector, "_execute_llm_call", lambda messages: sent.append(messages) or "")
+    monkeypatch.setattr(connector, "_generate", lambda messages: sent.append(messages) or "")
 
     connector.send_request({"task": "x"}, str(prompt), response_format="plain")
     assert "INSTRUCTIONS FROM THE USER'S CLIENT" not in sent[0][0]["content"]
