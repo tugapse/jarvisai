@@ -66,6 +66,41 @@ def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]:
         return None
 
 
+def nvidia_gpus(timeout: float = 3.0) -> List[dict]:
+    """
+    Every NVIDIA GPU as ``{name, memory_used_mb, memory_total_mb, utilization_percent, temperature_c}``
+    (a value the driver does not report is None). Empty without nvidia-smi.
+    """
+    fields = "name,memory.used,memory.total,utilization.gpu,temperature.gpu"
+    try:
+        out = subprocess.run(["nvidia-smi", f"--query-gpu={fields}", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if out.returncode != 0:
+        return []
+
+    def number(value: str) -> Optional[int]:
+        try:
+            return int(float(value.strip()))
+        except ValueError:
+            return None  # "[N/A]" on some cards
+
+    gpus = []
+    for line in out.stdout.strip().splitlines():
+        parts = line.split(",")
+        if len(parts) < 5:
+            continue
+        gpus.append({
+            "name": parts[0].strip(),
+            "memory_used_mb": number(parts[1]),
+            "memory_total_mb": number(parts[2]),
+            "utilization_percent": number(parts[3]),
+            "temperature_c": number(parts[4]),
+        })
+    return gpus
+
+
 def _gb(mb: int) -> str:
     return f"{mb / 1024:.1f} GB"
 
