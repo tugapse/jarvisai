@@ -1,5 +1,12 @@
 # Changelog
 
+## [v3.32.0] - 2026-12-06
+
+### Features
+- feat(server): Prompts and pipelines saved from the web go to `user/`, so they survive restarts (`system/` is rewritten from the shipped templates on every start): saving a built-in file makes a user copy that overrides it, deleting that copy reverts to the default, and a built-in-only file can't be deleted (409); listings carry `source` and `has_default`
+- feat(server): Model configs can be read, saved, created and deleted from the web (`/api/v1/model-configs/{key}`, user folder, same rules); a relay server forwards these calls to its Brain Server with its pairing token (API level 8)
+- feat(frontend): jarvis-web v0.7.0: Models page; built-in vs edited files and "Reset to default" in the prompt and pipeline editors
+
 ## [v3.31.1] - 2026-12-06
 
 ### Bug Fixes
