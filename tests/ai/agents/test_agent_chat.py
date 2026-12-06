@@ -939,11 +939,12 @@ class TestCompactSession:
         orch2 = self._orchestrator(monkeypatch, ltm)
         report = orch2.compact_session("s-compact")
 
-        assert report["session"] and report["summarized"] == 1 and report["pruned"] == 5
+        # m0 (the original request) survives with the last 3: 4 of 8 pruned
+        assert report["session"] and report["summarized"] == 1 and report["pruned"] == 4
         assert report["insights"] == 2 and ltm.reflections == 1
         assert ltm.added == [("distilled facts", "distilled_observation")]
         saved = AgentSessionManager("s-compact").get_session()["memory"]["agents"]["MASTER"]
-        assert len(saved["history"]) == 3
+        assert [m["message"] for m in saved["history"]] == ["m0", "m5", "m6", "m7"]
         assert saved["messages_received"][0]["result"]["summary"] == "distilled facts"
 
     def test_no_session_still_reflects(self, monkeypatch):

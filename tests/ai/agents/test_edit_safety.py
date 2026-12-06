@@ -303,3 +303,19 @@ def test_sentinel_keeps_the_latest_results():
     kept = [m for m in mem.history if "result" in m]
     assert kept == [{"from": "SYSTEM", "result": _big(1)}]        # + the previous one = 2 recent results
     assert [m.get("thought") for m in mem.history[-3:]] == ["a", "b", "c"]
+
+
+def test_sentinel_keeps_the_user_messages():
+    from ai.agents.memory_manager import MemoryManager
+    mm = MemoryManager(["A"])
+    mem = mm.get_agent_memory("A")
+    mem.history = ([{"from": "USER", "message": "list the folders"}] + [{"from": "SELF", "thought": str(i)} for i in range(3)]
+                   + [{"from": "USER", "message": "between"}, {"from": "USER", "message": "latest"}]
+                   + [{"from": "SELF", "thought": str(i)} for i in range(3, 6)])
+    conn = MagicMock()
+    conn.get_context_limit.return_value, conn.get_max_tokens.return_value = 1000, 100
+    sentinel = ContextSentinel(conn, threshold=0.1)
+    _, compressed = sentinel.enforce_limits("A", mm, {"x": "y" * 10000}, keep_recent_results=0)
+    assert compressed
+    assert [m.get("message") or m.get("thought") for m in mem.history] == ["list the folders", "latest", "3", "4", "5"]
+
