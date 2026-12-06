@@ -202,6 +202,32 @@ files are regenerated (`KNOWLEDGE_AUTO_UPDATE`, up to `KNOWLEDGE_AUTO_UPDATE_MAX
 For bigger changes, run `ai knowledge build` again (the default `changed` mode only redoes what
 changed).
 
+### Syncing it between machines
+
+Knowledge built on one machine can be copied to another JARVIS server, from the project folder:
+
+```bash
+ai knowledge sync server-x:9999            # both ways (port 9999 by default)
+ai knowledge sync server-x --pull          # only bring it here;  --push: only send it there
+ai knowledge sync server-x --dry-run       # show what would be copied
+ai knowledge sync server-x --remote-project /srv/code/ai   # when it can't be matched
+```
+
+The project is matched on the server by its git remote (`origin`), then by path, then by folder
+name, so the same repository can live in different folders on each machine. The docs, knowledge
+and symbols are compared file by file using the source sha each build records: the version made
+from the receiving machine's **current** source wins, otherwise the newer one. A file whose source
+doesn't exist on the receiver is skipped, unless the receiver has no copy of the project at all (a
+server that only answers knowledge questions keeps everything). Nothing is deleted, and the
+received files count as up to date, so a later `ai knowledge build` only redoes what is still
+outdated. Both sides register and reload the knowledge, and re-export it when the project has an
+export folder.
+
+The knowledge routes need a paired device. The first time, the CLI pairs with the server: it prints
+a 6-digit code in its terminal (as a service: `ai service logs` on that machine) and you type it.
+The token is kept in `<root>/user/server/remote_tokens.json` (readable only by you). A server on
+the same machine needs no pairing.
+
 ### Seeing it
 
 The knowledge is made for agents, but you can look at it too. [Knowledge Graph](https://github.com/tugapse/knowledge-graph) is a
@@ -383,6 +409,7 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `GET /api/v1/knowledge/status` | Build coverage. |
 | `POST /api/v1/knowledge/build` | Start a build in the background (one at a time; not while an agent run is active). |
 | `GET .../build/{job_id}`, `POST .../build/{job_id}/cancel` | Follow / cancel a build. |
+| `GET .../sync/projects`, `GET .../sync/state`, `POST .../sync/read`, `POST .../sync/write`, `POST .../sync/finish` | Used by `ai knowledge sync`. |
 
 ---
 
@@ -398,6 +425,7 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `modules/knowledge/sources.py` | Source specs and per-agent scopes. |
 | `modules/knowledge/registry.py` | Per-project registry (`projects.json`). |
 | `modules/knowledge/builder.py` | `ai knowledge build` / `update_knowledge`. |
+| `modules/knowledge/sync.py` | `ai knowledge sync`: state exchange, per-file choice, transfer. |
 | `tools/knowledge/tools.py` | The `knowledge` tool category. |
 | `modules/knowledge/multi.py` | All projects at once, for `ai knowledge query`. |
 | `modules/vector_memory/vector_memory.py` | LTM: embeddings, ChromaDB, ranking, reflection. |
