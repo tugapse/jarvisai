@@ -1,5 +1,13 @@
 # Changelog
 
+## [v3.25.0] - 2026-12-06
+
+### Features
+- feat(server): Add GET /api/v1/brain with the brain machine's GPUs, queue and instance counts (API level 4)
+
+### Maintenance
+- chore(frontend): jarvis-web v0.5.0
+
 ## [v3.24.0] - 2026-12-06
 
 ### Bug Fixes

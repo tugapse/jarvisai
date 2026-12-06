@@ -118,7 +118,7 @@ class TestProtectedRoutes:
         assert getattr(browser, method)(url, headers=WEB).status_code == 401
 
     @pytest.mark.parametrize("url", ["/api/health", "/api/v1/model-configs", "/api/v1/stats",
-                                     "/api/v1/sessions", "/api/v1/prompts"])
+                                     "/api/v1/sessions", "/api/v1/prompts", "/api/v1/brain"])
     def test_reads_stay_open(self, browser, url):
         assert browser.get(url).status_code == 200
 
@@ -146,7 +146,7 @@ class TestProtectedRoutes:
 
     @pytest.mark.parametrize("method,url", [
         ("get", "/api/health"), ("get", "/api/v1/sessions"), ("get", "/api/v1/prompts"),
-        ("get", "/api/v1/model-configs"), ("get", "/api/v1/stats"), ("get", "/"),
+        ("get", "/api/v1/model-configs"), ("get", "/api/v1/stats"), ("get", "/"), ("get", "/api/v1/brain"),
         ("post", "/api/v1/chat/completions"),
     ])
     def test_untrusted_network_is_403_on_every_route(self, app, method, url):
