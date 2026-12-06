@@ -32,6 +32,8 @@ class AgentRunRequest(BaseModel):
     on_busy: Optional[Literal["wait", "fail", "force"]] = None
     # Extra instructions appended to every agent's system prompt of the run (a client's persona).
     system_prompt: Optional[str] = None
+    # "compact": compress the context of session_id and consolidate memory (the TUI's /compact).
+    action: Optional[Literal["run", "compact"]] = None
 
 
 class PermissionAnswer(BaseModel):
@@ -217,9 +219,10 @@ async def start_run(payload: AgentRunRequest, request: Request):
     service = _service(request)
     run = await asyncio.to_thread(
         _call, service.start, payload.prompt, payload.pipeline, payload.task,
-        payload.model, payload.session_id, payload.cwd, payload.on_busy, payload.system_prompt)
+        payload.model, payload.session_id, payload.cwd, payload.on_busy, payload.system_prompt, payload.action)
     _audit(request, "agent_run", run_id=run.run_id, session_id=run.session_id,
-           pipeline=payload.pipeline or "default", task=payload.task, model=payload.model, cwd=payload.cwd)
+           pipeline=payload.pipeline or "default", task=payload.task, model=payload.model, cwd=payload.cwd,
+           action=payload.action or "run")
 
     return StreamingResponse(_stream(run, 0), media_type="text/event-stream")
 

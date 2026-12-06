@@ -204,11 +204,13 @@ own read-only tools.
 
 | Extension feature | Server side |
 |---|---|
-| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs`; on a relay it asks the Brain which model is loaded |
+| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs?folder=agents` (only the agent models); on a relay it asks the Brain which model is loaded |
 | Pairing | `pair/start` → code printed by the server → `pair/finish` with `return_token: true`; then `Authorization: Bearer` |
 | Chat mode (local server, paired) | `POST /api/v1/agent/runs` with `pipeline: "chat"`, `cwd` = the workspace, `system_prompt` = the persona, `session_id` to continue; the answer comes from `answer_token` events, tool results become steps |
 | Chat mode (otherwise) | `POST /api/v1/chat/completions` (stream), the persona as `system_prompt_content`; sessions in `vscode/` |
-| Agent mode | `POST /api/v1/agent/runs` with the chosen pipeline; `runs/{id}/permission`, `runs/{id}/cancel` |
+| Agent mode | `POST /api/v1/agent/runs` with the server's default pipeline; `runs/{id}/permission`, `runs/{id}/cancel` |
+| `/compact` | `POST /api/v1/agent/runs` with `action: "compact"` and the conversation's `session_id` (API level 7): the context is compressed and memory consolidated, as the TUI's `/compact`; the run ends with a `message` saying what was done and `done` reason `compacted` |
+| `/plan`, `/knowledge`… | `GET /api/v1/agent/pipelines`: each pipeline with a `command` (as in the TUI) becomes a slash command that switches the conversation to it, with its own session |
 | Commit message | the `commit` task, sessions in `vscode/tasks/commit` |
 
 The `chat` pipeline needs API level 5 (v3.29). From API level 6 (v3.30) a chat run goes beside an
@@ -327,7 +329,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
-| Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start; `GET`: runs in progress and recently finished), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
+| Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start; `action: "compact"` compacts `session_id` instead of running a turn; `GET`: runs in progress and recently finished), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
 | Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. |
 
