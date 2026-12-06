@@ -50,6 +50,12 @@ class FakeOrchestrator:
         reason = "cancelled" if self.cancelled.is_set() else "done"
         return SimpleNamespace(reason=reason, message="all good")
 
+    def compact_session(self, session_id):
+        from ai.tools.base import working_directory
+        self.compacted, self.cwd = session_id, working_directory()
+        return {"session": True, "summarized": 2, "pruned": 3, "ltm": True, "insights": 1,
+                "reflection_error": None, "consolidated": 0, "superseded": 0}
+
     def cancel(self):
         self.cancelled.set()
 
@@ -183,6 +189,18 @@ class TestRuns:
         orch = orchestrators[0]
         assert orch.llm is loads[0] and orch.pipeline_file == "default.json" and orch.closed
         assert orch.cwd == os.path.realpath(workdir)
+
+    def test_compact_action_compacts_the_session(self, client, orchestrators, workdir):
+        evs = events(run(client, prompt="", session_id="sess-c", action="compact"))
+        assert [e["type"] for e in evs] == ["run", "status", "message", "done"]
+        assert evs[-1]["reason"] == "compacted"
+        assert "2 tool result(s) summarized, 3 history entries dropped" in evs[2]["text"]
+        assert "1 insight(s) stored" in evs[2]["text"]
+        orch = orchestrators[0]
+        assert orch.compacted == "sess-c" and orch.closed and orch.cwd == os.path.realpath(workdir)
+
+    def test_compact_needs_a_session(self, client):
+        assert client.post("/api/v1/agent/runs", json={"action": "compact"}).status_code == 400
 
     def test_system_prompt_reaches_the_connector(self, client, orchestrators):
         events(run(client, system_prompt="Answer like a pirate."))
