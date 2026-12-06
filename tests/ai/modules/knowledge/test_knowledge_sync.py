@@ -246,3 +246,32 @@ def test_remote_server_pairs_again_when_the_token_is_refused(tmp_path):
 ])
 def test_normalize_url(address, expected):
     assert normalize_url(address) == expected
+
+
+def test_files_from_builds_without_state_are_synced(machines):
+    """Older builds left files without a state entry (or without a sha): a build treats them as up to date."""
+    server, sp = machines["server"], machines["server_project"]
+    local, lp = machines["local"], machines["local_project"]
+    generate(server, sp, "docs", "a.py", DOC + "tracked", src_sha(sp, "a.py"), 100)
+    out = server.build_config(sp).output_dir
+    with open(os.path.join(out, "docs", "b.md"), "w") as f:
+        f.write(DOC + "legacy b")                          # no state entry at all
+    with open(os.path.join(out, "docs", "stray.md"), "w") as f:
+        f.write(DOC + "no source")                         # matches no source file: left alone
+
+    report = sync.sync_with(machines["remote"], local, lp, pull=True, push=False)
+    assert report["pull"]["docs"] == 2
+    local_out = local.build_config(lp).output_dir
+    assert open(os.path.join(local_out, "docs", "b.md")).read().endswith("legacy b")
+    assert not os.path.exists(os.path.join(local_out, "docs", "stray.md"))
+    from ai.modules.knowledge.builder import KnowledgeBuilder
+    assert KnowledgeBuilder(local.build_config(lp)).file_status("docs", "b.py") == "ok"
+
+
+def test_identical_content_is_not_copied(machines):
+    server, sp = machines["server"], machines["server_project"]
+    local, lp = machines["local"], machines["local_project"]
+    generate(server, sp, "docs", "a.py", DOC, "sha-from-server", 100)
+    generate(local, lp, "docs", "a.py", DOC, "other-sha", 900)
+    report = sync.sync_with(machines["remote"], local, lp, dry_run=True)
+    assert report["pull"]["docs"] == 0 and report["push"]["docs"] == 0

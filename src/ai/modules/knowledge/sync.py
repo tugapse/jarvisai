@@ -124,18 +124,49 @@ def sync_state(cfg: BuildConfig) -> Dict[str, Any]:
                 sources[rel] = _sha(os.path.join(cfg.source_root, rel))
             except OSError:
                 continue
-    kinds: Dict[str, Dict[str, Any]] = {}
-    for kind in KINDS:
-        files = {}
-        for rel, entry in (builder._state(kind).get("files") or {}).items():
-            target = _target_from_state(cfg, kind, rel, entry)
-            if entry.get("status") != "ok" or not entry.get("sha") or target is None:
-                continue
-            files[rel] = {"sha": entry["sha"], "at": float(entry.get("at") or 0), "target": target}
-        kinds[kind] = files
+    kinds = {kind: {rel: {k: v for k, v in item.items() if k != "path"}
+                    for rel, item in generated(cfg, builder, kind, sources).items()} for kind in KINDS}
     return {**project_identity(cfg.project),
             "source_root": os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/"),
             "extensions": cfg.extensions, "has_sources": has_sources, "sources": sources, "kinds": kinds}
+
+
+def generated(cfg: BuildConfig, builder: KnowledgeBuilder, kind: str, source_rels: Iterable[str]) -> Dict[str, Any]:
+    """
+    The generated files of a kind, by source file: {rel: {"sha", "at", "target", "hash", "path"}}.
+    Files from builds that recorded no state (or no sha) count too, as a build treats them as up
+    to date: they are matched to their source by path and carry ``sha`` None and their mtime.
+    ``hash`` is the content's sha1, so identical files are never copied.
+    """
+    kind_dir = cfg.kind_dir(kind)
+    out: Dict[str, Any] = {}
+    claimed = set()
+    for rel, entry in (builder._state(kind).get("files") or {}).items():
+        if entry.get("status") == "error":
+            continue
+        target = _target_from_state(cfg, kind, rel, entry)
+        if target is not None:
+            out[rel] = {"sha": entry.get("sha"), "at": float(entry.get("at") or 0), "target": target}
+            claimed.add(target)
+    suffix = TASKS[kind][1]
+    by_target = {}
+    for rel in source_rels:
+        for target in (os.path.splitext(rel)[0] + suffix, rel + suffix):
+            by_target.setdefault(target, rel)
+    if os.path.isdir(kind_dir):
+        for dirpath, _, names in os.walk(kind_dir):
+            for name in names:
+                if name == STATE_FILE or name.endswith(".tmp"):
+                    continue
+                target = os.path.relpath(os.path.join(dirpath, name), kind_dir).replace(os.sep, "/")
+                rel = by_target.get(target)
+                if target in claimed or rel is None or rel in out:
+                    continue
+                out[rel] = {"sha": None, "at": os.path.getmtime(os.path.join(dirpath, name)), "target": target}
+    for item in out.values():
+        item["path"] = os.path.join(kind_dir, item["target"])
+        item["hash"] = _sha(item["path"])
+    return out
 
 
 def _target_from_state(cfg: BuildConfig, kind: str, rel: str, entry: Dict[str, Any]) -> Optional[str]:
@@ -157,12 +188,14 @@ def should_take(incoming: Dict[str, Any], mine: Optional[Dict[str, Any]], source
         return False                     # the source is gone here: its knowledge is no use
     if mine is None:
         return True
-    if incoming["sha"] == mine["sha"]:
+    if incoming.get("hash") and incoming.get("hash") == mine.get("hash"):
+        return False                     # same content
+    if incoming.get("sha") and incoming.get("sha") == mine.get("sha"):
         return False
-    if has_sources:
-        if incoming["sha"] == source_sha:
+    if has_sources and source_sha:
+        if incoming.get("sha") == source_sha:
             return True
-        if mine["sha"] == source_sha:
+        if mine.get("sha") == source_sha:
             return False
     return incoming["at"] > mine["at"]
 
@@ -192,17 +225,17 @@ def read_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> List[Dict[st
     """The generated files of ``rels`` with their state entries (unknown ones are left out)."""
     if kind not in KINDS:
         raise SyncError(f"Unknown kind '{kind}'.")
-    state = KnowledgeBuilder(cfg)._state(kind).get("files") or {}
+    builder = KnowledgeBuilder(cfg)
+    source_rels = builder.scan() if os.path.isdir(cfg.source_root) else []
+    files = generated(cfg, builder, kind, source_rels)
     out = []
     for rel in rels:
-        entry = state.get(rel) or {}
-        target = _target_from_state(cfg, kind, rel, entry)
-        if target is None or entry.get("status") != "ok":
+        item = files.get(rel)
+        if item is None:
             continue
-        with open(os.path.join(cfg.kind_dir(kind), target), "r", encoding="utf-8") as f:
+        with open(item["path"], "r", encoding="utf-8") as f:
             content = f.read()
-        out.append({"rel": rel, "target": target, "sha": entry.get("sha"), "at": float(entry.get("at") or 0),
-                    "content": content})
+        out.append({"rel": rel, "target": item["target"], "sha": item["sha"], "at": item["at"], "content": content})
     return out
 
 
@@ -216,8 +249,8 @@ def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) ->
     written = 0
     for item in files:
         rel, sha, content = str(item.get("rel") or ""), item.get("sha"), item.get("content")
-        if not rel or not sha or not isinstance(content, str):
-            raise SyncError("Each file needs rel, sha and content.")
+        if not rel or not isinstance(content, str):
+            raise SyncError("Each file needs rel and content.")
         if len(content.encode("utf-8")) > MAX_FILE_BYTES:
             raise SyncError(f"'{rel}' is larger than {MAX_FILE_BYTES} bytes.")
         target = _safe_target(item.get("target"))
@@ -229,7 +262,10 @@ def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) ->
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(content)
         os.replace(tmp, path)
-        state["files"][rel] = {"sha": sha, "at": float(item.get("at") or 0), "status": "ok", "target": target}
+        entry = {"at": float(item.get("at") or 0), "status": "ok", "target": target}
+        if sha:
+            entry["sha"] = sha      # without one (an old build's file) a build treats it as up to date, as there
+        state["files"][rel] = entry
         written += 1
     if written:
         builder._save_state(kind)

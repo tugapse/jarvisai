@@ -238,7 +238,9 @@ ai COMMAND --help            help for one command
 | `ai sessions list` | Saved agent sessions of this folder. |
 | `ai ps` | JARVIS instances running on this machine, any folder: mode, folder, uptime, model, what each is doing, its command and agent session. `--json` for every field. Same as `ai sessions running`. |
 | `ai knowledge build [SRC]` | Generate knowledge for this folder. Options: `--mode missing\|changed\|all\|diff[:branch]`, `--only docs,knowledge,symbols` (any of them, comma separated), `--ext`, `--files`, `--max`, `--force`, `-y/--yes`, `-md MODEL`. It first shows the files it will touch and asks y/n (the model loads only after a yes); without a terminal it needs `--yes`. |
-| `ai knowledge list` | Knowledge registered for this folder, and coverage. |
+| `ai knowledge list` | This folder's knowledge: build settings, coverage per kind, sources agents load. |
+| `ai knowledge list all` | Every project with knowledge, one line each with its coverage. |
+| `ai knowledge sync HOST` | Exchange this folder's knowledge with another JARVIS server. |
 | `ai knowledge forget ID` | Stop loading a knowledge source for this folder. |
 | `ai memory list\|search\|show\|forget\|restore\|conflicts\|consolidate` | Long-term memory of this folder: look at it, forget or restore memories, merge similar ones with the model (see [Managing it](05-knowledge-memory.md#long-term-memory)). |
 | `ai knowledge query [QUESTION]` | Chat with the knowledge agent (knowledge + memory of all your projects, no other tools); with a question, answer once and exit. `-md MODEL`. |

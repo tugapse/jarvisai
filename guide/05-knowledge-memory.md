@@ -89,6 +89,7 @@ This repo's own knowledge is in `_knowledge/` (JSON) and `_docs/` (Markdown).
 ./run.sh knowledge build --files src/app/main.py --only knowledge
 ./run.sh knowledge build --export                # also copy it into the project (.agents/knowledge)
 ./run.sh knowledge list                          # what's registered here, and coverage
+./run.sh knowledge list all                      # every project, one line each
 ```
 
 It makes **one model call per file and kind**: docs first, then knowledge and symbols, both with

@@ -1,5 +1,13 @@
 # Changelog
 
+## [v3.28.0] - 2026-12-06
+
+### Features
+- feat(knowledge): Readable `ai knowledge list` (settings card, coverage bars, sources) and `ai knowledge list all` (one line per project)
+
+### Bug Fixes
+- fix(knowledge): `ai knowledge sync` includes files from older builds without a recorded source sha, and never copies identical files
+
 ## [v3.27.0] - 2026-12-06
 
 ### Features
