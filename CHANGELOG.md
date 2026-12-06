@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.31.1] - 2026-12-06
+
+### Bug Fixes
+- fix(knowledge): A server run sees only its own project's knowledge: sources registered for another project, loaded into the same store by an earlier run, are left out (a run in one project answered from another project's knowledge)
+
 ## [v3.31.0] - 2026-12-06
 
 ### Features
