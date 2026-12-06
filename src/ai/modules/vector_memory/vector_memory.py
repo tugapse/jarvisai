@@ -282,20 +282,91 @@ def _module_available(name: str) -> bool:
         return False
 
 
+class RemoteEmbeddingProvider(EmbeddingProvider):
+    """
+    Embeddings computed by a Brain Server (``POST /api/v1/embeddings``), so a machine without a GPU
+    never loads the embedding model. The vectors are the same model's, so a database built with
+    local embeddings stays valid.
+    """
+
+    BATCH = 128
+    TIMEOUT = 120
+
+    def __init__(self, base_url: str, model_name: str = DEFAULT_EMBEDDING_MODEL, relayed: bool = False):
+        """``relayed``: a server forwarding a client's request (marked so a loop of relays stops)."""
+        self.base_url = base_url.rstrip("/")
+        self.model_name = model_name
+        self.relayed = relayed
+
+    def embed(self, text: str) -> List[float]:
+        return self.embed_many([text])[0]
+
+    def embed_many(self, texts: List[str]) -> List[List[float]]:
+        texts = list(texts)
+        vectors: List[List[float]] = []
+        for start in range(0, len(texts), self.BATCH):
+            vectors.extend(self._request(texts[start:start + self.BATCH]))
+        return vectors
+
+    def _request(self, texts: List[str]) -> List[List[float]]:
+        import httpx
+        url = f"{self.base_url}/api/v1/embeddings"
+        try:
+            response = httpx.post(url, json={"model": self.model_name, "input": texts}, timeout=self.TIMEOUT,
+                                  headers={"X-Jarvis-Relayed": "1"} if self.relayed else None)
+        except httpx.HTTPError as e:
+            raise RuntimeError(f"Embedding server {self.base_url} unreachable: {e}") from e
+        if response.status_code != 200:
+            try:
+                detail = response.json().get("detail")
+            except Exception:
+                detail = response.text[:200]
+            raise RuntimeError(f"Embedding server {self.base_url} refused ({response.status_code}): {detail}")
+        data = sorted(response.json().get("data") or [], key=lambda d: d.get("index", 0))
+        if len(data) != len(texts):
+            raise RuntimeError(f"Embedding server {self.base_url} returned {len(data)} vectors for {len(texts)} texts.")
+        return [d["embedding"] for d in data]
+
+
+def embedding_url() -> Optional[str]:
+    """
+    The Brain Server that computes embeddings: VECTOR_EMBEDDING_URL, else SERVER_RELAY_URL (a relay
+    machine has no GPU of its own). None, or VECTOR_EMBEDDING_URL "local", means this machine.
+    """
+    try:
+        from ai.config import ProgramConfig, ProgramSetting
+        config = ProgramConfig.get_current()
+        explicit = config.get(ProgramSetting.VECTOR_EMBEDDING_URL)
+        relay = config.get(ProgramSetting.SERVER_RELAY_URL)
+    except Exception:
+        return None
+    if isinstance(explicit, str) and explicit.strip():
+        return None if explicit.strip().lower() == "local" else explicit.strip()
+    return relay.strip() if isinstance(relay, str) and relay.strip() else None
+
+
 _EMBEDDERS: Dict[Any, EmbeddingProvider] = {}
 _EMBEDDERS_LOCK = threading.Lock()
 
 
-def get_embedder(model_name: str = DEFAULT_EMBEDDING_MODEL) -> EmbeddingProvider:
+def get_embedder(model_name: str = DEFAULT_EMBEDDING_MODEL, remote_url: Optional[str] = "auto") -> EmbeddingProvider:
     """
     Returns a shared embedding provider for ``model_name`` (the model is loaded once per process).
+    With a Brain Server for embeddings (``remote_url``, by default ``embedding_url()``), it asks
+    that server instead of loading the model here; ``remote_url=None`` forces this machine.
 
     The cache is keyed by the provider class too, so tests that patch the class get a fresh mock.
     """
-    key = (SentenceTransformerEmbeddingProvider, model_name)
+    url = embedding_url() if remote_url == "auto" else remote_url
+    if url:
+        key = (RemoteEmbeddingProvider, model_name, url.rstrip("/"))
+        factory = lambda: RemoteEmbeddingProvider(url, model_name)
+    else:
+        key = (SentenceTransformerEmbeddingProvider, model_name)
+        factory = lambda: SentenceTransformerEmbeddingProvider(model_name)
     with _EMBEDDERS_LOCK:
         if key not in _EMBEDDERS:
-            _EMBEDDERS[key] = SentenceTransformerEmbeddingProvider(model_name)
+            _EMBEDDERS[key] = factory()
         return _EMBEDDERS[key]
 
 

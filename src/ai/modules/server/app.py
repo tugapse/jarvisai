@@ -66,6 +66,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.routers.knowledge import router as knowledge_router
     from ai.modules.server.routers.instances import router as instances_router
     from ai.modules.server.routers.brain import router as brain_router
+    from ai.modules.server.routers.embeddings import router as embeddings_router
     from ai.modules.server.routers.auth import router as auth_router, require_device
     from ai.modules.server.services.auth import AuthService, CLIENT_HEADER
     from ai.modules.server.services.agent_runs import AgentRunService
@@ -76,6 +77,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     app.include_router(knowledge_router)
     app.include_router(instances_router)
     app.include_router(brain_router)
+    app.include_router(embeddings_router)
     app.include_router(auth_router)
 
     session_manager = SessionManager(SESSION_ROOT_DIR)

@@ -257,6 +257,7 @@ that is already there keeps its value.
 |---------|---------|-------------|
 | `VECTOR_MEMORY_ENABLED` | installed *auto* | Long-term memory. |
 | `VECTOR_DB_PATH` | `<root>/databases` *auto* | Memory database folder. |
+| `VECTOR_EMBEDDING_URL` | `SERVER_RELAY_URL` | Brain Server that computes embeddings (memory, knowledge); `"local"` = load the model on this machine. |
 | `LTM_SCOPE` | `project` | `project`, `session` or `global`. |
 | `LTM_INJECT_TOP_K` | `4` | Memories added to each agent step (0 = off). |
 | `LTM_MIN_RELEVANCE` | `0.3` | Minimum similarity for a memory to be added. |
