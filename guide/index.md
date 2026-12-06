@@ -43,7 +43,7 @@ it's risky (4) → the result goes back to the model → repeat until it answers
 
 | # | Page | What's in it |
 |---|------|--------------|
-| 1 | [Interfaces](01-interfaces.md) | Which interface to use for what; agent chat; voice |
+| 1 | [Interfaces](01-interfaces.md) | Which interface to use for what; agent chat; VS Code; voice |
 | 2 | [Program](02-program.md) | Startup flow, events, modules, process registry |
 | 3 | [Agents](03-agents.md) | Pipelines, the agent loop, approvals, sessions, context limits |
 | 4 | [Tools](04-tools.md) | Built-in tools, categories, MCP servers, writing your own |

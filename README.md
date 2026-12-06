@@ -151,7 +151,7 @@ Every command and option: [Command-line reference](guide/01-interfaces.md#comman
 ## How it's organised
 
 ```
- Interfaces     CLI · chat · agent chat · web UI · voice
+ Interfaces     CLI · chat · agent chat · web UI · VS Code · voice
  Program        startup, services, events, modules
  Agents         pipelines, agent loop, context management
  Tools          categories, built-in tools, MCP, your tools   │  Knowledge & memory

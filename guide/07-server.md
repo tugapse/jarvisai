@@ -10,6 +10,7 @@ the web UI for every other device: another computer's terminal, a phone, a table
 - [Security](#security)
 - [The web UI](#the-web-ui)
 - [Agents from the web](#agents-from-the-web)
+- [VS Code](#vs-code)
 - [Sharing one model](#sharing-one-model)
 - [Keeping it running](#keeping-it-running)
 - [API overview](#api-overview)
@@ -191,6 +192,29 @@ typing there too. Messages sent from the web show up in the terminal as "from th
   machine. Approvals sent from the web follow `SERVER_TOTP_*` like a web run's.
 - A terminal that stops answering for 30 s drops out of the list.
 - Opt out with `ai agent --no-share` or `"AGENT_SHARE_SESSION": false`.
+
+## VS Code
+
+The jarvis-vscode extension uses the same API as the web UI (user side:
+[Interfaces → VS Code](01-interfaces.md#vs-code)). Agents work on the files of the machine the
+server runs on, so the extension is meant to talk to a **relay on the VS Code machine**
+(`jarvis.serverUrl = http://localhost:9999`); the relay runs the agents and tools there and sends
+only inference to the Brain Server. Pointed at a remote Brain, the extension still chats, with its
+own read-only tools.
+
+| Extension feature | Server side |
+|---|---|
+| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs`; on a relay it asks the Brain which model is loaded |
+| Pairing | `pair/start` → code printed by the server → `pair/finish` with `return_token: true`; then `Authorization: Bearer` |
+| Chat mode (local server, paired) | `POST /api/v1/agent/runs` with `pipeline: "chat"`, `cwd` = the workspace, `system_prompt` = the persona, `session_id` to continue; the answer comes from `answer_token` events, tool results become steps |
+| Chat mode (otherwise) | `POST /api/v1/chat/completions` (stream), the persona as `system_prompt_content`; sessions in `vscode/` |
+| Agent mode | `POST /api/v1/agent/runs` with the chosen pipeline; `runs/{id}/permission`, `runs/{id}/cancel` |
+| Commit message | the `commit` task, sessions in `vscode/tasks/commit` |
+
+The `chat` pipeline needs API level 5 (v3.29). From API level 6 (v3.30) a chat run goes beside an
+agent run instead of waiting for it; a 409 then means `SERVER_AGENT_MAX_RUNS` are busy, another
+model was asked for, or that conversation's run is still going, and the extension shows it instead
+of falling back (the plain chat route is refused too while agent runs go).
 
 ## Sharing one model
 
