@@ -72,6 +72,14 @@ class TestTranscript:
         entries = AgentSessionManager.extract_transcript(state)
         assert [(e["role"], e["text"]) for e in entries] == [("user", "hi"), ("agent", "hello"), ("user", "next")]
 
+    def test_request_from_state_when_history_lost_it(self):
+        state = {"user_request": "list the folders", "current_agent": "MASTER",
+                 "memory": {"agents": {"MASTER": {"history": [{"from": "SELF", "response": "Here they are"}]}}}}
+        entries = AgentSessionManager.extract_transcript(state)
+        assert [(e["role"], e["text"]) for e in entries] == [("user", "list the folders"), ("agent", "Here they are")]
+        state["memory"]["agents"]["MASTER"]["history"].insert(0, {"from": "USER", "message": "hi"})
+        assert [e["text"] for e in AgentSessionManager.extract_transcript(state)] == ["hi", "Here they are"]
+
     def test_limit_and_empty(self):
         history = [{"from": "USER", "message": str(i)} for i in range(20)]
         state = {"memory": {"agents": {"MASTER": {"history": history}}}}
