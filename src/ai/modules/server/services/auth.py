@@ -14,6 +14,13 @@ The CLI on the server's own machine does not pair: the server writes a random lo
 file only its user can read (``<pid>.token`` next to its process registry entry), and accepts it
 from loopback addresses as the device ``local-cli``. Reading that file proves the caller is the
 same user on the same machine.
+
+A browser on the server's own machine does not pair either (``SERVER_TRUST_LOCALHOST``, on by
+default): a request from a loopback address, addressed to a loopback host name and carrying no
+proxy headers authenticates as the device ``local``. The host check stops DNS rebinding (a remote
+page whose name resolves to 127.0.0.1 still sends its own name), the proxy check stops a reverse
+proxy on this machine from passing remote requests off as local, and changes still need
+``X-Jarvis-Client`` (a header a cross-site page cannot send without CORS approval).
 """
 
 import hashlib
@@ -42,6 +49,10 @@ PAIRING_TTL = 120
 PAIRING_MAX_ATTEMPTS = 5
 DEVICE_TTL = 30 * 24 * 3600
 LOCAL_DEVICE_ID = "local-cli"   # the device a request with the local token authenticates as
+LOCAL_BROWSER_ID = "local"      # the device a browser on this machine authenticates as
+LOOPBACK_HOSTS = {"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"}
+PROXY_HEADERS = ("x-forwarded-for", "forwarded", "x-real-ip", "x-forwarded-host")
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 RENEW_EVERY = 3600              # sliding expiry is written at most once an hour per device
 FAILURES_PER_MINUTE = 10
 DEFAULT_TRUSTED_NETWORKS = [
@@ -116,6 +127,7 @@ class AuthService:
         self._lock = threading.Lock()
         self.networks = self._networks()
         self.local_token = secrets.token_urlsafe(32)
+        self.trust_localhost = self._flag(ProgramSetting.SERVER_TRUST_LOCALHOST, True)
 
     # --- settings --------------------------------------------------------------------
 
@@ -125,6 +137,12 @@ class AuthService:
         except Exception:
             value = None
         return default if value in (None, "", []) else value
+
+    def _flag(self, key: ProgramSetting, default: bool) -> bool:
+        value = self._setting(key, default)
+        if isinstance(value, str):
+            return value.strip().lower() not in ("0", "false", "no", "off")
+        return bool(value)
 
     def _networks(self) -> List[ipaddress._BaseNetwork]:
         nets = []
@@ -233,29 +251,60 @@ class AuthService:
         return {"device_id": LOCAL_DEVICE_ID, "name": "local CLI", "created": now, "last_used": now,
                 "expires_at": now + DEVICE_TTL, "ip": ip}
 
+    # --- browsers on this machine ----------------------------------------------------
+
+    def is_local_request(self, ip: Optional[str], host: Optional[str], headers=None) -> bool:
+        """
+        True for a request from this machine to a loopback host name, not relayed by a proxy.
+        ``headers`` is any mapping with lowercase-insensitive ``get`` (Starlette headers, a dict).
+        """
+        if not self.trust_localhost:
+            return False
+        try:
+            if not ipaddress.ip_address(ip or "").is_loopback:
+                return False
+        except ValueError:
+            return False
+        if not _is_loopback_host(host):
+            return False
+        return not any((headers or {}).get(name) for name in PROXY_HEADERS)
+
+    def _local_browser(self, ip: str) -> dict:
+        now = self.clock()
+        return {"device_id": LOCAL_BROWSER_ID, "name": "this machine", "local": True, "created": now,
+                "last_used": now, "expires_at": None, "ip": ip}
+
     # --- requests --------------------------------------------------------------------
 
     def authenticate(self, ip: str, method: str, cookie: Optional[str], authorization: Optional[str],
-                     client_header: Optional[str]) -> dict:
-        """The device a protected request comes from. Raises AuthError otherwise."""
+                     client_header: Optional[str], local: bool = False) -> dict:
+        """
+        The device a protected request comes from. Raises AuthError otherwise. ``local`` is
+        ``is_local_request`` for this request: without a valid token it is the device ``local``.
+        """
         self.check_network(ip)
         self.check_rate(ip)
         bearer = (authorization or "")
         token = bearer[len("Bearer "):].strip() if bearer.startswith("Bearer ") else ""
         from_cookie = not token and bool(cookie)
         token = token or (cookie or "")
+        safe = method.upper() in SAFE_METHODS
         if not token:
+            if local:
+                return self._local(ip, safe, client_header)
             raise AuthError(401, "Not paired. Pair this device first.")
-        local = None if from_cookie else self._local_device(ip, token)
-        if local is not None:
-            return local
+        found = None if from_cookie else self._local_device(ip, token)
+        if found is not None:
+            return found
         device = self.store.by_token(token)
-        if device is None:
-            raise self.fail(ip, 401, "Unknown or revoked device. Pair again.")
         now = self.clock()
-        if device["expires_at"] <= now:
+        if device is None or device["expires_at"] <= now:
+            if local:   # a stale cookie must not lock this machine out
+                return self._local(ip, safe, client_header)
+            if device is None:
+                raise self.fail(ip, 401, "Unknown or revoked device. Pair again.")
             raise self.fail(ip, 401, "Device pairing expired. Pair again.", device_id=device["device_id"])
-        if from_cookie and method.upper() not in ("GET", "HEAD", "OPTIONS") and not client_header:
+        if from_cookie and not safe and not client_header:
             # A cross-site form can send the cookie but not a custom header.
             raise self.fail(ip, 403, "Missing X-Jarvis-Client header.", device_id=device["device_id"])
         if now - device.get("last_used", 0) > RENEW_EVERY:
@@ -263,19 +312,25 @@ class AuthService:
             self.store.save()
         return device
 
-    def peek_device(self, cookie: Optional[str], authorization: Optional[str]) -> Optional[dict]:
+    def _local(self, ip: str, safe: bool, client_header: Optional[str]) -> dict:
+        if not safe and not client_header:
+            # Any page open in this machine's browser could send a simple cross-site form.
+            raise self.fail(ip, 403, "Missing X-Jarvis-Client header.", device_id=LOCAL_BROWSER_ID)
+        return self._local_browser(ip)
+
+    def peek_device(self, cookie: Optional[str], authorization: Optional[str],
+                    local: bool = False) -> Optional[dict]:
         """
         The paired device behind a request, or None — without rate limits, audit or renewal.
         Used to decide what an open route shows (e.g. all chat sessions vs. this browser's own).
+        ``local`` (see ``is_local_request``) counts as the device ``local`` when no token is valid.
         """
         bearer = authorization or ""
         token = bearer[len("Bearer "):].strip() if bearer.startswith("Bearer ") else (cookie or "")
-        if not token:
-            return None
-        device = self.store.by_token(token)
-        if device is None or device["expires_at"] <= self.clock():
-            return None
-        return device
+        device = self.store.by_token(token) if token else None
+        if device is not None and device["expires_at"] > self.clock():
+            return device
+        return self._local_browser("") if local else None
 
     def list_devices(self, current_id: Optional[str] = None) -> List[dict]:
         return [{"device_id": d["device_id"], "name": d["name"], "created": d["created"],
@@ -301,6 +356,26 @@ class AuthService:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
         except Exception as e:
             func.error(f"Auth: audit write failed: {e}")
+
+
+def _is_loopback_host(host: Optional[str]) -> bool:
+    """True for a Host header naming this machine: localhost or a loopback address, any port."""
+    host = (host or "").strip().lower()
+    if not host:
+        return False
+    if host.startswith("["):                       # [::1]:9999
+        name = host[1:host.find("]")] if "]" in host else ""
+    elif host.count(":") == 1:                     # localhost:9999, 127.0.0.1:9999
+        name = host.rsplit(":", 1)[0]
+    else:                                          # localhost, 127.0.0.1, ::1
+        name = host
+    name = name.rstrip(".")
+    if name in LOOPBACK_HOSTS or name.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(name).is_loopback
+    except ValueError:
+        return False
 
 
 def owner_key(client_id: Optional[str]) -> Optional[str]:

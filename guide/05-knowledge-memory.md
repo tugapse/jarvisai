@@ -223,6 +223,10 @@ LTM is a vector database (ChromaDB, embeddings from `all-MiniLM-L6-v2` via sente
 It's on when its engine is installed (`./run.sh install` → Long Term Memory); set
 `VECTOR_MEMORY_ENABLED: false` to turn it off.
 
+On a machine with `SERVER_RELAY_URL` (no GPU of its own), the embeddings are computed by that
+Brain Server (`POST /api/v1/embeddings`) instead of loading the model locally; the database stays
+here. `VECTOR_EMBEDDING_URL` names another server, or `"local"` to always embed on this machine.
+
 **What gets stored:**
 
 | Type | Stored when | Importance |
@@ -359,6 +363,7 @@ ai knowledge query -md agents/lite "..."             # another model
 | `KNOWLEDGE_INJECT_TOP_K` / `_MAX_CHARS` | `4` / `1500` | Knowledge added per step (0 = off). |
 | `VECTOR_MEMORY_ENABLED` | engine installed | Long-term memory. |
 | `VECTOR_DB_PATH` | `<root>/databases` | Memory database folder. |
+| `VECTOR_EMBEDDING_URL` | `SERVER_RELAY_URL` | Brain Server that computes embeddings; `"local"` = this machine. |
 | `LTM_SCOPE` | `project` | `project`, `session` or `global`. |
 | `LTM_INJECT_TOP_K` / `LTM_MIN_RELEVANCE` | `4` / `0.3` | Memories added per step. |
 | `LTM_AUTO_REFLECT_MIN` | `15` | New memories that trigger a reflection (0 = off). |

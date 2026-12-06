@@ -66,6 +66,7 @@ class ProgramSetting(Enum):
     TOOLS_WEB_ENABLED = "TOOLS_WEB_ENABLED"
     TOOLS_NOTIFY_ENABLED = "TOOLS_NOTIFY_ENABLED"
     VECTOR_DB_PATH = "VECTOR_DB_PATH"
+    VECTOR_EMBEDDING_URL = "VECTOR_EMBEDDING_URL"  # Brain Server that computes embeddings (default SERVER_RELAY_URL; "local" = this machine)
     VECTOR_RECENCY_WEIGHT = "VECTOR_RECENCY_WEIGHT"
     VECTOR_IMPORTANCE_WEIGHT = "VECTOR_IMPORTANCE_WEIGHT"
     VECTOR_RELEVANCE_WEIGHT = "VECTOR_RELEVANCE_WEIGHT"
@@ -88,6 +89,7 @@ class ProgramSetting(Enum):
     SERVER_HOST = "SERVER_HOST"    
     SERVER_PORT = "SERVER_PORT"
     SERVER_TRUSTED_NETWORKS = "SERVER_TRUSTED_NETWORKS"  # CIDRs allowed on protected routes (default LAN + Tailscale)
+    SERVER_TRUST_LOCALHOST = "SERVER_TRUST_LOCALHOST"    # Browsers on the server's own machine need no pairing (default true)
     SERVER_ALLOWED_ORIGINS = "SERVER_ALLOWED_ORIGINS"    # Browser origins allowed by CORS (default localhost:4200)
     SERVER_FRONTEND_DIR = "SERVER_FRONTEND_DIR"          # Folder with a jarvis-web build; wins over the bundled one
     SERVER_FRONTEND_VERSION = "SERVER_FRONTEND_VERSION"  # Cached frontend version to serve (rollback); empty = bundled

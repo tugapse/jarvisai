@@ -65,6 +65,10 @@ and sends only the model calls to the Brain Server. The web UI lists the Brain S
 Use it when the GPU is on one machine but the files you want agents to work on are on another.
 A relay pointing at itself is detected and refused.
 
+Embeddings (long-term memory, knowledge search) also come from the Brain Server
+(`POST /api/v1/embeddings`), so the relay machine never loads the embedding model; the memory
+database itself stays on the relay machine.
+
 ## Security
 
 The server is meant for your home network (and Tailscale), not the open internet.
@@ -88,6 +92,14 @@ The device then gets a random token (the server keeps only its hash) as an HttpO
 Bearer token for non-browser clients. Tokens last 30 days, renewed while used. Paired devices are
 stored in `user/server/devices.json` (readable only by the server's user); you can list and revoke
 them from the API/web UI.
+
+**This machine doesn't pair.** A browser on the server's own machine (`http://localhost:9999`) is
+trusted without pairing and acts as the device `local`. It only counts as local when the request
+comes from a loopback address, names a loopback host (`localhost`, `127.0.0.1`, `[::1]`, so a remote
+page that resolves its name to 127.0.0.1 gets no pass) and carries no proxy headers
+(`X-Forwarded-For`, `Forwarded`, `X-Real-IP`, `X-Forwarded-Host`). Changes still need the
+`X-Jarvis-Client` header. Any user account on the machine can use it this way; on a shared machine,
+or behind a reverse proxy that doesn't add forwarding headers, set `"SERVER_TRUST_LOCALHOST": false`.
 
 Other protections: browser requests that change state must carry an `X-Jarvis-Client` header (a
 cross-site form can't send it), failed attempts are rate limited per IP, and security events are
@@ -277,6 +289,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 |------|-----------|
 | Health | `GET /api/health`, `GET /api/v1/stats` |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
+| Embeddings | `POST /api/v1/embeddings` (OpenAI-style, `all-MiniLM-L6-v2` only; a relay forwards to its Brain Server) |
 | Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
@@ -294,6 +307,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_HOST` | `0.0.0.0` | Listen address. |
 | `SERVER_PORT` | `9999` | Port. |
 | `SERVER_TRUSTED_NETWORKS` | localhost, LAN, Tailscale | CIDRs allowed to use the server at all. |
+| `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine need no pairing. |
 | `SERVER_ALLOWED_ORIGINS` | `http://localhost:4200` | CORS origins (the frontend dev server). |
 | `SERVER_RELAY_URL` | — | Relay mode target. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
