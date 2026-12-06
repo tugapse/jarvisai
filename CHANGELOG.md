@@ -1,5 +1,17 @@
 # Changelog
 
+## [v3.23.0] - 2026-12-06
+
+### Features
+- feat(server): Add GET /api/v1/instances listing the running JARVIS instances for paired devices
+- feat(server): Show which generation holds the engine slot and which requests are queued
+- feat(cli): Add ai ps (and ai sessions running) to list the running JARVIS instances
+- feat(registry): Record the folder, command, agent session and knowledge build progress of each instance
+
+### Maintenance
+- refactor(tools): Move every tool category into its own folder under src/ai/tools
+- chore(frontend): jarvis-web v0.3.0
+
 ## [v3.22.0] - 2026-12-05
 
 ### Features

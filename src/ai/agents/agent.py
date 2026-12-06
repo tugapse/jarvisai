@@ -108,7 +108,7 @@ def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, direc
 
     connector = LLMConnector(prog.llm)
     registry = ToolRegistry()
-    # Built-in tools come from the enabled tool modules (ai.modules.tools_*).
+    # Built-in tools come from the enabled tool modules (ai/tools/<category>/).
     if prog.modules is not None and hasattr(prog.modules, "tool_categories"):
         for category in prog.modules.tool_categories():
             registry.register_category(category)

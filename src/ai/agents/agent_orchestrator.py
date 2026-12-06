@@ -22,8 +22,8 @@ from ai.services.directory_manager import DirectoryManager
 from ai.services.module_registry import ModuleRegistry
 from ai.modules.knowledge.sources import agent_allowed_sources
 from ai.services.process_manager import ProcessManager
-from ai.tools.mcp_bridge import MCPBridge
-from ai.tools.mcp_admin_tools import ALWAYS_GATED as MCP_ALWAYS_GATED
+from ai.tools.mcp.bridge import MCPBridge
+from ai.tools.mcp.admin import ALWAYS_GATED as MCP_ALWAYS_GATED
 from ai.agents import approval_scope
 
 # MCP admin tools given to every agent; enabling a server always needs the user's approval.
@@ -176,10 +176,10 @@ class AgentOrchestrator(Events):
         # Load external servers from config
         directory = DirectoryManager()
         # system config first, then the user's: user servers are added or override by name
-        from ai.tools.mcp_config import config_paths
+        from ai.tools.mcp.config import config_paths
         self.mcp_bridge.load_from_configs(config_paths(directory))
         # list_mcp_servers / enable_mcp_server: every agent gets them (enabling always asks the user)
-        from ai.tools.mcp_admin_tools import MCPAdminTools
+        from ai.tools.mcp.admin import MCPAdminTools
         try:
             self.tool_registry.register_category(MCPAdminTools(self.mcp_bridge))
         except Exception as e:
@@ -227,6 +227,8 @@ class AgentOrchestrator(Events):
         self._idle_turns: Dict[str, int] = {}
         self._turn_changed = []
         self.session_id = session_id
+        if ProcessManager.get_state("mode") == "agent":  # a server runs many sessions: none is "its" own
+            ProcessManager.set_state("session", session_id)
         self._turn_prompt = user_prompt
         self.session_manager = AgentSessionManager(session_id)
         self._initialize_modules()

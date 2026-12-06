@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from ai.modules.tools_search.tools import _python_grep
+from ai.tools.search.tools import _python_grep
 
 
 def _tree(tmp_path):
@@ -50,7 +50,7 @@ def test_bad_regex_is_searched_as_text(tmp_path):
 
 
 def test_smart_search_without_grep(tmp_path, monkeypatch):
-    import ai.modules.tools_search.tools as search
+    import ai.tools.search.tools as search
     root = _tree(tmp_path)
     monkeypatch.setattr(search.shutil, "which", lambda name: None)
     monkeypatch.setattr(search, "_resolve_path", lambda kwargs: str(root))

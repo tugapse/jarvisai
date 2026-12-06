@@ -1,11 +1,13 @@
 """``ai sessions``: saved agent sessions of this folder."""
+from ai.cli import ps
 from ai.cli.base import SUPPRESS, add_actions, add_command
 
 NAME = "sessions"
-HELP = "List the saved agent sessions of this folder"
+HELP = "List the saved agent sessions of this folder, or the running instances"
 DESCRIPTION = """Saved agent sessions belong to the folder they were started in.
 
   ai sessions list                 sessions of this folder
+  ai sessions running              JARVIS instances running now, any folder (same as ai ps)
   ai agent --resume [ID]           continue one
 """
 
@@ -18,6 +20,10 @@ def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "sessions_command")
     add_command(actions, "list", "List the sessions of this folder").set_defaults(list_sessions=True)
+    running = add_command(actions, "running", "List the JARVIS instances running now (same as ai ps)",
+                          usage="%(prog)s [--json]")
+    ps.add_json_option(running)
+    running.set_defaults(list_running=True)
 
 
 def add_legacy(parser):

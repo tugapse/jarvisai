@@ -12,7 +12,7 @@ import os
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import ai.functions as func
-from ai.modules.vector_memory.memory_tools import MEMORY_DATES_NOTE, REMEMBER_KINDS, MemoryTools, as_refs, memory_label, remember_report
+from ai.tools.memory.tools import MEMORY_DATES_NOTE, REMEMBER_KINDS, MemoryTools, as_refs, memory_label, remember_report
 from ai.modules.vector_memory.vector_memory import VectorMemory, get_chroma_client, scope_collection_name
 from ai.tools.base import tool
 

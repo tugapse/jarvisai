@@ -25,7 +25,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ai.tools.mcp_bridge import MCPBridge
+from ai.tools.mcp.bridge import MCPBridge
 from ai.tools.tool_registry import ToolRegistry
 
 FIXTURE_SERVER = os.path.join(os.path.dirname(__file__), "fixtures", "mcp_test_server.py")
@@ -312,7 +312,7 @@ ProgramConfig.load()
 import ai.functions as F; F.LOCK_LOG = True; F.LOCK_DEBUG = True
 import ai.program
 from ai.tools.tool_registry import ToolRegistry
-from ai.tools.mcp_bridge import MCPBridge
+from ai.tools.mcp.bridge import MCPBridge
 reg = ToolRegistry()
 b = MCPBridge(reg, log_dir={str(log_dir)!r})
 b.load_from_config({config!r})
@@ -642,7 +642,7 @@ class _Dirs:
 
 
 def test_set_enabled_writes_only_the_flag_to_the_user_file(tmp_path):
-    from ai.tools import mcp_config
+    from ai.tools.mcp import config as mcp_config
     (tmp_path / "system").mkdir()
     write_config(tmp_path / "system" / "mcp_config.json", {"srv": server_entry(enabled=False)})
     dirs = _Dirs(tmp_path)
@@ -658,8 +658,8 @@ def test_set_enabled_writes_only_the_flag_to_the_user_file(tmp_path):
 
 def test_agent_can_list_and_enable_a_disabled_server(tmp_path, monkeypatch):
     """enable_mcp_server starts a server that was disabled; remember=true saves it for this user."""
-    from ai.tools import mcp_config
-    from ai.tools.mcp_admin_tools import MCPAdminTools
+    from ai.tools.mcp import config as mcp_config
+    from ai.tools.mcp.admin import MCPAdminTools
     (tmp_path / "system").mkdir()
     system = write_config(tmp_path / "system" / "mcp_config.json", {"srv": server_entry(enabled=False)})
     dirs = _Dirs(tmp_path)

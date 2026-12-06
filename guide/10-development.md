@@ -24,9 +24,9 @@ src/ai/
 ├── chat/                    plain chat prompt                            → 1
 ├── agents/                  agent loop, parser, context, sessions        → 3. Agents
 │   └── chat_ui/             interactive agent chat                       → 1
-├── tools/                   @tool, categories, registry, MCP bridge      → 4. Tools
+├── tools/                   @tool, categories, registry                  → 4. Tools
+│   └── <category>/          one folder per tool category (web, mcp...)   → 4
 ├── modules/
-│   ├── tools_*/             built-in tool categories                     → 4
 │   ├── knowledge/           project knowledge                            → 5. Knowledge & memory
 │   ├── vector_memory/       long-term memory                             → 5
 │   ├── server/              Brain Server (FastAPI) + bundled web UI      → 7. Server
@@ -56,7 +56,8 @@ The command line lives in `src/ai/cli/`, one file per command group:
 | `base.py` | Shared options (`-m`, `-md`, `-f`, `-t`, `-o`, debug flags), the help formatter, `DEFAULTS` |
 | `agent.py` | `ai agent` |
 | `voice.py` | `ai voice` (the loop is in `modules/voice/voice_input.py`) |
-| `sessions.py` | `ai sessions list` |
+| `sessions.py` | `ai sessions list / running` |
+| `ps.py` | `ai ps` (the process registry as a table) |
 | `knowledge.py` | `ai knowledge build / list / forget` |
 | `memory.py` | `ai memory list / search / show / forget / restore / conflicts / consolidate` |
 | `models.py` | `ai models list / generate / status / load / unload` |

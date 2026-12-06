@@ -24,7 +24,7 @@ run.sh  (activates .venv, sets PYTHONPATH=src)
        4. Program()  +  prog.load_config(args)     CLI flags override config
        5. register in the process registry         ProcessManager.start()
        6. maintenance command?  ──yes──► CliArgs.parse_args() → run it → exit
-          (install, server, models, tools, sessions list, knowledge list/forget, ...)
+          (install, server, models, tools, ps, sessions list, knowledge list/forget, ...)
           each command group lives in src/ai/cli/<group>.py
        7. prog.init_config(), prog.init_program()  modules, model, tools
        8. CliArgs.parse_args()                     agent → agent chat / one-shot agent
@@ -44,7 +44,8 @@ Each instance has a mode, shown in the process registry:
 | Mode | When |
 |------|------|
 | `server` | `ai server` / `ai server --relay` |
-| `maintenance` | `ai install`, `ai config reset`, `ai models generate`, `ai models list`, `ai models status\|load\|unload`, `--print-chat`, `ai tools create`, `ai server totp-setup`, `ai server frontend`, `ai knowledge list`, `ai knowledge forget`, `ai sessions list` |
+| `maintenance` | `ai install`, `ai config reset`, `ai models generate`, `ai models list`, `ai models status\|load\|unload`, `--print-chat`, `ai tools create`, `ai server totp-setup`, `ai server frontend`, `ai knowledge list`, `ai knowledge forget`, `ai sessions list`, `ai ps` |
+| `knowledge` | `ai knowledge build` |
 | `agent` | `ai agent` (also the old `--agent`, `--resume`, `--pipeline`) |
 | `chat` | everything else (chat and one-shot) |
 
@@ -54,7 +55,7 @@ Optional parts of JARVIS are **modules**, loaded by `ModuleRegistry` at startup:
 
 | Module | Loads | Enabled |
 |--------|-------|---------|
-| `tools_filesystem`, `tools_search`, `tools_shell`, `tools_web`, `tools_notify` | Built-in tool categories | by default |
+| `tools_filesystem`, `tools_search`, `tools_shell`, `tools_web`, `tools_notify` | Built-in tool categories (`src/ai/tools/<category>/`, found automatically) | by default |
 | `knowledge` | Project knowledge store and tools | by default |
 | `vector_memory` | Long-term memory | when its engine is installed |
 | `voice` | VibeVoice text-to-speech | `VOICE_ENABLED: true` |
@@ -67,8 +68,9 @@ A module subclasses `BaseModule` (`src/ai/modules/base_module.py`) and follows i
 (initialize, get the instance, shut down). Tool modules are `ToolModule`s: a module that is also a
 `ToolCategory`, so its tools reach the agents (see [Tools](04-tools.md)).
 
-Adding a module today means adding it to the manifest in `ModuleRegistry.__init__`; there's no
-plugin discovery.
+Adding a module today means adding it to the manifest in `ModuleRegistry.__init__`. The one
+exception is a built-in tool category: a folder `src/ai/tools/<category>/` that declares `TOOLS`
+is found and loaded on its own (see [Tools](04-tools.md#adding-a-built-in-category)).
 
 ## Events
 
@@ -89,11 +91,34 @@ Every running JARVIS writes a small status file and holds a lock on it while ali
 pid:      3868145
 mode:     agent
 install:  /home/user/Code/ai
+cwd:      /home/user/Code/my-project
+command:  ai agent --resume 3f2a
 started:  2026-11-13 21:02:11
 model:    gemma4
+session:  3f2a9c1e-...                  (agent mode only)
 activity: [3/20] coder: Implement the config parser
+waiting:  server                        (a request to a JARVIS server without its first token yet)
 endpoint: http://127.0.0.1:9999        (server mode only)
 ```
+
+`ai ps` (or `ai sessions running`) shows them as a table; `--json` gives every field:
+
+```
+PID      MODE       FOLDER                  UP    MODEL    ACTIVITY
+1482     server     http://127.0.0.1:9999   1d3h  default  busy: 1 generating, 1 queued
+         ai server
+1505430  knowledge  ~/Code/omega-engine     12m   gemma4   [3/12] docs src/core.ts · ~6m left
+         ai knowledge build --ext ts
+1505611  knowledge  ~/Code/omega-editor     3m    gemma4   waiting for server · [1/40] docs src/app.ts
+         ai knowledge build --ext ts
+```
+
+`activity` is what the instance is doing now: the agent step, `[i/total] kind file` during a
+knowledge build, `ready` when it waits for you. A GGUF model runs one generation at a time, so
+the server shows how many requests generate and how many are queued behind them; a client whose
+request has no first token yet shows `waiting for server` (queued, or the server still reading
+its prompt). An instance from an older JARVIS without `cwd`
+gets its folder from `/proc` on Linux.
 
 Files live in `$XDG_RUNTIME_DIR/jarvis/pids/` (or `<temp>/jarvis-<uid>/pids/`). Other instances
 read them to know what's running: the [GPU advisor](06-models.md#when-the-model-doesnt-fit-in-the-gpu)

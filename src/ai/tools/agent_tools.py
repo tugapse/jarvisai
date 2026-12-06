@@ -1,7 +1,7 @@
 """
 Backwards-compatibility shim.
 
-Built-in tools now live in app modules (``ai.modules.tools_*``) and are loaded by
+Built-in tools now live in ``ai.tools.<category>`` packages and are loaded by
 the ModuleRegistry; shared helpers live in ``ai.tools.base``. This module keeps old
 imports working (``from ai.tools.agent_tools import tool``, ``AVAILABLE_TOOLS``,
 individual tool functions, ``PROJECT_ROOT``).
@@ -14,11 +14,11 @@ import types
 from ai.tools import base as _base
 from ai.tools.base import tool, ensure_list, resolve_path, sanitize_output_path, _resolve_path, _sanitize_output_path  # noqa: F401
 
-from ai.modules.tools_filesystem.tools import read_dir, read_file, read_files, write_file, patch_file, delete_file  # noqa: F401
-from ai.modules.tools_search.tools import smart_search, grep_file  # noqa: F401
-from ai.modules.tools_shell.tools import execute_command, _run_non_interactive, _kill_process_tree, _NON_INTERACTIVE_ENV  # noqa: F401
-from ai.modules.tools_web.tools import web_search, web_read  # noqa: F401
-from ai.modules.tools_notify.tools import send_notification  # noqa: F401
+from ai.tools.filesystem.tools import read_dir, read_file, read_files, write_file, patch_file, delete_file  # noqa: F401
+from ai.tools.search.tools import smart_search, grep_file  # noqa: F401
+from ai.tools.shell.tools import execute_command, _run_non_interactive, _kill_process_tree, _NON_INTERACTIVE_ENV  # noqa: F401
+from ai.tools.web.tools import web_search, web_read  # noqa: F401
+from ai.tools.notify.tools import send_notification  # noqa: F401
 
 # Every built-in tool, regardless of which modules are enabled in config.
 AVAILABLE_TOOLS = {

@@ -112,6 +112,7 @@ class TestProtectedRoutes:
         ("delete", "/api/v1/sessions/x.json"), ("put", "/api/v1/sessions/x.json/title"),
         ("post", "/api/v1/prompts"), ("delete", "/api/v1/prompts/x"),
         ("get", "/api/v1/agent/pipelines"), ("get", "/api/v1/auth/devices"),
+        ("get", "/api/v1/instances"),
     ])
     def test_unpaired_is_401(self, browser, method, url):
         assert getattr(browser, method)(url, headers=WEB).status_code == 401
@@ -120,6 +121,11 @@ class TestProtectedRoutes:
                                      "/api/v1/sessions", "/api/v1/prompts"])
     def test_reads_stay_open(self, browser, url):
         assert browser.get(url).status_code == 200
+
+    def test_paired_device_sees_the_instances(self, browser, auth):
+        pair(browser, auth)
+        r = browser.get("/api/v1/instances")
+        assert r.status_code == 200 and isinstance(r.json()["instances"], list)
 
     def test_chat_stays_open(self, browser):
         r = browser.post("/api/v1/chat/completions", json={

@@ -14,7 +14,7 @@ from ai.agents.xml_response_parser import ResponseParser
 from ai.agents.payload_limits import cap_tool_result
 from ai.agents.context_sentinel import ContextSentinel
 import ai.tools.base as base
-from ai.modules.tools_filesystem.tools import patch_file, write_file, read_file, _looks_escaped
+from ai.tools.filesystem.tools import patch_file, write_file, read_file, _looks_escaped
 
 PATCH_RESPONSE = """<response>
   <thought><![CDATA[patch the method]]></thought>

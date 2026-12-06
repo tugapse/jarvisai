@@ -383,6 +383,7 @@ The state is saved after every step, so a session can be resumed later, even aft
 
 ```bash
 ./run.sh sessions list          # sessions of this folder
+./run.sh ps                     # sessions running now, any folder
 ./run.sh agent --resume                 # pick one
 ./run.sh agent --resume 3f2a            # by id or unique prefix
 ./run.sh agent --session-id ID  # start or continue a session with this id

@@ -81,6 +81,9 @@ class BaseModel:
     Abstract base class handling state management, context building, and tool interception logic for inference models.
     """
 
+    # A GenerationSlot when the engine runs one generation at a time (see generation_slot.py).
+    generation_slot = None
+
     CONTEXT_WINDOW_SMALL = 2048
     CONTEXT_WINDOW_MEDIUM = 4096
     CONTEXT_WINDOW_LARGE = 8192

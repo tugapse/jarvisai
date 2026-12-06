@@ -54,6 +54,24 @@ def client(url, **kwargs):
 
 
 class TestStreaming:
+    def test_waiting_is_set_until_the_first_token(self, server, monkeypatch):
+        from ai.services.process_manager import ProcessManager
+        states = []
+        monkeypatch.setattr(ProcessManager, "set_state",
+                            staticmethod(lambda k, v: states.append(v) if k == "waiting" else None))
+        server.body = sse({"choices": [{"delta": {"content": "a"}}]},
+                          {"choices": [{"delta": {"content": "b"}}]}, "[DONE]")
+        stream = client(server.url).chat(MESSAGES, stream=True)
+        assert next(stream) == "a" and states == ["server", ""]
+        assert "".join(stream) == "b" and states == ["server", ""]
+
+    def test_waiting_is_cleared_when_the_request_fails(self, server, monkeypatch):
+        from ai.core.llms.jarvis import JarvisAiModel as Model
+        server.status, server.body = 500, b"boom"
+        with pytest.raises(LLMAPIError):
+            "".join(client(server.url).chat(MESSAGES, stream=True))
+        assert Model._waiting == 0
+
     def test_yields_content_with_accents(self, server):
         server.body = sse({"choices": [{"delta": {"content": "O ficheiro "}}]},
                           {"choices": [{"delta": {"content": "contém olá"}}]}, "[DONE]")

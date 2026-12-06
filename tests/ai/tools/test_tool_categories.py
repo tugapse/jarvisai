@@ -176,13 +176,13 @@ def test_shipped_example_is_valid(tmp_path):
 
 
 def test_builtin_providers_follow_the_contract():
-    import importlib
     from ai.modules.knowledge.store import KnowledgeStore
-    from ai.modules.vector_memory.memory_tools import MemoryTools
+    from ai.tools import builtin
+    from ai.tools.memory.tools import MemoryTools
 
     reg = fresh_registry()
     for name in ("filesystem", "search", "shell", "web", "notify"):
-        module = importlib.import_module(f"ai.modules.tools_{name}").create_module()
+        module = builtin.create_module(name)
         module.initialize()
         assert reg.register_category(module)
         assert module.name == name
@@ -261,3 +261,32 @@ def test_hil_tools_must_name_the_categorys_tools():
     text.hil_tools = "ping"
     with pytest.raises(ToolCategoryError, match="list of tool names"):
         fresh_registry().register_category(text)
+
+
+def test_builtin_categories_are_found_in_order():
+    from ai.tools import builtin
+    assert builtin.categories() == ("filesystem", "search", "shell", "web", "notify")
+    assert builtin.module_names()[0] == "tools_filesystem"
+
+
+def test_a_new_category_package_is_found(tmp_path, monkeypatch):
+    import ai.tools
+    from ai.tools import builtin
+    package = tmp_path / "clock"
+    package.mkdir()
+    (package / "__init__.py").write_text(
+        "from ai.tools.base import tool\n\n"
+        "@tool\n"
+        "def now(**kwargs):\n"
+        "    '''The time.'''\n"
+        "    return {'status': 'SUCCESS'}\n\n"
+        "CATEGORY = 'clock'\nDESCRIPTION = 'Tell the time.'\nORDER = 5\nTOOLS = [now]\n")
+    monkeypatch.setattr(ai.tools, "__path__", [*ai.tools.__path__, str(tmp_path)])
+    builtin.categories.cache_clear()
+    try:
+        assert builtin.categories()[0] == "clock"
+        module = builtin.create_module("tools_clock")
+        assert module.module_name == "tools_clock" and module.name == "clock"
+        assert list(fresh_registry().register_category(module)) == ["now"]
+    finally:
+        builtin.categories.cache_clear()
