@@ -295,7 +295,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
 | Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
-| Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel` |
+| Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
 | Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).

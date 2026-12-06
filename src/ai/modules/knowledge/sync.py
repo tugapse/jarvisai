@@ -1,0 +1,332 @@
+"""
+Knowledge sync between two machines (``ai knowledge sync HOST``).
+
+Each kind folder (docs, knowledge, symbols) keeps a ``.state.json`` with, per source file, the
+sha of the source it was generated from. Sync exchanges those states and, file by file, copies
+the version that fits the receiving machine's source best:
+
+- the receiver has nothing for that file: take it;
+- the incoming one was made from the receiver's current source and its own wasn't: take it;
+- neither (or both) match the current source: the newer one wins.
+
+A file whose source no longer exists on the receiver is skipped, unless the receiver has no
+source tree for the project at all (a server that only serves the knowledge): then it keeps
+everything, newer wins. Nothing is deleted. Build state entries travel with the files, so a later
+``ai knowledge build`` (mode changed) regenerates only what is still outdated.
+"""
+
+import os
+import re
+import subprocess
+from typing import Any, Dict, Iterable, List, Optional
+
+from ai.modules.knowledge.builder import (KINDS, STATE_FILE, TASKS, BuildConfig, KnowledgeBuilder,
+                                          KnowledgeService, _sha)
+from ai.modules.knowledge.registry import project_key
+
+MAX_FILE_BYTES = 2 * 1024 * 1024
+BATCH = 100
+
+
+class SyncError(Exception):
+    """A sync request that can't be served; ``status`` is the HTTP code for the server."""
+
+    def __init__(self, detail: str, status: int = 400):
+        super().__init__(detail)
+        self.detail, self.status = detail, status
+
+
+# --------------------------------------------------------------------------- identity
+
+def normalize_remote(url: Optional[str]) -> Optional[str]:
+    """
+    A git remote URL reduced to ``host/owner/repo`` so the https and ssh forms of the same
+    repository match: ``git@github.com:me/x.git`` and ``https://github.com/me/x`` → ``github.com/me/x``.
+    """
+    url = (url or "").strip()
+    if not url:
+        return None
+    url = re.sub(r"^[a-z+]+://", "", url, flags=re.I)
+    url = url.split("@", 1)[-1]
+    first, _, remaining = url.partition("/")
+    if ":" in first:                     # git@host:owner/repo, or host:port/owner/repo
+        host, _, after = first.partition(":")
+        parts = [host] + ([] if after.isdigit() else [after]) + ([remaining] if remaining else [])
+        url = "/".join(p for p in parts if p)
+    url = re.sub(r"\.git/?$", "", url.rstrip("/"))
+    host, _, path = url.partition("/")
+    return f"{host.split(':')[0].lower()}/{path}" if path else host.lower()
+
+
+def git_remote(project: str) -> Optional[str]:
+    """The project's ``origin`` remote, normalized; None outside git or without origin."""
+    try:
+        out = subprocess.run(["git", "-C", project, "remote", "get-url", "origin"],
+                             capture_output=True, text=True, timeout=10)
+    except Exception:
+        return None
+    return normalize_remote(out.stdout) if out.returncode == 0 else None
+
+
+def project_identity(project: str) -> Dict[str, Any]:
+    key = project_key(project)
+    return {"project": key, "name": os.path.basename(key.rstrip(os.sep)) or key,
+            "git_remote": git_remote(key) if os.path.isdir(key) else None}
+
+
+def match_project(local: Dict[str, Any], remote_projects: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """
+    The remote project that is the same as ``local``: same git remote, else same path, else the
+    only one with the same folder name. Raises SyncError when several share the name.
+    """
+    if local.get("git_remote"):
+        same = [p for p in remote_projects if p.get("git_remote") == local["git_remote"]]
+        if len(same) == 1:
+            return same[0]
+        if len(same) > 1:
+            exact = [p for p in same if p.get("project") == local["project"]]
+            if exact:
+                return exact[0]
+            raise SyncError("Several projects on the server have this git remote: "
+                            + ", ".join(p["project"] for p in same) + ". Pick one with --remote-project.")
+    exact = [p for p in remote_projects if p.get("project") == local["project"]]
+    if exact:
+        return exact[0]
+    named = [p for p in remote_projects if p.get("name") == local["name"]]
+    if len(named) > 1:
+        raise SyncError("Several projects on the server are called '" + local["name"] + "': "
+                        + ", ".join(p["project"] for p in named) + ". Pick one with --remote-project.")
+    return named[0] if named else None
+
+
+def list_projects(service: KnowledgeService) -> List[Dict[str, Any]]:
+    """The projects with built knowledge on this machine."""
+    out = []
+    for key, entry in sorted(service.registry.projects().items()):
+        if (entry or {}).get("build"):
+            out.append(project_identity(key))
+    return out
+
+
+# --------------------------------------------------------------------------- state
+
+def sync_state(cfg: BuildConfig) -> Dict[str, Any]:
+    """
+    What this machine has for a project: its source files with their sha and, per kind, the
+    generated files (status ok and present) with the sha they were made from.
+    """
+    builder = KnowledgeBuilder(cfg)
+    has_sources = os.path.isdir(cfg.source_root)
+    sources: Dict[str, str] = {}
+    if has_sources:
+        for rel in builder.scan():
+            try:
+                sources[rel] = _sha(os.path.join(cfg.source_root, rel))
+            except OSError:
+                continue
+    kinds: Dict[str, Dict[str, Any]] = {}
+    for kind in KINDS:
+        files = {}
+        for rel, entry in (builder._state(kind).get("files") or {}).items():
+            target = _target_from_state(cfg, kind, rel, entry)
+            if entry.get("status") != "ok" or not entry.get("sha") or target is None:
+                continue
+            files[rel] = {"sha": entry["sha"], "at": float(entry.get("at") or 0), "target": target}
+        kinds[kind] = files
+    return {**project_identity(cfg.project),
+            "source_root": os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/"),
+            "extensions": cfg.extensions, "has_sources": has_sources, "sources": sources, "kinds": kinds}
+
+
+def _target_from_state(cfg: BuildConfig, kind: str, rel: str, entry: Dict[str, Any]) -> Optional[str]:
+    """The generated file of ``rel`` relative to its kind folder, when it exists."""
+    candidates = [entry.get("target")] if entry.get("target") else []
+    base = os.path.splitext(rel)[0]
+    suffix = TASKS[kind][1]
+    candidates += [base + suffix, rel + suffix]
+    for target in candidates:
+        if target and os.path.isfile(os.path.join(cfg.kind_dir(kind), target)):
+            return target.replace(os.sep, "/")
+    return None
+
+
+def should_take(incoming: Dict[str, Any], mine: Optional[Dict[str, Any]], source_sha: Optional[str],
+                has_sources: bool) -> bool:
+    """Whether the receiver should replace its version (``mine``) with ``incoming`` (see module doc)."""
+    if has_sources and source_sha is None:
+        return False                     # the source is gone here: its knowledge is no use
+    if mine is None:
+        return True
+    if incoming["sha"] == mine["sha"]:
+        return False
+    if has_sources:
+        if incoming["sha"] == source_sha:
+            return True
+        if mine["sha"] == source_sha:
+            return False
+    return incoming["at"] > mine["at"]
+
+
+def plan(sender: Dict[str, Any], receiver: Dict[str, Any]) -> Dict[str, List[str]]:
+    """Per kind, the source files whose generated file the receiver should take from the sender."""
+    out = {}
+    for kind in KINDS:
+        mine = receiver["kinds"].get(kind, {})
+        out[kind] = sorted(rel for rel, entry in sender["kinds"].get(kind, {}).items()
+                           if should_take(entry, mine.get(rel), receiver["sources"].get(rel), receiver["has_sources"]))
+    return out
+
+
+# --------------------------------------------------------------------------- files
+
+def _safe_target(target: str) -> str:
+    target = str(target or "").replace("\\", "/")
+    parts = target.split("/")
+    if not target or target.startswith("/") or re.match(r"^[A-Za-z]:", target) or ".." in parts \
+            or any(p in ("", ".") for p in parts) or parts[-1] == STATE_FILE:
+        raise SyncError(f"Invalid target path '{target}'.")
+    return target
+
+
+def read_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> List[Dict[str, Any]]:
+    """The generated files of ``rels`` with their state entries (unknown ones are left out)."""
+    if kind not in KINDS:
+        raise SyncError(f"Unknown kind '{kind}'.")
+    state = KnowledgeBuilder(cfg)._state(kind).get("files") or {}
+    out = []
+    for rel in rels:
+        entry = state.get(rel) or {}
+        target = _target_from_state(cfg, kind, rel, entry)
+        if target is None or entry.get("status") != "ok":
+            continue
+        with open(os.path.join(cfg.kind_dir(kind), target), "r", encoding="utf-8") as f:
+            content = f.read()
+        out.append({"rel": rel, "target": target, "sha": entry.get("sha"), "at": float(entry.get("at") or 0),
+                    "content": content})
+    return out
+
+
+def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) -> int:
+    """Writes received files into the kind folder and records their state entries. Returns the count."""
+    if kind not in KINDS:
+        raise SyncError(f"Unknown kind '{kind}'.")
+    builder = KnowledgeBuilder(cfg)
+    state = builder._state(kind)
+    kind_dir = os.path.realpath(cfg.kind_dir(kind))
+    written = 0
+    for item in files:
+        rel, sha, content = str(item.get("rel") or ""), item.get("sha"), item.get("content")
+        if not rel or not sha or not isinstance(content, str):
+            raise SyncError("Each file needs rel, sha and content.")
+        if len(content.encode("utf-8")) > MAX_FILE_BYTES:
+            raise SyncError(f"'{rel}' is larger than {MAX_FILE_BYTES} bytes.")
+        target = _safe_target(item.get("target"))
+        path = os.path.realpath(os.path.join(kind_dir, target))
+        if not path.startswith(kind_dir + os.sep):
+            raise SyncError(f"Invalid target path '{target}'.")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.replace(tmp, path)
+        state["files"][rel] = {"sha": sha, "at": float(item.get("at") or 0), "status": "ok", "target": target}
+        written += 1
+    if written:
+        builder._save_state(kind)
+    return written
+
+
+def finish(service: KnowledgeService, cfg: BuildConfig) -> Dict[str, Any]:
+    """After receiving files: remember the build settings, register and reload the outputs, export."""
+    service.registry.set_build_config(
+        cfg.project, source_root=os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/"),
+        extensions=cfg.extensions, output=cfg.output_dir)
+    service.register_outputs(cfg)
+    return service._export(cfg)
+
+
+def build_config_for(service: KnowledgeService, project: str, source_root: Optional[str] = None,
+                     extensions: Optional[List[str]] = None) -> BuildConfig:
+    """
+    The project's build config; a project never built here adopts the other machine's source root
+    and extensions (relative source roots only).
+    """
+    saved = service.registry.build_config(project)
+    overrides: Dict[str, Any] = {}
+    if not saved.get("source_root") and source_root:
+        root = str(source_root).replace("\\", "/")
+        if root.startswith("/") or ".." in root.split("/"):
+            raise SyncError(f"Invalid source root '{source_root}'.")
+        overrides["source_root"] = root
+    if "extensions" not in saved and extensions:
+        overrides["extensions"] = extensions
+    return service.build_config(project, **overrides)
+
+
+# --------------------------------------------------------------------------- client
+
+def _count(planned: Dict[str, List[str]]) -> int:
+    return sum(len(v) for v in planned.values())
+
+
+def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool = True, push: bool = True,
+              remote_project: Optional[str] = None, dry_run: bool = False,
+              on_progress: Any = None) -> Dict[str, Any]:
+    """
+    Syncs a local project's knowledge with a remote server (``remote.call(method, path, ...)``,
+    see ai.services.remote_server). Returns
+    ``{"remote_project", "pull": {kind: n}, "push": {kind: n}, "dry_run"}``.
+    """
+    say = on_progress or (lambda message: None)
+    local_id = project_identity(project)
+    if remote_project:
+        target = project_key(remote_project)
+    else:
+        projects = remote.call("GET", "/api/v1/knowledge/sync/projects").get("projects", [])
+        found = match_project(local_id, projects)
+        if found is None and not push:
+            names = ", ".join(p["project"] for p in projects) or "none"
+            raise SyncError(f"The server has no knowledge for '{local_id['name']}' (its projects: {names}). "
+                            "Name it with --remote-project.")
+        target = found["project"] if found else local_id["project"]
+    say(f"Remote project: {target}")
+
+    saved = service.registry.build_config(project)
+    params = {"project": target}
+    if saved.get("source_root"):
+        params["source_root"] = saved["source_root"]
+    if saved.get("extensions"):
+        params["extensions"] = saved["extensions"]
+    theirs = remote.call("GET", "/api/v1/knowledge/sync/state", params=params)
+    cfg = build_config_for(service, project, theirs.get("source_root"), theirs.get("extensions"))
+    mine = sync_state(cfg)
+
+    to_pull = plan(theirs, mine) if pull else {k: [] for k in KINDS}
+    to_push = plan(mine, theirs) if push else {k: [] for k in KINDS}
+    report = {"remote_project": target, "pull": {k: len(v) for k, v in to_pull.items()},
+              "push": {k: len(v) for k, v in to_push.items()}, "dry_run": dry_run}
+    if dry_run:
+        return report
+
+    if _count(to_pull):
+        for kind, rels in to_pull.items():
+            for start in range(0, len(rels), BATCH):
+                batch = rels[start:start + BATCH]
+                files = remote.call("POST", "/api/v1/knowledge/sync/read",
+                                    json={"project": target, "kind": kind, "rels": batch}).get("files", [])
+                write_files(cfg, kind, files)
+                say(f"Pulled {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
+        report["export"] = finish(service, cfg)
+
+    if _count(to_push):
+        source_root = os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/")
+        for kind, rels in to_push.items():
+            for start in range(0, len(rels), BATCH):
+                files = read_files(cfg, kind, rels[start:start + BATCH])
+                remote.call("POST", "/api/v1/knowledge/sync/write",
+                            json={"project": target, "kind": kind, "files": files,
+                                  "source_root": source_root, "extensions": cfg.extensions})
+                say(f"Pushed {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
+        remote.call("POST", "/api/v1/knowledge/sync/finish",
+                    json={"project": target, "source_root": source_root, "extensions": cfg.extensions})
+    return report
