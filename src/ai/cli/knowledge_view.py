@@ -239,3 +239,152 @@ def render_export(export: Dict[str, Any]) -> str:
         return f"  {R.RED}export to {path} failed: {export['error']}{R.RESET}"
     return (f"  {R.GREY}copied to: {path} ({_plural(export.get('copied', 0), 'file')} copied, "
             f"{export.get('removed', 0)} removed){R.RESET}")
+
+
+# --------------------------------------------------------------------------- ai knowledge list
+
+KIND_ORDER = ("docs", "knowledge", "symbols")
+
+
+def _coverage_color(ok: int, total: int) -> str:
+    if total and ok >= total:
+        return R.GREEN
+    return R.RED if not ok else TerminalUI.PRIMARY
+
+
+def coverage_bar(ok: int, total: int, width: int = 16) -> str:
+    """``████░░░░`` coloured by coverage: green when complete, amber when partial, red when empty."""
+    filled = round(width * ok / total) if total else 0
+    filled = min(width, max(filled, 1 if ok else 0))
+    return f"{_coverage_color(ok, total)}{'█' * filled}{R.GREY}{'░' * (width - filled)}{R.RESET}"
+
+
+def _pct(ok: int, total: int) -> int:
+    return int(100 * ok / total) if total else 0
+
+
+def _ago(timestamp: Optional[float], now: Optional[float] = None) -> str:
+    """``just now``, ``5m ago``, ``3h ago``, ``2d ago``; empty without a time."""
+    if not timestamp:
+        return ""
+    import time
+    seconds = max(0.0, (now or time.time()) - timestamp)
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{int(seconds // 60)}m ago"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)}h ago"
+    return f"{int(seconds // 86400)}d ago"
+
+
+def _gaps(kind_status: Dict[str, Any]) -> str:
+    parts = [f"{kind_status.get(key, 0)} {label}" for key, label in
+             (("missing", "missing"), ("outdated", "outdated"), ("error", "failed")) if kind_status.get(key)]
+    return " · ".join(parts)
+
+
+def render_project(info: Dict[str, Any], width: Optional[int] = None) -> str:
+    """
+    ``ai knowledge list``: one project's build settings in a card, coverage bars per kind, and the
+    sources agents load. ``info``: {"project", "status" (KnowledgeBuilder.status or None),
+    "export", "sources": [{"id", "kind", "path", "exists"}]}.
+    """
+    inner = min((width or R.terminal_width()) - 2, 76) - 2
+    title = f" {TerminalUI.PRIMARY}✻{R.RESET} {R.BOLD}JARVIS{R.RESET} {R.GREY}knowledge{R.RESET} "
+    project = info["project"]
+    status = info.get("status")
+    rows = ["", f"  {R.GREY}project {R.RESET} {_tail(_home(project), inner - 12)}"]
+    if status:
+        source = os.path.relpath(status["source_root"], project).replace(os.sep, "/")
+        exts = status.get("extensions") or ["all"]
+        exts_label = "all text files" if exts == ["all"] else ", ".join(exts)
+        rows.append(f"  {R.GREY}source  {R.RESET} {R._truncate(f'{source} · {exts_label} · ' + _plural(status['source_files'], 'file'), inner - 12)}")
+        rows.append(f"  {R.GREY}output  {R.RESET} {_tail(_home(status['output']), inner - 12)}")
+        if info.get("export"):
+            rows.append(f"  {R.GREY}export  {R.RESET} {_tail(_home(info['export']), inner - 12)}")
+    rows.append("")
+    lines = [R.render_card(title, rows, inner)]
+
+    if status:
+        total = status["source_files"]
+        lines.append(f"\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}Coverage{R.RESET}")
+        for n, kind in enumerate(KIND_ORDER):
+            st = status.get(kind) or {}
+            ok = st.get("ok", 0)
+            prefix = f"  {R.GREY}{R.ELBOW}{R.RESET}  " if n == 0 else "     "
+            gaps = _gaps(st)
+            lines.append(f"{prefix}{kind.ljust(10)} {coverage_bar(ok, total)} {str(_pct(ok, total)).rjust(3)}%"
+                         f"  {R.GREY}{ok}/{total}{R.RESET}" + (f"  {R.GREY}{gaps}{R.RESET}" if gaps else ""))
+        pending = max((sum((status.get(k) or {}).get(key, 0) for key in ("missing", "outdated", "error"))
+                       for k in KIND_ORDER), default=0)
+        if pending:
+            lines.append(f"     {R.GREY}ai knowledge build fills the gaps (only new and changed files).{R.RESET}")
+
+    sources = info.get("sources") or []
+    if sources:
+        lines.append(f"\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(sources), 'source')}{R.RESET}"
+                     f" {R.GREY}loaded by agents in this folder{R.RESET}")
+        id_width = max(len(s["id"]) for s in sources)
+        output = (status or {}).get("output") or ""
+        for n, src in enumerate(sources):
+            prefix = f"  {R.GREY}{R.ELBOW}{R.RESET}  " if n == 0 else "     "
+            path = src["path"]
+            if output and path.startswith(output + os.sep):
+                path = "output/" + os.path.relpath(path, output).replace(os.sep, "/")
+            else:
+                path = _home(path)
+            mark = "" if src.get("exists", True) else f"  {R.RED}missing{R.RESET}"
+            lines.append(f"{prefix}{src['id'].ljust(id_width)}  {R.CYAN}{src.get('kind', 'auto').ljust(9)}{R.RESET}"
+                         f" {R.GREY}{path}{R.RESET}{mark}")
+    elif not status:
+        lines.append(f"\n{R.GREY}No knowledge here yet. Build it with: ai knowledge build"
+                     f" (or bring it from another machine: ai knowledge sync HOST).{R.RESET}")
+    return "\n".join(lines)
+
+
+def render_projects(projects: List[Dict[str, Any]], width: Optional[int] = None, now: Optional[float] = None) -> str:
+    """
+    ``ai knowledge list all``: one compact line per project with its coverage per kind.
+    Each item: {"project", "status" (or None), "sources": n, "exists", "updated_at"}.
+    """
+    width = width or R.terminal_width()
+    if not projects:
+        return (f"{R.GREY}No project has knowledge yet. Build it in a project folder with: ai knowledge build"
+                f" (or: ai knowledge sync HOST).{R.RESET}")
+    names = [os.path.basename(p["project"].rstrip(os.sep)) or p["project"] for p in projects]
+    paths = [_home(p["project"]) for p in projects]
+    name_w = min(max(len(n) for n in names + ["PROJECT"]), 24)
+    path_w = min(max(len(p) for p in paths + ["PATH"]), 36)
+    cell_w = 10                                   # "▰▰▰▰▰ 100%"
+    fixed = 2 + name_w + 2 + 5 + 2 + 3 * (cell_w + 2) + 8
+    show_path = fixed + path_w + 2 <= width
+
+    def cell(ok: int, total: int) -> str:
+        filled = round(5 * ok / total) if total else 0
+        filled = min(5, max(filled, 1 if ok else 0))
+        bar = f"{_coverage_color(ok, total)}{'▰' * filled}{R.GREY}{'▱' * (5 - filled)}{R.RESET}"
+        return f"{bar} {str(_pct(ok, total)).rjust(3)}%"
+
+    head = f"  {'PROJECT'.ljust(name_w)}  " + (f"{'PATH'.ljust(path_w)}  " if show_path else "") + \
+           f"{'FILES'.rjust(5)}  " + "  ".join(k.upper().ljust(cell_w) for k in KIND_ORDER) + "  UPDATED"
+    lines = [f"{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}Knowledge{R.RESET} {R.GREY}· {_plural(len(projects), 'project')}{R.RESET}",
+             f"{R.GREY}{head}{R.RESET}"]
+    for name, path, item in zip(names, paths, projects):
+        row = f"  {R.BOLD}{R._truncate(name, name_w).ljust(name_w)}{R.RESET}  "
+        if show_path:
+            row += f"{R.GREY}{_tail(path, path_w).ljust(path_w)}{R.RESET}  "
+        status = item.get("status")
+        if not item.get("exists", True):
+            row += f"{R.RED}folder missing{R.RESET}"
+        elif status:
+            total = status["source_files"]
+            row += f"{str(total).rjust(5)}  " + "  ".join(
+                cell((status.get(k) or {}).get("ok", 0), total) for k in KIND_ORDER)
+            row += f"  {R.GREY}{_ago(item.get('updated_at'), now)}{R.RESET}"
+        else:
+            row += f"{R.GREY}{'—'.rjust(5)}  {_plural(item.get('sources', 0), 'source').ljust(3 * (cell_w + 2) - 2)}"
+            row += f"  {_ago(item.get('updated_at'), now)}{R.RESET}"
+        lines.append(row)
+    lines.append(f"{R.GREY}  Details for one project: ai knowledge list (in its folder).{R.RESET}")
+    return "\n".join(lines)
