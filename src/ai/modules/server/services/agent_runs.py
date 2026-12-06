@@ -215,7 +215,8 @@ class AgentRunService:
 
         directory = DirectoryManager()
         found: Dict[str, dict] = {}
-        for folder in (directory.get_system_pipelines_directory(), directory.get_user_pipelines_directory()):
+        for source, folder in (("system", directory.get_system_pipelines_directory()),
+                               ("user", directory.get_user_pipelines_directory())):
             if not os.path.isdir(folder):
                 continue
             for filename in sorted(os.listdir(folder)):
@@ -229,6 +230,9 @@ class AgentRunService:
                     continue
                 found[filename[:-5]] = {
                     "name": filename[:-5],
+                    # user: the user's own file; has_default: deleting it brings a system default back
+                    "source": source,
+                    "has_default": source == "user" and filename[:-5] in found,
                     "title": data.get("name", filename[:-5]),
                     "description": data.get("description", ""),
                     "entry_point": data.get("entry_point"),

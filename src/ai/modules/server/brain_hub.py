@@ -613,7 +613,8 @@ class BrainHub:
                     listed. Keys stay full paths ("chat/small"), so they can be sent as ``model``.
 
         Returns:
-            Dicts sorted by key: ``key`` (what a request sends as ``model``), ``model_name``
+            Dicts sorted by key: ``key`` (what a request sends as ``model``), ``source`` and
+            ``has_default`` (see services/model_configs.py), ``model_name``
             (display name), ``model_type``, ``vision`` (reads images) and ``loadable`` (False for ``jarvis`` client configs
             and for files that are not valid JSON, which also carry ``error``).
         """
@@ -623,12 +624,19 @@ class BrainHub:
             prefix = f"{prefix}/" if prefix else ""
         if self.relay_url:
             return [dict(c) for c in self._remote_model_configs() if not prefix or c["key"].startswith(prefix)]
+        from ai.modules.server.services import model_configs
         configs = []
         for key, path in self.orchestrator.list_config_files().items():
             if prefix and not key.lower().startswith(prefix):
                 continue
             entry = {"key": key.lower(), "model_name": key, "model_type": "", "loadable": False, "vision": False,
                      "n_ctx": None, "max_new_tokens": None}
+            # user: the user's own file (editable, deletable); has_default: deleting it brings a system one back
+            entry["source"] = model_configs.source_of(path)
+            try:
+                entry["has_default"] = entry["source"] == "user" and model_configs.has_default(key)
+            except model_configs.ModelConfigError:
+                entry["has_default"] = False
             try:
                 data = EngineManager.load_config(path)
                 entry["model_name"] = data.get("model_name") or key
