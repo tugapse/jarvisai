@@ -1,5 +1,14 @@
 # Changelog
 
+## [v3.26.0] - 2026-12-06
+
+### Features
+- feat(server): Browsers on the server's own machine need no pairing (SERVER_TRUST_LOCALHOST, default on; loopback address and host, no proxy headers)
+- feat(server): Add POST /api/v1/embeddings; relay machines compute memory and knowledge embeddings on their Brain Server (VECTOR_EMBEDDING_URL) instead of loading the model
+
+### Maintenance
+- chore(frontend): jarvis-web v0.6.0 (page kept in the URL, "Local" device indicator)
+
 ## [v3.25.0] - 2026-12-06
 
 ### Features
