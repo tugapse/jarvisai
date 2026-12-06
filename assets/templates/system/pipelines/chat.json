@@ -1,0 +1,29 @@
+{
+  "name": "Chat",
+  "description": "One assistant that answers questions and reads the workspace, the knowledge and the web on its own. Read-only: it proposes changes as patches in its answer instead of writing files.",
+  "entry_point": "JARVIS",
+  "max_iterations": 24,
+  "response_format": "plain",
+  "agents": {
+    "JARVIS": {
+      "role": "management",
+      "prompt_file": "agents/chat.md",
+      "tools": [
+        "read_dir",
+        "read_file",
+        "read_files",
+        "smart_search",
+        "grep_file",
+        "search_knowledge",
+        "get_component",
+        "knowledge_neighbors",
+        "find_symbol",
+        "read_doc",
+        "query_memory",
+        "web_search",
+        "web_read"
+      ],
+      "allowed_targets": ["JARVIS", "USER"]
+    }
+  }
+}

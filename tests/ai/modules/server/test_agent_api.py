@@ -24,8 +24,8 @@ AUTH = {}  # the client fixture already sends a paired device's token
 class FakeOrchestrator:
     """Emits a status, asks permission for one tool when ``gated``, then finishes."""
 
-    def __init__(self, io, gated=False, block=None):
-        self.io, self.gated, self.block = io, gated, block
+    def __init__(self, io, gated=False, block=None, tokens=("tok",)):
+        self.io, self.gated, self.block, self.tokens = io, gated, block, tokens
         self.llm_connector = SimpleNamespace(on_token=None)
         self.cancelled = threading.Event()
         self.prompt = self.cwd = self.decision = None
@@ -40,7 +40,8 @@ class FakeOrchestrator:
                        write_file(path="../escape.txt", content="x"),
                        write_file(path="/tmp/abs-escape.txt", content="x")]
         self.io.emit(AgentEvent(AgentEventType.STATUS, agent="MASTER", text="working"))
-        self.llm_connector.on_token("tok")
+        for token in self.tokens:
+            self.llm_connector.on_token(token)
         if self.gated:
             self.decision = self.io.request_permission("execute_command", {"command": "ls"})
         if self.block is not None:
@@ -174,6 +175,18 @@ class TestRuns:
         orch = orchestrators[0]
         assert orch.llm is loads[0] and orch.pipeline_file == "default.json" and orch.closed
         assert orch.cwd == os.path.realpath(workdir)
+
+    def test_system_prompt_reaches_the_connector(self, client, orchestrators):
+        events(run(client, system_prompt="Answer like a pirate."))
+        assert orchestrators[0].llm_connector.extra_system_prompt == "Answer like a pirate."
+        events(run(client))
+        assert orchestrators[1].llm_connector.extra_system_prompt == ""
+
+    def test_answer_text_streams_as_answer_tokens(self, client, orchestrators):
+        orchestrators.options = {"tokens": ["____@thought\nhm\n____@resp", "onse\nHel", "lo\n", "____@tool: read_file\n"]}
+        evs = events(run(client))
+        assert [e["type"] for e in evs].count("token") == 4
+        assert "".join(e["text"] for e in evs if e["type"] == "answer_token") == "Hello\n"
 
     def test_task_text_goes_before_the_prompt(self, client, orchestrators):
         events(run(client, task="commit", prompt="only staged files"))

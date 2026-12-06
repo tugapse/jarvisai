@@ -165,6 +165,11 @@ The web UI runs the same pipelines, tasks and tools as `ai agent`:
 - Approvals for `HIL_TOOLS` are asked in the browser. If nobody answers within **10 minutes**, the
   tool is denied, so nothing gated runs unattended.
 - Pipelines can be listed, created and edited from the UI (validated before saving).
+- `POST /api/v1/agent/runs` takes an optional `system_prompt`: extra instructions (a client's
+  persona) appended to every agent's system prompt of that run.
+- Besides the raw `token` events, a run streams `answer_token` events: the text of the agent's
+  answer (the plain format's `____@response` section) as it is written, without thoughts or tool
+  calls. A new model call starts the answer again; the `message` event stays the final text.
 - Chat sessions from the web are stored in `<root>/sessions/server/`.
 
 ### Terminal sessions in the web UI
