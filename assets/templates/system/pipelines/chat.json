@@ -4,6 +4,7 @@
   "entry_point": "JARVIS",
   "max_iterations": 24,
   "response_format": "plain",
+  "tool_categories": false,
   "agents": {
     "JARVIS": {
       "role": "management",
