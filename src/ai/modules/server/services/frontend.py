@@ -22,7 +22,7 @@ import ai.functions as func
 from ai.config import ProgramSetting
 from ai.services.directory_manager import DirectoryManager
 
-API_LEVEL = 4          # raise when the server adds endpoints a frontend may depend on
+API_LEVEL = 5          # raise when the server adds endpoints a frontend may depend on
 KEEP_VERSIONS = 5
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 BUNDLED_TAR = PACKAGE_DIR / "frontend.tar.gz"

@@ -35,6 +35,9 @@ class LLMConnector:
         self.directory_manager = DirectoryManager()
         # Optional per-token callback (set by interactive UIs for live progress).
         self.on_token: Optional[Callable[[str], None]] = None
+        # Extra instructions from the client (e.g. a persona picked in an editor), appended to
+        # every agent's system prompt of the run.
+        self.extra_system_prompt: str = ""
         
     def get_context_limit(self) -> int:
         """
@@ -92,6 +95,10 @@ class LLMConnector:
             func.log(f"LLMConnector: {os.path.basename(system_prompt_path)} describes the XML format itself; "
                      "the plain rules may confuse the model. Use a prompt without an XML schema.", level="WARN")
         system_content = self.load_system_prompt_agent_output_rules(system_content, response_format)
+        if self.extra_system_prompt.strip():
+            system_content += ("\n\n# INSTRUCTIONS FROM THE USER'S CLIENT\n"
+                               "Follow them as long as they don't contradict the output protocol above.\n\n"
+                               + self.extra_system_prompt.strip())
         self.llm.system_prompt = system_content
 
 
