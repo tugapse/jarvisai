@@ -204,11 +204,12 @@ own read-only tools.
 
 | Extension feature | Server side |
 |---|---|
-| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs`; on a relay it asks the Brain which model is loaded |
+| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs?folder=agents` (only the agent models); on a relay it asks the Brain which model is loaded |
 | Pairing | `pair/start` → code printed by the server → `pair/finish` with `return_token: true`; then `Authorization: Bearer` |
 | Chat mode (local server, paired) | `POST /api/v1/agent/runs` with `pipeline: "chat"`, `cwd` = the workspace, `system_prompt` = the persona, `session_id` to continue; the answer comes from `answer_token` events, tool results become steps |
 | Chat mode (otherwise) | `POST /api/v1/chat/completions` (stream), the persona as `system_prompt_content`; sessions in `vscode/` |
-| Agent mode | `POST /api/v1/agent/runs` with the chosen pipeline; `runs/{id}/permission`, `runs/{id}/cancel` |
+| Agent mode | `POST /api/v1/agent/runs` with the server's default pipeline; `runs/{id}/permission`, `runs/{id}/cancel` |
+| `/plan`, `/knowledge`… | `GET /api/v1/agent/pipelines`: each pipeline with a `command` (as in the TUI) becomes a slash command that switches the conversation to it, with its own session |
 | Commit message | the `commit` task, sessions in `vscode/tasks/commit` |
 
 The `chat` pipeline needs API level 5 (v3.29). From API level 6 (v3.30) a chat run goes beside an

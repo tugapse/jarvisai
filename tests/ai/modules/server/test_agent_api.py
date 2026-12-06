@@ -151,6 +151,13 @@ class TestCatalogue:
         (pipeline,) = client.get("/api/v1/agent/pipelines", headers=AUTH).json()
         assert pipeline["name"] == "default" and pipeline["title"] == "Single"
         assert pipeline["agents"] == [{"name": "MASTER", "tools": ["read_file", "execute_command"]}]
+        assert pipeline["command"] is None
+
+    def test_pipelines_list_their_slash_command(self, client, tmp_path):
+        (tmp_path / "pipelines" / "plan.json").write_text(json.dumps({
+            "name": "Planning partner", "command": "/plan", "entry_point": "PLANNER", "agents": {}}))
+        pipelines = {p["name"]: p for p in client.get("/api/v1/agent/pipelines", headers=AUTH).json()}
+        assert pipelines["plan"]["command"] == "/plan"
 
     def test_tasks_include_subfolders(self, client):
         names = [t["name"] for t in client.get("/api/v1/agent/tasks", headers=AUTH).json()]

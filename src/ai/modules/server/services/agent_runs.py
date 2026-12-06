@@ -228,6 +228,8 @@ class AgentRunService:
                     "title": data.get("name", filename[:-5]),
                     "description": data.get("description", ""),
                     "entry_point": data.get("entry_point"),
+                    # The slash command clients switch to this pipeline with ("/plan"), as in the TUI.
+                    "command": data.get("command") or None,
                     "agents": [{"name": name, "tools": agent.get("tools", [])}
                                for name, agent in (data.get("agents") or {}).items()],
                 }
