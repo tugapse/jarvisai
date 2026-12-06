@@ -340,7 +340,8 @@ Each call sends two messages: the **system prompt** and a **payload**.
 **Tool categories.** With `AGENT_TOOL_CATEGORIES` on (default), an agent first sees only the
 category names and descriptions. It calls `open_tools` to unlock the ones it needs; calling a
 tool or a category name directly also opens it. Open categories stay open for the session. This
-keeps the prompt small for models with short context windows.
+keeps the prompt small for models with short context windows. A pipeline can set `"tool_categories": false` (or `true`) at its
+top level to override the setting for its agents; `chat` lists its few tools in full.
 
 **Size limits.**
 - Each tool result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (12000) characters.

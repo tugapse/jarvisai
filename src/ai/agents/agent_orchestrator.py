@@ -538,6 +538,10 @@ class AgentOrchestrator(Events):
         return {n: f for n, f in tool_pool.items() if n in allowed}
 
     def _categories_enabled(self) -> bool:
+        """The pipeline's ``tool_categories`` (true/false) wins over AGENT_TOOL_CATEGORIES."""
+        own = (self.pipeline_config or {}).get("tool_categories")
+        if isinstance(own, bool):
+            return own
         return bool(self._setting(self._current_config(), ProgramSetting.AGENT_TOOL_CATEGORIES, True))
 
     def _uses_categories(self, active_tools: Dict[str, Callable]) -> bool:

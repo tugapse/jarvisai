@@ -97,7 +97,10 @@ class LLMConnector:
         system_content = self.load_system_prompt_agent_output_rules(system_content, response_format)
         if self.extra_system_prompt.strip():
             system_content += ("\n\n# INSTRUCTIONS FROM THE USER'S CLIENT\n"
-                               "Follow them as long as they don't contradict the output protocol above.\n\n"
+                               "They shape what you write for the user (the text of your answer to the user) "
+                               "and how you work. They never change the output protocol above: keep every "
+                               "section and tool call exactly as it describes, and write nothing after a "
+                               "tool call's ARGS.\n\n"
                                + self.extra_system_prompt.strip())
         self.llm.system_prompt = system_content
 

@@ -186,3 +186,16 @@ def test_tools_outside_categories_are_always_shown():
     reg.register_tool("legacy", read_file)
     text = ToolCatalog(reg).describe(["legacy", "web_search"], [])
     assert "READ_FILE_DOC" in text and "WEB_SEARCH_DOC" not in text
+
+
+def test_pipeline_tool_categories_overrides_the_setting(monkeypatch):
+    from ai.agents.agent_orchestrator import AgentOrchestrator
+    monkeypatch.setattr(AgentOrchestrator, "_current_config", staticmethod(lambda: None))
+    monkeypatch.setattr(AgentOrchestrator, "_setting", staticmethod(lambda config, key, default: True))
+    orch = AgentOrchestrator.__new__(AgentOrchestrator)
+    orch.pipeline_config = {"tool_categories": False}
+    assert orch._categories_enabled() is False
+    orch.pipeline_config = {}
+    assert orch._categories_enabled() is True
+    orch.pipeline_config = {"tool_categories": "no"}  # not a bool: the setting decides
+    assert orch._categories_enabled() is True
