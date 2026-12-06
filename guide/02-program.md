@@ -44,7 +44,7 @@ Each instance has a mode, shown in the process registry:
 | Mode | When |
 |------|------|
 | `server` | `ai server` / `ai server --relay` |
-| `maintenance` | `ai install`, `ai config reset`, `ai models generate`, `ai models list`, `ai models status\|load\|unload`, `--print-chat`, `ai tools create`, `ai server totp-setup`, `ai server frontend`, `ai knowledge list`, `ai knowledge forget`, `ai sessions list`, `ai ps` |
+| `maintenance` | `ai install`, `ai config reset`, `ai models generate`, `ai models list`, `ai models status\|load\|unload`, `--print-chat`, `ai tools create`, `ai server totp-setup`, `ai server frontend`, `ai knowledge list [all]`, `ai knowledge forget`, `ai knowledge sync`, `ai sessions list`, `ai ps` |
 | `knowledge` | `ai knowledge build` |
 | `agent` | `ai agent` (also the old `--agent`, `--resume`, `--pipeline`) |
 | `chat` | everything else (chat and one-shot) |
