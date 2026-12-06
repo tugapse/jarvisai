@@ -94,6 +94,8 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
             errors.append(f"{where}'response_format' must be one of: {', '.join(FORMATS)}.")
 
     check_format(content, "")
+    if "tool_categories" in content and not isinstance(content["tool_categories"], bool):
+        errors.append("'tool_categories' must be true or false.")
 
     targets = set(agents) | SPECIAL_TARGETS
     for agent_name, agent in agents.items():

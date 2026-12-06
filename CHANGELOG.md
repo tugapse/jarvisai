@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.29.1] - 2026-12-06
+
+### Bug Fixes
+- fix(agents): The `chat` pipeline lists its tools in full (pipelines may set `tool_categories`), and a client persona can no longer break the output protocol
+
 ## [v3.29.0] - 2026-12-06
 
 ### Features
