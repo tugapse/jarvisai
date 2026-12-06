@@ -141,3 +141,12 @@ def test_knowledge_build_only_takes_several_kinds(capsys):
     with pytest.raises(SystemExit):
         parse("knowledge", "build", "--only", "doc")
     assert "unknown kind 'doc'" in capsys.readouterr().err
+
+
+def test_knowledge_sync_command():
+    args = parse("knowledge", "sync", "server-x:9999", "--pull", "--dry-run")
+    assert args.knowledge_sync == "server-x:9999" and args.sync_pull and not args.sync_push and args.sync_dry_run
+    args = parse("knowledge", "sync", "server-x", "--remote-project", "/srv/proj")
+    assert args.sync_remote_project == "/srv/proj" and not args.sync_pull and not args.sync_push
+    with pytest.raises(SystemExit):
+        parse("knowledge", "sync", "server-x", "--pull", "--push")

@@ -169,3 +169,89 @@ def cancel_build(request: Request, job_id: str):
     except AgentApiError as e:
         raise HTTPException(status_code=e.status, detail=e.detail)
     return {"status": "SUCCESS"}
+
+
+# --- sync between machines (ai knowledge sync HOST) ---------------------------------------
+
+class SyncRead(BaseModel):
+    project: str
+    kind: str
+    rels: List[str]
+
+
+class SyncWrite(BaseModel):
+    project: str
+    kind: str
+    files: List[Dict[str, Any]]
+    source_root: Optional[str] = None      # adopted when this machine never built the project
+    extensions: Optional[List[str]] = None
+
+
+class SyncFinish(BaseModel):
+    project: str
+    source_root: Optional[str] = None
+    extensions: Optional[List[str]] = None
+
+
+def _sync_service(request: Request):
+    module = _module(request)
+    module.get_instance()          # initializes the module (and its KnowledgeService)
+    return module.service
+
+
+def _sync_project(project: str) -> str:
+    if not project or not os.path.isabs(os.path.expanduser(project)):
+        raise HTTPException(status_code=400, detail="project must be an absolute path.")
+    from ai.modules.knowledge.registry import project_key
+    return project_key(project)
+
+
+def _sync_call(fn, *args, **kwargs):
+    from ai.modules.knowledge.sync import SyncError
+    try:
+        return fn(*args, **kwargs)
+    except SyncError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
+
+
+@router.get("/sync/projects")
+def sync_projects(request: Request):
+    """Projects with built knowledge here, with their git remote (to match them across machines)."""
+    from ai.modules.knowledge.sync import list_projects
+    return {"projects": list_projects(_sync_service(request))}
+
+
+@router.get("/sync/state")
+def sync_state(request: Request, project: str, source_root: Optional[str] = None,
+               extensions: Optional[List[str]] = None):
+    """A project's source shas and generated files (see modules/knowledge/sync.py)."""
+    from ai.modules.knowledge import sync
+    service = _sync_service(request)
+    cfg = _sync_call(sync.build_config_for, service, _sync_project(project), source_root, extensions)
+    return sync.sync_state(cfg)
+
+
+@router.post("/sync/read")
+def sync_read(request: Request, body: SyncRead):
+    from ai.modules.knowledge import sync
+    cfg = _sync_service(request).build_config(_sync_project(body.project))
+    return {"files": _sync_call(sync.read_files, cfg, body.kind, body.rels[:sync.BATCH])}
+
+
+@router.post("/sync/write")
+def sync_write(request: Request, body: SyncWrite):
+    from ai.modules.knowledge import sync
+    if len(body.files) > sync.BATCH:
+        raise HTTPException(status_code=413, detail=f"At most {sync.BATCH} files per request.")
+    cfg = _sync_call(sync.build_config_for, _sync_service(request), _sync_project(body.project),
+                     body.source_root, body.extensions)
+    return {"written": _sync_call(sync.write_files, cfg, body.kind, body.files)}
+
+
+@router.post("/sync/finish")
+def sync_finish(request: Request, body: SyncFinish):
+    """After a push: register and reload the project's knowledge here."""
+    from ai.modules.knowledge import sync
+    service = _sync_service(request)
+    cfg = _sync_call(sync.build_config_for, service, _sync_project(body.project), body.source_root, body.extensions)
+    return {"export": sync.finish(service, cfg)}
