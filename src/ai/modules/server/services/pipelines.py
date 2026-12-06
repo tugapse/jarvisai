@@ -178,6 +178,34 @@ def delete(name: str) -> dict:
     return {"name": name, "source": source}
 
 
+def _module_categories(modules) -> List[tuple]:
+    """
+    ``(category, {tool_name: callable})`` of the modules that register their tools when a run starts
+    instead of being tool modules: knowledge (every tool it can offer, even before a source is
+    loaded, plus the knowledge agent's list_projects) and long-term memory. Only for active modules.
+    """
+    if modules is None or not hasattr(modules, "__getitem__"):
+        return []
+    found = []
+    try:
+        knowledge_on = modules["knowledge"] is not None
+        memory_on = modules["vector_memory"] is not None
+    except Exception:
+        return []
+    if knowledge_on:
+        from ai.modules.knowledge.multi import MultiKnowledgeTools
+        from ai.tools.knowledge.tools import KnowledgeTools
+        knowledge = KnowledgeTools(None)
+        tools = {**knowledge.get_build_tools(), **knowledge.get_tools(),
+                 "list_projects": MultiKnowledgeTools(None).list_projects}
+        found.append((knowledge, tools))
+    if memory_on:
+        from ai.tools.memory.tools import MemoryTools
+        memory = MemoryTools(None)
+        found.append((memory, memory.get_tools()))
+    return found
+
+
 def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
     """Tools a pipeline can give its agents (active modules and user tools), sorted by name."""
     from ai.tools.tool_loader import load_and_register_user_tools
@@ -197,6 +225,12 @@ def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
                     declared_hil.add(fn.__name__)
     elif modules is not None and hasattr(modules, "tool_functions"):
         found.update(modules.tool_functions())
+    for category, tools in _module_categories(modules):
+        for name, fn in tools.items():
+            found.setdefault(name, fn)
+            categories.setdefault(name, category.name)
+            if tool_requires_approval(fn, category):
+                declared_hil.add(name)
     registry = ToolRegistry()
     load_and_register_user_tools(registry, DirectoryManager().get_user_tools_directory())
     for name, ref in registry.get_all_tools().items():
