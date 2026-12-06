@@ -1,5 +1,6 @@
+import os
 import threading
-from typing import Any, Iterable, List, Optional
+from typing import Any, Iterable, List, Optional, Set
 
 import ai.functions as func
 from ai.modules.base_module import BaseModule
@@ -101,6 +102,25 @@ class KnowledgeModule(BaseModule):
             func.log(f"Knowledge: loaded {len(loaded)} registered source(s) for {key}")
         self._projects_loaded.add(key)
         return loaded
+
+    def foreign_sources(self, project: str) -> Set[str]:
+        """
+        Ids of the sources registered for other project folders and not for ``project``.
+
+        One process keeps a single store, so in a server every project an agent worked in adds
+        its sources to it: a run in ``project`` must not see the ones that belong to another one.
+        Sources from config, the pipeline or runtime feeds are not registered and stay visible.
+        """
+        if self.registry is None:
+            return set()
+        key = project_key(project)
+        own: Set[str] = set()
+        others: Set[str] = set()
+        for folder, entry in self.registry.projects().items():
+            ids = {str(s.get("id") or os.path.basename(s["path"]))
+                   for s in (entry or {}).get("sources", []) if isinstance(s, dict) and s.get("path")}
+            (own if project_key(folder) == key else others).update(ids)
+        return others - own
 
     def shutdown(self):
         self._instance = None

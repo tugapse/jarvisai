@@ -614,7 +614,7 @@ class AgentOrchestrator(Events):
             "context": {"files_in_project": list(set(filter(None, known_files)))}
         }
         
-        allowed_sources = agent_allowed_sources(self.agents.get(agent))
+        allowed_sources = self._project_sources(agent_allowed_sources(self.agents.get(agent)))
         if self.knowledge is not None:
             self.knowledge.tools.set_scope(allowed_sources)
         if self.context_enricher is not None:
@@ -1071,6 +1071,7 @@ class AgentOrchestrator(Events):
             root = get_project_root()
             if hasattr(mod, "ensure_project"):
                 mod.ensure_project(root)
+            self._knowledge_module, self._knowledge_root = mod, root
             pipeline_sources = self.pipeline_config.get("knowledge")
             if pipeline_sources and hasattr(mod, "add_sources"):
                 mod.add_sources(pipeline_sources if isinstance(pipeline_sources, list) else [pipeline_sources],
@@ -1084,6 +1085,25 @@ class AgentOrchestrator(Events):
         self.knowledge = store
         store.tools.set_llm(getattr(self.llm_connector, "llm", None))
         self._register_knowledge_query_tools()
+
+    def _project_sources(self, allowed: Optional[List[str]]) -> Optional[List[str]]:
+        """
+        The knowledge sources an agent step may see: ``allowed`` (None: all) without the sources of
+        other projects, which a long-running server has loaded into the same store.
+        """
+        mod = getattr(self, "_knowledge_module", None)
+        root = getattr(self, "_knowledge_root", None)
+        if self.knowledge is None or mod is None or not root or not hasattr(mod, "foreign_sources"):
+            return allowed
+        try:
+            foreign = mod.foreign_sources(root)
+        except Exception as e:
+            func.error(f"Knowledge scope failed: {e}")
+            return allowed
+        if not foreign:
+            return allowed
+        ids = allowed if allowed is not None else self.knowledge.source_ids()
+        return [s for s in ids if s not in foreign]
 
     def _register_tool_provider(self, module_name: str, provider: Any) -> None:
         """Registers a module's tools: as a category when it is a ToolCategory, else one by one."""

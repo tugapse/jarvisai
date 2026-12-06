@@ -352,6 +352,19 @@ class TestServiceAndRegistry:
         assert len(loaded) == 3 and store.get_component("app/util.py")
         assert module.ensure_project(str(project)) == []     # already loaded
 
+    def test_sources_of_other_projects_are_foreign(self, project, registry, tmp_path):
+        service = KnowledgeService(store=None, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb")})
+        service.build(str(project), llm_call=FakeLLM())
+        own = {s.id for s in registry.sources(str(project))}
+        other = tmp_path / "other"
+        other.mkdir()
+        module = KnowledgeModule(registry=registry)
+        module.get_instance()
+        module.ensure_project(str(project))     # a server run in `project` loaded its knowledge...
+        module.ensure_project(str(other))       # ...then one in `other`, which has none
+        assert module.foreign_sources(str(other)) == own
+        assert module.foreign_sources(str(project)) == set()
+
     def test_add_sources_remembers_for_project(self, project, registry, tmp_path):
         kb = tmp_path / "kbsrc"
         kb.mkdir()
@@ -390,3 +403,31 @@ class TestTools:
         res = tools["update_knowledge"](paths=["@ROOT/src/app/util.py"], kinds=["docs", "symbols"])
         assert res["done"] == ["app/util.py"] and len(llm.calls) == calls + 2
         assert "unknown kind" in tools["update_knowledge"](kinds="doc")["error"]
+
+
+class TestOrchestratorProjectScope:
+    """A server keeps one store: a run sees only its own project's knowledge (plus unregistered sources)."""
+
+    def make(self, foreign, source_ids=("ai-docs", "ai-knowledge", "extra")):
+        from ai.agents.agent_orchestrator import AgentOrchestrator
+        orch = AgentOrchestrator.__new__(AgentOrchestrator)
+        orch.knowledge = SimpleNamespace(source_ids=lambda: list(source_ids))
+        orch._knowledge_module = SimpleNamespace(foreign_sources=lambda root: set(foreign))
+        orch._knowledge_root = "/work/omega"
+        return orch
+
+    def test_other_projects_are_left_out(self):
+        orch = self.make({"ai-docs", "ai-knowledge"})
+        assert orch._project_sources(None) == ["extra"]
+        assert orch._project_sources(["ai-docs", "extra"]) == ["extra"]
+
+    def test_nothing_foreign_keeps_the_agent_list(self):
+        orch = self.make(set())
+        assert orch._project_sources(None) is None
+        assert orch._project_sources(["x"]) == ["x"]
+
+    def test_without_project_knowledge_nothing_changes(self):
+        from ai.agents.agent_orchestrator import AgentOrchestrator
+        orch = AgentOrchestrator.__new__(AgentOrchestrator)
+        orch.knowledge = None
+        assert orch._project_sources(["x"]) == ["x"]
