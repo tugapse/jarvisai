@@ -288,6 +288,7 @@ that is already there keeps its value.
 | `SERVER_HOST` | `0.0.0.0` | Address the Brain Server listens on (all interfaces; `127.0.0.1` for this machine only). |
 | `SERVER_PORT` | `9999` | Port. |
 | `SERVER_TRUSTED_NETWORKS` | localhost, private LAN, Tailscale (`100.64.0.0/10`) | Networks allowed to use the server (every route). |
+| `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine (`localhost`) need no pairing. `false` on shared machines or behind a reverse proxy without forwarding headers. |
 | `SERVER_ALLOWED_ORIGINS` | `localhost:4200` | Browser origins allowed by CORS. |
 | `SERVER_RELAY_URL` | — | Brain Server for relay mode (same as `ai server --relay`). |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |

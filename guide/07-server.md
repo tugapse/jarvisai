@@ -89,6 +89,14 @@ Bearer token for non-browser clients. Tokens last 30 days, renewed while used. P
 stored in `user/server/devices.json` (readable only by the server's user); you can list and revoke
 them from the API/web UI.
 
+**This machine doesn't pair.** A browser on the server's own machine (`http://localhost:9999`) is
+trusted without pairing and acts as the device `local`. It only counts as local when the request
+comes from a loopback address, names a loopback host (`localhost`, `127.0.0.1`, `[::1]`, so a remote
+page that resolves its name to 127.0.0.1 gets no pass) and carries no proxy headers
+(`X-Forwarded-For`, `Forwarded`, `X-Real-IP`, `X-Forwarded-Host`). Changes still need the
+`X-Jarvis-Client` header. Any user account on the machine can use it this way; on a shared machine,
+or behind a reverse proxy that doesn't add forwarding headers, set `"SERVER_TRUST_LOCALHOST": false`.
+
 Other protections: browser requests that change state must carry an `X-Jarvis-Client` header (a
 cross-site form can't send it), failed attempts are rate limited per IP, and security events are
 logged.
@@ -294,6 +302,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_HOST` | `0.0.0.0` | Listen address. |
 | `SERVER_PORT` | `9999` | Port. |
 | `SERVER_TRUSTED_NETWORKS` | localhost, LAN, Tailscale | CIDRs allowed to use the server at all. |
+| `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine need no pairing. |
 | `SERVER_ALLOWED_ORIGINS` | `http://localhost:4200` | CORS origins (the frontend dev server). |
 | `SERVER_RELAY_URL` | — | Relay mode target. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |

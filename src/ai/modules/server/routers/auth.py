@@ -9,8 +9,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from ai.modules.server.services.auth import (CLIENT_HEADER, COOKIE_NAME, DEVICE_TTL, AuthError,
-                                             AuthService)
+from ai.modules.server.services.auth import (CLIENT_HEADER, COOKIE_NAME, DEVICE_TTL, LOCAL_BROWSER_ID,
+                                             AuthError, AuthService)
 
 router = APIRouter(prefix="/api/v1/auth")
 
@@ -39,11 +39,14 @@ def _ip(request: Request) -> str:
 
 def require_device(request: Request) -> dict:
     """Dependency: the paired device making this request, or 401/403/429."""
+    auth = _auth(request)
+    ip = _ip(request)
     try:
-        device = _auth(request).authenticate(
-            ip=_ip(request), method=request.method, cookie=request.cookies.get(COOKIE_NAME),
+        device = auth.authenticate(
+            ip=ip, method=request.method, cookie=request.cookies.get(COOKIE_NAME),
             authorization=request.headers.get("authorization"),
-            client_header=request.headers.get(CLIENT_HEADER))
+            client_header=request.headers.get(CLIENT_HEADER),
+            local=auth.is_local_request(ip, request.headers.get("host"), request.headers))
     except AuthError as e:
         raise HTTPException(status_code=e.status, detail=e.detail)
     request.state.device = device
@@ -51,7 +54,10 @@ def require_device(request: Request) -> dict:
 
 
 def _public(device: dict) -> dict:
-    return {"device_id": device["device_id"], "name": device["name"], "expires_at": device["expires_at"]}
+    body = {"device_id": device["device_id"], "name": device["name"], "expires_at": device["expires_at"]}
+    if device.get("local"):
+        body["local"] = True   # a browser on the server's machine: nothing to pair or unpair
+    return body
 
 
 @router.post("/pair/start")
@@ -80,15 +86,17 @@ async def pair_finish(payload: PairFinish, request: Request, response: Response)
 
 @router.get("/me")
 async def me(device: dict = Depends(require_device)):
-    """The paired device making the request; 401 means show the pairing screen."""
+    """The paired device making the request (``local`` on the server's machine); 401 means show the pairing screen."""
     return _public(device)
 
 
 @router.post("/logout")
 async def logout(request: Request, response: Response, device: dict = Depends(require_device)):
     """Revokes this device and clears its cookie."""
-    _auth(request).revoke(device["device_id"], by=device["device_id"], ip=_ip(request))
     response.delete_cookie(COOKIE_NAME, path="/api")
+    if device["device_id"] == LOCAL_BROWSER_ID:
+        return {"status": "local"}   # this machine is always trusted: nothing to revoke
+    _auth(request).revoke(device["device_id"], by=device["device_id"], ip=_ip(request))
     return {"status": "logged_out"}
 
 
