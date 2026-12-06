@@ -909,6 +909,11 @@ class AgentOrchestrator(Events):
             if server:
                 hint += (f". It is a command of the '{server}' tool: call {server} with action 'execute' "
                          f"and command '{tool_name}'.")
+            elif tool_name in FILE_TOOLS_WRITE and not any(t in FILE_TOOLS_WRITE for t in config.get("tools", [])):
+                # Read-only agents (the chat) still reach for write_file when asked to "write tests".
+                hint += (". You cannot change files. Put the file in your response instead, as a fenced code "
+                         "block whose info line is the language and the path (e.g. `python tests/test_app.py`) "
+                         "or as a `patch <path>` block, and target USER.")
             self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": hint})
             func.debug(f"Agent {agent} attempted to use unauthorized tool: {tool_name} , allowed tools: {config.get('tools', [])}", level="WARN")
             self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,

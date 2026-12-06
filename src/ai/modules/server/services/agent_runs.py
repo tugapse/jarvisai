@@ -30,6 +30,10 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _DECISIONS = {"yes": PERMISSION_YES, "no": PERMISSION_NO, "always": PERMISSION_ALWAYS}
 
 
+ACTION_RUN = "run"
+ACTION_COMPACT = "compact"  # compact the session instead of running a turn
+
+
 class AgentApiError(Exception):
     """An agent request the server refuses; ``status`` is the HTTP code to answer."""
 
@@ -228,6 +232,8 @@ class AgentRunService:
                     "title": data.get("name", filename[:-5]),
                     "description": data.get("description", ""),
                     "entry_point": data.get("entry_point"),
+                    # The slash command clients switch to this pipeline with ("/plan"), as in the TUI.
+                    "command": data.get("command") or None,
                     "agents": [{"name": name, "tools": agent.get("tools", [])}
                                for name, agent in (data.get("agents") or {}).items()],
                 }
@@ -446,9 +452,13 @@ class AgentRunService:
     def start(self, prompt: str, pipeline: Optional[str] = None, task: Optional[str] = None,
               model: Optional[str] = None, session_id: Optional[str] = None,
               cwd: Optional[str] = None, on_busy: Optional[str] = None,
-              system_prompt: Optional[str] = None) -> AgentRun:
+              system_prompt: Optional[str] = None, action: Optional[str] = None) -> AgentRun:
         """
         Validates the request, loads the model and starts the run thread.
+
+        ``action`` ``"compact"`` compacts the session ``session_id`` instead of running a turn (the
+        TUI's /compact): its context is compressed and long-term memory consolidated; the run ends
+        with a ``message`` event that says what was done and ``done`` with reason ``compacted``.
 
         ``system_prompt`` is appended to every agent's system prompt (a client's persona).
         ``on_busy`` applies when ``model`` differs from the loaded one while chats still use it:
@@ -464,8 +474,13 @@ class AgentRunService:
         if self.attached is not None and self.attached.is_attached(session_id):
             raise AgentApiError(409, "This session is open in the terminal (ai agent); send the message there "
                                      "through /attached, or close the terminal session first.")
+        compact = action == ACTION_COMPACT
+        if action not in (None, ACTION_RUN, ACTION_COMPACT):
+            raise AgentApiError(400, f"Unknown action '{action}'.")
+        if compact and not session_id:
+            raise AgentApiError(400, "Compacting needs the session_id of the session to compact.")
         text = "\n\n".join(part for part in (self.read_task(task) if task else "", prompt or "") if part.strip())
-        if not text.strip():
+        if not text.strip() and not compact:
             raise AgentApiError(400, "Send a prompt or a task.")
         pipeline = (pipeline or "default").removesuffix(".json")
         if pipeline not in {p["name"] for p in self.list_pipelines()}:
@@ -508,7 +523,7 @@ class AgentRunService:
                 raise
             self.runs[run.run_id] = run
 
-        threading.Thread(target=self._run, args=(run, text, workdir), daemon=True,
+        threading.Thread(target=self._compact if compact else self._run, args=(run, text, workdir), daemon=True,
                          name=f"agent-run-{run.run_id}").start()
         return run
 
@@ -543,6 +558,30 @@ class AgentRunService:
         except Exception as e:
             func.error(f"Agent API: run {run.run_id} failed: {e}")
             run.put({"type": "error", "agent": None, "text": str(e), "data": {}})
+            run.put({"type": "done", "reason": "error", "message": str(e)})
+        finally:
+            try:
+                run.orchestrator.close()
+            except Exception as e:
+                func.debug(f"Agent API: close failed: {e}")
+            self.brain_hub.agent_running = False
+            run.finished_at = time.time()
+            run.finished.set()
+            run.put(None)
+
+    def _compact(self, run: AgentRun, text: str, workdir: str) -> None:
+        """Compacts the run's session (``action: compact``) in the run thread, like ``_run``."""
+        from ai.tools.base import project_root
+
+        try:
+            run.put({"type": "status", "agent": None, "text": "Compacting context and memory…", "data": {}})
+            with project_root(workdir):
+                report = run.orchestrator.compact_session(run.session_id)
+            run.put({"type": "message", "agent": None, "text": compact_message(report), "data": {"compact": report}})
+            run.put({"type": "done", "reason": "compacted", "message": ""})
+        except Exception as e:
+            func.error(f"Agent API: compact {run.run_id} failed: {e}")
+            run.put({"type": "error", "agent": None, "text": f"Compact failed: {e}", "data": {}})
             run.put({"type": "done", "reason": "error", "message": str(e)})
         finally:
             try:
@@ -644,6 +683,30 @@ class AgentRunService:
 
 
 _WINDOWS_HIDDEN = 0x2 | 0x4  # FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM
+
+
+def compact_message(report: Dict[str, Any]) -> str:
+    """What a compact did (``AgentOrchestrator.compact_session``'s report), in Markdown for the user."""
+    if not report.get("session"):
+        context = "Context: nothing saved in this session yet."
+    elif report.get("summarized") or report.get("pruned"):
+        pruned = report.get("pruned", 0)
+        context = (f"Context compacted: {report.get('summarized', 0)} tool result(s) summarized, "
+                   f"{pruned} history entr{'y' if pruned == 1 else 'ies'} dropped.")
+    else:
+        context = "Context: already lean."
+    if not report.get("ltm"):
+        memory = "Memory: long-term memory is disabled."
+    elif report.get("reflection_error"):
+        memory = f"Memory: reflection failed: {report['reflection_error']}"
+    elif report.get("insights"):
+        memory = f"Memory consolidated: {report['insights']} insight(s) stored."
+    else:
+        memory = "Memory: nothing to consolidate yet (needs at least 5 recent memories)."
+    if report.get("consolidated"):
+        memory += (f" Cleaned up {report['consolidated']} group(s) of similar memories, "
+                   f"{report.get('superseded', 0)} out of date.")
+    return f"- {context}\n- {memory}"
 
 
 def _under(path: str, folder: str) -> bool:

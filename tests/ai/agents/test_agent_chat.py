@@ -284,6 +284,17 @@ class TestMultiTurnOrchestrator:
         orch.run_loop("go", "s-unauth")
         assert reg.executed == []
 
+    def test_write_tool_on_read_only_agent_says_to_answer_with_the_file(self):
+        orch, conn, reg = make_orchestrator([
+            {"action": {"tool_name": "write_file", "tool_parameters": {"path": "t.py", "content": "x"}}},
+            {"action": {"agent_target": "STOP"}},
+        ])
+        orch.run_loop("write tests", "s-ro")
+        assert reg.executed == []
+        notes = [m["message"] for m in orch.memory.get_agent_memory("MASTER").history
+                 if m.get("from") == "SYSTEM" and "message" in m]
+        assert any("You cannot change files" in n and "target USER" in n for n in notes)
+
     def test_stop_signal_equality_not_identity(self):
         orch, conn, _ = make_orchestrator([{"action": {"agent_target": "".join(["ST", "OP"])}}])
         assert orch.run_loop("go", "s-eq").reason == "done"

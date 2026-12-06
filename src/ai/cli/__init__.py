@@ -53,6 +53,8 @@ def build_parser(version: str = "", description: str = "") -> argparse.ArgumentP
               f"(ai COMMAND --help for each command)",
         add_help=False,
         argument_default=SUPPRESS,
+        # No prefix matching: a sub-command's --mode is not an abbreviation of the top-level --model.
+        allow_abbrev=False,
         epilog=f"{Color.DIM}Old flags such as --agent or --server still work.{Color.RESET}",
     )
     general = parser.add_argument_group(title("GENERAL"))
