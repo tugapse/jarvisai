@@ -97,7 +97,7 @@ def test_a_tool_belongs_to_one_category_and_names_are_unique_per_type():
     reg = fresh_registry()
     reg.register_category(make())
     with pytest.raises(ToolCategoryError, match="already belongs to category 'net'"):
-        reg.register_category(make(name="other"))
+        reg.register_category(make(name="other"))         # every tool taken: refused
     reg.register_category(make(tools=(ping, no_args)))          # same category again: replaced
     assert reg.category_tools("net") == ["ping", "no_args"]
 
@@ -290,3 +290,12 @@ def test_a_new_category_package_is_found(tmp_path, monkeypatch):
         assert list(fresh_registry().register_category(module)) == ["now"]
     finally:
         builtin.categories.cache_clear()
+
+
+def test_a_clash_leaves_out_only_the_clashing_tool():
+    reg = fresh_registry()
+    reg.register_category(make(tools=(ping,)))
+    tools = reg.register_category(make(name="other", tools=(ping, no_args)))
+    assert list(tools) == ["no_args"]
+    assert reg.category_tools("other") == ["no_args"]
+    assert reg.category_of("ping") == "net"
