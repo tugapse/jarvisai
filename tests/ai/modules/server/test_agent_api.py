@@ -770,12 +770,16 @@ class TestPipelineEditor:
     def test_read_errors(self, client, dirs, name, status):
         assert client.get(f"/api/v1/agent/pipelines/{name}").status_code == status
 
-    def test_save_keeps_extra_keys_in_its_own_folder(self, client, dirs):
+    def test_save_writes_a_user_copy_and_keeps_extra_keys(self, client, dirs):
         content = self.pipeline(description="new", custom={"x": 1})
         r = client.put("/api/v1/agent/pipelines/sys", json={"content": content})
-        assert r.status_code == 200 and r.json()["source"] == "system"
-        assert json.loads((dirs.system / "sys.json").read_text()) == content
-        assert not (dirs.user / "sys.json").exists()
+        assert r.status_code == 200 and r.json()["source"] == "user" and r.json()["has_default"] is True
+        assert json.loads((dirs.user / "sys.json").read_text()) == content
+        assert json.loads((dirs.system / "sys.json").read_text()) == self.pipeline()  # the default is untouched
+        got = client.get("/api/v1/agent/pipelines/sys").json()
+        assert got["source"] == "user" and got["has_default"] is True and got["content"] == content
+        listed = {p["name"]: p for p in client.get("/api/v1/agent/pipelines").json()}
+        assert listed["sys"]["source"] == "user" and listed["sys"]["has_default"] is True
 
     def test_unknown_tool_is_a_warning(self, client, dirs):
         content = self.pipeline()
@@ -806,13 +810,24 @@ class TestPipelineEditor:
         assert client.post("/api/v1/agent/pipelines", json={"name": "sys", "content": self.pipeline()}).status_code == 409
 
     def test_delete(self, client, dirs):
-        assert client.delete("/api/v1/agent/pipelines/sys").status_code == 200 and not (dirs.system / "sys.json").exists()
+        assert client.post("/api/v1/agent/pipelines", json={"name": "mine", "content": self.pipeline()}).status_code == 201
+        r = client.delete("/api/v1/agent/pipelines/mine")
+        assert r.status_code == 200 and r.json()["reverted"] is False and not (dirs.user / "mine.json").exists()
+        assert client.delete("/api/v1/agent/pipelines/mine").status_code == 404
         assert client.delete("/api/v1/agent/pipelines/default").status_code == 409
-        assert client.delete("/api/v1/agent/pipelines/sys").status_code == 404
+
+    def test_delete_a_user_copy_reverts_to_the_default(self, client, dirs):
+        assert client.delete("/api/v1/agent/pipelines/sys").status_code == 409  # built-in only
+        client.put("/api/v1/agent/pipelines/sys", json={"content": self.pipeline(description="mine")})
+        r = client.delete("/api/v1/agent/pipelines/sys")
+        assert r.status_code == 200 and r.json()["reverted"] is True
+        assert (dirs.system / "sys.json").is_file() and not (dirs.user / "sys.json").exists()
+        assert client.get("/api/v1/agent/pipelines/sys").json()["source"] == "system"
 
     def test_delete_refused_while_a_run_uses_it(self, client, dirs, orchestrators):
         block = threading.Event()
         orchestrators.options = {"block": block}
+        client.put("/api/v1/agent/pipelines/sys", json={"content": self.pipeline()})  # a user copy: deletable
         client.app.state.agent_service.start("x", pipeline="sys", model="small")
         try:
             assert client.delete("/api/v1/agent/pipelines/sys").status_code == 409

@@ -2,8 +2,9 @@
 Pipeline files for the web editor: read, validate, save, create and delete.
 
 A pipeline is ``<name>.json`` in the user or the system pipelines folder (the user one wins, as
-when a run loads it). Edits go back to the file they were read from; new pipelines go to the
-user folder. Unknown keys are kept as they are.
+when a run loads it). Every write goes to the user folder: ``system/`` holds the shipped defaults
+and is rewritten from the templates on every start, so saving a system pipeline makes a user copy
+that overrides it, and deleting that copy brings the default back. Unknown keys are kept as they are.
 """
 
 import json
@@ -47,7 +48,12 @@ def locate(name: str) -> Optional[Tuple[str, str]]:
     return None
 
 
+def _has_default(name: str) -> bool:
+    return os.path.isfile(os.path.join(dict(_folders())["system"], f"{name}.json"))
+
+
 def read(name: str) -> dict:
+    """``{name, source, has_default, content}``: has_default when a system copy is under a user one."""
     found = locate(name)
     if found is None:
         raise PipelineError(404, f"Pipeline '{name}' not found.")
@@ -57,7 +63,8 @@ def read(name: str) -> dict:
             content = json.load(f)
     except (OSError, ValueError) as e:
         raise PipelineError(500, f"Pipeline '{name}' can't be read: {e}")
-    return {"name": name, "source": source, "content": content}
+    return {"name": name, "source": source, "has_default": source == "user" and _has_default(name),
+            "content": content}
 
 
 def validate(content: Any, known_tools: Optional[set]) -> List[str]:
@@ -148,14 +155,12 @@ def _write(path: str, content: dict) -> None:
 
 
 def save(name: str, content: Any, known_tools: Optional[set]) -> dict:
-    """Overwrites an existing pipeline in the folder it was read from."""
-    found = locate(name)
-    if found is None:
+    """Saves an existing pipeline to the user folder (a system one gets a user copy that overrides it)."""
+    if locate(name) is None:
         raise PipelineError(404, f"Pipeline '{name}' not found.")
     warnings = validate(content, known_tools)
-    source, path = found
-    _write(path, content)
-    return {"name": name, "source": source, "warnings": warnings}
+    _write(os.path.join(dict(_folders())["user"], f"{name}.json"), content)
+    return {"name": name, "source": "user", "has_default": _has_default(name), "warnings": warnings}
 
 
 def create(name: str, content: Any, known_tools: Optional[set]) -> dict:
@@ -169,15 +174,23 @@ def create(name: str, content: Any, known_tools: Optional[set]) -> dict:
 
 
 def delete(name: str) -> dict:
-    """Deletes the pipeline file a run would use (a system one may then show through)."""
-    if name == "default":
-        raise PipelineError(409, "The default pipeline can't be deleted.")
+    """
+    Deletes the user copy of a pipeline: ``{name, source, reverted}``, reverted when a system
+    default applies again. 409 for a pipeline that only exists in the system folder (it would come
+    back on the next start), and for the user's only ``default``.
+    """
     found = locate(name)
     if found is None:
         raise PipelineError(404, f"Pipeline '{name}' not found.")
     source, path = found
+    if source == "system":
+        raise PipelineError(409, f"'{name}' is a built-in pipeline and can't be deleted; "
+                                 "save it to make your own copy.")
+    reverted = _has_default(name)
+    if name == "default" and not reverted:
+        raise PipelineError(409, "The default pipeline can't be deleted.")
     os.remove(path)
-    return {"name": name, "source": source}
+    return {"name": name, "source": source, "reverted": reverted}
 
 
 def _module_categories(modules) -> List[tuple]:

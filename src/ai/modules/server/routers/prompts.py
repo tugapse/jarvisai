@@ -8,6 +8,7 @@ from ai.modules.server.services.prompt_manager import (
     InvalidPathError as PromptInvalidPathError,
     PromptNotFoundError,
     PromptAccessError,
+    PromptConflictError,
 )
 
 router = APIRouter()
@@ -107,7 +108,8 @@ async def update_prompt_content(
     request: Request, prompt_path: str, payload: PromptUpdateRequest
 ):
     """
-    Update/overwrite an existing prompt file.
+    Save a prompt. It is always written to the user folder, so a system default is overridden,
+    never changed (system files are rewritten from the shipped templates on every start).
 
     :param request: The FastAPI Request object.
     :param prompt_path: The path to the prompt file to update.
@@ -135,7 +137,8 @@ async def update_prompt_content(
 @router.delete("/api/v1/prompts/{prompt_path:path}", dependencies=[Depends(require_device)])
 async def delete_prompt(request: Request, prompt_path: str):
     """
-    Delete a specific prompt file.
+    Delete the user copy of a prompt (a system default of the same path then applies again);
+    409 for a prompt that only exists as a system default.
 
     :param request: The FastAPI Request object.
     :param prompt_path: The path to the prompt file to delete.
@@ -148,8 +151,12 @@ async def delete_prompt(request: Request, prompt_path: str):
             status_code=500, detail="Prompt manager not configured."
         )
     try:
-        prompt_manager.delete_prompt(prompt_path)
-        return {"status": "success", "message": f"Prompt {prompt_path} deleted."}
+        result = prompt_manager.delete_prompt(prompt_path)
+        message = (f"Prompt {prompt_path} reverted to its default." if result.get("reverted")
+                   else f"Prompt {prompt_path} deleted.")
+        return {"status": "success", "message": message, "path": prompt_path, **result}
+    except PromptConflictError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except PromptNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except PromptInvalidPathError as e:
