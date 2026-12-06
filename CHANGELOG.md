@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.27.0] - 2026-12-06
+
+### Features
+- feat(knowledge): Add `ai knowledge sync HOST` to exchange a project's knowledge with another server, file by file (the version built from the current source wins); the CLI pairs with remote servers and keeps their tokens
+
 ## [v3.26.0] - 2026-12-06
 
 ### Features
