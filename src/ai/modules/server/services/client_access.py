@@ -1,6 +1,6 @@
 """
-Who is looking at the open routes (chat sessions): a paired device sees everything; an unpaired
-browser sees only the sessions it created, recognised by its ``jarvis_client`` cookie.
+Who is looking at the open routes (chat sessions): a paired device (or a browser on the server's
+own machine) sees everything; an unpaired browser sees only the sessions it created, recognised by its ``jarvis_client`` cookie.
 """
 from dataclasses import dataclass
 from typing import Optional
@@ -39,5 +39,9 @@ def client_id(request) -> Optional[str]:
 
 def viewer(request) -> Viewer:
     auth = getattr(request.app.state, "auth", None)
-    device = auth.peek_device(request.cookies.get(COOKIE_NAME), request.headers.get("authorization")) if auth else None
+    if auth is None:
+        return Viewer(paired=False, owner=owner_key(client_id(request)))
+    ip = request.client.host if request.client else ""
+    device = auth.peek_device(request.cookies.get(COOKIE_NAME), request.headers.get("authorization"),
+                              local=auth.is_local_request(ip, request.headers.get("host"), request.headers))
     return Viewer(paired=device is not None, owner=owner_key(client_id(request)))
