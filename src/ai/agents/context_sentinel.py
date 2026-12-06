@@ -141,11 +141,15 @@ class ContextSentinel:
                     }
 
         # Prune conversation history to the last 3 entries, plus the latest tool results still
-        # needed to keep `keep_recent_results` of them (counting the ones of this turn)
+        # needed to keep `keep_recent_results` of them (counting the ones of this turn), plus the
+        # user's first and latest messages: the original request and the current one are the agent's
+        # task (and the start of the session's transcript); the ones between may go
         history = agent_memory.history
         still_needed = max(0, keep - len(protected))
         result_idx = [i for i, m in enumerate(history) if isinstance(m, dict) and "result" in m]
         keep_idx = set(result_idx[-still_needed:]) if still_needed else set()
+        user_idx = [i for i, m in enumerate(history) if isinstance(m, dict) and m.get("from") == "USER"]
+        keep_idx.update(user_idx[:1] + user_idx[-1:])
         keep_idx.update(range(max(0, len(history) - 3), len(history)))
         agent_memory.history = [m for i, m in enumerate(history) if i in keep_idx]
 

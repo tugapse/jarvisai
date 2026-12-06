@@ -455,6 +455,11 @@ class AgentSessionManager:
                 # Delegated messages may be mirrored in several agents' memories.
                 if not transcript or transcript[-1]["text"] != entry["text"]:
                     transcript.append(entry)
+        # Sessions saved before the Sentinel kept the user's messages may have lost them all:
+        # the request itself is still in the state, so the transcript starts with it.
+        request = str(state.get("user_request") or "").strip()
+        if request and not any(e["role"] == "user" for e in transcript):
+            transcript.insert(0, {"role": "user", "agent": state.get("current_agent") or "", "text": request})
         return transcript[-limit:] if limit else transcript
 
     def get_history_summary(self) -> list:

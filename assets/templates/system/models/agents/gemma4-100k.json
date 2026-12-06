@@ -6,6 +6,8 @@
     "model_repo_id": "unsloth/gemma-4-E4B-it-GGUF",
     "n_gpu_layers": 25,
     "n_ctx": 100000,
+    "type_k": 8,
+    "type_v": 8,
     "verbose": false,
     "max_new_tokens": 16384,
     "temperature": 0.3,

@@ -53,22 +53,32 @@ class ToolRegistry:
         name again replaces it (its tool list may have changed).
 
         Returns:
-            {tool_name: callable} of the category's tools.
+            {tool_name: callable} of the category's tools that were registered. A tool name that
+            already belongs to another category stays with that category and is left out here
+            (logged), so one clash does not take the whole category away.
 
         Raises:
-            ToolCategoryError: if the category breaks the contract, or one of its tools already
-            belongs to another category.
+            ToolCategoryError: if the category breaks the contract, or every one of its tools
+            already belongs to another category.
         """
         tools = validate_category(category)
         current = self._categories.get(category.name)
         if current is not None and not self._same_category_class(current, category):
             raise ToolCategoryError(
                 f"Category name '{category.name}' is already used by {type(current).__name__}.")
+        clashes = {}
         for name in tools:
             owner = self._tool_category.get(name)
             if owner and owner != category.name and owner in self._categories:
-                raise ToolCategoryError(
-                    f"Category '{category.name}': tool '{name}' already belongs to category '{owner}'.")
+                clashes[name] = owner
+        if clashes and len(clashes) == len(tools):
+            name, owner = next(iter(clashes.items()))
+            raise ToolCategoryError(
+                f"Category '{category.name}': tool '{name}' already belongs to category '{owner}'.")
+        for name, owner in clashes.items():
+            func.log(f"Category '{category.name}': tool '{name}' left out, it already belongs to category "
+                     f"'{owner}'. Rename one of them to use both.", level="WARN")
+            tools.pop(name)
         self.unregister_category(category.name)
         self._categories[category.name] = category
         for name, ref in tools.items():

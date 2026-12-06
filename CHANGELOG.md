@@ -1,5 +1,16 @@
 # Changelog
 
+## [v3.24.0] - 2026-12-06
+
+### Bug Fixes
+- fix(tools): List the knowledge and memory tools in the pipeline editor's tool list
+- fix(tools): Leave out only a tool whose name clashes with another category instead of the whole category
+- fix(agents): Keep the user's request in pruned history and transcripts
+
+### Maintenance
+- refactor(models): Update agent model configurations
+- chore(frontend): jarvis-web v0.4.0
+
 ## [v3.23.0] - 2026-12-06
 
 ### Features
