@@ -27,6 +27,7 @@ class ModelType(Enum):
     GEMINI = "gemini"             # Gemini Model (Google hosted)
     OPEN_AI = "openai"            # Chat GPT Model (Open AI hosted)
     JARVIS = "jarvis"             # JARVIS Model (Custom implementation with FastAPI backend)
+    SD_CPP = "sd_cpp"             # Image model run by stable-diffusion.cpp (server image generation)
 
     def __str__(self):
         """

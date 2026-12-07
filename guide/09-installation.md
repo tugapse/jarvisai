@@ -69,6 +69,7 @@ before loading a model or module.
 | Neural Hub (Main PC Server) | `ai server` | `fastapi`, `uvicorn`, `pydantic`, `python-multipart` | — |
 | Neural Link (Tiny PC Client) | `jarvis` models (talk to a server) | `requests`, `pydantic` | — |
 | Long Term Memory (ChromaDB) | Long-term memory, semantic knowledge search | `sentence-transformers`, `chromadb` | `sqlite3 libsqlite3-dev` / `sqlite` |
+| Image generation (stable-diffusion.cpp) | Image models on the Brain Server ([Images](11-images.md#installing)) | `stable-diffusion-cpp-python` (built from source, patched for CUDA 13.x), `huggingface-hub`, `pillow` | `build-essential cmake nvidia-cuda-toolkit` / `base-devel cmake cuda` |
 | Voice Module (Realtime TTS) | Voice | VibeVoice (from GitHub), `torch`, `soundfile`, `librosa`, `pyaudio` | `portaudio19-dev libsndfile1` / `portaudio libsndfile` |
 
 The menu checks the system packages and prints the command for your distro when one is missing.

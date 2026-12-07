@@ -24,6 +24,7 @@ a local GGUF file, Ollama, Hugging Face Transformers, a cloud API, or another JA
 | `openai` | OpenAI or any OpenAI-compatible API (incl. Azure) | OpenAI (Cloud API) | An API key. |
 | `gemini` | Google Gemini (API key or Vertex AI) | Gemini (API Key & Vertex AI) | An API key, or Google Cloud credentials. |
 | `jarvis` | On a JARVIS Brain Server | Neural Link (Tiny PC Client) | A Brain Server reachable over HTTP. |
+| `sd_cpp` | Image generation on the Brain Server, with stable-diffusion.cpp | Image generation (stable-diffusion.cpp) | An NVIDIA GPU and the CUDA toolkit (nvcc) to build it (a few minutes, only for your GPU; the installer patches it for CUDA 13.x). See [Images](11-images.md). |
 
 If a config uses an engine that isn't installed, JARVIS stops with a message telling you to run
 `ai install`. What's installed is recorded in `installed_engines.json` next to the app.
@@ -221,6 +222,16 @@ Encoder-decoder models from Hugging Face (T5, FLAN-T5, BART), loaded by `T5Model
 The whole conversation is sent as one text ("System: … / User: … / Jarvis Ai: …") and the answer
 comes back in one piece (no streaming). These models are good at short tasks such as translating
 or summarising; they don't follow the agent format, so don't use them for agents.
+
+### sd_cpp (image models)
+
+See [Images](11-images.md).
+
+## Image models
+
+Configs with `"model_type": "sd_cpp"` are image models: only the Brain Server runs them, never at
+the same time as a chat model on the GPU. Everything about them (install, `ai image`, `ai sprite`,
+the API, config keys, limits) is in [Images](11-images.md).
 
 ## When the model doesn't fit in the GPU
 

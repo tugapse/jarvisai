@@ -46,6 +46,9 @@ framework, and it changes a lot. It's open source in case it's useful or fun for
   desktop notifications. Risky actions ask for your approval first.
 - **Remember**: project knowledge generated from your code, plus long-term memory between sessions.
 - **Talk**: text-to-speech voice (VibeVoice), including Portuguese. And `ai voice`: say "hey jarvis" and talk (a wake word plus a separate speech-to-text service, [jarvis-stt](https://github.com/tugapse/jarvis-stt)).
+- **Images**: `ai image` draws with Z-Image-Turbo or FLUX.2 klein on the Brain Server's GPU, and
+  `ai sprite` makes pixel-art sprites: walk sheets and side-view tables (idle, run, attack, jump),
+  with transparent backgrounds and Aseprite JSON.
 - **Brain Server**: run the models on one machine and use them from the terminal on another, or from
   the web UI on your phone or tablet.
 - **Extend** it with your own Python tools and MCP servers (`ai mcp`).
@@ -136,11 +139,16 @@ Phones, tablets and other PCs on your network pair with it once; another machine
 as a model (`"model_type": "jarvis"`), or run its own agents and send only inference there
 (`ai server --relay URL`). → [Server](guide/07-server.md)
 
+**Images.** `ai install` → "Image generation" builds stable-diffusion.cpp (CUDA on NVIDIA). The Brain
+Server then runs image models next to the chat models, never both on the GPU at once: `ai image
+"a red fox in the snow"`, `ai sprite "a warrior with a sword" --table --mirror`, or
+`POST /api/v1/images/generations` (OpenAI-style). → [Images](guide/11-images.md)
+
 **Commands.** `ai --help` lists them, `ai COMMAND --help` explains one:
 
 ```
 ai agent · ai sessions list|running · ai ps · ai knowledge build|list|forget|query · ai memory list|search|forget|consolidate · ai models list|generate|status|load|unload
-ai tools create · ai mcp list|enable|disable · ai server [totp-setup|frontend]
+ai image · ai sprite [--single|--table] · ai tools create · ai mcp list|enable|disable · ai server [totp-setup|frontend]
 ai install · ai config reset
 ```
 

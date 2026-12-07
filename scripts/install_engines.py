@@ -44,6 +44,10 @@ GGUF_BACKENDS = {
     "cpu": "CPU only",
 }
 
+# stable-diffusion-cpp-python (image generation): built from source; with CUDA when an NVIDIA GPU
+# and nvcc are found. 0.4.7 is the first release tested with Z-Image and FLUX.2 klein.
+SD_CPP_VERSION = "0.4.7"
+
 # The user's package index (jarvis-wake, jarvis-stt). Extra index: everything else comes from PyPI.
 PYTHON_INDEX_URL = "https://tugapse.github.io/python-index/"
 STT_PIPX_LINE = (f'pipx install --pip-args="--extra-index-url {PYTHON_INDEX_URL}" "jarvis-stt[cuda]"'
@@ -75,6 +79,12 @@ SYSTEM_REQS = {
         "generic": "SQLite3 Development Headers",
         "debian": "sqlite3 libsqlite3-dev",
         "arch": "sqlite"
+    },
+    "sd_cpp": {
+        "binary": "cmake",
+        "generic": "GCC, G++, CMake, Make (and the CUDA toolkit's nvcc for NVIDIA GPUs)",
+        "debian": "build-essential cmake nvidia-cuda-toolkit",
+        "arch": "base-devel cmake cuda"
     },
     "ollama": {
         "binary": "curl",
@@ -275,6 +285,7 @@ ENGINES = [
     {"id": "server_hub", "name": "Neural Hub (Main PC Server)", "deps": ["fastapi", "uvicorn", "pydantic", "python-multipart"]},
     {"id": "client_link", "name": "Neural Link (Tiny PC Client)", "deps": ["requests", "pydantic"]},
     {"id": "vector_memory", "name": "Long Term Memory (ChromaDB)", "deps": ["sentence-transformers", "chromadb"]},
+    {"id": "sd_cpp", "name": "Image generation (stable-diffusion.cpp)", "deps": [f"stable-diffusion-cpp-python=={SD_CPP_VERSION}", "huggingface-hub", "pillow"]},
     {"id": "voice_input", "name": "Voice Input (wake word, ai voice)", "deps": ["jarvis-wake"]},
     {"id": "voice_engine", "name": "Voice Module (Realtime TTS)", "deps": ["huggingface-hub>=0.34.0,<1.0", "vibevoice[streamingtts] @ git+https://github.com/microsoft/VibeVoice.git", "torch", "transformers", "soundfile", "librosa", "einops", "pyaudio"]},
 ]
@@ -488,6 +499,97 @@ def _rocm_plan(env):
     return SOURCE_ARGS, "rocm", "source"
 
 
+# The ggml vendored by stable-diffusion-cpp-python 0.4.7 guards CCCL features wrongly and misses an
+# include, so it does not build with CUDA 13.4+ (CCCL 3.5): fixed upstream in leejet/ggml edd2b43d.
+_CCCL_GUARD = re.compile(
+    r"#    if \(CCCL_MAJOR_VERSION >= 3 && CCCL_MINOR_VERSION >= (\d+)\)\n#        define (\w+)\n")
+
+
+def patch_ggml_cccl(source_dir):
+    """
+    Applies the upstream CCCL fix to the vendored ggml CUDA sources under ``source_dir``: the version
+    guard becomes ``major > 3 || (major == 3 && minor >= N)`` and ``<cuda/iterator>`` is included.
+    Idempotent. Returns the patched files.
+    """
+    patched = []
+    pattern = os.path.join(source_dir, "**", "ggml-cuda", "*.cu")
+    for path in sorted(glob.glob(pattern, recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        new = _CCCL_GUARD.sub(
+            lambda m: (f"#    if (CCCL_MAJOR_VERSION > 3 || (CCCL_MAJOR_VERSION == 3 && CCCL_MINOR_VERSION >= {m.group(1)}))\n"
+                       f"#        define {m.group(2)}\n#        include <cuda/iterator>\n"), text)
+        if new != text:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            patched.append(path)
+    return patched
+
+
+def prepare_sd_cpp_source(venv_python, work_dir):
+    """Downloads the stable-diffusion-cpp-python sdist from PyPI, unpacks it and patches it; returns its folder."""
+    import tarfile
+    import urllib.request
+    meta_url = f"https://pypi.org/pypi/stable-diffusion-cpp-python/{SD_CPP_VERSION}/json"
+    with urllib.request.urlopen(meta_url, timeout=60) as response:
+        urls = json.load(response)["urls"]
+    sdist = next(u for u in urls if u["packagetype"] == "sdist")
+    archive = os.path.join(work_dir, sdist["filename"])
+    print(f"{C_CYAN}>>> Downloading {sdist['filename']}...{C_END}")
+    urllib.request.urlretrieve(sdist["url"], archive)
+    with tarfile.open(archive) as tar:
+        top = tar.getnames()[0].split("/")[0]
+        tar.extractall(work_dir, filter="data")
+    source = os.path.join(work_dir, top)
+    patched = patch_ggml_cccl(source)
+    print(f"{C_CYAN}>>> Patched {len(patched)} CUDA source(s) for current CUDA toolkits.{C_END}")
+    return source
+
+
+def cuda_architecture():
+    """The first NVIDIA GPU's compute capability as CMake wants it ("89"), or None."""
+    out = SystemDiagnostics._run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"])
+    first = out.strip().splitlines()[0].strip() if out.strip() else ""
+    return first.replace(".", "") if re.fullmatch(r"\d+\.\d+", first) else None
+
+
+def sd_cpp_install_plan(env):
+    """
+    pip arguments and backend for stable-diffusion-cpp-python, which always builds from source:
+    CUDA (SD_CUDA=ON, only for this GPU's architecture, from the patched sdist) with an NVIDIA GPU
+    and nvcc, otherwise CPU. None when the user gives up.
+    """
+    nvidia = any(g["vendor"] == "nvidia" for g in SystemDiagnostics.detect_gpus())
+    nvcc = shutil.which("nvcc") or (os.path.isfile("/usr/local/cuda/bin/nvcc") and "/usr/local/cuda/bin/nvcc")
+    args = ["--no-cache-dir", "--upgrade"]
+    if nvidia and nvcc:
+        arch = cuda_architecture()
+        flags = " -DSD_CUDA=ON" + (f" -DCMAKE_CUDA_ARCHITECTURES={arch}" if arch else "")
+        env["CMAKE_ARGS"] = (env.get("CMAKE_ARGS", "") + flags).strip()
+        if "/usr/local/cuda/bin" in str(nvcc):
+            env["CUDACXX"] = str(nvcc)
+        print(f"{C_GREEN}>>> NVIDIA GPU and nvcc found: building stable-diffusion.cpp with CUDA.{C_END}")
+        return args, "cuda"
+    if nvidia:
+        print(f"{C_YELLOW}[!] NVIDIA GPU found but no nvcc (CUDA toolkit): the build would be CPU only, "
+              f"far too slow for images.{C_END}")
+        SystemDiagnostics.explain_requirement("sd_cpp")
+        if not _confirm("Install the CPU build anyway?"):
+            return None
+    return args, "cpu"
+
+
+def verify_sd_cpp_engine(venv_python):
+    """Imports the new stable-diffusion-cpp-python in the venv."""
+    out = subprocess.run([venv_python, "-c", "import stable_diffusion_cpp; print('OK')"],
+                         capture_output=True, text=True, errors="replace")
+    if "OK" in out.stdout:
+        print(f"{C_GREEN}>>> Image engine ready: try  ai image \"a red fox in the snow\"{C_END}")
+    else:
+        last = (out.stderr.strip().splitlines() or ["unknown error"])[-1]
+        print(f"{C_RED}[!] stable-diffusion-cpp-python is installed but does not load: {last}{C_END}")
+
+
 def verify_gguf_engine(venv_python, backend):
     """Loads the new llama-cpp-python in the venv and tells whether it can use the GPU."""
     print(f"\n{C_BLUE}>>> Checking the GGUF engine...{C_END}")
@@ -621,9 +723,23 @@ def run_pip(engine, config, venv_python, action):
             details = {"backend": backend, "build": build}
         elif engine['id'] == "voice_input":
             cmd += ["--extra-index-url", PYTHON_INDEX_URL, "--upgrade"]
+        elif engine['id'] == "sd_cpp":
+            plan = sd_cpp_install_plan(env)
+            if plan is None:
+                print(f"{C_RED}>>> Installation aborted.{C_END}")
+                input("\nPress Enter to return to menu...")
+                return
+            cmd += plan[0]
+            details = {"backend": plan[1]}
         else:
             cmd += ["--upgrade"]
             
+        if engine['id'] == "sd_cpp" and details.get("backend") == "cuda":
+            import tempfile
+            source = prepare_sd_cpp_source(venv_python, tempfile.mkdtemp(prefix="sd-cpp-"))
+            deps = [source if d.startswith("stable-diffusion-cpp-python") else d for d in deps]
+            print(f"{C_YELLOW}>>> Building stable-diffusion.cpp with CUDA: this takes several minutes.{C_END}")
+
         cmd += deps
 
         if engine['id'] == "server_hub":
@@ -661,6 +777,8 @@ def run_pip(engine, config, venv_python, action):
         print(f"\n{C_GREEN}>>> Success!{C_END}")
         if engine['id'] == "gguf" and action == "install":
             verify_gguf_engine(venv_python, details["backend"])
+        if engine['id'] == "sd_cpp" and action == "install":
+            verify_sd_cpp_engine(venv_python)
         if engine['id'] == "voice_input" and action == "install":
             setup_speech_to_text()
     except Exception as e:
