@@ -272,7 +272,7 @@ def web_read(**kwargs) -> Dict[str, Any]:
 
     Args:
         url (string): Full http(s) address, e.g. 'https://docs.python.org/3/library/asyncio.html'.
-        max_chars (int, optional): Maximum characters of text returned, 500 to 100000. Default 12000.
+        max_chars (int, optional): Maximum characters of text returned, 500 to 100000. Default 25000.
 
     Returns:
         title, url (after redirects), content (the text), total_chars, and truncated. If truncated is
@@ -292,9 +292,9 @@ def web_read(**kwargs) -> Dict[str, Any]:
                 f"Only http(s) URLs are supported; got {str(kwargs.get('url'))[:200]!r}. "
                 "Pass the full address, e.g. 'https://example.com/page'.")}
     try:
-        max_chars = max(500, min(100_000, int(kwargs.get("max_chars", 12_000))))
+        max_chars = max(500, min(100_000, int(kwargs.get("max_chars", 25_000))))
     except (TypeError, ValueError):
-        max_chars = 12_000
+        max_chars = 25_000
 
     try:
         with _requests().get(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,application/json;q=0.9,*/*;q=0.5"},

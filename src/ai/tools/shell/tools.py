@@ -7,6 +7,10 @@ from typing import Any, Dict
 from ai.tools.base import tool, resolve_path as _resolve_path, sanitize_output_path as _sanitize_output_path, ensure_list, get_project_root
 
 
+# Kept of each output stream (the end: errors and summaries are usually last).
+TAIL_CHARS = 25000
+
+
 @tool
 def execute_command(**kwargs) -> Dict[str, Any]:
     """
@@ -22,7 +26,7 @@ def execute_command(**kwargs) -> Dict[str, Any]:
         timeout (int, optional): Seconds before the command is stopped. Default 180.
 
     Returns:
-        returncode, stdout and stderr (the last 2000 characters of each). status is SUCCESS only when
+        returncode, stdout and stderr (the last 25000 characters of each). status is SUCCESS only when
         returncode is 0. A timeout error usually means the command was waiting for input.
     """
     command = kwargs.get("command")
@@ -39,8 +43,8 @@ def execute_command(**kwargs) -> Dict[str, Any]:
         stdout, stderr, returncode = _run_non_interactive(command, cwd_path, timeout)
         result = {
             "status": "SUCCESS" if returncode == 0 else "FAILED",
-            "stdout": stdout[-2000:],
-            "stderr": stderr[-2000:],
+            "stdout": stdout[-TAIL_CHARS:],
+            "stderr": stderr[-TAIL_CHARS:],
             "returncode": returncode,
             "command": command,
         }

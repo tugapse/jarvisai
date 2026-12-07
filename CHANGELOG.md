@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.33.0] - 2026-12-07
+
+### Features
+- feat(agents): Tool results up to 25000 characters in an agent payload (was 12000), capped at half of the model's prompt room (was a quarter); execute_command keeps the last 25000 characters of stdout and stderr (was 2000), fetch_url returns 25000 by default (was 12000) and MCP non-text content is cut at 25000 (was 2000)
+
 ## [v3.32.0] - 2026-12-06
 
 ### Features
