@@ -247,12 +247,13 @@ class GGUFImageLLM(BaseModel):
         """
         Unloads the model and raises GpuMemoryError when the load left less than ``headroom_mb``
         of GPU memory free, so the caller retries with fewer GPU layers instead of crashing later.
-        Skipped for CPU-only loads and when the free memory cannot be read (no nvidia-smi).
+        Skipped for CPU-only loads and when the free memory cannot be read (no NVIDIA or AMD GPU
+        memory to read, see gpu_advisor.gpu_snapshot).
         """
         if headroom_mb <= 0 or load_kwargs.get("n_gpu_layers", -1) == 0:
             return
-        from ai.services.gpu_advisor import nvidia_snapshot
-        snapshot = nvidia_snapshot()
+        from ai.services.gpu_advisor import gpu_snapshot
+        snapshot = gpu_snapshot()
         if snapshot is None or snapshot.free_mb >= headroom_mb:
             return
         func.debug(f"[GGUF Engine] Only {snapshot.free_mb} MB of GPU memory left after loading "

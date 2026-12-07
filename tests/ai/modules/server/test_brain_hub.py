@@ -300,7 +300,7 @@ class TestGpuFull:
     def gpu(self, loads, monkeypatch, fake_llm):
         from ai.core.llms.load_errors import GpuMemoryError
         from ai.services.engine_manager import EngineManager
-        monkeypatch.setattr("ai.services.gpu_advisor.nvidia_snapshot", lambda: None)
+        monkeypatch.setattr("ai.services.gpu_advisor.gpu_snapshot", lambda: None)
         state = {"fit": 99, "tried": []}
 
         def load(model_config, system_prompt, tool_registry):

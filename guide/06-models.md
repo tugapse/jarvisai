@@ -151,8 +151,9 @@ Notes from real use. Each model is better at some things; this table grows over 
 | `stop` | Optional list of strings that end the generation. None by default: the chat template ends the turn. |
 | `presence_penalty`, `frequency_penalty`, `repeat_penalty` | Passed on every request, only when set: without them llama.cpp's defaults apply (0, 0 and 1.0). |
 
-GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan…). `ai install` offers a CUDA
-build and detects the CUDA version from `nvidia-smi`; see [Installation](09-installation.md#gpu-builds) for other GPUs.
+GPU support depends on how `llama-cpp-python` was built (CUDA, Vulkan, ROCm…). `ai install` detects
+the GPU and offers the matching build: CUDA for NVIDIA, Vulkan for AMD and Intel; see
+[Installation](09-installation.md#gpu-builds).
 
 ### ollama
 
@@ -220,8 +221,8 @@ or summarising; they don't follow the agent format, so don't use them for agents
 ## When the model doesn't fit in the GPU
 
 If loading a local model fails for lack of GPU memory, JARVIS doesn't just crash. It shows who's
-using the GPU (other JARVIS instances from its process registry, other programs from `nvidia-smi`)
-and offers choices, for example:
+using the GPU (other JARVIS instances from its process registry, other programs from `nvidia-smi`,
+or on Windows the GPU performance counters for an AMD GPU) and offers choices, for example:
 
 - use the JARVIS server that's already running (it may already have this model);
 - ask that server to switch to this model when it's free, or right away (cancelling its work);
