@@ -14,7 +14,7 @@ machine without a GPU never loads an image model.
 
 import asyncio
 import time
-from typing import Optional
+from typing import Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
@@ -39,6 +39,7 @@ class ImageRequest(BaseModel):
     seed: Optional[int] = None
     negative_prompt: Optional[str] = None
     sample_method: Optional[str] = None
+    vae_tiling: Optional[Union[bool, str]] = None  # true | false | "auto" (default: tiles when VRAM is short)
     response_format: Optional[str] = None  # only b64_json
     on_busy: Optional[str] = None          # wait (default) | fail | force
     client: Optional[str] = None           # who the image is for, shown in the activity line
@@ -121,5 +122,6 @@ async def generate(payload: ImageRequest, request: Request):
         "width": result["width"],
         "height": result["height"],
         "steps": result["steps"],
+        "vae_tiling": result.get("vae_tiling", False),
         "timings": {"load_s": result["load_s"], "generate_s": result["generate_s"]},
     }

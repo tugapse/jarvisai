@@ -49,7 +49,8 @@ class TestJob:
     def test_defaults_fill_the_request(self):
         job = build_job(self.config, {"prompt": " a fox "})
         assert job == {"prompt": "a fox", "negative_prompt": "", "n": 1, "width": 1024, "height": 768,
-                       "steps": 8, "cfg_scale": 1.0, "seed": -1}
+                       "steps": 8, "cfg_scale": 1.0, "seed": -1, "vae_tiling": "auto",
+                       "vae_tiling_min_free_mb": 7500}
 
     def test_request_wins_and_size_beats_width(self):
         job = build_job(self.config, {"prompt": "x", "size": "512x640", "width": 2000, "steps": 4, "seed": 7,
@@ -68,10 +69,15 @@ class TestJob:
         ({"prompt": "x", "n": 9}, "n must be"),
         ({"prompt": "x", "steps": 0}, "steps must be"),
         ({"prompt": "x", "seed": "abc"}, "Invalid number"),
+        ({"prompt": "x", "vae_tiling": "sometimes"}, "vae_tiling must be"),
     ])
     def test_limits(self, request_, message):
         with pytest.raises(ImageConfigError, match=message):
             build_job(self.config, request_)
+
+    @pytest.mark.parametrize("value, expected", [(True, True), ("false", False), ("AUTO", "auto"), (None, "auto")])
+    def test_vae_tiling(self, value, expected):
+        assert build_job(self.config, {"prompt": "x", "vae_tiling": value})["vae_tiling"] == expected
 
     def test_parse_size(self):
         assert parse_size("1024X768") == (1024, 768) and parse_size("auto") is None and parse_size(None) is None

@@ -19,8 +19,28 @@ import io
 import json
 import os
 import random
+import subprocess
 import sys
 import time
+
+
+def free_vram_mb():
+    """Free memory of the first NVIDIA GPU in MB (nvidia-smi), or None when it cannot be read."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10, check=False).stdout.split()
+        return int(out[0]) if out else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def use_vae_tiling(job: dict, free_mb=None) -> bool:
+    """True/False as asked; "auto": tiles when the GPU has less free memory than the job's threshold."""
+    setting = job.get("vae_tiling", "auto")
+    if setting != "auto":
+        return bool(setting)
+    free_mb = free_vram_mb() if free_mb is None else free_mb
+    return free_mb is not None and free_mb < int(job.get("vae_tiling_min_free_mb", 7500))
 
 
 class Worker:
@@ -54,20 +74,22 @@ class Worker:
         seed = int(job.get("seed", -1))
         if seed < 0:
             seed = random.randint(0, 2**31 - 1)
+        tiling = use_vae_tiling(job)
         results = []
         for index in range(int(job.get("n", 1))):
             self.image_index = index + 1
             image_seed = seed + index
             kwargs = dict(prompt=job["prompt"], negative_prompt=job.get("negative_prompt", ""),
                           width=job["width"], height=job["height"], cfg_scale=job["cfg_scale"],
-                          sample_steps=job["steps"], seed=image_seed, progress_callback=self._progress)
+                          sample_steps=job["steps"], seed=image_seed, progress_callback=self._progress,
+                          vae_tiling=tiling)
             if job.get("sample_method"):
                 kwargs["sample_method"] = job["sample_method"]
             images = self.sd.generate_image(**kwargs)
             buffer = io.BytesIO()
             images[0].save(buffer, format="PNG")
             results.append({"png_b64": base64.b64encode(buffer.getvalue()).decode("ascii"), "seed": image_seed})
-        self.send("images", images=results, generate_s=round(time.time() - start, 1))
+        self.send("images", images=results, generate_s=round(time.time() - start, 1), vae_tiling=tiling)
 
     def _progress(self, step: int, steps: int, _time: float) -> None:
         try:

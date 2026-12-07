@@ -20,4 +20,5 @@ class StableDiffusion:
         for step in range(1, sample_steps + 1):
             if progress_callback:
                 progress_callback(step, sample_steps, 0.1)
-        return [Image.new("RGB", (width, height), (seed % 256, 0, 0))]
+        tiling = 255 if kwargs.get("vae_tiling") else 0  # green channel tells the test what was asked
+        return [Image.new("RGB", (width, height), (seed % 256, tiling, 0))]

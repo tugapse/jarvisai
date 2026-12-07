@@ -30,7 +30,7 @@ def engine(tmp_path, monkeypatch):
 
 def job(**kw):
     return {"prompt": "a fox", "negative_prompt": "", "n": 1, "width": 64, "height": 32, "steps": 3,
-            "cfg_scale": 1.0, "seed": 5, **kw}
+            "cfg_scale": 1.0, "seed": 5, "vae_tiling": False, **kw}
 
 
 def test_load_generate_unload(engine):
@@ -71,3 +71,23 @@ def test_crash_during_generation(engine, monkeypatch):
 def test_generate_without_load(engine):
     with pytest.raises(ImageEngineError, match="not loaded"):
         engine.generate(job())
+
+
+def test_vae_tiling_is_passed_on(engine):
+    engine.load()
+    result = engine.generate(job(vae_tiling=True))
+    picture = Image.open(io.BytesIO(base64.b64decode(result["images"][0]["png_b64"])))
+    assert result["vae_tiling"] is True and picture.getpixel((0, 0)) == (5, 255, 0)
+
+
+class TestAutoTiling:
+    @pytest.mark.parametrize("setting, free, expected", [
+        (True, 9000, True), (False, 100, False),
+        ("auto", 7900, False),   # idle RTX 4060: decode fits
+        ("auto", 5600, True),    # speech-to-text model on the GPU: tiles
+        ("auto", None, False),   # no nvidia-smi: as asked by default
+    ])
+    def test_decision(self, setting, free, expected, monkeypatch):
+        from ai.core.images import sd_worker
+        monkeypatch.setattr(sd_worker, "free_vram_mb", lambda: free)
+        assert sd_worker.use_vae_tiling({"vae_tiling": setting, "vae_tiling_min_free_mb": 7500}) is expected

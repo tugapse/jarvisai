@@ -45,6 +45,10 @@ MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16
 MAX_IMAGES = 4
 MAX_STEPS = 100
 MAX_PROMPT_CHARS = 4000
+# VAE tiling "auto": decode in tiles when the GPU has less free memory than this. Decoding 1024x1024
+# without tiles needs ~6.7 GB of compute buffer (measured on an RTX 4060 with Z-Image and FLUX.2).
+VAE_TILING_MIN_FREE_MB = 7500
+VAE_TILING_VALUES = (True, False, "auto")
 
 
 class ImageConfigError(ValueError):
@@ -124,7 +128,7 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     leaves out, checked against the limits above.
 
     Request keys: prompt, negative_prompt, n, size or width/height, steps, cfg_scale, seed,
-    sample_method.
+    sample_method, vae_tiling (true, false or "auto": tiles when the GPU is short of memory).
     """
     prompt = str(request.get("prompt") or "").strip()
     if not prompt:
@@ -152,6 +156,13 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
         raise ImageConfigError(f"steps must be between 1 and {MAX_STEPS}.")
     job = {"prompt": prompt, "negative_prompt": str(pick("negative_prompt", "") or ""),
            "n": n, "width": width, "height": height, "steps": steps, "cfg_scale": cfg_scale, "seed": seed}
+    vae_tiling = pick("vae_tiling", "auto")
+    if isinstance(vae_tiling, str):
+        vae_tiling = {"true": True, "false": False}.get(vae_tiling.strip().lower(), vae_tiling.strip().lower())
+    if vae_tiling not in VAE_TILING_VALUES:
+        raise ImageConfigError("vae_tiling must be true, false or \"auto\".")
+    job["vae_tiling"] = vae_tiling
+    job["vae_tiling_min_free_mb"] = int(config.defaults.get("vae_tiling_min_free_mb", VAE_TILING_MIN_FREE_MB))
     sample_method = pick("sample_method")
     if sample_method:
         job["sample_method"] = str(sample_method)

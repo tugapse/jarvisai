@@ -140,8 +140,9 @@ def image_command(prog, args, directory_manager) -> None:
         func.out(f"{Color.GREEN}Saved {path}{Color.RESET}  seed {image.get('seed')}")
     timings = result.get("timings") or {}
     load = f", load {timings['load_s']:g}s" if timings.get("load_s") else ""
+    tiled = " · VAE tiled" if result.get("vae_tiling") else ""
     func.out(f"{Color.DIM}{result.get('model')} · {result.get('width')}x{result.get('height')} · "
-             f"{result.get('steps')} steps · generate {timings.get('generate_s')}s{load} · "
+             f"{result.get('steps')} steps{tiled} · generate {timings.get('generate_s')}s{load} · "
              f"total {time.time() - start:.1f}s{Color.RESET}")
     sys.exit(0)
 

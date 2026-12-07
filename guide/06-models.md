@@ -260,7 +260,12 @@ both Apache 2.0 and sized for an 8 GB GPU:
 - `engine_options`: other `StableDiffusion` arguments (`offload_params_to_cpu`,
   `diffusion_flash_attn`, `keep_vae_on_cpu`, `flow_shift`...). An unknown key is refused.
 - `defaults`: what a request leaves out (`width`, `height`, `steps`, `cfg_scale`,
-  `sample_method`, `negative_prompt`).
+  `sample_method`, `negative_prompt`, `vae_tiling`).
+- `vae_tiling`: `"auto"` by default. The last stage (VAE decode) is what fills the GPU: about
+  6.7 GB at 1024x1024, so the peak is ~7.7 GB on an 8 GB card. With `"auto"`, the worker decodes in
+  tiles (a bit slower, far less memory) when the GPU has less free memory than
+  `vae_tiling_min_free_mb` (default 7500), for example while a speech-to-text model holds part of
+  it. `true` / `false` force it either way; a request may send its own value.
 
 **The LLM and the image model never share the GPU.** An image request unloads the chat model first.
 If the chat model is busy, the request waits for it, or with `on_busy` refuses (`fail`) or cancels

@@ -653,7 +653,7 @@ class BrainHub:
 
         return {"model": key, "images": result.get("images") or [], "width": job["width"],
                 "height": job["height"], "steps": job["steps"], "load_s": load_s if fresh else 0.0,
-                "generate_s": result.get("generate_s")}
+                "generate_s": result.get("generate_s"), "vae_tiling": bool(result.get("vae_tiling"))}
 
     # --- idle unload ----------------------------------------------------------------------
 
