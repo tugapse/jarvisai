@@ -32,7 +32,7 @@ class Hub:
 
 def client(monkeypatch, hub):
     monkeypatch.setattr("ai.cli.ps.running_instances", lambda exclude_pid=None: [dict(i) for i in INSTANCES])
-    monkeypatch.setattr(gpu_advisor, "nvidia_gpus", lambda timeout=3.0: [dict(g) for g in GPUS])
+    monkeypatch.setattr(gpu_advisor, "local_gpus", lambda: [dict(g) for g in GPUS])
     app = FastAPI()
     app.include_router(router)
     app.state.brain_hub = hub

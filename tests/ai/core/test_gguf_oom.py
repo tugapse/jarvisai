@@ -45,7 +45,7 @@ def load_with_fake_llama(monkeypatch, free_mb=None, **props):
     monkeypatch.setattr(gguf_model, "Llama", FakeLlama)
     monkeypatch.setattr(gguf_model, "hf_hub_download", lambda **kw: "/models/x.gguf")
     snapshot = None if free_mb is None else gpu_advisor.GpuSnapshot(free_mb, 8192)
-    monkeypatch.setattr(gpu_advisor, "nvidia_snapshot", lambda: snapshot)
+    monkeypatch.setattr(gpu_advisor, "gpu_snapshot", lambda: snapshot)
     llm = gguf_model.GGUFImageLLM("m", "x.gguf", model_repo_id="r", **props)
     return llm, seen
 

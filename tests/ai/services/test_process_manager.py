@@ -20,6 +20,7 @@ def setup_function():
     ProcessManager._instance = None
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no flock: liveness is checked through the PID only")
 def test_process_manager_uses_exclusive_lock(tmp_path):
     """Only one process instance should be able to acquire the PID lock for a given process."""
     manager_one = ProcessManager(DummyDirectoryManager(tmp_path))
@@ -159,3 +160,71 @@ def test_windows_liveness_never_calls_os_kill(monkeypatch):
     monkeypatch.setattr(pm, "_windows_process_running", lambda pid: True)
     monkeypatch.setattr(pm.os, "kill", lambda *a: (_ for _ in ()).throw(AssertionError("os.kill used")))
     assert ProcessManager.is_process_running(12345) is True
+
+
+def _dead_pid():
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    return dead.pid
+
+
+def _remove_only_closed(monkeypatch, handles):
+    """os.remove as on Windows: deleting a file that is still open fails."""
+    import ai.services.process_manager as pm
+    real_remove = os.remove
+
+    def remove(path):
+        if any(not h.closed and os.path.samefile(h.name, path) for h in handles):
+            raise PermissionError(32, "The process cannot access the file because it is being used", path)
+        real_remove(path)
+    monkeypatch.setattr(pm.os, "remove", remove)
+
+
+def test_shutdown_without_fcntl_closes_the_file_before_removing_it(tmp_path, monkeypatch):
+    """Windows cannot delete an open file: without flock the PID file is closed, then removed."""
+    import ai.services.process_manager as pm
+    monkeypatch.setattr(pm, "fcntl", None)
+    manager = ProcessManager(DummyDirectoryManager(tmp_path))
+    manager.start()
+    pid_path = tmp_path / "pids" / f"{manager.process_id}.pid"
+    _remove_only_closed(monkeypatch, [manager.lock_handle])
+
+    manager.shutdown()
+
+    assert not pid_path.exists()
+    assert manager.lock_handle is None and manager.pid_file is None
+
+
+def test_shutdown_never_raises_when_the_file_cannot_be_removed(tmp_path, monkeypatch):
+    """A lister reading the file on Windows blocks the delete: the exit must not fail over it."""
+    import ai.services.process_manager as pm
+    manager = ProcessManager(DummyDirectoryManager(tmp_path))
+    manager.start()
+    monkeypatch.setattr(pm.os, "remove", lambda path: (_ for _ in ()).throw(PermissionError(32, "in use", path)))
+
+    manager.shutdown()
+
+    assert manager.lock_handle is None and manager.pid_file is None
+    manager.shutdown()  # a second call is a no-op
+
+
+def test_list_instances_removes_a_stale_file_after_closing_it(tmp_path, monkeypatch):
+    """Windows cannot delete an open file: a stale file is read, closed, then removed."""
+    import builtins
+    import ai.services.process_manager as pm
+    pid_dir = tmp_path / "pids"
+    pid_dir.mkdir()
+    stale = pid_dir / f"{_dead_pid()}.pid"
+    stale.write_text("pid: 1\n")
+
+    opened = []
+
+    def tracking_open(*args, **kwargs):
+        handle = builtins.open(*args, **kwargs)
+        opened.append(handle)
+        return handle
+    monkeypatch.setattr(pm, "open", tracking_open, raising=False)
+    _remove_only_closed(monkeypatch, opened)
+
+    assert ProcessManager.list_instances(str(pid_dir)) == []
+    assert not stale.exists()

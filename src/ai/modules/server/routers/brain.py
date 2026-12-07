@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api/v1/brain")
 def machine_status(hub: Any) -> Dict[str, Any]:
     """This machine's summary: what it has loaded, its engine queue, its GPUs and instance counts."""
     from ai.cli.ps import running_instances
-    from ai.services.gpu_advisor import nvidia_gpus
+    from ai.services.gpu_advisor import local_gpus
 
     loaded = bool(hub is not None and getattr(hub.orchestrator, "llm", None) is not None)
     try:
@@ -47,7 +47,7 @@ def machine_status(hub: Any) -> Dict[str, Any]:
         "loaded": loaded,
         "slot": slot,
         "agent_running": bool(getattr(hub, "agent_running", False)) if hub is not None else False,
-        "gpus": nvidia_gpus(),
+        "gpus": local_gpus(),
         "instances": {"total": sum(modes.values()), "by_mode": dict(sorted(modes.items()))},
     }
 

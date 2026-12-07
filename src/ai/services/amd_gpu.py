@@ -1,0 +1,247 @@
+"""
+Memory of AMD GPUs, for the checks gpu_advisor makes with nvidia-smi on NVIDIA GPUs.
+
+Windows: the adapters come from DXGI (name, vendor, dedicated memory, LUID) and what they use from
+the "GPU Adapter Memory" / "GPU Process Memory" performance counters, read through PDH by their
+English names (so on any Windows language). Only dedicated memory counts: on an integrated GPU that
+is the memory the BIOS reserves for it, and llama.cpp's Vulkan backend fails once it runs out, even
+though Vulkan also reports the shared system memory as free.
+
+Linux: the amdgpu driver's sysfs files (mem_info_vram_total / mem_info_vram_used).
+
+Every function returns empty results instead of raising when the memory cannot be read.
+"""
+
+import glob
+import os
+import sys
+from typing import List, Optional, Tuple
+
+AMD_VENDOR_ID = 0x1002
+DRM_ROOT = "/sys/class/drm"  # Linux: one cardN folder per GPU
+_MB = 1024 * 1024
+
+
+def adapters() -> List[dict]:
+    """
+    Every AMD GPU as ``{name, total_mb, used_mb, utilization_percent, temperature_c, luid}``
+    (a value that cannot be read is None; ``luid`` is Windows only). Empty without one.
+    """
+    try:
+        if sys.platform == "win32":
+            return _windows_adapters()
+        if sys.platform.startswith("linux"):
+            return _linux_adapters()
+    except Exception:
+        pass
+    return []
+
+
+def processes(adapter: dict) -> List[Tuple[int, str, int]]:
+    """``(pid, process name, dedicated MB)`` of the processes using ``adapter`` (Windows only)."""
+    luid = adapter.get("luid")
+    if sys.platform != "win32" or not luid:
+        return []
+    try:
+        usage = _pdh_read(r"\GPU Process Memory(*)\Dedicated Usage")
+    except Exception:
+        return []
+    per_pid = {}
+    for instance, used in usage.items():  # pid_1234_luid_0x00000000_0x0001A0B5_phys_0
+        head, _, rest = instance.partition("_luid_")
+        if not ("luid_" + rest).startswith(luid + "_") or not head.startswith("pid_"):
+            continue
+        try:
+            pid = int(head[4:])
+        except ValueError:
+            continue
+        per_pid[pid] = per_pid.get(pid, 0) + used
+    return [(pid, _process_name(pid), used // _MB) for pid, used in per_pid.items()]
+
+
+# --- Windows ---------------------------------------------------------------------------------
+
+def _windows_adapters() -> List[dict]:
+    found = [a for a in _dxgi_adapters() if a["vendor_id"] == AMD_VENDOR_ID]
+    if not found:
+        return []
+    usage = _pdh_read(r"\GPU Adapter Memory(*)\Dedicated Usage")
+    result = []
+    for adapter in found:
+        # A linked adapter has one instance per physical GPU (phys_0, phys_1...).
+        used = sum(v for name, v in usage.items() if name.startswith(adapter["luid"] + "_phys_"))
+        result.append({
+            "name": adapter["name"],
+            "total_mb": adapter["dedicated"] // _MB,
+            "used_mb": used // _MB,
+            "utilization_percent": None,
+            "temperature_c": None,
+            "luid": adapter["luid"],
+        })
+    return result
+
+
+def _dxgi_adapters() -> List[dict]:
+    """The hardware adapters DXGI lists: ``{name, vendor_id, dedicated (bytes), luid}``."""
+    import ctypes
+    from ctypes import wintypes
+
+    class LUID(ctypes.Structure):
+        _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+    class DXGI_ADAPTER_DESC1(ctypes.Structure):
+        _fields_ = [("Description", wintypes.WCHAR * 128), ("VendorId", wintypes.UINT),
+                    ("DeviceId", wintypes.UINT), ("SubSysId", wintypes.UINT), ("Revision", wintypes.UINT),
+                    ("DedicatedVideoMemory", ctypes.c_size_t), ("DedicatedSystemMemory", ctypes.c_size_t),
+                    ("SharedSystemMemory", ctypes.c_size_t), ("AdapterLuid", LUID), ("Flags", wintypes.UINT)]
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
+                    ("Data4", ctypes.c_ubyte * 8)]
+
+    DXGI_ADAPTER_FLAG_SOFTWARE = 2
+    iid_factory1 = GUID(0x770AAE78, 0xF26F, 0x4DBA, (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87))
+
+    def method(obj, index, *argtypes):
+        """Method ``index`` of a COM object's vtable, called with the object first."""
+        vtable = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(vtable[index])
+
+    def release(obj):
+        method(obj, 2)(obj)  # IUnknown::Release
+
+    factory = ctypes.c_void_p()
+    if ctypes.WinDLL("dxgi").CreateDXGIFactory1(ctypes.byref(iid_factory1), ctypes.byref(factory)) < 0:
+        return []
+    result = []
+    try:
+        enum_adapters1 = method(factory, 12, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p))  # IDXGIFactory1
+        index = 0
+        while True:
+            adapter = ctypes.c_void_p()
+            if enum_adapters1(factory, index, ctypes.byref(adapter)) < 0:  # DXGI_ERROR_NOT_FOUND: no more
+                break
+            index += 1
+            try:
+                desc = DXGI_ADAPTER_DESC1()
+                if method(adapter, 10, ctypes.POINTER(DXGI_ADAPTER_DESC1))(adapter, ctypes.byref(desc)) < 0:
+                    continue  # IDXGIAdapter1::GetDesc1
+                if desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE:
+                    continue
+                luid = desc.AdapterLuid
+                result.append({
+                    "name": desc.Description,
+                    "vendor_id": desc.VendorId,
+                    "dedicated": desc.DedicatedVideoMemory,
+                    # As the performance counters name the adapter: luid_0x00000000_0x0001A0B5
+                    "luid": f"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}",
+                })
+            finally:
+                release(adapter)
+    finally:
+        release(factory)
+    return result
+
+
+def _pdh_read(path: str) -> dict:
+    """``{instance: value}`` of a performance counter with instances, by its English path."""
+    import ctypes
+    from ctypes import wintypes
+
+    class PDH_FMT_COUNTERVALUE(ctypes.Structure):
+        _fields_ = [("CStatus", wintypes.DWORD), ("largeValue", ctypes.c_longlong)]
+
+    class PDH_FMT_COUNTERVALUE_ITEM_W(ctypes.Structure):
+        _fields_ = [("szName", wintypes.LPWSTR), ("FmtValue", PDH_FMT_COUNTERVALUE)]
+
+    PDH_FMT_LARGE = 0x00000400
+    PDH_MORE_DATA = 0x800007D2
+    pdh = ctypes.WinDLL("pdh")
+    for name in ("PdhOpenQueryW", "PdhAddEnglishCounterW", "PdhCollectQueryData",
+                 "PdhGetFormattedCounterArrayW", "PdhCloseQuery"):
+        getattr(pdh, name).restype = wintypes.DWORD
+
+    query, counter = ctypes.c_void_p(), ctypes.c_void_p()
+    if pdh.PdhOpenQueryW(None, None, ctypes.byref(query)) != 0:
+        return {}
+    try:
+        if (pdh.PdhAddEnglishCounterW(query, path, None, ctypes.byref(counter)) != 0
+                or pdh.PdhCollectQueryData(query) != 0):
+            return {}
+        size, count = wintypes.DWORD(0), wintypes.DWORD(0)
+        if pdh.PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, ctypes.byref(size),
+                                            ctypes.byref(count), None) != PDH_MORE_DATA:
+            return {}
+        buffer = (ctypes.c_byte * size.value)()
+        if pdh.PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, ctypes.byref(size),
+                                            ctypes.byref(count), buffer) != 0:
+            return {}
+        items = ctypes.cast(buffer, ctypes.POINTER(PDH_FMT_COUNTERVALUE_ITEM_W))
+        return {items[i].szName: items[i].FmtValue.largeValue for i in range(count.value)}
+    finally:
+        pdh.PdhCloseQuery(query)
+
+
+def _process_name(pid: int) -> str:
+    """The executable name of ``pid`` ("pid 1234" when it cannot be read)."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return f"pid {pid}"
+    try:
+        buffer = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(len(buffer))
+        if kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+            return os.path.basename(buffer.value)
+        return f"pid {pid}"
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+# --- Linux -----------------------------------------------------------------------------------
+
+def _read(path: str) -> Optional[str]:
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def _number(text: Optional[str]) -> Optional[int]:
+    try:
+        return int(text) if text is not None else None
+    except ValueError:
+        return None
+
+
+def _linux_adapters() -> List[dict]:
+    result, seen = [], set()
+    for card in sorted(glob.glob(os.path.join(DRM_ROOT, "card[0-9]*"))):
+        device = os.path.realpath(os.path.join(card, "device"))
+        if "-" in os.path.basename(card) or device in seen:  # card0-HDMI-A-1: a connector
+            continue
+        seen.add(device)
+        if _read(os.path.join(device, "vendor")) != f"0x{AMD_VENDOR_ID:04x}":
+            continue
+        total = _number(_read(os.path.join(device, "mem_info_vram_total")))
+        used = _number(_read(os.path.join(device, "mem_info_vram_used")))
+        if total is None or used is None:
+            continue
+        temps = sorted(glob.glob(os.path.join(device, "hwmon", "hwmon*", "temp1_input")))
+        temp = _number(_read(temps[0])) if temps else None
+        device_id = (_read(os.path.join(device, "device")) or "").replace("0x", "")
+        result.append({
+            "name": _read(os.path.join(device, "product_name")) or f"AMD GPU [1002:{device_id}]",
+            "total_mb": total // _MB,
+            "used_mb": used // _MB,
+            "utilization_percent": _number(_read(os.path.join(device, "gpu_busy_percent"))),
+            "temperature_c": temp // 1000 if temp is not None else None,
+            "luid": None,
+        })
+    return result
