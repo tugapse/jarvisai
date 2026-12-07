@@ -170,3 +170,62 @@ def test_verify_warns_when_the_build_has_no_gpu(ie, monkeypatch, capsys):
 def test_verify_reports_a_build_that_does_not_load(ie, monkeypatch, capsys):
     out = checked(ie, monkeypatch, capsys, returncode=3221225501, stderr="Illegal instruction\n")
     assert "does not load: Illegal instruction" in out
+
+
+VENDORED_ARGSORT = """#include "argsort.cuh"
+
+#ifdef GGML_CUDA_USE_CUB
+#    include <cub/cub.cuh>
+#    if (CCCL_MAJOR_VERSION >= 3 && CCCL_MINOR_VERSION >= 1)
+#        define STRIDED_ITERATOR_AVAILABLE
+#    endif
+using namespace cub;
+#endif  // GGML_CUDA_USE_CUB
+"""
+VENDORED_TOPK = """#ifdef GGML_CUDA_USE_CUB
+#    include <cub/cub.cuh>
+#    if (CCCL_MAJOR_VERSION >= 3 && CCCL_MINOR_VERSION >= 2)
+#        define CUB_TOP_K_AVAILABLE
+using namespace cub;
+#    endif  // CCCL_MAJOR_VERSION >= 3 && CCCL_MINOR_VERSION >= 2
+#endif      // GGML_CUDA_USE_CUB
+"""
+
+
+class TestSdCppPatch:
+    def tree(self, tmp_path):
+        cuda = tmp_path / "vendor" / "stable-diffusion.cpp" / "ggml" / "src" / "ggml-cuda"
+        cuda.mkdir(parents=True)
+        (cuda / "argsort.cu").write_text(VENDORED_ARGSORT)
+        (cuda / "top-k.cu").write_text(VENDORED_TOPK)
+        (cuda / "other.cu").write_text("// untouched\n")
+        return cuda
+
+    def test_patches_both_guards_and_adds_the_include(self, ie, tmp_path):
+        cuda = self.tree(tmp_path)
+        patched = ie.patch_ggml_cccl(str(tmp_path))
+        assert sorted(os.path.basename(p) for p in patched) == ["argsort.cu", "top-k.cu"]
+        argsort = (cuda / "argsort.cu").read_text()
+        assert ("#    if (CCCL_MAJOR_VERSION > 3 || (CCCL_MAJOR_VERSION == 3 && CCCL_MINOR_VERSION >= 1))\n"
+                "#        define STRIDED_ITERATOR_AVAILABLE\n#        include <cuda/iterator>\n#    endif") in argsort
+        topk = (cuda / "top-k.cu").read_text()
+        assert "CCCL_MINOR_VERSION >= 2))\n#        define CUB_TOP_K_AVAILABLE\n#        include <cuda/iterator>\nusing" in topk
+
+    def test_idempotent(self, ie, tmp_path):
+        self.tree(tmp_path)
+        ie.patch_ggml_cccl(str(tmp_path))
+        assert ie.patch_ggml_cccl(str(tmp_path)) == []
+
+    def test_cuda_architecture(self, ie, monkeypatch):
+        monkeypatch.setattr(ie.SystemDiagnostics, "_run", staticmethod(lambda *a, **k: "8.9\n"))
+        assert ie.cuda_architecture() == "89"
+        monkeypatch.setattr(ie.SystemDiagnostics, "_run", staticmethod(lambda *a, **k: ""))
+        assert ie.cuda_architecture() is None
+
+    def test_cuda_plan_targets_this_gpu(self, ie, monkeypatch):
+        monkeypatch.setattr(ie.SystemDiagnostics, "detect_gpus", staticmethod(lambda: [NVIDIA]))
+        monkeypatch.setattr(ie.shutil, "which", lambda name: "/usr/bin/nvcc" if name == "nvcc" else None)
+        monkeypatch.setattr(ie, "cuda_architecture", lambda: "89")
+        env = {}
+        args, backend = ie.sd_cpp_install_plan(env)
+        assert backend == "cuda" and env["CMAKE_ARGS"] == "-DSD_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89"

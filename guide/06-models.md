@@ -24,7 +24,7 @@ a local GGUF file, Ollama, Hugging Face Transformers, a cloud API, or another JA
 | `openai` | OpenAI or any OpenAI-compatible API (incl. Azure) | OpenAI (Cloud API) | An API key. |
 | `gemini` | Google Gemini (API key or Vertex AI) | Gemini (API Key & Vertex AI) | An API key, or Google Cloud credentials. |
 | `jarvis` | On a JARVIS Brain Server | Neural Link (Tiny PC Client) | A Brain Server reachable over HTTP. |
-| `sd_cpp` | Image generation on the Brain Server, with stable-diffusion.cpp | Image generation (stable-diffusion.cpp) | An NVIDIA GPU and the CUDA toolkit (nvcc) to build it. See [Image models](#image-models). |
+| `sd_cpp` | Image generation on the Brain Server, with stable-diffusion.cpp | Image generation (stable-diffusion.cpp) | An NVIDIA GPU and the CUDA toolkit (nvcc) to build it (a few minutes, only for your GPU; the installer patches it for CUDA 13.x). See [Images](11-images.md). |
 
 If a config uses an engine that isn't installed, JARVIS stops with a message telling you to run
 `ai install`. What's installed is recorded in `installed_engines.json` next to the app.
@@ -225,96 +225,13 @@ or summarising; they don't follow the agent format, so don't use them for agents
 
 ### sd_cpp (image models)
 
-See [Image models](#image-models) below.
+See [Images](11-images.md).
 
 ## Image models
 
-Configs with `"model_type": "sd_cpp"` are image models, not chat models: only the Brain Server runs
-them, through `POST /api/v1/images/generations` and `ai image`. Two ship in `system/models/images/`,
-both Apache 2.0 and sized for an 8 GB GPU:
-
-| Config | Model | Steps | Notes |
-|--------|-------|-------|-------|
-| `images/z-image-turbo` (default) | Z-Image-Turbo 6B, Q4_K | 8 | Good at text in images. |
-| `images/flux2-klein-4b` | FLUX.2 klein 4B, Q8_0 | 4 | Faster. |
-
-```json
-{
-  "model_name": "z-image-turbo",
-  "model_type": "sd_cpp",
-  "model_properties": {
-    "files": {
-      "diffusion_model_path": {"repo_id": "leejet/Z-Image-Turbo-GGUF", "filename": "z_image_turbo-Q4_K.gguf"},
-      "llm_path": {"repo_id": "unsloth/Qwen3-4B-Instruct-2507-GGUF", "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"},
-      "vae_path": {"repo_id": "Comfy-Org/Z-Image-Turbo", "filename": "split_files/vae/ae.safetensors"}
-    },
-    "engine_options": {"offload_params_to_cpu": true, "diffusion_flash_attn": true},
-    "defaults": {"width": 1024, "height": 1024, "steps": 8, "cfg_scale": 1.0}
-  }
-}
-```
-
-- `files`: stable-diffusion-cpp-python's path arguments (`diffusion_model_path`, `llm_path`,
-  `vae_path`, `clip_l_path`, `t5xxl_path`...). Each one is a local path or a Hugging Face file,
-  downloaded into the HF cache the first time.
-- `engine_options`: other `StableDiffusion` arguments (`offload_params_to_cpu`,
-  `diffusion_flash_attn`, `keep_vae_on_cpu`, `flow_shift`...). An unknown key is refused.
-- `defaults`: what a request leaves out (`width`, `height`, `steps`, `cfg_scale`,
-  `sample_method`, `negative_prompt`, `vae_tiling`).
-- `vae_tiling`: `"auto"` by default. The last stage (VAE decode) is what fills the GPU: about
-  6.7 GB at 1024x1024, so the peak is ~7.7 GB on an 8 GB card. With `"auto"`, the worker decodes in
-  tiles (a bit slower, far less memory) when the GPU has less free memory than
-  `vae_tiling_min_free_mb` (default 7500), for example while a speech-to-text model holds part of
-  it. `true` / `false` force it either way; a request may send its own value.
-
-Optional keys: `loras` (`[{"repo_id", "filename", "strength"}]` or `{"path", "strength"}`, applied to
-every image), `prompt_template` (`"pixel art sprite, {prompt}, game asset"`; a request with
-`raw_prompt: true` skips it) and `ref_prompt_template` (used instead when the request sends
-`ref_images`: base64 images the model uses as references, e.g. a character to keep consistent).
-
-### Sprites
-
-Two more image configs make pixel-art sprites, and `ai sprite` turns their output into real pixel art
-on the client: k-centroid downscale to the art's pixel grid, a transparent background (flood fill from
-each frame's border), a reduced palette, and an Aseprite-style JSON with the frames and animation
-tags (Godot, Unity, Phaser... import it).
-
-| Config | Model + LoRA | Output |
-|--------|--------------|--------|
-| `images/sprite-walk` | FLUX.2 klein base 4B + [pixel_spritesheet_4walk](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_small_lora_v1) (Apache 2.0) | 4x4 sheet of 32x32 frames: walk down/left/right/up (3 frames each), arms up, jump left/right, lying |
-| `images/pixel-art` | FLUX.2 klein 4B + [pixel-art-lora](https://huggingface.co/Limbicnation/pixel-art-lora) (Apache 2.0) | one sprite (`--single`, `--pixels 64`) |
-
-```bash
-ai sprite "a knight in metal armor with a red plume"     # knight...png (128x128), .json, @4x.png, -raw.png
-ai sprite "a witch" --ref witch.png --palette 16          # walk sheet of the character in an image
-ai sprite "a slime monster" --single --pixels 64
-ai sprite "a young warrior with a sword" --table          # side-view table: idle, run, attack, jump
-ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
-```
-
-`--table` draws a side-view base character first (or uses `--ref`), then each frame of each action as
-its own image, with the base as reference and a precise pose (4 per action: idle, walk, run, attack,
-jump, hurt, die; ~6 s each on an RTX 4060). The frames are cut out, scaled so a standing pose is
-`--height` pixels tall, put on a common ground line in `--cell`-sized cells, and share one palette
-(32 colours by default). `--mirror` adds the rows facing left (`<action>_left` tags). It writes
-`BASE.png`, `BASE.json`, `BASE@2x.png`, `BASE.gif` (every animation playing) and `BASE-raw/` (the base
-and every generated frame).
-
-**The LLM and the image model never share the GPU.** An image request unloads the chat model first.
-If the chat model is busy, the request waits for it, or with `on_busy` refuses (`fail`) or cancels
-the work (`force`). The next chat request unloads the image model again. The idle unloader and
-`ai models unload` free either one.
-
-The model runs in a child process (`ai.core.images.sd_worker`), with the server's Python, or the
-one in `AI_SD_WORKER_PYTHON` (a separate venv with stable-diffusion-cpp-python). Stopping that process frees all of
-its GPU memory, and a crash in the C++ code doesn't take the server down.
-
-```bash
-ai image "a red fox in the snow"                  # image-<time>.png, through the local server
-ai image "a red fox" -o fox.png --size 768x1024 --seed 42 -n 2
-ai image "a red fox" --model images/flux2-klein-4b --server http://server-x:9999
-ai image --list
-```
+Configs with `"model_type": "sd_cpp"` are image models: only the Brain Server runs them, never at
+the same time as a chat model on the GPU. Everything about them (install, `ai image`, `ai sprite`,
+the API, config keys, limits) is in [Images](11-images.md).
 
 ## When the model doesn't fit in the GPU
 
