@@ -372,6 +372,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
 | Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. A server's activity says who its generations are for: `busy: 1 generating · for think: agent: thinking` (a `jarvis` client sends `client: {host, activity}` with each request; a browser shows its paired device's name or its address). |
 | Brain | `GET /api/v1/brain` (no pairing): `{relay, brain, error}`, `brain` = the machine that runs inference: `host`, `model`, `activity` (its server's activity line), `slot`, `gpus`, `instances`. |
+| Brain unload 🔒 | `POST /api/v1/brain/unload`: frees the model of the machine that runs inference (a relay sends it to its Brain Server with its pairing token); 409 while the model is in use. The System page's Unload button. |
 | Relay fallback 🔒 | `GET /api/v1/brain/fallback`: `{relay, enabled, model, models, loaded, calls, last}` (409 when not a relay). `PUT` with `{enabled?, model?}` turns it on/off or picks the local model (400 for a model that is not a local config); saved in `config.json`. Same as `ai server fallback`. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
