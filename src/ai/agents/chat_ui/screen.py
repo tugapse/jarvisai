@@ -37,6 +37,46 @@ def is_interactive(stdin: Optional[TextIO] = None, stdout: Optional[TextIO] = No
         return False
 
 
+def pin_console_output() -> None:
+    """
+    Windows: gives prompt_toolkit a console handle of its own for the whole run.
+
+    prompt_toolkit keeps the standard output handle it finds when it creates its output. llama.cpp's
+    quiet loads swap file descriptor 1 with ``dup2``, which on Windows closes the handle behind it:
+    after a few model loads the chat would draw on a closed handle ("No Windows console found") or,
+    once Windows reuses the number, on some other handle. A duplicate that no descriptor owns is
+    never closed. Call it before anything uses prompt_toolkit; elsewhere it does nothing.
+    """
+    if sys.platform != "win32" or not is_interactive():
+        return
+    import ctypes
+    from ctypes import wintypes
+    from prompt_toolkit.application.current import get_app_session
+
+    STD_OUTPUT_HANDLE = -11
+    DUPLICATE_SAME_ACCESS = 0x2
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetStdHandle.restype = wintypes.HANDLE
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.DuplicateHandle.argtypes = [wintypes.HANDLE, wintypes.HANDLE, wintypes.HANDLE,
+                                         ctypes.POINTER(wintypes.HANDLE), wintypes.DWORD, wintypes.BOOL,
+                                         wintypes.DWORD]
+    kernel32.SetStdHandle.argtypes = [wintypes.DWORD, wintypes.HANDLE]
+
+    original = kernel32.GetStdHandle(STD_OUTPUT_HANDLE)
+    process = kernel32.GetCurrentProcess()
+    own = wintypes.HANDLE()
+    if not kernel32.DuplicateHandle(process, original, process, ctypes.byref(own), 0, False, DUPLICATE_SAME_ACCESS):
+        return
+    kernel32.SetStdHandle(STD_OUTPUT_HANDLE & 0xFFFFFFFF, own)
+    try:
+        get_app_session().output  # created now with ``own``, which stays open for the whole run
+    except Exception:
+        pass  # not a console after all: whoever draws first reports it
+    finally:
+        kernel32.SetStdHandle(STD_OUTPUT_HANDLE & 0xFFFFFFFF, original)
+
+
 def fullscreen_setting(config) -> bool:
     """The TUI_FULLSCREEN setting of ``config`` (default true)."""
     from ai.config import ProgramSetting

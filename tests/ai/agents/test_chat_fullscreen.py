@@ -102,6 +102,57 @@ class TestCapture:
             assert sys.stdout is before
 
 
+# Runs in a console of its own: swaps descriptors 1 and 2 as llama.cpp's quiet load does and checks
+# the handle prompt_toolkit draws with after each swap: [still a console, owned by a descriptor].
+CONSOLE_CHILD = r"""
+import json, msvcrt, os, sys
+from ai.agents.chat_ui.screen import pin_console_output
+pin_console_output()
+from prompt_toolkit.application.current import get_app_session
+output = get_app_session().output
+win32 = getattr(output, "win32_output", output)
+kept = win32.hconsole.value
+rounds = []
+for _ in range(8):
+    saved_out, saved_err = os.dup(1), os.dup(2)
+    null = open(os.devnull, "w")
+    os.dup2(null.fileno(), 1)
+    os.dup2(null.fileno(), 2)
+    os.dup2(saved_out, 1)
+    os.dup2(saved_err, 2)
+    os.close(saved_out)
+    os.close(saved_err)
+    null.close()
+    try:
+        win32.get_win32_screen_buffer_info()
+        valid = True
+    except Exception:
+        valid = False
+    rounds.append([valid, kept in (msvcrt.get_osfhandle(1), msvcrt.get_osfhandle(2))])
+with open(sys.argv[1], "w") as f:
+    json.dump(rounds, f)
+"""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows console handles")
+def test_console_handle_survives_quiet_model_loads(tmp_path):
+    """Windows: dup2 on fd 1 closes its handle, so prompt_toolkit must draw with one no fd owns."""
+    import json
+    import subprocess
+    from pathlib import Path
+
+    result = tmp_path / "rounds.json"
+    hidden = subprocess.STARTUPINFO()
+    hidden.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    hidden.wShowWindow = 0  # SW_HIDE
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[3] / "src")}
+    child = subprocess.run([sys.executable, "-c", CONSOLE_CHILD, str(result)], env=env, timeout=120,
+                           creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=hidden)
+
+    assert child.returncode == 0
+    assert json.loads(result.read_text()) == [[True, False]] * 8
+
+
 # ---------------------------------------------------------------- transcript
 
 def row_text(row):
