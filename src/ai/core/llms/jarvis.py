@@ -170,11 +170,22 @@ class JarvisAiModel(BaseModel):
         }
         if self.on_busy:
             payload["on_busy"] = self.on_busy
+        payload["client"] = self.client_info()
         payload.update(self.request_sampling(options))
 
         if stream:
             return self._run_streaming_chat(payload)
         return self._run_sync_chat(payload)
+
+    @staticmethod
+    def client_info() -> Dict[str, str]:
+        """This machine and what this process is doing, shown in the server's activity line."""
+        import socket
+        info = {"host": socket.gethostname()}
+        activity = ProcessManager.get_state("activity")
+        if activity and activity not in ("starting", "ready", "online", "running"):
+            info["activity"] = activity
+        return info
 
     # Keys only a whole model config has (ModelParams.to_dict()), never a per-request override.
     _CONFIG_ONLY_KEYS = ("num_ctx", "max_length", "do_sample", "quantization_bits", "use_system_prompt")

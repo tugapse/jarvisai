@@ -21,9 +21,10 @@ ON_BUSY_POLICIES = (ON_BUSY_WAIT, ON_BUSY_FAIL, ON_BUSY_FORCE)
 class ModelLease:
     """One use of the loaded model (a chat generation). ``release`` is idempotent."""
 
-    def __init__(self, hub: "BrainHub"):
+    def __init__(self, hub: "BrainHub", client: str = ""):
         self._hub = hub
         self._released = False
+        self.client = client  # who it generates for ("think: agent: thinking"), for the activity line
 
     @property
     def released(self) -> bool:
@@ -32,7 +33,7 @@ class ModelLease:
     def release(self) -> None:
         if not self._released:
             self._released = True
-            self._hub._end_generation()
+            self._hub._end_generation(self)
 
     def __enter__(self):
         return self
@@ -82,6 +83,7 @@ class BrainHub:
         # Signalled whenever the model stops being in use, so a waiting swap can proceed.
         self._idle = threading.Condition(self._lock)
         self._generations = 0           # chat generations holding a ModelLease
+        self._leases: List[ModelLease] = []  # those leases, for who they generate
         self._agent_runs = 0            # web agent runs in progress; each uses the model for its whole run
         self.knowledge_building = False  # a knowledge build (server API) uses the model
         self._swap_target: Optional[str] = None
@@ -255,16 +257,20 @@ class BrainHub:
         self._cancel_hooks.append(hook)
 
     def acquire(self, model_id: str, system_prompt: str, model_config_data: Optional[dict] = None,
-                on_busy: str = ON_BUSY_WAIT) -> ModelLease:
+                on_busy: str = ON_BUSY_WAIT, client: str = "") -> ModelLease:
         """
         Loads ``model_id`` (see get_brain) and takes a lease on it in one step, so no swap can
         slip in between. Release the lease when the generation ends.
+
+        ``client``: who the generation is for ("think: agent: thinking"), shown in the activity line.
         """
         with self._lock:
             self.get_brain(model_id, system_prompt, model_config_data, on_busy=on_busy)
             self._generations += 1
+            lease = ModelLease(self, client)
+            self._leases.append(lease)
             self._publish_activity()
-            return ModelLease(self)
+            return lease
 
     def stop_generation_for(self, lease: ModelLease) -> bool:
         """
@@ -290,8 +296,10 @@ class BrainHub:
         """Releases ``lease`` when ``owner`` (e.g. a streaming generator that never ran) is collected."""
         weakref.finalize(owner, lease.release)
 
-    def _end_generation(self) -> None:
+    def _end_generation(self, lease: Optional[ModelLease] = None) -> None:
         with self._lock:
+            if lease is not None and lease in self._leases:
+                self._leases.remove(lease)
             self._generations = max(0, self._generations - 1)
             self._idle.notify_all()
             self._publish_activity()
@@ -327,7 +335,11 @@ class BrainHub:
                 if usage["queued"]:
                     text += f", {usage['queued']} queued"
                 parts.append(text)
-        return " and ".join(parts) or "nothing"
+        text = " and ".join(parts) or "nothing"
+        clients = list(dict.fromkeys(lease.client for lease in self._leases if lease.client))
+        if clients:
+            text += f" · for {'; '.join(clients)}"
+        return text
 
     def _publish_activity(self) -> None:
         """Mirrors the hub state into the process registry (an agent run publishes its own lines)."""
