@@ -41,7 +41,7 @@ def _forget_model_list(request: Request) -> None:
         hub._relay_cache = None
 
 
-def _relay(relay_url: str, method: str, path: str, **kwargs) -> Any:
+def _relay(relay_url: str, method: str, path: str, prefix: str = "/api/v1/model-configs", **kwargs) -> Any:
     """
     The same call on the Brain Server, with this machine's pairing token.
 
@@ -60,7 +60,7 @@ def _relay(relay_url: str, method: str, path: str, **kwargs) -> Any:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
-        response = httpx.request(method, f"{url}/api/v1/model-configs{path}", headers=headers,
+        response = httpx.request(method, f"{url}{prefix}{path}", headers=headers,
                                  timeout=RELAY_TIMEOUT, **kwargs)
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"The Brain Server {url} is not answering: {e}")

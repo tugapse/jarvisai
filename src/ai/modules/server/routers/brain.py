@@ -108,3 +108,31 @@ async def fallback_update(payload: FallbackUpdate, request: Request, device: dic
         auth.audit("relay_fallback", device_id=device.get("device_id"), enabled=result["enabled"],
                    model=result["model"])
     return result
+
+
+@router.post("/unload")
+async def brain_unload(request: Request, device: dict = Depends(require_device)):
+    """
+    Frees the model of the machine that runs inference (the System page's Brain panel): this
+    server's, or in relay mode the Brain Server's (sent there with this machine's pairing token).
+    409 while the model is in use. ``{"status": "unloaded", "model": <key or null>, "host": ...}``.
+    """
+    hub = getattr(request.app.state, "brain_hub", None)
+    if hub is None:
+        raise HTTPException(status_code=503, detail="No model hub on this server.")
+    relay: Optional[str] = getattr(hub, "relay_url", None)
+    auth = getattr(request.app.state, "auth", None)
+    if relay:
+        from ai.modules.server.routers.model_configs import _relay
+        result = await asyncio.to_thread(_relay, relay, "POST", "/unload", prefix="/api/v1/model")
+        model = result.get("model") if isinstance(result, dict) else None
+        host = relay
+    else:
+        agents = getattr(request.app.state, "agent_service", None)
+        if (agents is not None and getattr(agents, "busy", False)) or hub.busy:
+            raise HTTPException(status_code=409, detail=f"The model is in use: {hub._describe_usage()}.")
+        model = await asyncio.to_thread(hub.unload_brain)
+        host = socket.gethostname()
+    if auth is not None and hasattr(auth, "audit"):
+        auth.audit("brain_unload", device_id=device.get("device_id"), model=model, host=host)
+    return {"status": "unloaded", "model": model, "host": host}
