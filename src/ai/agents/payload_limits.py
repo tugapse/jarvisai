@@ -9,7 +9,7 @@ the full result for the Sentinel / long-term memory), with a note on how to get 
 import json
 from typing import Any, Dict
 
-DEFAULT_TOOL_RESULT_MAX_CHARS = 12000
+DEFAULT_TOOL_RESULT_MAX_CHARS = 25000
 
 
 def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):
