@@ -71,6 +71,9 @@ class ChatCompletionRequest(BaseModel):
     # "fail" (409) or "force" (cancel the current work; only on an explicit user request).
     on_busy: Optional[Literal["wait", "fail", "force"]] = None
     session_title: Optional[str] = None
+    # Who sends it, for the server's activity line (ai ps, System page): the client machine's
+    # host name and what it is doing ({"host": "think", "activity": "agent: thinking"}).
+    client: Optional[Dict[str, str]] = None
 
 class LoadModelRequest(BaseModel):
     """``POST /api/v1/model/load``: the config key to load and what to do if the model in use is busy."""

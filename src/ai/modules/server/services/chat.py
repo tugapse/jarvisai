@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 
 import ai.functions as func
+from ai.modules.server.services.client_access import client_label
 from ai.modules.server.brain_hub import BrainHub, ModelLease, ON_BUSY_WAIT
 from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 from ai.modules.server.schemas import ChatCompletionRequest
@@ -385,6 +386,7 @@ class ChatService:
                 system_prompt=resolved_system_prompt,
                 model_config_data=model_config_data,
                 on_busy=getattr(request, "on_busy", None) or ON_BUSY_WAIT,
+                client=client_label(getattr(request, "client", None)),
             )
         except ModelNotFoundError as e:
             func.error(str(e))

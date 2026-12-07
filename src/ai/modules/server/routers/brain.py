@@ -38,8 +38,11 @@ def machine_status(hub: Any) -> Dict[str, Any]:
         modes = Counter(str(i.get("mode") or "unknown") for i in running_instances())
     except Exception:
         modes = Counter()
+    from ai.services.process_manager import ProcessManager
     return {
         "host": socket.gethostname(),
+        # This server's activity line: what it does and for whom ("busy: 1 generating · for think: ...").
+        "activity": ProcessManager.get_state("activity") or None,
         "model": hub.current_model_id if loaded else None,
         "loaded": loaded,
         "slot": slot,

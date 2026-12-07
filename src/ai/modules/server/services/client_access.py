@@ -45,3 +45,30 @@ def viewer(request) -> Viewer:
     device = auth.peek_device(request.cookies.get(COOKIE_NAME), request.headers.get("authorization"),
                               local=auth.is_local_request(ip, request.headers.get("host"), request.headers))
     return Viewer(paired=device is not None, owner=owner_key(client_id(request)))
+
+
+def requester_name(request) -> str:
+    """Who sends a request, for activity lines: the paired device's name, else the client's address."""
+    ip = request.client.host if request.client else ""
+    auth = getattr(request.app.state, "auth", None)
+    if auth is not None:
+        try:
+            local = auth.is_local_request(ip, request.headers.get("host"), request.headers)
+            device = auth.peek_device(request.cookies.get(COOKIE_NAME), request.headers.get("authorization"),
+                                      local=local)
+            if device and device.get("name"):
+                return str(device["name"])
+        except Exception:
+            pass
+    return ip or "unknown"
+
+
+def client_label(client) -> str:
+    """``think: agent: thinking`` from a request's ``client`` field ({host, activity})."""
+    if not client:
+        return ""
+    host = str(client.get("host") or "").strip()
+    activity = str(client.get("activity") or "").strip()
+    if activity.startswith("busy: "):
+        activity = activity[len("busy: "):]
+    return f"{host}: {activity}" if host and activity else host or activity
