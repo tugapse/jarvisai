@@ -67,6 +67,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.routers.instances import router as instances_router
     from ai.modules.server.routers.brain import router as brain_router
     from ai.modules.server.routers.embeddings import router as embeddings_router
+    from ai.modules.server.routers.images import router as images_router
     from ai.modules.server.routers.model_configs import router as model_configs_router
     from ai.modules.server.routers.auth import router as auth_router, require_device
     from ai.modules.server.services.auth import AuthService, CLIENT_HEADER
@@ -79,6 +80,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     app.include_router(instances_router)
     app.include_router(brain_router)
     app.include_router(embeddings_router)
+    app.include_router(images_router)
     app.include_router(model_configs_router)
     app.include_router(auth_router)
 

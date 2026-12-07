@@ -44,6 +44,10 @@ GGUF_BACKENDS = {
     "cpu": "CPU only",
 }
 
+# stable-diffusion-cpp-python (image generation): built from source; with CUDA when an NVIDIA GPU
+# and nvcc are found. 0.4.7 is the first release tested with Z-Image and FLUX.2 klein.
+SD_CPP_VERSION = "0.4.7"
+
 # The user's package index (jarvis-wake, jarvis-stt). Extra index: everything else comes from PyPI.
 PYTHON_INDEX_URL = "https://tugapse.github.io/python-index/"
 STT_PIPX_LINE = (f'pipx install --pip-args="--extra-index-url {PYTHON_INDEX_URL}" "jarvis-stt[cuda]"'
@@ -75,6 +79,12 @@ SYSTEM_REQS = {
         "generic": "SQLite3 Development Headers",
         "debian": "sqlite3 libsqlite3-dev",
         "arch": "sqlite"
+    },
+    "sd_cpp": {
+        "binary": "cmake",
+        "generic": "GCC, G++, CMake, Make (and the CUDA toolkit's nvcc for NVIDIA GPUs)",
+        "debian": "build-essential cmake nvidia-cuda-toolkit",
+        "arch": "base-devel cmake cuda"
     },
     "ollama": {
         "binary": "curl",
@@ -275,6 +285,7 @@ ENGINES = [
     {"id": "server_hub", "name": "Neural Hub (Main PC Server)", "deps": ["fastapi", "uvicorn", "pydantic", "python-multipart"]},
     {"id": "client_link", "name": "Neural Link (Tiny PC Client)", "deps": ["requests", "pydantic"]},
     {"id": "vector_memory", "name": "Long Term Memory (ChromaDB)", "deps": ["sentence-transformers", "chromadb"]},
+    {"id": "sd_cpp", "name": "Image generation (stable-diffusion.cpp)", "deps": [f"stable-diffusion-cpp-python=={SD_CPP_VERSION}", "huggingface-hub", "pillow"]},
     {"id": "voice_input", "name": "Voice Input (wake word, ai voice)", "deps": ["jarvis-wake"]},
     {"id": "voice_engine", "name": "Voice Module (Realtime TTS)", "deps": ["huggingface-hub>=0.34.0,<1.0", "vibevoice[streamingtts] @ git+https://github.com/microsoft/VibeVoice.git", "torch", "transformers", "soundfile", "librosa", "einops", "pyaudio"]},
 ]
@@ -488,6 +499,29 @@ def _rocm_plan(env):
     return SOURCE_ARGS, "rocm", "source"
 
 
+def sd_cpp_install_plan(env):
+    """
+    pip arguments and backend for stable-diffusion-cpp-python, which always builds from source:
+    CUDA (SD_CUDA=ON) with an NVIDIA GPU and nvcc, otherwise CPU. None when the user gives up.
+    """
+    nvidia = any(g["vendor"] == "nvidia" for g in SystemDiagnostics.detect_gpus())
+    nvcc = shutil.which("nvcc") or (os.path.isfile("/usr/local/cuda/bin/nvcc") and "/usr/local/cuda/bin/nvcc")
+    args = ["--no-cache-dir", "--upgrade"]
+    if nvidia and nvcc:
+        env["CMAKE_ARGS"] = (env.get("CMAKE_ARGS", "") + " -DSD_CUDA=ON").strip()
+        if "/usr/local/cuda/bin" in str(nvcc):
+            env["CUDACXX"] = str(nvcc)
+        print(f"{C_GREEN}>>> NVIDIA GPU and nvcc found: building stable-diffusion.cpp with CUDA.{C_END}")
+        return args, "cuda"
+    if nvidia:
+        print(f"{C_YELLOW}[!] NVIDIA GPU found but no nvcc (CUDA toolkit): the build would be CPU only, "
+              f"far too slow for images.{C_END}")
+        SystemDiagnostics.explain_requirement("sd_cpp")
+        if not _confirm("Install the CPU build anyway?"):
+            return None
+    return args, "cpu"
+
+
 def verify_gguf_engine(venv_python, backend):
     """Loads the new llama-cpp-python in the venv and tells whether it can use the GPU."""
     print(f"\n{C_BLUE}>>> Checking the GGUF engine...{C_END}")
@@ -621,6 +655,14 @@ def run_pip(engine, config, venv_python, action):
             details = {"backend": backend, "build": build}
         elif engine['id'] == "voice_input":
             cmd += ["--extra-index-url", PYTHON_INDEX_URL, "--upgrade"]
+        elif engine['id'] == "sd_cpp":
+            plan = sd_cpp_install_plan(env)
+            if plan is None:
+                print(f"{C_RED}>>> Installation aborted.{C_END}")
+                input("\nPress Enter to return to menu...")
+                return
+            cmd += plan[0]
+            details = {"backend": plan[1]}
         else:
             cmd += ["--upgrade"]
             

@@ -24,6 +24,7 @@ a local GGUF file, Ollama, Hugging Face Transformers, a cloud API, or another JA
 | `openai` | OpenAI or any OpenAI-compatible API (incl. Azure) | OpenAI (Cloud API) | An API key. |
 | `gemini` | Google Gemini (API key or Vertex AI) | Gemini (API Key & Vertex AI) | An API key, or Google Cloud credentials. |
 | `jarvis` | On a JARVIS Brain Server | Neural Link (Tiny PC Client) | A Brain Server reachable over HTTP. |
+| `sd_cpp` | Image generation on the Brain Server, with stable-diffusion.cpp | Image generation (stable-diffusion.cpp) | An NVIDIA GPU and the CUDA toolkit (nvcc) to build it. See [Image models](#image-models). |
 
 If a config uses an engine that isn't installed, JARVIS stops with a message telling you to run
 `ai install`. What's installed is recorded in `installed_engines.json` next to the app.
@@ -221,6 +222,60 @@ Encoder-decoder models from Hugging Face (T5, FLAN-T5, BART), loaded by `T5Model
 The whole conversation is sent as one text ("System: … / User: … / Jarvis Ai: …") and the answer
 comes back in one piece (no streaming). These models are good at short tasks such as translating
 or summarising; they don't follow the agent format, so don't use them for agents.
+
+### sd_cpp (image models)
+
+See [Image models](#image-models) below.
+
+## Image models
+
+Configs with `"model_type": "sd_cpp"` are image models, not chat models: only the Brain Server runs
+them, through `POST /api/v1/images/generations` and `ai image`. Two ship in `system/models/images/`,
+both Apache 2.0 and sized for an 8 GB GPU:
+
+| Config | Model | Steps | Notes |
+|--------|-------|-------|-------|
+| `images/z-image-turbo` (default) | Z-Image-Turbo 6B, Q4_K | 8 | Good at text in images. |
+| `images/flux2-klein-4b` | FLUX.2 klein 4B, Q8_0 | 4 | Faster. |
+
+```json
+{
+  "model_name": "z-image-turbo",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "files": {
+      "diffusion_model_path": {"repo_id": "leejet/Z-Image-Turbo-GGUF", "filename": "z_image_turbo-Q4_K.gguf"},
+      "llm_path": {"repo_id": "unsloth/Qwen3-4B-Instruct-2507-GGUF", "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"},
+      "vae_path": {"repo_id": "Comfy-Org/Z-Image-Turbo", "filename": "split_files/vae/ae.safetensors"}
+    },
+    "engine_options": {"offload_params_to_cpu": true, "diffusion_flash_attn": true},
+    "defaults": {"width": 1024, "height": 1024, "steps": 8, "cfg_scale": 1.0}
+  }
+}
+```
+
+- `files`: stable-diffusion-cpp-python's path arguments (`diffusion_model_path`, `llm_path`,
+  `vae_path`, `clip_l_path`, `t5xxl_path`...). Each one is a local path or a Hugging Face file,
+  downloaded into the HF cache the first time.
+- `engine_options`: other `StableDiffusion` arguments (`offload_params_to_cpu`,
+  `diffusion_flash_attn`, `keep_vae_on_cpu`, `flow_shift`...). An unknown key is refused.
+- `defaults`: what a request leaves out (`width`, `height`, `steps`, `cfg_scale`,
+  `sample_method`, `negative_prompt`).
+
+**The LLM and the image model never share the GPU.** An image request unloads the chat model first.
+If the chat model is busy, the request waits for it, or with `on_busy` refuses (`fail`) or cancels
+the work (`force`). The next chat request unloads the image model again. The idle unloader and
+`ai models unload` free either one.
+
+The model runs in a child process (`ai.core.images.sd_worker`). Stopping that process frees all of
+its GPU memory, and a crash in the C++ code doesn't take the server down.
+
+```bash
+ai image "a red fox in the snow"                  # image-<time>.png, through the local server
+ai image "a red fox" -o fox.png --size 768x1024 --seed 42 -n 2
+ai image "a red fox" --model images/flux2-klein-4b --server http://server-x:9999
+ai image --list
+```
 
 ## When the model doesn't fit in the GPU
 

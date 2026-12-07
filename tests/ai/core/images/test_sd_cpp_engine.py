@@ -1,0 +1,73 @@
+"""
+SdCppImageEngine with the real worker process; only stable-diffusion-cpp-python is faked
+(fake_sd/stable_diffusion_cpp.py, put on the child's PYTHONPATH), so no model is loaded.
+"""
+
+import base64
+import io
+import os
+
+import pytest
+from PIL import Image
+
+from ai.core.images.image_config import ImageModelConfig
+from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
+
+FAKE_SD = os.path.join(os.path.dirname(__file__), "fake_sd")
+
+
+@pytest.fixture
+def engine(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", FAKE_SD)
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"x")
+    config = ImageModelConfig.from_dict({"model_name": "fake", "model_type": "sd_cpp", "model_properties": {
+        "files": {"diffusion_model_path": str(model)}, "engine_options": {"diffusion_flash_attn": True}}}, "images/fake")
+    engine = SdCppImageEngine("images/fake", config)
+    yield engine
+    engine.unload()
+
+
+def job(**kw):
+    return {"prompt": "a fox", "negative_prompt": "", "n": 1, "width": 64, "height": 32, "steps": 3,
+            "cfg_scale": 1.0, "seed": 5, **kw}
+
+
+def test_load_generate_unload(engine):
+    events = []
+    assert engine.load(events.append) >= 0 and engine.alive
+    assert any(e["event"] == "loading" for e in events)
+    result = engine.generate(job(n=2), events.append)
+    images = result["images"]
+    assert [i["seed"] for i in images] == [5, 6]
+    picture = Image.open(io.BytesIO(base64.b64decode(images[0]["png_b64"])))
+    assert picture.size == (64, 32) and picture.getpixel((0, 0)) == (5, 0, 0)
+    assert [e["step"] for e in events if e["event"] == "progress"][:3] == [1, 2, 3]
+    process = engine._process
+    engine.unload()
+    assert not engine.alive and process.poll() is not None
+
+
+def test_random_seed_when_negative(engine):
+    engine.load()
+    assert engine.generate(job(seed=-1))["images"][0]["seed"] >= 0
+
+
+def test_load_failure_is_reported_and_the_worker_stopped(engine, monkeypatch):
+    monkeypatch.setenv("FAKE_SD_FAIL_LOAD", "1")
+    with pytest.raises(ImageEngineError, match="fake load failure"):
+        engine.load()
+    assert not engine.alive
+
+
+def test_crash_during_generation(engine, monkeypatch):
+    monkeypatch.setenv("FAKE_SD_CRASH", "1")
+    engine.load()
+    with pytest.raises(ImageEngineError, match="stopped"):
+        engine.generate(job())
+    assert not engine.alive
+
+
+def test_generate_without_load(engine):
+    with pytest.raises(ImageEngineError, match="not loaded"):
+        engine.generate(job())

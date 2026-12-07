@@ -1,0 +1,107 @@
+"""
+Child process that holds one stable-diffusion.cpp model: ``python -m ai.core.images.sd_worker``.
+
+Protocol: one JSON object per line. The parent writes requests to stdin; the worker answers on
+its original stdout, which it keeps for itself: the C++ library prints its logs to fd 1, so fd 1
+is pointed at stderr before anything is loaded.
+
+  -> {"op": "load", "config": {name, files, engine_options}}
+  <- {"event": "loading", "detail": "..."} ... {"event": "ready", "load_s": 12.3}
+  -> {"op": "generate", "job": {prompt, negative_prompt, n, width, height, steps, cfg_scale, seed, sample_method?}}
+  <- {"event": "progress", "image": 1, "step": 3, "steps": 8} ...
+     {"event": "images", "images": [{"png_b64": "...", "seed": 42}], "generate_s": 15.2}
+  -> {"op": "quit"}
+  Any failure: {"event": "error", "message": "..."} (the worker stays up for the next request).
+"""
+
+import base64
+import io
+import json
+import os
+import random
+import sys
+import time
+
+
+class Worker:
+    def __init__(self, out):
+        self._out = out
+        self.sd = None
+        self.image_index = 0
+
+    def send(self, event: str, **data) -> None:
+        self._out.write(json.dumps({"event": event, **data}) + "\n")
+        self._out.flush()
+
+    def load(self, config: dict) -> None:
+        from ai.core.images.image_config import resolve_file
+        from stable_diffusion_cpp import StableDiffusion
+
+        start = time.time()
+        paths = {}
+        for key, spec in (config.get("files") or {}).items():
+            label = spec if isinstance(spec, str) else f"{spec['repo_id']}/{spec['filename']}"
+            self.send("loading", detail=f"file {label}")
+            paths[key] = resolve_file(spec)
+        self.send("loading", detail="model")
+        self.sd = StableDiffusion(**paths, **(config.get("engine_options") or {}))
+        self.send("ready", load_s=round(time.time() - start, 1))
+
+    def generate(self, job: dict) -> None:
+        if self.sd is None:
+            raise RuntimeError("No model loaded.")
+        start = time.time()
+        seed = int(job.get("seed", -1))
+        if seed < 0:
+            seed = random.randint(0, 2**31 - 1)
+        results = []
+        for index in range(int(job.get("n", 1))):
+            self.image_index = index + 1
+            image_seed = seed + index
+            kwargs = dict(prompt=job["prompt"], negative_prompt=job.get("negative_prompt", ""),
+                          width=job["width"], height=job["height"], cfg_scale=job["cfg_scale"],
+                          sample_steps=job["steps"], seed=image_seed, progress_callback=self._progress)
+            if job.get("sample_method"):
+                kwargs["sample_method"] = job["sample_method"]
+            images = self.sd.generate_image(**kwargs)
+            buffer = io.BytesIO()
+            images[0].save(buffer, format="PNG")
+            results.append({"png_b64": base64.b64encode(buffer.getvalue()).decode("ascii"), "seed": image_seed})
+        self.send("images", images=results, generate_s=round(time.time() - start, 1))
+
+    def _progress(self, step: int, steps: int, _time: float) -> None:
+        try:
+            self.send("progress", image=self.image_index, step=int(step), steps=int(steps))
+        except Exception:
+            pass  # progress is informative only
+
+    def serve(self, lines) -> None:
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                request = json.loads(line)
+                op = request.get("op")
+                if op == "quit":
+                    return
+                if op == "load":
+                    self.load(request["config"])
+                elif op == "generate":
+                    self.generate(request["job"])
+                else:
+                    self.send("error", message=f"Unknown op '{op}'.")
+            except Exception as e:
+                self.send("error", message=f"{type(e).__name__}: {e}")
+
+
+def main() -> None:
+    # Keep the real stdout for the protocol; everything else printed to fd 1 goes to stderr.
+    protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
+    Worker(protocol).serve(sys.stdin)
+
+
+if __name__ == "__main__":
+    main()

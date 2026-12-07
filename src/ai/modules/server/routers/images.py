@@ -1,0 +1,125 @@
+"""
+Image generation (OpenAI-style), served by the Brain Server's image models (``model_type`` sd_cpp).
+
+  POST /api/v1/images/generations   {prompt, model?, n?, size? | width?/height?, steps?, cfg_scale?,
+                                     seed?, negative_prompt?, sample_method?, on_busy?, client?}
+                                    -> {created, model, data: [{b64_json, seed}], width, height,
+                                        steps, timings: {load_s, generate_s}}
+  GET  /api/v1/images/models        the image model configs
+
+Open like chat completions (trusted networks only). The image model takes the GPU from the LLM
+(see BrainHub.generate_image). A relay server forwards both routes to its Brain Server, so a
+machine without a GPU never loads an image model.
+"""
+
+import asyncio
+import time
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+import ai.functions as func
+
+router = APIRouter(prefix="/api/v1/images")
+
+RELAYED_HEADER = "x-jarvis-relayed"
+RELAY_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the model
+
+
+class ImageRequest(BaseModel):
+    prompt: str
+    model: Optional[str] = None
+    n: Optional[int] = None
+    size: Optional[str] = None
+    width: Optional[int] = None
+    height: Optional[int] = None
+    steps: Optional[int] = None
+    cfg_scale: Optional[float] = None
+    seed: Optional[int] = None
+    negative_prompt: Optional[str] = None
+    sample_method: Optional[str] = None
+    response_format: Optional[str] = None  # only b64_json
+    on_busy: Optional[str] = None          # wait (default) | fail | force
+    client: Optional[str] = None           # who the image is for, shown in the activity line
+
+
+def _hub(request: Request):
+    hub = getattr(request.app.state, "brain_hub", None)
+    if hub is None:
+        raise HTTPException(status_code=503, detail="This server has no model hub.")
+    return hub
+
+
+def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] = None):
+    """Sends the request to the Brain Server; its HTTP errors come back as they are."""
+    import httpx
+    if request.headers.get(RELAYED_HEADER):
+        # A relay pointing at another relay (or at itself) would forward forever.
+        raise HTTPException(status_code=508, detail="Image request relayed twice: check SERVER_RELAY_URL.")
+    try:
+        response = httpx.request(method, f"{hub.relay_url}{path}", json=body, timeout=RELAY_TIMEOUT,
+                                 headers={RELAYED_HEADER: "1"})
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"The Brain Server {hub.relay_url} did not answer: {e}")
+    if response.status_code >= 400:
+        try:
+            detail = response.json().get("detail")
+        except Exception:
+            detail = response.text
+        raise HTTPException(status_code=response.status_code, detail=detail or f"HTTP {response.status_code}")
+    return response.json()
+
+
+@router.get("/models")
+async def image_models(request: Request):
+    """``[{key, model_name, model_type, ...}]``: the image model configs (the Brain Server's on a relay)."""
+    hub = _hub(request)
+    if hub.relay_url:
+        return await asyncio.to_thread(_relay, hub, request, "GET", "/api/v1/images/models")
+    from ai.core.images.image_config import DEFAULT_IMAGE_MODEL
+    models = await asyncio.to_thread(hub.list_image_models)
+    for entry in models:
+        entry["default"] = entry["key"] == DEFAULT_IMAGE_MODEL
+    return models
+
+
+@router.post("/generations")
+async def generate(payload: ImageRequest, request: Request):
+    hub = _hub(request)
+    body = payload.model_dump(exclude_none=True)
+    if payload.response_format not in (None, "b64_json"):
+        raise HTTPException(status_code=400, detail="Only response_format 'b64_json' is supported.")
+    if hub.relay_url:
+        body.setdefault("client", request.client.host if request.client else "")
+        return await asyncio.to_thread(_relay, hub, request, "POST", "/api/v1/images/generations", body)
+
+    from ai.core.images.image_config import ImageConfigError
+    from ai.core.images.sd_cpp_engine import ImageEngineError
+    from ai.modules.server.brain_hub import ON_BUSY_POLICIES, ON_BUSY_WAIT
+    from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
+
+    on_busy = payload.on_busy or ON_BUSY_WAIT
+    if on_busy not in ON_BUSY_POLICIES:
+        raise HTTPException(status_code=400, detail=f"on_busy must be one of: {', '.join(ON_BUSY_POLICIES)}.")
+    client = payload.client or (request.client.host if request.client else "")
+    try:
+        result = await asyncio.to_thread(hub.generate_image, payload.model, body, on_busy, f"{client}: image")
+    except ImageConfigError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except ModelNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ModelBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except (ModelLoadError, ImageEngineError) as e:
+        func.error(f"Image generation failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+    return {
+        "created": int(time.time()),
+        "model": result["model"],
+        "data": [{"b64_json": image["png_b64"], "seed": image["seed"]} for image in result["images"]],
+        "width": result["width"],
+        "height": result["height"],
+        "steps": result["steps"],
+        "timings": {"load_s": result["load_s"], "generate_s": result["generate_s"]},
+    }

@@ -45,6 +45,7 @@ def machine_status(hub: Any) -> Dict[str, Any]:
         "activity": ProcessManager.get_state("activity") or None,
         "model": hub.current_model_id if loaded else None,
         "loaded": loaded,
+        "image_model": getattr(getattr(hub, "image_engine", None), "key", None),
         "slot": slot,
         "agent_running": bool(getattr(hub, "agent_running", False)) if hub is not None else False,
         "gpus": local_gpus(),

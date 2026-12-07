@@ -364,6 +364,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Health | `GET /api/health`, `GET /api/v1/stats` |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
 | Embeddings | `POST /api/v1/embeddings` (OpenAI-style, `all-MiniLM-L6-v2` only; a relay forwards to its Brain Server) |
+| Images | `POST /api/v1/images/generations` (OpenAI-style, `b64_json`; also `steps`, `cfg_scale`, `seed`, `negative_prompt`, `on_busy`), `GET /api/v1/images/models`. A relay forwards both to its Brain Server. See [Image models](06-models.md#image-models). |
 | Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
