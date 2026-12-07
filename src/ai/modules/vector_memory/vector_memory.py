@@ -291,6 +291,7 @@ class RemoteEmbeddingProvider(EmbeddingProvider):
 
     BATCH = 128
     TIMEOUT = 120
+    CONNECT_TIMEOUT = 5.0
 
     def __init__(self, base_url: str, model_name: str = DEFAULT_EMBEDDING_MODEL, relayed: bool = False):
         """``relayed``: a server forwarding a client's request (marked so a loop of relays stops)."""
@@ -312,8 +313,16 @@ class RemoteEmbeddingProvider(EmbeddingProvider):
         import httpx
         url = f"{self.base_url}/api/v1/embeddings"
         try:
-            response = httpx.post(url, json={"model": self.model_name, "input": texts}, timeout=self.TIMEOUT,
+            response = httpx.post(url, json={"model": self.model_name, "input": texts},
+                                  timeout=httpx.Timeout(self.TIMEOUT, connect=self.CONNECT_TIMEOUT),
                                   headers={"X-Jarvis-Relayed": "1"} if self.relayed else None)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            local = self._local_fallback()
+            if local is None:
+                raise RuntimeError(f"Embedding server {self.base_url} unreachable: {e}") from e
+            func.out(f"Embedding server {self.base_url} unreachable ({type(e).__name__}): computing "
+                     f"{len(texts)} embedding(s) on this machine (RELAY_FALLBACK_ENABLED).", level="WARNING")
+            return local.embed_many(texts)
         except httpx.HTTPError as e:
             raise RuntimeError(f"Embedding server {self.base_url} unreachable: {e}") from e
         if response.status_code != 200:
@@ -326,6 +335,22 @@ class RemoteEmbeddingProvider(EmbeddingProvider):
         if len(data) != len(texts):
             raise RuntimeError(f"Embedding server {self.base_url} returned {len(data)} vectors for {len(texts)} texts.")
         return [d["embedding"] for d in data]
+
+
+    def _local_fallback(self) -> Optional[EmbeddingProvider]:
+        """
+        With RELAY_FALLBACK_ENABLED, the same embedding model on this machine (its vectors match the
+        server's), used while the server cannot be reached; else None.
+        """
+        try:
+            from ai.config import ProgramConfig, ProgramSetting
+            from ai.modules.server.relay_fallback import parse_bool
+            config = ProgramConfig.get_current()
+            if config is None or not parse_bool(config.get(ProgramSetting.RELAY_FALLBACK_ENABLED, False)):
+                return None
+        except Exception:
+            return None
+        return get_embedder(self.model_name, remote_url=None)
 
 
 def embedding_url() -> Optional[str]:

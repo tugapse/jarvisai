@@ -94,9 +94,20 @@ repeated. The next call asks the Brain Server again: the relay goes back to it a
 
 The local model loads on the first call that needs it and is unloaded after
 `SERVER_IDLE_UNLOAD_MINUTES` without use. While the Brain Server cannot list its models, the
-web UI lists the fallback model. Notes: the local model usually has a smaller context than the
-Brain Server's, so long agent runs may not fit; it reads images only if it is a vision model;
-embeddings still come from the Brain Server only.
+web UI lists the fallback model.
+
+- **Notice.** A chat answered locally gets a `notice` (`{relay, model, reason, host, trimmed,
+  text}`): an SSE event `data: {"notice": …}` before the text, or a `notice` field in a
+  non-streaming answer; the web chat shows it under the reply. An agent run logs an `info` event
+  (at most once a minute while it lasts). A `jarvis` client passes a server's notice on, so it
+  reaches the end of a chain (CLI → relay → local model); a CLI prints it.
+- **Context.** The local model usually has a smaller window: the oldest messages are left out
+  (system prompts and the last message stay) and the notice says how many.
+- **Embeddings.** With the fallback on, embeddings are computed on this machine while their
+  server cannot be reached, with the same model, so the vectors stay compatible.
+- **Images** are refused unless the local model reads them.
+- The same fallback without a server: `fallback_model` in a `jarvis` model config
+  (see [Models › jarvis](06-models.md#jarvis-brain-server)).
 
 ## Security
 

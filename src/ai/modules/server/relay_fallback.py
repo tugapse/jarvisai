@@ -13,6 +13,8 @@ Turned on and off with ``ai server fallback`` or the web client's System page
 (GET/PUT /api/v1/brain/fallback); both persist the settings in config.json.
 """
 
+import contextlib
+import contextvars
 import threading
 import time
 from datetime import datetime
@@ -22,6 +24,82 @@ import ai.functions as func
 from ai.config import ProgramSetting
 
 DOWN_STATUS = {502, 504}  # a gateway in front of the Brain Server answered: the server itself did not
+
+
+# Who hears that a call was answered locally: set by the code serving a request (a web chat
+# stream, an agent run), read where the fallback happens. A ContextVar follows asyncio.to_thread.
+_notifier: contextvars.ContextVar = contextvars.ContextVar("relay_fallback_notifier", default=None)
+
+
+@contextlib.contextmanager
+def fallback_notices(callback: Callable[[Dict[str, Any]], None]):
+    """Within the block, ``callback(notice)`` hears every call answered by a local fallback model."""
+    token = _notifier.set(callback)
+    try:
+        yield
+    finally:
+        _notifier.reset(token)
+
+
+def set_fallback_notifier(callback: Optional[Callable[[Dict[str, Any]], None]]) -> None:
+    """Sets the notifier for the rest of this thread/context (an agent run's own thread)."""
+    _notifier.set(callback)
+
+
+def notify_fallback(notice: Dict[str, Any], log_unheard: bool = False) -> None:
+    """
+    Tells the current listener (if any) that a call was answered locally. ``log_unheard``: with
+    no listener, print it (a CLI hearing that the server it asked answered with a local model).
+    """
+    callback = _notifier.get()
+    if callback is None:
+        if log_unheard:
+            func.out(notice.get("text") or notice_text(notice), level="WARNING")
+        return
+    try:
+        callback(dict(notice))
+    except Exception as e:
+        func.debug(f"RelayFallback: notice listener failed: {e}")
+
+
+def notice_text(notice: Dict[str, Any]) -> str:
+    """The line a user sees: which machine was down and what answered instead."""
+    where = notice.get("host") or "this machine"
+    text = (f"{notice.get('relay') or 'The Brain Server'} is unreachable: answered by the local model "
+            f"'{notice.get('model')}' on {where}.")
+    if notice.get("trimmed"):
+        text += f" The oldest {notice['trimmed']} message(s) were left out to fit its context."
+    return text
+
+
+def estimate_tokens(messages: List[Dict[str, Any]]) -> int:
+    return sum(len(m.get("content") or "") if isinstance(m.get("content"), str) else 1000 for m in messages) // 3
+
+
+def fit_messages(messages: List[Dict[str, Any]], budget: int,
+                 count: Callable[[List[Dict[str, Any]]], int] = estimate_tokens):
+    """
+    The messages cut down to ``budget`` tokens for a model with a smaller context: system messages
+    and the last message stay, the oldest others go first; a last message still too long keeps
+    its end. Returns (messages, how many were left out).
+    """
+    if budget <= 0 or count(messages) <= budget:
+        return messages, 0
+    system = [m for m in messages if m.get("role") == "system"]
+    rest = [m for m in messages if m.get("role") != "system"]
+    dropped = 0
+    while len(rest) > 1 and count(system + rest) > budget:
+        rest.pop(0)
+        dropped += 1
+    kept = system + rest
+    over = count(kept) - budget
+    if over > 0 and rest and isinstance(rest[-1].get("content"), str):
+        content = rest[-1]["content"]
+        tokens = max(1, count([rest[-1]]))
+        keep = int(len(content) * max(0, tokens - over) / tokens)
+        rest[-1] = dict(rest[-1], content=content[len(content) - keep:] if keep else "")
+        kept = system + rest
+    return kept, dropped
 
 
 class FallbackError(ValueError):
@@ -63,7 +141,8 @@ class RelayFallback:
                  list_configs: Optional[Callable[[], List[dict]]] = None,
                  load_model: Optional[Callable[[str], Any]] = None,
                  probe: Optional[Callable[[], Optional[str]]] = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic,
+                 model: Optional[str] = None):
         """
         Args:
             config: The ProgramConfig (settings are read live, so a change applies to the next call).
@@ -71,7 +150,10 @@ class RelayFallback:
             list_configs: The local model configs (``key``, ``loadable``...); default: this machine's.
             load_model: Loads a local config by key and returns the model; default: a ModelOrchestrator.
             probe: Returns why the Brain Server is down, or None when it is up; default: ``/api/health``.
+            model: A fixed local model, always on (a CLI ``jarvis`` config's ``fallback_model``);
+                   None reads RELAY_FALLBACK_ENABLED / RELAY_FALLBACK_MODEL (the relay server).
         """
+        self._fixed_model = (model or "").strip() or None
         self.config = config
         self.relay_url = relay_url.rstrip("/")
         self._list_configs = list_configs or self._default_list_configs
@@ -91,10 +173,14 @@ class RelayFallback:
 
     @property
     def enabled(self) -> bool:
+        if self._fixed_model:
+            return True
         return parse_bool(self.config.get(ProgramSetting.RELAY_FALLBACK_ENABLED, False))
 
     @property
     def model(self) -> str:
+        if self._fixed_model:
+            return self._fixed_model
         return str(self.config.get(ProgramSetting.RELAY_FALLBACK_MODEL) or "").strip()
 
     def local_models(self) -> List[str]:
