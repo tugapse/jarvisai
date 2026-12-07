@@ -202,10 +202,11 @@ class ProcessManager:
             try:
                 with open(path, "r") as handle:
                     unlocked = _try_lock(handle, exclusive=False)
-                    if unlocked and not ProcessManager.is_process_running(pid):
-                        os.remove(path)
-                        continue
-                    state = ProcessManager.parse(handle.read())
+                    stale = unlocked and not ProcessManager.is_process_running(pid)
+                    state = {} if stale else ProcessManager.parse(handle.read())
+                if stale:
+                    os.remove(path)  # once closed: Windows cannot delete an open file
+                    continue
             except FileNotFoundError:
                 continue  # its owner shut down while we were listing
             except OSError as e:
@@ -282,13 +283,14 @@ class ProcessManager:
 
     def shutdown(self):
         """
-        Gracefully shuts down the process instance: removes the PID file, then releases the lock.
+        Gracefully shuts down the process instance: removes the PID file and releases the lock.
 
-        Removing first means a lister never sees our file unlocked while it still exists.
+        With flock the file is removed first, so a lister never sees it unlocked while it still
+        exists. Windows has no flock and cannot delete an open file, so there it is closed first;
+        a lister that sees it in between finds the PID alive and keeps it.
         """
-        if self.pid_file and os.path.exists(self.pid_file):
-            os.remove(self.pid_file)
-        self.pid_file = None
+        if fcntl is not None:
+            self._remove_pid_file()
 
         if self.lock_handle is not None:
             try:
@@ -296,3 +298,22 @@ class ProcessManager:
             finally:
                 self.lock_handle.close()
                 self.lock_handle = None
+
+        self._remove_pid_file()
+
+    def _remove_pid_file(self):
+        """
+        Deletes this instance's PID file, once; never raises, as it runs on the way out.
+
+        On Windows a lister reading the file at that moment blocks the delete: the file is then
+        left behind and the next lister removes it, since its process is gone.
+        """
+        if not self.pid_file:
+            return
+        try:
+            os.remove(self.pid_file)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            func.debug(f"ProcessManager: cannot remove {self.pid_file}: {e}")
+        self.pid_file = None
