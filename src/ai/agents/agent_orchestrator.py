@@ -652,11 +652,11 @@ class AgentOrchestrator(Events):
         limit = self._int_setting(self._current_config(), ProgramSetting.AGENT_TOOL_RESULT_MAX_CHARS,
                                   DEFAULT_TOOL_RESULT_MAX_CHARS)
         if limit > 0:
-            # never more than a quarter of the prompt room of the current model (~3.2 chars/token)
+            # never more than half the prompt room of the current model (~3.2 chars/token)
             try:
                 window, reserve = self.context_sentinel.current_limits()
                 if window > reserve:
-                    limit = min(limit, max(2000, int((window - reserve) * 3.2 * 0.25)))
+                    limit = min(limit, max(2000, int((window - reserve) * 3.2 * 0.5)))
             except Exception:
                 pass
         out = []

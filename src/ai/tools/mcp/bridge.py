@@ -495,7 +495,7 @@ class MCPBridge:
             return {"status": "FAILED", "error": str(e) or type(e).__name__}
 
     @staticmethod
-    def _content_to_text(item: Any, max_len: int = 2000) -> str:
+    def _content_to_text(item: Any, max_len: int = 25000) -> str:
         """
         Converts one MCP content block into text for the agent. Binary payloads
         (images, audio, blobs) are summarized: a single screenshot is hundreds of KB
