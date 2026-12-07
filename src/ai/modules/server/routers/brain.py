@@ -4,6 +4,9 @@
 No pairing needed: a relay server asks its Brain Server for it without being paired there, so the
 answer is a summary only (host name, loaded model, engine queue, GPUs, how many instances run).
 Folders, commands and sessions stay behind /api/v1/instances, which needs a paired device.
+
+/api/v1/brain/fallback (paired devices): the relay fallback, a local model that answers while the
+Brain Server is down (see relay_fallback.py). Same settings as ``ai server fallback``.
 """
 
 import asyncio
@@ -11,7 +14,10 @@ import socket
 from collections import Counter
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+
+from ai.modules.server.routers.auth import require_device
 
 import ai.functions as func
 
@@ -21,7 +27,7 @@ router = APIRouter(prefix="/api/v1/brain")
 def machine_status(hub: Any) -> Dict[str, Any]:
     """This machine's summary: what it has loaded, its engine queue, its GPUs and instance counts."""
     from ai.cli.ps import running_instances
-    from ai.services.gpu_advisor import nvidia_gpus
+    from ai.services.gpu_advisor import local_gpus
 
     loaded = bool(hub is not None and getattr(hub.orchestrator, "llm", None) is not None)
     try:
@@ -32,13 +38,16 @@ def machine_status(hub: Any) -> Dict[str, Any]:
         modes = Counter(str(i.get("mode") or "unknown") for i in running_instances())
     except Exception:
         modes = Counter()
+    from ai.services.process_manager import ProcessManager
     return {
         "host": socket.gethostname(),
+        # This server's activity line: what it does and for whom ("busy: 1 generating · for think: ...").
+        "activity": ProcessManager.get_state("activity") or None,
         "model": hub.current_model_id if loaded else None,
         "loaded": loaded,
         "slot": slot,
         "agent_running": bool(getattr(hub, "agent_running", False)) if hub is not None else False,
-        "gpus": nvidia_gpus(),
+        "gpus": local_gpus(),
         "instances": {"total": sum(modes.values()), "by_mode": dict(sorted(modes.items()))},
     }
 
@@ -63,3 +72,67 @@ async def brain_status(request: Request):
         return {"relay": relay, "brain": None, "error": error}
     brain = remote.get("brain") if isinstance(remote, dict) else None
     return {"relay": relay, "brain": brain, "error": None if brain else "The Brain Server sent no status."}
+
+
+class FallbackUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    model: Optional[str] = None
+
+
+def _fallback(request: Request):
+    hub = getattr(request.app.state, "brain_hub", None)
+    fallback = getattr(hub, "fallback", None)
+    if fallback is None:
+        raise HTTPException(status_code=409, detail="Not a relay server: the fallback only applies in relay mode.")
+    return fallback
+
+
+@router.get("/fallback", dependencies=[Depends(require_device)])
+async def fallback_status(request: Request):
+    """``{relay, enabled, model, models, loaded, calls, last}``; 409 when not in relay mode."""
+    fallback = _fallback(request)
+    return await asyncio.to_thread(fallback.status)
+
+
+@router.put("/fallback")
+async def fallback_update(payload: FallbackUpdate, request: Request, device: dict = Depends(require_device)):
+    """Turns the fallback on or off and/or chooses its local model; saved in config.json."""
+    from ai.modules.server.relay_fallback import FallbackError
+    fallback = _fallback(request)
+    try:
+        result = await asyncio.to_thread(fallback.configure, payload.enabled, payload.model)
+    except FallbackError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    auth = getattr(request.app.state, "auth", None)
+    if auth is not None and hasattr(auth, "audit"):
+        auth.audit("relay_fallback", device_id=device.get("device_id"), enabled=result["enabled"],
+                   model=result["model"])
+    return result
+
+
+@router.post("/unload")
+async def brain_unload(request: Request, device: dict = Depends(require_device)):
+    """
+    Frees the model of the machine that runs inference (the System page's Brain panel): this
+    server's, or in relay mode the Brain Server's (sent there with this machine's pairing token).
+    409 while the model is in use. ``{"status": "unloaded", "model": <key or null>, "host": ...}``.
+    """
+    hub = getattr(request.app.state, "brain_hub", None)
+    if hub is None:
+        raise HTTPException(status_code=503, detail="No model hub on this server.")
+    relay: Optional[str] = getattr(hub, "relay_url", None)
+    auth = getattr(request.app.state, "auth", None)
+    if relay:
+        from ai.modules.server.routers.model_configs import _relay
+        result = await asyncio.to_thread(_relay, relay, "POST", "/unload", prefix="/api/v1/model")
+        model = result.get("model") if isinstance(result, dict) else None
+        host = relay
+    else:
+        agents = getattr(request.app.state, "agent_service", None)
+        if (agents is not None and getattr(agents, "busy", False)) or hub.busy:
+            raise HTTPException(status_code=409, detail=f"The model is in use: {hub._describe_usage()}.")
+        model = await asyncio.to_thread(hub.unload_brain)
+        host = socket.gethostname()
+    if auth is not None and hasattr(auth, "audit"):
+        auth.audit("brain_unload", device_id=device.get("device_id"), model=model, host=host)
+    return {"status": "unloaded", "model": model, "host": host}

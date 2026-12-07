@@ -63,8 +63,110 @@ class JarvisAiModel(BaseModel):
         # Connection drops, timeouts and 5xx are retried; then they surface as LLMAPIError,
         # never as an empty "model output" that the agent would treat as malformed.
         self.retry_policy = RetryPolicy.from_config({"timeout": self.time_out}, kargs, kargs.get("model_params") or {})
+        # A relay server sets a RelayFallback here: while the server cannot be reached, calls are
+        # answered by a local model (see ai/modules/server/relay_fallback.py). None = no fallback.
+        self.fallback = None
+        fallback_model = str(kargs.get("fallback_model") or "").strip()
+        if fallback_model:
+            # A CLI config pointing at another machine: answer here with this model while it is down.
+            from ai.config import ProgramConfig
+            from ai.modules.server.relay_fallback import RelayFallback
+            self.fallback = RelayFallback(ProgramConfig.get_current() or ProgramConfig({}), self.base_url,
+                                          model=fallback_model)
 
-    def chat(self, messages: List[Dict[str, str]], images=[],stream: bool = True, options={} ) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
+    def chat(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
+        """
+        Sends the chat to the server, or to the local fallback model while the server cannot be
+        reached (only when a relay set ``fallback`` and turned it on). See ``_chat_remote``.
+        """
+        fallback = self.fallback
+        if fallback is None:
+            return self._chat_remote(messages, images, stream, options)
+        reason = fallback.relay_down()
+        if reason:
+            return self._chat_locally(fallback, reason, messages, images, stream, options)
+        original = [dict(m) for m in messages]  # _chat_remote adds the system prompt in place
+        if not stream:
+            try:
+                return self._chat_remote(messages, images, stream, options)
+            except LLMAPIError as e:
+                if not self._falls_back(fallback, e):
+                    raise
+                return self._chat_locally(fallback, str(e), original, images, stream, options)
+        return self._stream_with_fallback(fallback, self._chat_remote(messages, images, stream, options),
+                                          original, images, options)
+
+    @staticmethod
+    def _falls_back(fallback, error: LLMAPIError) -> bool:
+        """The server went away between the probe and the call, before any output: answer locally."""
+        from ai.modules.server.relay_fallback import connect_failure
+        return not error.partial and fallback.enabled and bool(fallback.model) and connect_failure(error)
+
+    def _stream_with_fallback(self, fallback, remote, original, images, options):
+        try:
+            yield from remote
+        except LLMAPIError as e:
+            if not self._falls_back(fallback, e):
+                raise
+            yield from self._chat_locally(fallback, str(e), original, images, True, options)
+
+    def _chat_locally(self, fallback, reason: str, messages, images, stream: bool, options):
+        """Answers with the relay's local fallback model; its events reach this model's listeners."""
+        try:
+            local = fallback.local_model()
+        except Exception as e:
+            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
+                              f"'{fallback.model}' failed to load: {e}", provider=PROVIDER) from e
+        if images and not getattr(local, "supports_vision", False):
+            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
+                              f"'{fallback.model}' cannot read images.", provider=PROVIDER)
+        local.listeners = self.listeners
+        local.stop_generation_event = self.stop_generation_event
+        local.system_prompt = self.system_prompt
+        messages, trimmed = self._fit_local_context(local, messages)
+        fallback.record(reason)
+        import socket
+        from ai.modules.server.relay_fallback import notify_fallback
+        notify_fallback({"relay": fallback.relay_url, "model": fallback.loaded_key or fallback.model,
+                         "reason": reason, "host": socket.gethostname(), "trimmed": trimmed})
+        result = local.chat(messages, images or [], stream, options)
+        if not stream or isinstance(result, (str, dict)):
+            fallback.touch()
+            return result
+
+        def relay_tokens():
+            try:
+                yield from result
+            finally:
+                fallback.touch()
+        return relay_tokens()
+
+    @staticmethod
+    def _fit_local_context(local, messages):
+        """The messages cut to the local model's context (usually smaller than the server's)."""
+        from ai.modules.server.relay_fallback import estimate_tokens, fit_messages
+        info = getattr(local, "token_info_count", None)
+        window = int(getattr(info, "max_context_window", 0) or 0)
+        if window <= 0:
+            return messages, 0
+        options = getattr(local, "options", None) or {}
+        reserve = int(options.get("max_new_tokens") or getattr(info, "max_output_tokens", 0) or 1024)
+        counter = getattr(local, "get_message_tokens", None)
+
+        def count(items):
+            if callable(counter):
+                try:
+                    return int(counter(items))
+                except Exception:
+                    pass
+            return estimate_tokens(items)
+        fitted, dropped = fit_messages(messages, window - reserve, count)
+        if dropped:
+            func.out(f"[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit "
+                     f"its {window}-token context.", level="WARNING")
+        return fitted, dropped
+
+    def _chat_remote(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
         """
         Executes a chat completion request directly to the custom backend endpoint.
 
@@ -105,11 +207,22 @@ class JarvisAiModel(BaseModel):
         }
         if self.on_busy:
             payload["on_busy"] = self.on_busy
+        payload["client"] = self.client_info()
         payload.update(self.request_sampling(options))
 
         if stream:
             return self._run_streaming_chat(payload)
         return self._run_sync_chat(payload)
+
+    @staticmethod
+    def client_info() -> Dict[str, str]:
+        """This machine and what this process is doing, shown in the server's activity line."""
+        import socket
+        info = {"host": socket.gethostname()}
+        activity = ProcessManager.get_state("activity")
+        if activity and activity not in ("starting", "ready", "online", "running"):
+            info["activity"] = activity
+        return info
 
     # Keys only a whole model config has (ModelParams.to_dict()), never a per-request override.
     _CONFIG_ONLY_KEYS = ("num_ctx", "max_length", "do_sample", "quantization_bits", "use_system_prompt")
@@ -196,6 +309,9 @@ class JarvisAiModel(BaseModel):
 
         try:
             data = call_with_retry(request, self.retry_policy, PROVIDER, self.stop_generation_event)
+            if isinstance(data, dict) and isinstance(data.get("notice"), dict):
+                from ai.modules.server.relay_fallback import notify_fallback
+                notify_fallback(data["notice"], log_unheard=True)
             final_text = data["choices"][0]["message"]["content"] or ""
         except LLMAPIError as e:
             func.error(f"[{PROVIDER}] {e.user_message()}")
@@ -225,6 +341,11 @@ class JarvisAiModel(BaseModel):
                 try:
                     chunk_data = json.loads(data_str)
                 except json.JSONDecodeError:
+                    continue
+                if isinstance(chunk_data, dict) and isinstance(chunk_data.get("notice"), dict):
+                    # The server answered with its own fallback model: pass the notice on.
+                    from ai.modules.server.relay_fallback import notify_fallback
+                    notify_fallback(chunk_data["notice"], log_unheard=True)
                     continue
                 if isinstance(chunk_data, dict) and chunk_data.get("error"):
                     # The server failed mid-generation and reports it in-band.

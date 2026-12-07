@@ -1,5 +1,7 @@
 from pathlib import Path
 import asyncio
+import contextvars
+import functools
 import os
 import json
 import threading
@@ -9,6 +11,8 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 
 import ai.functions as func
+from ai.modules.server.relay_fallback import fallback_notices, notice_text, set_fallback_notifier
+from ai.modules.server.services.client_access import client_label
 from ai.modules.server.brain_hub import BrainHub, ModelLease, ON_BUSY_WAIT
 from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 from ai.modules.server.schemas import ChatCompletionRequest
@@ -205,13 +209,29 @@ class ChatResponseHandler:
         func.debug("Initiating streaming response for chat completion.")
         self._ensure_llm_available("streaming")
 
+        # Calls answered by the relay's local fallback model: sent to the client as "notice" events.
+        notices: List[Dict[str, Any]] = []
+        context = contextvars.copy_context()
+        context.run(set_fallback_notifier, notices.append)
+
+        async def in_context(fn, *args, **kwargs):
+            # Like asyncio.to_thread, in the context that holds this stream's notice listener.
+            loop = asyncio.get_running_loop()
+            return await loop.run_in_executor(None, functools.partial(context.run, fn, *args, **kwargs))
+
+        def notice_events():
+            while notices:
+                notice = notices.pop(0)
+                notice.setdefault("text", notice_text(notice))
+                yield f"data: {json.dumps({'notice': notice})}\n\n"
+
         async def event_generator():
             chunks, finished = None, False
             try:
                 # The engine call and every next() block until the model produces (prompt
                 # processing can take seconds): they run in a worker thread so the event loop keeps
                 # serving other requests (health, stats, other chats) meanwhile.
-                raw_output = await asyncio.to_thread(
+                raw_output = await in_context(
                     self.brain_hub.orchestrator.llm.chat,
                     formatted_messages, images=images or None, stream=True, options=options or {}
                 )
@@ -221,7 +241,9 @@ class ChatResponseHandler:
                 # A whole reply (text, or an action dict) is one chunk; iterating a dict would send its keys.
                 chunks = iter([raw_output]) if isinstance(raw_output, (str, dict)) else iter(raw_output)
                 while True:
-                    chunk = await asyncio.to_thread(next, chunks, _END_OF_STREAM)
+                    chunk = await in_context(next, chunks, _END_OF_STREAM)
+                    for event in notice_events():
+                        yield event
                     if chunk is _END_OF_STREAM:
                         finished = True
                         break
@@ -275,23 +297,27 @@ class ChatResponseHandler:
         func.debug("Initiating non-streaming response for chat completion.")
         self._ensure_llm_available("non-streaming")
 
-        raw_output = self.brain_hub.orchestrator.llm.chat(
-            formatted_messages, images=images or None, stream=False, options=options or {}
-        )
-        # Engines return text, an action dict (a tool call they caught) or a generator of either.
-        if isinstance(raw_output, (str, dict)):
-            response_text = ToolRegistry.as_text(raw_output)
-        else:
-            response_text = "".join(ToolRegistry.as_text(chunk) for chunk in raw_output if chunk)
+        notices: List[Dict[str, Any]] = []
+        with fallback_notices(notices.append):
+            raw_output = self.brain_hub.orchestrator.llm.chat(
+                formatted_messages, images=images or None, stream=False, options=options or {}
+            )
+            # Engines return text, an action dict (a tool call they caught) or a generator of either.
+            if isinstance(raw_output, (str, dict)):
+                response_text = ToolRegistry.as_text(raw_output)
+            else:
+                response_text = "".join(ToolRegistry.as_text(chunk) for chunk in raw_output if chunk)
 
         func.debug(f"Non-streaming response received: '{response_text[:100]}...'")
         self.brain_hub.add_history_message("assistant", response_text)
         self.brain_hub.save_history_to_json(self.brain_hub.history_file)
         func.debug("Assistant response saved to history.")
 
-        return {
-            "choices": [{"message": {"role": "assistant", "content": response_text}}]
-        }
+        result = {"choices": [{"message": {"role": "assistant", "content": response_text}}]}
+        if notices:
+            # Calls answered by the relay's local fallback model (the last one says it all).
+            result["notice"] = dict(notices[-1], text=notice_text(notices[-1]))
+        return result
 
 
 class ChatService:
@@ -385,6 +411,7 @@ class ChatService:
                 system_prompt=resolved_system_prompt,
                 model_config_data=model_config_data,
                 on_busy=getattr(request, "on_busy", None) or ON_BUSY_WAIT,
+                client=client_label(getattr(request, "client", None)),
             )
         except ModelNotFoundError as e:
             func.error(str(e))

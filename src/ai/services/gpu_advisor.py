@@ -2,7 +2,8 @@
 What to do when a local model does not fit in the free GPU memory.
 
 When a load fails with GpuMemoryError, GpuAdvisor tells the user who holds the GPU (other JARVIS
-instances from the process registry, other programs from nvidia-smi) and offers what can be done:
+instances from the process registry, other programs from nvidia-smi, or on Windows the GPU
+performance counters for an AMD GPU) and offers what can be done:
 use a running JARVIS server instead, ask it to switch model (when free, or now), or load the model
 partly on the GPU. It never stops another program.
 """
@@ -101,6 +102,45 @@ def nvidia_gpus(timeout: float = 3.0) -> List[dict]:
     return gpus
 
 
+def amd_snapshot() -> Optional[GpuSnapshot]:
+    """
+    Free/total dedicated memory of the biggest AMD GPU and the processes using it; None without one.
+    Windows only: on Linux an integrated GPU can also use GTT memory, so its VRAM alone would make
+    the load checks refuse layers that fit.
+    """
+    if sys.platform != "win32":
+        return None
+    from ai.services import amd_gpu
+    found = amd_gpu.adapters()
+    if not found:
+        return None
+    gpu = max(found, key=lambda a: a["total_mb"])
+    holders = [GpuHolder(pid, name, used_mb) for pid, name, used_mb in amd_gpu.processes(gpu)]
+    return GpuSnapshot(max(0, gpu["total_mb"] - gpu["used_mb"]), gpu["total_mb"], holders)
+
+
+def gpu_snapshot() -> Optional[GpuSnapshot]:
+    """The memory of the first NVIDIA GPU (nvidia-smi), else of the AMD GPU; None when neither is read."""
+    return nvidia_snapshot() or amd_snapshot()
+
+
+def amd_gpus() -> List[dict]:
+    """Every AMD GPU, as ``nvidia_gpus`` gives them. Empty without one."""
+    from ai.services import amd_gpu
+    return [{
+        "name": a["name"],
+        "memory_used_mb": a["used_mb"],
+        "memory_total_mb": a["total_mb"],
+        "utilization_percent": a["utilization_percent"],
+        "temperature_c": a["temperature_c"],
+    } for a in amd_gpu.adapters()]
+
+
+def local_gpus() -> List[dict]:
+    """This machine's NVIDIA and AMD GPUs, as ``nvidia_gpus`` gives them."""
+    return nvidia_gpus() + amd_gpus()
+
+
 def _gb(mb: int) -> str:
     return f"{mb / 1024:.1f} GB"
 
@@ -121,7 +161,7 @@ class GpuAdvisor:
             model_config: Its loaded config dict.
             system_prompt, tool_registry: Passed on to whichever model gets loaded.
             loader: Builds a model from a config (default EngineManager.load_model_instance).
-            snapshot: GPU state (default nvidia-smi).
+            snapshot: GPU state (default gpu_snapshot: nvidia-smi, else the AMD GPU).
             instances: Live JARVIS instances (default the process registry).
             interactive: Whether the user can answer (default: stdin and stdout are terminals).
             ask: Reads the user's answer.
@@ -138,7 +178,7 @@ class GpuAdvisor:
             from ai.services.engine_manager import EngineManager
             loader = EngineManager.load_model_instance
         self.loader = loader
-        self.snapshot = snapshot or nvidia_snapshot
+        self.snapshot = snapshot or gpu_snapshot
         self.instances = instances or self._registry_instances
         self.interactive = (sys.stdin.isatty() and sys.stdout.isatty()) if interactive is None else interactive
         self.ask = ask

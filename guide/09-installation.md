@@ -16,8 +16,10 @@
 - **Python 3.10–3.13**, with `venv`. It is developed and tested on 3.13; 3.10 is the minimum the code needs (`X | None` annotations, `str.removeprefix`).
 - **Linux** is the main platform. Windows has build scripts and an executable, but gets less testing.
 - Optional, depending on what you use:
-  - an NVIDIA GPU with CUDA for fast local models (GGUF/Transformers) and the voice;
-  - a C/C++ toolchain and CMake to build `llama-cpp-python`;
+  - a GPU for fast local models: NVIDIA (CUDA) for GGUF, Transformers and the voice; AMD or Intel
+    (Vulkan) for GGUF;
+  - a C/C++ toolchain and CMake only to build `llama-cpp-python` from source (the menu installs
+    prebuilt CPU, CUDA and Vulkan builds);
   - Node.js (`npx`) for the shipped MCP servers;
   - PortAudio + libsndfile for the voice;
   - Ollama, or API keys for OpenAI / Gemini, if you use those.
@@ -59,7 +61,7 @@ before loading a model or module.
 
 | Engine | For | Main packages | System packages (Debian / Arch) |
 |--------|-----|---------------|---------------------------------|
-| Llama-CPP GGUF | `gguf` models | `llama-cpp-python`, `huggingface-hub` | `build-essential cmake` / `base-devel cmake` |
+| Llama-CPP GGUF | `gguf` models | `llama-cpp-python`, `huggingface-hub` | Vulkan build: `libvulkan1 mesa-vulkan-drivers` / `vulkan-icd-loader vulkan-radeon`; source builds: `build-essential cmake` / `base-devel cmake` |
 | Transformers (HF) | `causal_lm` models | `torch`, `transformers`, `accelerate`, `bitsandbytes`, … | — |
 | Ollama (Local API) | `ollama` models | `ollama` | `curl` (and Ollama itself) |
 | OpenAI (Cloud API) | `openai` models | `openai` | — |
@@ -73,9 +75,31 @@ The menu checks the system packages and prints the command for your distro when 
 
 ## GPU builds
 
-**GGUF with CUDA.** When installing the GGUF engine, the menu asks whether to enable CUDA, reads
-your CUDA version from `nvidia-smi` and lets you confirm it (13.x, 12.x, 11.4…), then builds
-`llama-cpp-python` for it.
+When you install the GGUF engine, the menu lists the GPUs it finds (and what Vulkan and ROCm see)
+and offers a `llama-cpp-python` build, recommending one:
+
+| Option | When it is recommended | How it installs |
+|--------|------------------------|-----------------|
+| NVIDIA CUDA | an NVIDIA GPU | prebuilt wheel for the CUDA version read from `nvidia-smi` (13.x, 12.x…), or a source build |
+| Vulkan | an AMD or Intel GPU that Vulkan sees | prebuilt wheel; needs only the GPU driver's Vulkan runtime |
+| AMD ROCm / HIP | never (offered when ROCm is installed) | source build for the `gfx` targets `rocminfo` reports |
+| CUDA or Vulkan from source | never | needs a C/C++ toolchain; Vulkan also needs the Vulkan SDK (`glslc`) |
+| CPU only | no supported GPU | prebuilt CPU wheel |
+
+Prebuilt builds are installed with `--only-binary`: if there is no wheel of the pinned version for
+your platform, the install fails instead of quietly compiling a CPU-only engine. After installing,
+the menu loads the engine and shows the GPU it uses (`GPU offload: on`). The build is recorded in
+`installed_engines.json` (`"backend": "vulkan"`) and shown in the menu.
+
+**AMD GPUs.** Vulkan is the simplest choice and the only one for GPUs ROCm doesn't support, such
+as the integrated Radeon of Ryzen APUs. ROCm can be faster on the discrete GPUs it supports, but has
+no prebuilt wheels.
+
+**Integrated GPUs** share the system RAM, but llama.cpp can only use the memory the BIOS/UEFI reserves
+for the GPU, even though Vulkan reports more as free. On Windows JARVIS reads that memory (for NVIDIA it
+uses `nvidia-smi`) and loads fewer layers on the GPU when a model would leave too little free. On an
+integrated GPU, generation speed is close to the CPU's (both share the memory bandwidth); the gain
+is in reading long prompts.
 
 To build by hand (inside `.venv`):
 
@@ -86,15 +110,20 @@ CMAKE_ARGS="-DGGML_CUDA=on -DGGML_CUDA_FORCE_CUBLAS=on -DLLAVA_BUILD=off -DCMAKE
 ```
 
 ```powershell
-# AMD on Windows with Vulkan (needs the Vulkan SDK; VULKAN_SDK and VULKAN_SDK_PATH set)
+# Vulkan, prebuilt (AMD, Intel or NVIDIA; Windows or Linux)
+pip install "llama-cpp-python==0.3.36" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/vulkan --only-binary=llama-cpp-python --force-reinstall --no-cache-dir
+# Vulkan from source (needs the Vulkan SDK)
 $env:CMAKE_ARGS = "-DGGML_VULKAN=on"
 pip install llama-cpp-python --no-cache-dir --force-reinstall --upgrade
 ```
 
 ```bash
-# PyTorch on AMD with DirectML (Windows)
-pip install torch-directml
+# AMD ROCm / HIP from source (Linux; gfx1030 is an example: rocminfo lists yours)
+HIPCXX="$(hipconfig -l)/clang" HIP_PATH="$(hipconfig -R)" CMAKE_ARGS="-DGGML_HIP=on -DGPU_TARGETS=gfx1030" FORCE_CMAKE=1 \
+  pip install llama-cpp-python --no-cache-dir --force-reinstall --upgrade
 ```
+
+The Transformers engine and the voice use PyTorch, which this menu installs for CUDA or the CPU only.
 
 If a model doesn't fit in the GPU when loading, JARVIS offers alternatives instead of crashing
 (see [Models](06-models.md#when-the-model-doesnt-fit-in-the-gpu)).
@@ -154,7 +183,9 @@ files you want refreshed from `~/Ai/system/` and run JARVIS again (see
 |---------|-----|
 | "The engine for X is not installed" | `./run.sh install` and pick that engine. |
 | `llama-cpp-python` fails to build | Install the toolchain (`build-essential cmake` / `base-devel cmake`); for CUDA make sure `nvcc` matches the version you picked. |
-| GGUF runs on the CPU only | It was built without CUDA: reinstall the GGUF engine with CUDA, or build by hand (above). Check `n_gpu_layers` is `-1`. |
+| GGUF runs on the CPU only | It was built without GPU support: reinstall the GGUF engine and pick CUDA (NVIDIA) or Vulkan (AMD/Intel); the menu then shows `GPU offload: on`. Check `n_gpu_layers` is `-1`. |
+| Vulkan build: no GPU / does not load | Update the GPU driver (it brings the Vulkan runtime); on Linux install `libvulkan1 mesa-vulkan-drivers` (`vulkan-icd-loader vulkan-radeon` on Arch). `vulkaninfo --summary` should list the GPU. |
+| GGUF crashes on long prompts on an integrated GPU (Windows Error `0xe06d7363`) | The GPU ran out of its reserved memory: set `n_batch` (e.g. `256`) or fewer `n_gpu_layers` in the model config, or reserve more memory for the GPU in the BIOS/UEFI. |
 | Out of GPU memory | Pick one of the alternatives JARVIS offers, lower `n_ctx`, use a smaller quantization, or use the running server. |
 | `pyaudio` fails to install | Install PortAudio first (`portaudio19-dev` / `portaudio`). |
 | JARVIS waits on stdin | Something left stdin open: pass the prompt with `-m`, or set `AI_STDIN_WAIT=0`. |

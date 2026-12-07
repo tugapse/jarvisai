@@ -127,7 +127,11 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
             f"session_id={payload.session_id!r}"
         )
 
-        from ai.modules.server.services.client_access import viewer
+        from ai.modules.server.services.client_access import requester_name, viewer
+        client = dict(payload.client or {})
+        if not client.get("host"):
+            client["host"] = requester_name(request)  # a browser or an older client: who it is
+        payload.client = client
         return await chat_service.chat_completion(payload, viewer=viewer(request))
 
     @app.get("/api/health")

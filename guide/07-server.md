@@ -70,6 +70,45 @@ Embeddings (long-term memory, knowledge search) also come from the Brain Server
 (`POST /api/v1/embeddings`), so the relay machine never loads the embedding model; the memory
 database itself stays on the relay machine.
 
+### Fallback when the Brain Server is down
+
+A relay can answer with a model of its own machine while the Brain Server cannot be reached. It is
+**off by default**: keep it off on a machine without a GPU, where loading a model is slow.
+
+```bash
+ai server fallback                       # status: on/off, model, calls answered locally, last one
+ai server fallback on agents/gemma4-gguf # turn it on with a local model config
+ai server fallback model small           # choose another local model
+ai server fallback off
+```
+
+The web client's **System** page has the same switch and model choice (paired devices). Both apply
+to the running relay at once and save `RELAY_FALLBACK_ENABLED` / `RELAY_FALLBACK_MODEL` in
+`config.json`; with no relay running, the command only writes `config.json`.
+
+When it is on, every model call first asks the Brain Server (`/api/health`, 2 s to connect).
+Only a server that cannot be reached at all (connection refused, no route, connect timeout, a
+gateway's 502/504) sends the call to the local model; a server that is busy or slow is waited for
+as before. A connection lost *during* an answer is an error, not a fallback, so no text is
+repeated. The next call asks the Brain Server again: the relay goes back to it as soon as it is up.
+
+The local model loads on the first call that needs it and is unloaded after
+`SERVER_IDLE_UNLOAD_MINUTES` without use. While the Brain Server cannot list its models, the
+web UI lists the fallback model.
+
+- **Notice.** A chat answered locally gets a `notice` (`{relay, model, reason, host, trimmed,
+  text}`): an SSE event `data: {"notice": …}` before the text, or a `notice` field in a
+  non-streaming answer; the web chat shows it under the reply. An agent run logs an `info` event
+  (at most once a minute while it lasts). A `jarvis` client passes a server's notice on, so it
+  reaches the end of a chain (CLI → relay → local model); a CLI prints it.
+- **Context.** The local model usually has a smaller window: the oldest messages are left out
+  (system prompts and the last message stay) and the notice says how many.
+- **Embeddings.** With the fallback on, embeddings are computed on this machine while their
+  server cannot be reached, with the same model, so the vectors stay compatible.
+- **Images** are refused unless the local model reads them.
+- The same fallback without a server: `fallback_model` in a `jarvis` model config
+  (see [Models › jarvis](06-models.md#jarvis-brain-server)).
+
 ## Security
 
 The server is meant for your home network (and Tailscale), not the open internet.
@@ -331,7 +370,10 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
 | Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start; `action: "compact"` compacts `session_id` instead of running a turn; `GET`: runs in progress and recently finished), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
-| Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. |
+| Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. A server's activity says who its generations are for: `busy: 1 generating · for think: agent: thinking` (a `jarvis` client sends `client: {host, activity}` with each request; a browser shows its paired device's name or its address). |
+| Brain | `GET /api/v1/brain` (no pairing): `{relay, brain, error}`, `brain` = the machine that runs inference: `host`, `model`, `activity` (its server's activity line), `slot`, `gpus`, `instances`. |
+| Brain unload 🔒 | `POST /api/v1/brain/unload`: frees the model of the machine that runs inference (a relay sends it to its Brain Server with its pairing token); 409 while the model is in use. The System page's Unload button. |
+| Relay fallback 🔒 | `GET /api/v1/brain/fallback`: `{relay, enabled, model, models, loaded, calls, last}` (409 when not a relay). `PUT` with `{enabled?, model?}` turns it on/off or picks the local model (400 for a model that is not a local config); saved in `config.json`. Same as `ai server fallback`. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
 
@@ -345,6 +387,8 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine need no pairing. |
 | `SERVER_ALLOWED_ORIGINS` | `http://localhost:4200` | CORS origins (the frontend dev server). |
 | `SERVER_RELAY_URL` | — | Relay mode target. |
+| `RELAY_FALLBACK_ENABLED` | `false` | Relay mode: answer with `RELAY_FALLBACK_MODEL` while the Brain Server is down (`ai server fallback`). |
+| `RELAY_FALLBACK_MODEL` | — | Local model config of the relay fallback. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |

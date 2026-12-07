@@ -1,5 +1,20 @@
 # Changelog
 
+## [v3.35.0] - 2026-12-07
+
+### Features
+- feat(server): Relay fallback: while the Brain Server cannot be reached, a relay answers with a local model (off by default; `RELAY_FALLBACK_ENABLED` / `RELAY_FALLBACK_MODEL`). Each call probes the Brain Server first (busy is not down), the local model loads on first use and unloads when idle, the history is cut to its context, and embeddings are computed locally with the same model. Turned on/off with `ai server fallback` or the web System page (`GET/PUT /api/v1/brain/fallback`, API level 9)
+- feat(server): Answers from the local fallback model carry a notice: an SSE `notice` event (or `notice` field) in chats, an `info` event in agent runs, printed by the CLI; `jarvis` clients pass a server's notice on
+- feat(models): A `jarvis` model config may set `fallback_model` to answer locally while its server is down
+- feat(server): The server's activity line names who each generation is for (`busy: 1 generating · for think: agent: …`); `jarvis` clients send `client {host, activity}`, browsers show the paired device or address; `/api/v1/brain` returns the brain machine's activity
+- feat(server): `POST /api/v1/brain/unload` frees the brain machine's model (a relay forwards it to its Brain Server); 409 while in use
+- feat(install): Detect AMD GPUs and install llama.cpp with Vulkan
+- feat(frontend): jarvis-web v0.8.0: System page fallback switch and model choice, brain activity line and Unload button; the chat shows the fallback notice under a reply
+
+### Bug Fixes
+- fix(process): Remove the PID file on Windows exit
+- fix(agents): Keep the chat's console handle on Windows across model loads
+
 ## [v3.34.0] - 2026-12-07
 
 ### Features

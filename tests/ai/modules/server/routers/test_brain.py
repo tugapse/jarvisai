@@ -32,7 +32,7 @@ class Hub:
 
 def client(monkeypatch, hub):
     monkeypatch.setattr("ai.cli.ps.running_instances", lambda exclude_pid=None: [dict(i) for i in INSTANCES])
-    monkeypatch.setattr(gpu_advisor, "nvidia_gpus", lambda timeout=3.0: [dict(g) for g in GPUS])
+    monkeypatch.setattr(gpu_advisor, "local_gpus", lambda: [dict(g) for g in GPUS])
     app = FastAPI()
     app.include_router(router)
     app.state.brain_hub = hub
@@ -105,3 +105,57 @@ def test_nvidia_gpus_without_nvidia_smi(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", missing)
     assert gpu_advisor.nvidia_gpus() == []
+
+
+# --- POST /api/v1/brain/unload -------------------------------------------------------
+
+import pytest
+from ai.modules.server.routers.auth import require_device
+
+
+class UnloadHub(Hub):
+    def __init__(self, busy=False, relay=None):
+        super().__init__()
+        self.busy = busy
+        self.relay_url = relay
+        self.unloaded = 0
+
+    def unload_brain(self):
+        self.unloaded += 1
+        return "agents/default"
+
+    def _describe_usage(self):
+        return "1 generating"
+
+
+def unload_client(hub):
+    app = FastAPI()
+    app.include_router(router)
+    app.state.brain_hub = hub
+    app.dependency_overrides[require_device] = lambda: {"device_id": "t"}
+    return TestClient(app)
+
+
+def test_unload_frees_this_servers_model():
+    hub = UnloadHub()
+    body = unload_client(hub).post("/api/v1/brain/unload").json()
+    assert body["model"] == "agents/default" and hub.unloaded == 1
+
+
+def test_unload_refused_while_in_use():
+    hub = UnloadHub(busy=True)
+    response = unload_client(hub).post("/api/v1/brain/unload")
+    assert response.status_code == 409 and "1 generating" in response.json()["detail"] and hub.unloaded == 0
+
+
+def test_relay_unloads_the_brain_servers_model(monkeypatch):
+    calls = []
+
+    def relay(url, method, path, prefix="", **kwargs):
+        calls.append((url, method, prefix + path))
+        return {"status": "unloaded", "model": "big"}
+    monkeypatch.setattr("ai.modules.server.routers.model_configs._relay", relay)
+    hub = UnloadHub(relay="http://brain:9999")
+    body = unload_client(hub).post("/api/v1/brain/unload").json()
+    assert calls == [("http://brain:9999", "POST", "/api/v1/model/unload")]
+    assert body == {"status": "unloaded", "model": "big", "host": "http://brain:9999"} and hub.unloaded == 0
