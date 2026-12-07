@@ -64,6 +64,7 @@ class EngineManager:
             ModelType.SEQ2SEQ_LM: "transformers",
             ModelType.OPEN_AI: "openai",
             ModelType.GEMINI: "gemini",
+            ModelType.SD_CPP: "sd_cpp",
             EngineType.GEMINI_API: "gemini_api",
             EngineType.GEMINI_VERTEX: "gemini_vertex",
             EngineType.VOICE_ENGINE:"voice_engine",
@@ -116,6 +117,17 @@ class EngineManager:
                 "quantization_bits": 0
             }
         }
+
+        if model_type == ModelType.SD_CPP:
+            return {
+                "model_name": model_name,
+                "model_type": model_type.value,
+                "model_properties": {
+                    "files": {"diffusion_model_path": {"repo_id": "", "filename": ""}, "llm_path": "", "vae_path": ""},
+                    "engine_options": {"offload_params_to_cpu": True, "diffusion_flash_attn": True},
+                    "defaults": {"width": 1024, "height": 1024, "steps": 8, "cfg_scale": 1.0},
+                },
+            }
 
         if model_type == ModelType.SEQ2SEQ_LM:
             config["model_properties"]["temperature"] = 0.9

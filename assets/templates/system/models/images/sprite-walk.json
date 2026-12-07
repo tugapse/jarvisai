@@ -1,0 +1,27 @@
+{
+  "model_name": "sprite-walk",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "files": {
+      "diffusion_model_path": {"repo_id": "leejet/FLUX.2-klein-base-4B-GGUF", "filename": "flux-2-klein-base-4b-Q8_0.gguf"},
+      "llm_path": {"repo_id": "unsloth/Qwen3-4B-GGUF", "filename": "Qwen3-4B-Q4_K_M.gguf"},
+      "vae_path": {"repo_id": "Comfy-Org/Flux-2-Klein-4B", "filename": "split_files/vae/flux2-vae.safetensors"}
+    },
+    "loras": [
+      {"repo_id": "svntax-dev/pixel_spritesheet_4walk_small_lora_v1", "filename": "pixel_4walk_small_flux2_klein_base_4b_v1.safetensors", "strength": 1.0}
+    ],
+    "prompt_template": "A pixel art spritesheet of {prompt}. The spritesheet is a 4 by 4 grid of four rows of frames - first row is 3 walking frames facing down and 1 frame both arms raised, second row is 3 walking frames facing left and 1 frame jumping left, third row is 3 walking frames facing right and 1 frame jumping right, fourth row is 3 walking frames back view facing up and 1 frame lying on floor.",
+    "ref_prompt_template": "Create a pixel art spritesheet of the character in the image ({prompt}). The spritesheet is a 4 by 4 grid of four rows of frames - first row is 3 walking frames facing down and 1 frame both arms raised, second row is 3 walking frames facing left and 1 frame jumping left, third row is 3 walking frames facing right and 1 frame jumping right, fourth row is 3 walking frames back view facing up and 1 frame lying on floor.",
+    "engine_options": {
+      "offload_params_to_cpu": true,
+      "diffusion_flash_attn": true
+    },
+    "defaults": {
+      "width": 512,
+      "height": 512,
+      "steps": 20,
+      "cfg_scale": 5.0,
+      "sample_method": "euler"
+    }
+  }
+}

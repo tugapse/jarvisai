@@ -274,6 +274,8 @@ ai COMMAND --help            help for one command
 | `ai models list` | Available model configs (user and system). |
 | `ai models status` / `load NAME` / `unload` | What the JARVIS server on this machine has loaded; load a config there now (`--no-wait`, `--force`), or free it. `--server PORT` when several run. |
 | `ai models generate NAME --type TYPE` | New model config in `user/models/`. Types: `ollama`, `causal_lm`, `seq2seq_lm`, `gguf`, `gemini`, `openai`, `jarvis`. An existing config is kept unless you add `--force`. |
+| `ai image PROMPT` | Generate images on the Brain Server (a relay forwards it). Options: `-o FILE`, `--model NAME`, `--size WxH`, `--steps`, `--cfg`, `--seed`, `--negative`, `-n 1-4`, `--force`, `--list`, `--server PORT\|URL`. See [Images](11-images.md#ai-image). |
+| `ai sprite DESCRIPTION` | Pixel-art sprites: a 4-direction walk sheet (default), one sprite (`--single`) or a side-view table of animations (`--table`, `--actions`, `--mirror`, `--cell`, `--height`). Options: `-o BASE`, `--ref IMAGE`, `--pixels`, `--palette`, `--preview`, `--tolerance`, `--seed`, `--steps`, `--model`, `--force`, `--server`. See [Images](11-images.md#ai-sprite). |
 | `ai tools create NAME` | Skeleton for your own tool in `user/tools/`. |
 | `ai mcp list` / `enable NAME` / `disable NAME` | MCP servers (browser, GitHub…): shipped disabled, turn on what you use. |
 | `ai server` | Start the Brain Server. `--relay URL`: run here, inference on the Brain Server at URL. `--modules ...`: server sub-modules. |

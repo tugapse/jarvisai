@@ -85,6 +85,10 @@ class BrainHub:
         self._generations = 0           # chat generations holding a ModelLease
         self._leases: List[ModelLease] = []  # those leases, for who they generate
         self._agent_runs = 0            # web agent runs in progress; each uses the model for its whole run
+        # Image generation: the image model takes the GPU instead of the LLM, never beside it.
+        self.image_engine = None        # SdCppImageEngine while an image model is loaded
+        self._image_jobs = 0            # image requests loading or generating
+        self._image_clients: List[str] = []  # who they generate for, for the activity line
         self.knowledge_building = False  # a knowledge build (server API) uses the model
         self._swap_target: Optional[str] = None
         self._cancel_hooks: List[Callable[[], None]] = []
@@ -249,8 +253,8 @@ class BrainHub:
 
     @property
     def busy(self) -> bool:
-        """True while any chat generation or agent run uses the loaded model."""
-        return self._generations > 0 or self.agent_running
+        """True while any chat generation, agent run or image request uses the loaded model."""
+        return self._generations > 0 or self.agent_running or self._image_jobs > 0
 
     def add_cancel_hook(self, hook: Callable[[], None]) -> None:
         """Registers a callable that cancels long-running work (an agent run) for a forced swap."""
@@ -335,8 +339,11 @@ class BrainHub:
                 if usage["queued"]:
                     text += f", {usage['queued']} queued"
                 parts.append(text)
+        if self._image_jobs:
+            parts.append("1 image request" if self._image_jobs == 1 else f"{self._image_jobs} image requests")
         text = " and ".join(parts) or "nothing"
-        clients = list(dict.fromkeys(lease.client for lease in self._leases if lease.client))
+        clients = list(dict.fromkeys([lease.client for lease in self._leases if lease.client]
+                                     + [c for c in self._image_clients if c]))
         if clients:
             text += f" · for {'; '.join(clients)}"
         return text
@@ -350,7 +357,8 @@ class BrainHub:
         if self.busy:
             text = f"busy: {self._describe_usage()}"
         else:
-            text = f"idle ({self.current_model_id})" if self.current_model_id else "idle (no model)"
+            loaded = self.current_model_id or (self.image_engine.key if self.image_engine is not None else None)
+            text = f"idle ({loaded})" if loaded else "idle (no model)"
         if self._swap_target:
             text += f", swap to {self._swap_target} pending"
         ProcessManager.set_state("activity", text)
@@ -379,6 +387,8 @@ class BrainHub:
             stop_event = getattr(self.orchestrator.llm, "stop_generation_event", None)
             if stop_event is not None:
                 stop_event.set()
+            if self.image_engine is not None and self._image_jobs:
+                self.image_engine.cancel()
             timeout = self.FORCE_STOP_TIMEOUT
 
         func.out(f"BrainHub: {current} is in use by {self._describe_usage()}; swap to {key} waits.")
@@ -468,6 +478,13 @@ class BrainHub:
                 if llm is not None:
                     func.out(f"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key}")
                     self.unload_brain()
+            elif self.image_engine is not None:
+                if self._image_jobs:
+                    self._wait_until_idle(key, on_busy)
+                    llm = self.orchestrator.llm
+                    if llm is not None and self.current_model_id == key:
+                        return llm  # another waiter already loaded it
+                self._unload_image()
 
             try:
                 self.orchestrator.load(
@@ -507,19 +524,136 @@ class BrainHub:
             The key of the model that was unloaded, or None when none was loaded.
         """
         with self._lock:
+            image_key = self._unload_image()
             llm = self.orchestrator.llm
             model_id = self.current_model_id
             self.orchestrator.llm = None
             self.orchestrator.active_model_name = ""
             self.current_model_id = None
             if llm is None:
-                return None
+                return image_key
             func.out(f"BrainHub: Unloading {model_id or 'unknown'}...")
             try:
                 llm.unload()
             except Exception as e:
                 func.error(f"BrainHub: Unload of {model_id or 'unknown'} failed: {e}")
             return model_id
+
+    # --- image generation -----------------------------------------------------------------
+
+    def _image_config(self, key: str):
+        from ai.core.images.image_config import ImageConfigError, ImageModelConfig
+        path = self.orchestrator.find_config_file(key)
+        if path is None:
+            available = ", ".join(c["key"] for c in self.list_image_models()) or "none"
+            raise ModelNotFoundError(f"Image model '{key}' not found. Available: {available}")
+        try:
+            return ImageModelConfig.from_dict(EngineManager.load_config(path), key)
+        except ImageConfigError as e:
+            raise ModelLoadError(str(e)) from e
+        except Exception as e:
+            raise ModelLoadError(f"Invalid model config '{path}': {e}") from e
+
+    def list_image_models(self) -> list:
+        """The image model configs (``model_type`` sd_cpp), as list_model_configs lists them."""
+        from ai.core.images.image_config import IMAGE_MODEL_TYPES
+        return [c for c in self.list_model_configs() if str(c.get("model_type", "")).lower() in IMAGE_MODEL_TYPES]
+
+    def _unload_image(self) -> Optional[str]:
+        """Stops the image model's worker (freeing its GPU memory). Returns its key, or None."""
+        with self._lock:
+            engine, self.image_engine = self.image_engine, None
+            if engine is None:
+                return None
+            func.out(f"BrainHub: Unloading image model {engine.key}...")
+            try:
+                engine.unload()
+            except Exception as e:
+                func.error(f"BrainHub: Unload of image model {engine.key} failed: {e}")
+            ProcessManager.set_state("model", "")
+            return engine.key
+
+    def generate_image(self, model_id: Optional[str], request: dict, on_busy: str = ON_BUSY_WAIT,
+                       client: str = "", on_progress: Optional[Callable[[dict], None]] = None) -> dict:
+        """
+        Generates images with image model ``model_id`` (default DEFAULT_IMAGE_MODEL).
+
+        The image model and the LLM never share the GPU: a loaded LLM is unloaded first (waiting,
+        refusing or cancelling its work per ``on_busy``, as a model swap does), and the next chat
+        request unloads the image model again. Loading and generating run outside the hub lock;
+        while they run the hub is busy, so no swap can pull the model away.
+
+        Args:
+            request: prompt, negative_prompt, n, size or width/height, steps, cfg_scale, seed,
+                     sample_method (see image_config.build_job).
+            on_progress: called with the worker's ``loading`` / ``progress`` events.
+
+        Returns:
+            ``{model, images: [{png_b64, seed}], width, height, steps, load_s, generate_s}``.
+
+        Raises:
+            ModelNotFoundError, ModelLoadError, ModelBusyError, ImageConfigError (bad request),
+            ImageEngineError (the worker failed).
+        """
+        from ai.core.images.image_config import DEFAULT_IMAGE_MODEL, build_job
+        from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
+
+        if self.relay_url:
+            raise ModelLoadError("A relay server sends image requests to its Brain Server.")
+        from ai.entities.model_enums import ModelType
+        if not EngineManager.is_engine_installed(ModelType.SD_CPP):
+            raise ModelLoadError("The image engine (stable-diffusion.cpp) is not installed on this server: "
+                                 "run 'ai install' and pick 'Image generation'.")
+        key = self.model_key(model_id or DEFAULT_IMAGE_MODEL)
+        config = self._image_config(key)
+        job = build_job(config, request)
+
+        with self._lock:
+            if self._swap_target and self._swap_target != key:
+                self._idle.wait_for(lambda: self._swap_target is None, timeout=self.SWAP_WAIT_TIMEOUT)
+            if self.orchestrator.llm is not None:
+                if self.busy:
+                    self._wait_until_idle(key, on_busy)
+                if self.orchestrator.llm is not None:
+                    func.out(f"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key} (image)")
+                    self.unload_brain()
+                    ProcessManager.set_state("model", "")
+            if self.image_engine is not None and self.image_engine.key != key:
+                if self._image_jobs:
+                    self._wait_until_idle(key, on_busy)
+                self._unload_image()
+            if self.image_engine is None:
+                self.image_engine = SdCppImageEngine(key, config)
+            engine = self.image_engine
+            self._image_jobs += 1
+            self._image_clients.append(client)
+            self._publish_activity()
+
+        try:
+            fresh = engine.load_s is None
+            if fresh:
+                func.out(f"BrainHub: Loading image model {key}...")
+            load_s = engine.load(on_progress)
+            if fresh:
+                ProcessManager.set_state("model", key)
+                func.out(f"BrainHub: image model {key} is now HOT ({load_s:g}s).")
+            result = engine.generate(job, on_progress)
+        except ImageEngineError:
+            with self._lock:
+                if self.image_engine is engine and not engine.alive:
+                    self.image_engine = None  # a dead worker: the next request starts a new one
+            raise
+        finally:
+            with self._lock:
+                self._image_jobs = max(0, self._image_jobs - 1)
+                if client in self._image_clients:
+                    self._image_clients.remove(client)
+                self._idle.notify_all()
+                self._publish_activity()
+
+        return {"model": key, "images": result.get("images") or [], "width": job["width"],
+                "height": job["height"], "steps": job["steps"], "load_s": load_s if fresh else 0.0,
+                "generate_s": result.get("generate_s"), "vae_tiling": bool(result.get("vae_tiling"))}
 
     # --- idle unload ----------------------------------------------------------------------
 
@@ -557,7 +691,8 @@ class BrainHub:
         if limit <= 0:
             return None
         with self._lock:
-            if self.orchestrator.llm is None or self.busy or self._swap_target or self.knowledge_building:
+            if ((self.orchestrator.llm is None and self.image_engine is None) or self.busy or self._swap_target
+                    or self.knowledge_building):
                 return None
             idle = self._clock() - self._last_activity
             if idle < limit:
@@ -615,8 +750,12 @@ class BrainHub:
 
     @staticmethod
     def is_loadable(config_data: dict) -> bool:
-        """A server can load any engine except ``jarvis``, which is a client of this server."""
-        return str(config_data.get("model_type", "")).lower() != "jarvis"
+        """
+        Whether a config is a chat model the server can load: any engine except ``jarvis`` (a client
+        of this server) and image models (they go through generate_image).
+        """
+        from ai.core.images.image_config import is_image_config
+        return str(config_data.get("model_type", "")).lower() != "jarvis" and not is_image_config(config_data)
 
     @staticmethod
     def has_vision(config_data: dict) -> bool:
