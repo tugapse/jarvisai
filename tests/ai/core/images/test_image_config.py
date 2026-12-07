@@ -98,3 +98,52 @@ class TestResolveFile:
         path = resolve_file({"repo_id": "a/b", "filename": "m.gguf"},
                             download=lambda **kw: calls.append(kw) or "/cache/m.gguf")
         assert path == "/cache/m.gguf" and calls == [{"repo_id": "a/b", "filename": "m.gguf"}]
+
+
+class TestTemplatesLorasRefs:
+    def make(self, **props):
+        return ImageModelConfig.from_dict(config_dict(**props), "k")
+
+    def test_prompt_template(self):
+        config = self.make(prompt_template="pixel art sprite, {prompt}, game asset")
+        assert build_job(config, {"prompt": "a knight"})["prompt"] == "pixel art sprite, a knight, game asset"
+        assert build_job(config, {"prompt": "a knight", "raw_prompt": True})["prompt"] == "a knight"
+
+    def test_ref_template_wins_with_refs(self):
+        import base64
+        png = base64.b64encode(b"\x89PNG\r\n\x1a\nrest").decode()
+        config = self.make(prompt_template="T {prompt}", ref_prompt_template="R {prompt}")
+        job = build_job(config, {"prompt": "x", "ref_images": [png]})
+        assert job["prompt"] == "R x" and job["ref_images"] == [png]
+        assert build_job(config, {"prompt": "x"})["prompt"] == "T x"
+
+    @pytest.mark.parametrize("props, message", [
+        ({"prompt_template": "no placeholder"}, "needs a {prompt}"),
+        ({"loras": [{"strength": 1}]}, "each lora needs"),
+        ({"loras": [{"path": "/l", "strength": "big"}]}, "strength must be"),
+        ({"loras": "x"}, "must be a list"),
+    ])
+    def test_bad_config(self, props, message):
+        with pytest.raises(ImageConfigError, match=message):
+            self.make(**props)
+
+    @pytest.mark.parametrize("refs, message", [
+        (["!!!"], "not valid base64"),
+        (["aGVsbG8="], "PNG, JPEG or WebP"),
+        (["iVBORw0KGgo="] * 5, "at most 4"),
+    ])
+    def test_bad_refs(self, refs, message):
+        with pytest.raises(ImageConfigError, match=message):
+            build_job(self.make(), {"prompt": "x", "ref_images": refs})
+
+    def test_data_url_ref(self):
+        job = build_job(self.make(), {"prompt": "x", "ref_images": ["data:image/png;base64,iVBORw0KGgo="]})
+        assert job["ref_images"] == ["iVBORw0KGgo="]
+
+    def test_shipped_sprite_configs_are_valid(self):
+        import json, os
+        folder = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "assets", "templates", "system",
+                              "models", "images")
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name)) as f:
+                ImageModelConfig.from_dict(json.load(f), name)

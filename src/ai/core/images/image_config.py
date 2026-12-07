@@ -20,6 +20,12 @@ A config lives with the other model configs, under ``images/`` by convention::
 ``files`` keys are stable-diffusion-cpp-python's ``StableDiffusion`` path arguments; each value is
 a local path or a Hugging Face file (downloaded once into the HF cache). ``engine_options`` go to
 the same constructor; ``defaults`` fill what a request leaves out.
+
+Optional:
+  ``loras``: ``[{"repo_id", "filename", "strength"} | {"path", "strength"}]``, applied to every image.
+  ``prompt_template``: e.g. ``"pixel art sprite, {prompt}, game asset"``; the request's prompt goes in
+  ``{prompt}`` (a request with ``raw_prompt: true`` skips it).
+  ``ref_prompt_template``: the template used instead when the request sends ``ref_images``.
 """
 
 import os
@@ -45,6 +51,8 @@ MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16
 MAX_IMAGES = 4
 MAX_STEPS = 100
 MAX_PROMPT_CHARS = 4000
+MAX_REF_IMAGES = 4
+MAX_REF_IMAGE_BYTES = 8 * 1024 * 1024
 # VAE tiling "auto": decode in tiles when the GPU has less free memory than this. Decoding 1024x1024
 # without tiles needs ~6.7 GB of compute buffer (measured on an RTX 4060 with Z-Image and FLUX.2).
 VAE_TILING_MIN_FREE_MB = 7500
@@ -68,6 +76,9 @@ class ImageModelConfig:
     files: Dict[str, FileSpec]
     engine_options: Dict[str, Any] = field(default_factory=dict)
     defaults: Dict[str, Any] = field(default_factory=dict)
+    loras: list = field(default_factory=list)
+    prompt_template: str = ""
+    ref_prompt_template: str = ""
 
     @classmethod
     def from_dict(cls, data: dict, key: str = "") -> "ImageModelConfig":
@@ -93,12 +104,29 @@ class ImageModelConfig:
         unknown = [k for k in options if k not in ENGINE_OPTION_KEYS]
         if unknown:
             raise ImageConfigError(f"Image model '{key}': unknown engine_options {unknown}.")
+        loras = props.get("loras") or []
+        if not isinstance(loras, list):
+            raise ImageConfigError(f"Image model '{key}': loras must be a list.")
+        for lora in loras:
+            if not isinstance(lora, dict) or not (lora.get("path") or (lora.get("repo_id") and lora.get("filename"))):
+                raise ImageConfigError(f"Image model '{key}': each lora needs path, or repo_id and filename.")
+            try:
+                float(lora.get("strength", 1.0))
+            except (TypeError, ValueError):
+                raise ImageConfigError(f"Image model '{key}': lora strength must be a number.")
+        template = str(props.get("prompt_template") or "")
+        ref_template = str(props.get("ref_prompt_template") or "")
+        for name, value in (("prompt_template", template), ("ref_prompt_template", ref_template)):
+            if value and "{prompt}" not in value:
+                raise ImageConfigError(f"Image model '{key}': {name} needs a {{prompt}} placeholder.")
         return cls(name=str(data.get("model_name") or key), files=dict(files),
-                   engine_options=dict(options), defaults=dict(props.get("defaults") or {}))
+                   engine_options=dict(options), defaults=dict(props.get("defaults") or {}),
+                   loras=list(loras), prompt_template=template, ref_prompt_template=ref_template)
 
     def to_worker(self) -> dict:
         """What the worker process needs to load the model (plain JSON)."""
-        return {"name": self.name, "files": self.files, "engine_options": self.engine_options}
+        return {"name": self.name, "files": self.files, "engine_options": self.engine_options,
+                "loras": self.loras}
 
 
 def parse_size(size: Optional[str]) -> Optional[tuple]:
@@ -133,6 +161,9 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     prompt = str(request.get("prompt") or "").strip()
     if not prompt:
         raise ImageConfigError("The prompt is empty.")
+    template = (config.ref_prompt_template if request.get("ref_images") else "") or config.prompt_template
+    if template and not request.get("raw_prompt"):
+        prompt = template.replace("{prompt}", prompt)
     if len(prompt) > MAX_PROMPT_CHARS:
         raise ImageConfigError(f"The prompt is longer than {MAX_PROMPT_CHARS} characters.")
 
@@ -166,7 +197,33 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     sample_method = pick("sample_method")
     if sample_method:
         job["sample_method"] = str(sample_method)
+    refs = request.get("ref_images") or []
+    if refs:
+        job["ref_images"] = check_ref_images(refs)
     return job
+
+
+def check_ref_images(refs) -> list:
+    """Reference images as base64 PNG/JPEG/WebP strings: at most MAX_REF_IMAGES, each a real image."""
+    import base64
+    import binascii
+    if not isinstance(refs, list) or len(refs) > MAX_REF_IMAGES:
+        raise ImageConfigError(f"ref_images must be a list of at most {MAX_REF_IMAGES} base64 images.")
+    checked = []
+    for index, ref in enumerate(refs, 1):
+        data = str(ref or "")
+        if data.startswith("data:"):
+            data = data.split(",", 1)[-1]  # data URL
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ImageConfigError(f"ref_images[{index}] is not valid base64.")
+        if len(raw) > MAX_REF_IMAGE_BYTES:
+            raise ImageConfigError(f"ref_images[{index}] is larger than {MAX_REF_IMAGE_BYTES // (1024 * 1024)} MB.")
+        if not (raw.startswith(b"\x89PNG") or raw.startswith(b"\xff\xd8") or raw[8:12] == b"WEBP"):
+            raise ImageConfigError(f"ref_images[{index}] must be a PNG, JPEG or WebP image.")
+        checked.append(data)
+    return checked
 
 
 def resolve_file(spec: FileSpec, download=None) -> str:

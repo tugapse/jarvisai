@@ -150,3 +150,23 @@ def test_worker_dies_with_a_killed_parent(tmp_path, monkeypatch):
         time.sleep(0.1)
     os.kill(worker_pid, signal.SIGKILL)
     pytest.fail("the worker outlived its killed parent")
+
+
+def test_loras_become_prompt_tags_and_refs_are_images(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", FAKE_SD)
+    record = tmp_path / "record.json"
+    monkeypatch.setenv("FAKE_SD_RECORD", str(record))
+    model, lora = tmp_path / "m.gguf", tmp_path / "pixel.safetensors"
+    model.write_bytes(b"x"), lora.write_bytes(b"x")
+    config = ImageModelConfig.from_dict({"model_type": "sd_cpp", "model_properties": {
+        "files": {"diffusion_model_path": str(model)}, "loras": [{"path": str(lora), "strength": 0.8}]}}, "k")
+    ref = io.BytesIO()
+    Image.new("RGB", (40, 20), (1, 2, 3)).save(ref, format="PNG")
+    engine = SdCppImageEngine("k", config)
+    try:
+        engine.load()
+        engine.generate(job(ref_images=[base64.b64encode(ref.getvalue()).decode()]))
+    finally:
+        engine.unload()
+    seen = json.loads(record.read_text())
+    assert seen["prompt"] == f"a fox <lora:{lora}:0.8>" and seen["ref_sizes"] == [[40, 20]]

@@ -267,6 +267,29 @@ both Apache 2.0 and sized for an 8 GB GPU:
   `vae_tiling_min_free_mb` (default 7500), for example while a speech-to-text model holds part of
   it. `true` / `false` force it either way; a request may send its own value.
 
+Optional keys: `loras` (`[{"repo_id", "filename", "strength"}]` or `{"path", "strength"}`, applied to
+every image), `prompt_template` (`"pixel art sprite, {prompt}, game asset"`; a request with
+`raw_prompt: true` skips it) and `ref_prompt_template` (used instead when the request sends
+`ref_images`: base64 images the model uses as references, e.g. a character to keep consistent).
+
+### Sprites
+
+Two more image configs make pixel-art sprites, and `ai sprite` turns their output into real pixel art
+on the client: k-centroid downscale to the art's pixel grid, a transparent background (flood fill from
+each frame's border), a reduced palette, and an Aseprite-style JSON with the frames and animation
+tags (Godot, Unity, Phaser... import it).
+
+| Config | Model + LoRA | Output |
+|--------|--------------|--------|
+| `images/sprite-walk` | FLUX.2 klein base 4B + [pixel_spritesheet_4walk](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_small_lora_v1) (Apache 2.0) | 4x4 sheet of 32x32 frames: walk down/left/right/up (3 frames each), arms up, jump left/right, lying |
+| `images/pixel-art` | FLUX.2 klein 4B + [pixel-art-lora](https://huggingface.co/Limbicnation/pixel-art-lora) (Apache 2.0) | one sprite (`--single`, `--pixels 64`) |
+
+```bash
+ai sprite "a knight in metal armor with a red plume"     # knight...png (128x128), .json, @4x.png, -raw.png
+ai sprite "a witch" --ref witch.png --palette 16          # walk sheet of the character in an image
+ai sprite "a slime monster" --single --pixels 64
+```
+
 **The LLM and the image model never share the GPU.** An image request unloads the chat model first.
 If the chat model is busy, the request waits for it, or with `on_busy` refuses (`fail`) or cancels
 the work (`force`). The next chat request unloads the image model again. The idle unloader and

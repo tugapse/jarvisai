@@ -65,3 +65,49 @@ def test_missing_prompt_exits(monkeypatch):
     with pytest.raises(SystemExit) as done:
         image.image_command(None, parse("--server", "http://brain:9999"), None)
     assert done.value.code == 2
+
+
+class TestSprite:
+    def parse(self, *argv):
+        from ai.cli import sprite
+        args = build_parser().parse_args(["sprite", *argv])
+        for key, value in sprite.DEFAULTS.items():
+            if not hasattr(args, key):
+                setattr(args, key, value)
+        return args
+
+    def test_walk_request(self):
+        from ai.cli import sprite
+        body = sprite.build_request(self.parse("a knight", "--seed", "3"), "QUJD")
+        assert body == {"prompt": "a knight", "model": "images/sprite-walk", "seed": 3, "ref_images": ["QUJD"]}
+
+    def test_single_request(self):
+        from ai.cli import sprite
+        assert sprite.build_request(self.parse("a slime", "--single"), None)["model"] == "images/pixel-art"
+
+    def test_slug(self):
+        from ai.cli import sprite
+        assert sprite.slug("A Knight, with a RED plume!") == "a-knight-with-a-red-plume"
+
+    def test_end_to_end_writes_sheet_json_preview_raw(self, tmp_path, monkeypatch):
+        import io
+        from PIL import Image
+        from ai.cli import sprite
+        raw = Image.new("RGB", (512, 512), (250, 250, 250))
+        for r in range(4):
+            for c in range(4):
+                raw.paste((200, 30, 30), (c * 128 + 40, r * 128 + 32, c * 128 + 88, r * 128 + 96))
+        buffer = io.BytesIO()
+        raw.save(buffer, format="PNG")
+        png = base64.b64encode(buffer.getvalue()).decode()
+        import httpx
+        monkeypatch.setattr(httpx, "request", lambda *a, **k: SimpleNamespace(status_code=200, json=lambda: {
+            "model": "images/sprite-walk", "data": [{"b64_json": png, "seed": 5}]}))
+        base = tmp_path / "out" / "knight"
+        with pytest.raises(SystemExit) as done:
+            sprite.sprite_command(None, self.parse("a knight", "-o", str(base), "--server", "http://b:9999"), None)
+        assert done.value.code == 0
+        sheet = Image.open(f"{base}.png")
+        assert sheet.size == (128, 128) and sheet.getpixel((0, 0))[3] == 0 and sheet.getpixel((16, 16))[3] == 255
+        assert Image.open(f"{base}@4x.png").size == (512, 512) and Image.open(f"{base}-raw.png").size == (512, 512)
+        assert len(json.loads(open(f"{base}.json").read())["frames"]) == 16

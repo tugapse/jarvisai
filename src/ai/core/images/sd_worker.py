@@ -24,6 +24,12 @@ import sys
 import time
 
 
+def open_b64_image(data: str):
+    from PIL import Image
+    image = Image.open(io.BytesIO(base64.b64decode(data)))
+    return image.convert("RGB")
+
+
 def free_vram_mb():
     """Free memory of the first NVIDIA GPU in MB (nvidia-smi), or None when it cannot be read."""
     try:
@@ -47,6 +53,7 @@ class Worker:
     def __init__(self, out):
         self._out = out
         self.sd = None
+        self.lora_tags = ""  # "<lora:/path:1.0> ..." appended to every prompt
         self.image_index = 0
 
     def send(self, event: str, **data) -> None:
@@ -63,6 +70,13 @@ class Worker:
             label = spec if isinstance(spec, str) else f"{spec['repo_id']}/{spec['filename']}"
             self.send("loading", detail=f"file {label}")
             paths[key] = resolve_file(spec)
+        tags = []
+        for lora in config.get("loras") or []:
+            spec = lora.get("path") or {"repo_id": lora["repo_id"], "filename": lora["filename"]}
+            label = spec if isinstance(spec, str) else f"{spec['repo_id']}/{spec['filename']}"
+            self.send("loading", detail=f"lora {label}")
+            tags.append(f"<lora:{resolve_file(spec)}:{float(lora.get('strength', 1.0)):g}>")
+        self.lora_tags = " ".join(tags)
         self.send("loading", detail="model")
         self.sd = StableDiffusion(**paths, **(config.get("engine_options") or {}))
         self.send("ready", load_s=round(time.time() - start, 1))
@@ -75,14 +89,18 @@ class Worker:
         if seed < 0:
             seed = random.randint(0, 2**31 - 1)
         tiling = use_vae_tiling(job)
+        prompt = f"{job['prompt']} {self.lora_tags}".strip()
+        refs = [open_b64_image(data) for data in job.get("ref_images") or []]
         results = []
         for index in range(int(job.get("n", 1))):
             self.image_index = index + 1
             image_seed = seed + index
-            kwargs = dict(prompt=job["prompt"], negative_prompt=job.get("negative_prompt", ""),
+            kwargs = dict(prompt=prompt, negative_prompt=job.get("negative_prompt", ""),
                           width=job["width"], height=job["height"], cfg_scale=job["cfg_scale"],
                           sample_steps=job["steps"], seed=image_seed, progress_callback=self._progress,
                           vae_tiling=tiling)
+            if refs:
+                kwargs["ref_images"] = refs
             if job.get("sample_method"):
                 kwargs["sample_method"] = job["sample_method"]
             images = self.sd.generate_image(**kwargs)

@@ -23,5 +23,10 @@ class StableDiffusion:
         for step in range(1, sample_steps + 1):
             if progress_callback:
                 progress_callback(step, sample_steps, 0.1)
+        if os.environ.get("FAKE_SD_RECORD"):
+            import json
+            refs = kwargs.get("ref_images") or []
+            with open(os.environ["FAKE_SD_RECORD"], "w") as f:
+                json.dump({"prompt": prompt, "ref_sizes": [list(r.size) for r in refs]}, f)
         tiling = 255 if kwargs.get("vae_tiling") else 0  # green channel tells the test what was asked
         return [Image.new("RGB", (width, height), (seed % 256, tiling, 0))]

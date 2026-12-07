@@ -2,7 +2,8 @@
 Image generation (OpenAI-style), served by the Brain Server's image models (``model_type`` sd_cpp).
 
   POST /api/v1/images/generations   {prompt, model?, n?, size? | width?/height?, steps?, cfg_scale?,
-                                     seed?, negative_prompt?, sample_method?, on_busy?, client?}
+                                     seed?, negative_prompt?, sample_method?, raw_prompt?,
+                                     ref_images?: [base64], vae_tiling?, on_busy?, client?}
                                     -> {created, model, data: [{b64_json, seed}], width, height,
                                         steps, timings: {load_s, generate_s}}
   GET  /api/v1/images/models        the image model configs
@@ -14,7 +15,7 @@ machine without a GPU never loads an image model.
 
 import asyncio
 import time
-from typing import Optional, Union
+from typing import List, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
@@ -39,6 +40,8 @@ class ImageRequest(BaseModel):
     seed: Optional[int] = None
     negative_prompt: Optional[str] = None
     sample_method: Optional[str] = None
+    raw_prompt: Optional[bool] = None       # skip the model's prompt_template
+    ref_images: Optional[List[str]] = None  # base64 PNG/JPEG/WebP: references (character, style, edit source)
     vae_tiling: Optional[Union[bool, str]] = None  # true | false | "auto" (default: tiles when VRAM is short)
     response_format: Optional[str] = None  # only b64_json
     on_busy: Optional[str] = None          # wait (default) | fail | force
