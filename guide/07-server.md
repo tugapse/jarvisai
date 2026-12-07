@@ -70,6 +70,34 @@ Embeddings (long-term memory, knowledge search) also come from the Brain Server
 (`POST /api/v1/embeddings`), so the relay machine never loads the embedding model; the memory
 database itself stays on the relay machine.
 
+### Fallback when the Brain Server is down
+
+A relay can answer with a model of its own machine while the Brain Server cannot be reached. It is
+**off by default**: keep it off on a machine without a GPU, where loading a model is slow.
+
+```bash
+ai server fallback                       # status: on/off, model, calls answered locally, last one
+ai server fallback on agents/gemma4-gguf # turn it on with a local model config
+ai server fallback model small           # choose another local model
+ai server fallback off
+```
+
+The web client's **System** page has the same switch and model choice (paired devices). Both apply
+to the running relay at once and save `RELAY_FALLBACK_ENABLED` / `RELAY_FALLBACK_MODEL` in
+`config.json`; with no relay running, the command only writes `config.json`.
+
+When it is on, every model call first asks the Brain Server (`/api/health`, 2 s to connect).
+Only a server that cannot be reached at all (connection refused, no route, connect timeout, a
+gateway's 502/504) sends the call to the local model; a server that is busy or slow is waited for
+as before. A connection lost *during* an answer is an error, not a fallback, so no text is
+repeated. The next call asks the Brain Server again: the relay goes back to it as soon as it is up.
+
+The local model loads on the first call that needs it and is unloaded after
+`SERVER_IDLE_UNLOAD_MINUTES` without use. While the Brain Server cannot list its models, the
+web UI lists the fallback model. Notes: the local model usually has a smaller context than the
+Brain Server's, so long agent runs may not fit; it reads images only if it is a vision model;
+embeddings still come from the Brain Server only.
+
 ## Security
 
 The server is meant for your home network (and Tailscale), not the open internet.
@@ -332,6 +360,7 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 | Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start; `action: "compact"` compacts `session_id` instead of running a turn; `GET`: runs in progress and recently finished), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
 | Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. |
+| Relay fallback 🔒 | `GET /api/v1/brain/fallback`: `{relay, enabled, model, models, loaded, calls, last}` (409 when not a relay). `PUT` with `{enabled?, model?}` turns it on/off or picks the local model (400 for a model that is not a local config); saved in `config.json`. Same as `ai server fallback`. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
 
@@ -345,6 +374,8 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine need no pairing. |
 | `SERVER_ALLOWED_ORIGINS` | `http://localhost:4200` | CORS origins (the frontend dev server). |
 | `SERVER_RELAY_URL` | — | Relay mode target. |
+| `RELAY_FALLBACK_ENABLED` | `false` | Relay mode: answer with `RELAY_FALLBACK_MODEL` while the Brain Server is down (`ai server fallback`). |
+| `RELAY_FALLBACK_MODEL` | — | Local model config of the relay fallback. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |

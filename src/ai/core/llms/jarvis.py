@@ -63,8 +63,73 @@ class JarvisAiModel(BaseModel):
         # Connection drops, timeouts and 5xx are retried; then they surface as LLMAPIError,
         # never as an empty "model output" that the agent would treat as malformed.
         self.retry_policy = RetryPolicy.from_config({"timeout": self.time_out}, kargs, kargs.get("model_params") or {})
+        # A relay server sets a RelayFallback here: while the server cannot be reached, calls are
+        # answered by a local model (see ai/modules/server/relay_fallback.py). None = no fallback.
+        self.fallback = None
 
-    def chat(self, messages: List[Dict[str, str]], images=[],stream: bool = True, options={} ) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
+    def chat(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
+        """
+        Sends the chat to the server, or to the local fallback model while the server cannot be
+        reached (only when a relay set ``fallback`` and turned it on). See ``_chat_remote``.
+        """
+        fallback = self.fallback
+        if fallback is None:
+            return self._chat_remote(messages, images, stream, options)
+        reason = fallback.relay_down()
+        if reason:
+            return self._chat_locally(fallback, reason, messages, images, stream, options)
+        original = [dict(m) for m in messages]  # _chat_remote adds the system prompt in place
+        if not stream:
+            try:
+                return self._chat_remote(messages, images, stream, options)
+            except LLMAPIError as e:
+                if not self._falls_back(fallback, e):
+                    raise
+                return self._chat_locally(fallback, str(e), original, images, stream, options)
+        return self._stream_with_fallback(fallback, self._chat_remote(messages, images, stream, options),
+                                          original, images, options)
+
+    @staticmethod
+    def _falls_back(fallback, error: LLMAPIError) -> bool:
+        """The server went away between the probe and the call, before any output: answer locally."""
+        from ai.modules.server.relay_fallback import connect_failure
+        return not error.partial and fallback.enabled and bool(fallback.model) and connect_failure(error)
+
+    def _stream_with_fallback(self, fallback, remote, original, images, options):
+        try:
+            yield from remote
+        except LLMAPIError as e:
+            if not self._falls_back(fallback, e):
+                raise
+            yield from self._chat_locally(fallback, str(e), original, images, True, options)
+
+    def _chat_locally(self, fallback, reason: str, messages, images, stream: bool, options):
+        """Answers with the relay's local fallback model; its events reach this model's listeners."""
+        try:
+            local = fallback.local_model()
+        except Exception as e:
+            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
+                              f"'{fallback.model}' failed to load: {e}", provider=PROVIDER) from e
+        if images and not getattr(local, "supports_vision", False):
+            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
+                              f"'{fallback.model}' cannot read images.", provider=PROVIDER)
+        local.listeners = self.listeners
+        local.stop_generation_event = self.stop_generation_event
+        local.system_prompt = self.system_prompt
+        fallback.record(reason)
+        result = local.chat(messages, images or [], stream, options)
+        if not stream or isinstance(result, (str, dict)):
+            fallback.touch()
+            return result
+
+        def relay_tokens():
+            try:
+                yield from result
+            finally:
+                fallback.touch()
+        return relay_tokens()
+
+    def _chat_remote(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
         """
         Executes a chat completion request directly to the custom backend endpoint.
 

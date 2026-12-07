@@ -96,6 +96,8 @@ class ProgramSetting(Enum):
     SERVER_TOTP_ENABLED = "SERVER_TOTP_ENABLED"          # Require authenticator codes (off in v1; needs: ai server totp-setup)
     SERVER_TOTP_TOOLS = "SERVER_TOTP_TOOLS"              # Tools whose approval needs an authenticator code
     SERVER_RELAY_URL = "SERVER_RELAY_URL"          # Brain Server URL: --server runs agents here, inference there
+    RELAY_FALLBACK_ENABLED = "RELAY_FALLBACK_ENABLED"  # Relay mode: answer with RELAY_FALLBACK_MODEL while the Brain Server is down (default false)
+    RELAY_FALLBACK_MODEL = "RELAY_FALLBACK_MODEL"      # Local model config the relay falls back to (e.g. agents/gemma4-gguf)
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
     SERVER_AGENT_MAX_RUNS = "SERVER_AGENT_MAX_RUNS"  # Agent runs at the same time (default 2; they share the model)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
@@ -265,6 +267,31 @@ class ProgramConfig(Generic[T]):
         except Exception as e:
             self.logger.error(f"Could not add {', '.join(map(str, values))} to {filename}: {e}")
             return []
+
+    def update_file(self, values: dict) -> bool:
+        """
+        Writes ``values`` into ``<root>/config.json`` (added or replaced) and leaves every other key
+        of the file as it is. The in-memory config is not touched: callers ``set`` it themselves.
+
+        Returns:
+            True when the file was written.
+        """
+        root = self.get(ProgramSetting.ROOT_DIRECTORY)
+        filename = os.path.join(root, "config.json") if root else None
+        if not filename or not os.path.isfile(filename):
+            return False
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return False
+            data.update({str(k): v for k, v in values.items()})
+            with open(filename, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+            return True
+        except Exception as e:
+            self.logger.error(f"Could not write {', '.join(map(str, values))} to {filename}: {e}")
+            return False
 
     def save(self, filename: str) -> None:
         """

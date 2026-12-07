@@ -10,9 +10,14 @@ DESCRIPTION = """Serve models, agents and the web UI to other devices.
   ai server totp-setup             create the authenticator secret for risky web tools
   ai server frontend list          cached web UI versions
   ai server frontend use VERSION   pin a version ('bundled' to go back)
+  ai server fallback               relay fallback: local model used while the Brain Server is down
+  ai server fallback on [MODEL]    turn it on (MODEL: a local model config, e.g. agents/gemma4-gguf)
+  ai server fallback off           turn it off (keep it off on a machine without a GPU)
+  ai server fallback model MODEL   choose the local model
 """
 
-DEFAULTS = {"server": False, "relay": None, "modules": [], "frontend": None, "server_totp_setup": False}
+DEFAULTS = {"server": False, "relay": None, "modules": [], "frontend": None, "server_totp_setup": False,
+            "server_fallback": None}
 
 LEGACY = {
     "--server": "ai server",
@@ -39,6 +44,12 @@ def register(subparsers, parent):
                            usage="%(prog)s list  |  %(prog)s use VERSION|bundled")
     frontend.add_argument("frontend", nargs="+", metavar="ACTION", help="'list', or 'use VERSION' / 'use bundled'")
     frontend.set_defaults(server=False)
+
+    fallback = add_command(actions, "fallback", "Relay fallback: answer with a local model while the Brain Server is down",
+                           usage="%(prog)s [status | on [MODEL] | off | model MODEL]")
+    fallback.add_argument("server_fallback", nargs="*", metavar="ACTION",
+                          help="'status' (default), 'on [MODEL]', 'off' or 'model MODEL'")
+    fallback.set_defaults(server=False)
 
 
 def add_legacy(parser):
@@ -154,4 +165,94 @@ def frontend(prog, args, directory_manager) -> None:
     sys.exit(1)
 
 
-MAINTENANCE = (totp_setup, frontend)
+def _fallback_request(prog, method: str, body=None):
+    """Asks the server running on this machine; None when no server answers there."""
+    import httpx
+    from ai.config import ProgramSetting
+    port = prog.config.get(ProgramSetting.SERVER_PORT, 9999)
+    try:
+        response = httpx.request(method, f"http://127.0.0.1:{port}/api/v1/brain/fallback", json=body,
+                                 headers={"X-Jarvis-Client": "ai-cli"}, timeout=httpx.Timeout(30.0, connect=2.0))
+    except (httpx.ConnectError, httpx.ConnectTimeout):
+        return None
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    if response.status_code == 404:
+        return {"error": "The server running here is too old for 'ai server fallback': update it and restart."}
+    if response.status_code >= 400:
+        return {"error": data.get("detail") or f"HTTP {response.status_code}"}
+    return data
+
+
+def _print_fallback(status: dict, live: bool) -> None:
+    import ai.functions as func
+    from ai.color import Color
+    state = f"{Color.GREEN}on{Color.RESET}" if status.get("enabled") else "off"
+    func.out(f"Relay fallback: {state}   model: {status.get('model') or 'none'}"
+             + ("" if live else "   (no server running here: config.json only)"))
+    if live:
+        func.out(f"  Brain Server: {status.get('relay')}   loaded locally: {status.get('loaded') or 'no'}   "
+                 f"calls answered locally: {status.get('calls', 0)}")
+        last = status.get("last")
+        if last:
+            func.out(f"  last: {last.get('at')} with {last.get('model')} ({last.get('reason')})")
+    models = status.get("models")
+    if models is not None:
+        func.out(f"  local models: {', '.join(models) or 'none'}")
+
+
+def fallback(prog, args, directory_manager) -> None:
+    """
+    ``ai server fallback [status | on [MODEL] | off | model MODEL]``: the relay fallback. Applied
+    live to the server running on this machine (it saves config.json); without one, config.json
+    is written for the next start.
+
+    :raises SystemExit: Always, after the command.
+    """
+    import sys
+    import ai.functions as func
+    command = getattr(args, "server_fallback", None)
+    if command is None:
+        return
+    action = command[0] if command else "status"
+    rest = command[1:]
+    if action == "status" and not rest:
+        body = None
+    elif action == "on" and len(rest) <= 1:
+        body = {"enabled": True, **({"model": rest[0]} if rest else {})}
+    elif action == "off" and not rest:
+        body = {"enabled": False}
+    elif action == "model" and len(rest) == 1:
+        body = {"model": rest[0]}
+    else:
+        func.error("Usage: ai server fallback [status | on [MODEL] | off | model MODEL]")
+        sys.exit(1)
+
+    result = _fallback_request(prog, "GET" if body is None else "PUT", body)
+    if result is not None and "error" not in result:
+        _print_fallback(result, live=True)
+        sys.exit(0)
+    if result is not None and "relay mode" not in str(result.get("error")):
+        func.error(str(result["error"]))
+        sys.exit(1)
+
+    # No relay server running here: the settings apply at the next ``ai server --relay``.
+    from ai.modules.server.relay_fallback import FallbackError, RelayFallback
+    offline = RelayFallback(prog.config, "-")
+    if body is not None:
+        try:
+            offline.configure(body.get("enabled"), body.get("model"))
+        except FallbackError as e:
+            func.error(str(e))
+            sys.exit(1)
+    status = offline.status()
+    status.pop("relay", None)
+    _print_fallback(status, live=False)
+    if result is not None:
+        func.out("  The server running here is not in relay mode: the fallback applies only with a relay.")
+    sys.exit(0)
+
+
+MAINTENANCE = (totp_setup, frontend, fallback)
