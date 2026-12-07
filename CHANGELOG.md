@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.35.1] - 2026-12-07
+
+### Bug Fixes
+- fix(cli): `ai server fallback` runs as a maintenance command: it no longer loads the default model first (and failed when that model config was missing)
+
 ## [v3.35.0] - 2026-12-07
 
 ### Features
