@@ -272,7 +272,8 @@ If the chat model is busy, the request waits for it, or with `on_busy` refuses (
 the work (`force`). The next chat request unloads the image model again. The idle unloader and
 `ai models unload` free either one.
 
-The model runs in a child process (`ai.core.images.sd_worker`). Stopping that process frees all of
+The model runs in a child process (`ai.core.images.sd_worker`), with the server's Python, or the
+one in `AI_SD_WORKER_PYTHON` (a separate venv with stable-diffusion-cpp-python). Stopping that process frees all of
 its GPU memory, and a crash in the C++ code doesn't take the server down.
 
 ```bash

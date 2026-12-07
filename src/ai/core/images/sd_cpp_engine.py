@@ -17,6 +17,9 @@ from ai.core.images.image_config import ImageModelConfig
 ProgressFn = Callable[[dict], None]
 
 
+WORKER_PYTHON_ENV = "AI_SD_WORKER_PYTHON"  # Python that runs the worker (default: this one)
+
+
 class ImageEngineError(RuntimeError):
     """The worker failed to load or generate; the message is meant for the user."""
 
@@ -46,13 +49,14 @@ class SdCppImageEngine:
     # --- process ------------------------------------------------------------------------
 
     def _start(self) -> None:
-        if getattr(sys, "frozen", False):
+        python = os.environ.get(WORKER_PYTHON_ENV) or sys.executable
+        if getattr(sys, "frozen", False) and not os.environ.get(WORKER_PYTHON_ENV):
             raise ImageEngineError("Image generation needs JARVIS run from source (run.sh), not a frozen build.")
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(p for p in (_src_root(), env.get("PYTHONPATH", "")) if p)
         env["PYTHONUNBUFFERED"] = "1"
         self._process = self._popen(
-            [sys.executable, "-m", "ai.core.images.sd_worker"],
+            [python, "-m", "ai.core.images.sd_worker"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", bufsize=1, env=env)
         threading.Thread(target=self._drain_stderr, name=f"sd-worker-stderr-{self.key}", daemon=True).start()

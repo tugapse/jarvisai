@@ -91,3 +91,20 @@ class TestAutoTiling:
         from ai.core.images import sd_worker
         monkeypatch.setattr(sd_worker, "free_vram_mb", lambda: free)
         assert sd_worker.use_vae_tiling({"vae_tiling": setting, "vae_tiling_min_free_mb": 7500}) is expected
+
+
+def test_worker_python_from_the_environment(tmp_path, monkeypatch):
+    import sys
+    from ai.core.images import sd_cpp_engine
+    started = []
+
+    def fake_popen(cmd, **kwargs):
+        started.append(cmd)
+        raise OSError("not really")
+
+    monkeypatch.setenv(sd_cpp_engine.WORKER_PYTHON_ENV, "/opt/sd-venv/bin/python")
+    config = ImageModelConfig.from_dict({"model_type": "sd_cpp", "model_properties": {
+        "files": {"diffusion_model_path": "/m.gguf"}}}, "k")
+    with pytest.raises(OSError):
+        SdCppImageEngine("k", config, popen=fake_popen).load()
+    assert started[0][0] == "/opt/sd-venv/bin/python"
