@@ -194,6 +194,9 @@ def run():
 
     check_dependencies()
     hack_warnings()
+    # Before Program() creates the chat prompt, prompt_toolkit's terminal output (Windows only).
+    from ai.agents.chat_ui.screen import pin_console_output
+    pin_console_output()
     
     # Load configuration first, before any other imports that might rely on it
     ProgramConfig.load(args=args)
