@@ -14,7 +14,9 @@ from ai.agents.agent_io import AgentIO, AgentEvent, AgentEventType, ConsoleIO, P
 from ai.agents.memory_manager import AgentMemory, MemoryManager
 from ai.agents.context_sentinel import ContextSentinel
 from ai.agents.context_enricher import ContextEnricher, FILE_TOOLS_WRITE, paths_from_params
-from ai.agents.payload_limits import DEFAULT_TOOL_RESULT_MAX_CHARS, cap_tool_result
+from ai.agents.payload_limits import (
+    DEFAULT_TOOL_RESULT_MAX_CHARS, HEAVY_RESULT_CHARS, HISTORY_RESULT_MAX_CHARS, cap_tool_result,
+)
 from ai.agents.tool_catalog import OPEN_TOOLS, ToolCatalog
 from ai.agents.session_manager import AgentSessionManager
 from ai.core.events import Events
@@ -444,7 +446,7 @@ class AgentOrchestrator(Events):
                 before_history = len(mem.history)
                 heavy = sum(1 for m in mem.messages_received
                             if m.get("from") == "SYSTEM" and "result" in m
-                            and len(json.dumps(m["result"], default=str)) > 2000)
+                            and len(json.dumps(m["result"], default=str)) > HEAVY_RESULT_CHARS)
                 if not heavy and before_history <= 3:
                     continue
                 self.context_sentinel.enforce_limits(agent, self.memory, {}, vector_memory=self.vector_memory,
@@ -627,7 +629,7 @@ class AgentOrchestrator(Events):
 
     # Tool results in conversation_history were already seen in an earlier step: a short reminder is
     # enough, except for the most recent ones (the agent is usually still working with them).
-    HISTORY_RESULT_MAX_CHARS = 1500
+    HISTORY_RESULT_MAX_CHARS = HISTORY_RESULT_MAX_CHARS
     KEEP_RECENT_RESULTS = 2
 
     def _capped_history(self, history: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
