@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.34.0] - 2026-12-07
+
+### Features
+- feat(agents): Older tool results keep up to 8000 characters in the agent payload (was 1500), and the Context Sentinel and `/compact` only distill results larger than 8000 characters (was 2000)
+
 ## [v3.33.0] - 2026-12-07
 
 ### Features
