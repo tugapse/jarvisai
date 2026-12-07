@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.36.0] - 2026-12-07
+
+### Features
+- feat(agents): Tool results up to 100000 characters in an agent payload (was 25000), up to 60% of the model's prompt room (was half); results of earlier steps keep 20000 characters (was 8000); sizes count characters as the model reads them (an accented letter is one, not a `\u` escape)
+
 ## [v3.35.1] - 2026-12-07
 
 ### Bug Fixes
