@@ -93,3 +93,57 @@ def test_aseprite_json():
 
 def test_upscale():
     assert sprites.upscale(Image.new("RGBA", (32, 16)), 4).size == (128, 64)
+
+
+def figure(height: int, width: int = 60, canvas: int = 512, colour=RED) -> Image.Image:
+    """A solid figure standing on the bottom area of a white canvas (like one generated frame)."""
+    image = Image.new("RGB", (canvas, canvas), WHITE)
+    left = (canvas - width) // 2
+    image.paste(colour, (left, canvas - 40 - height, left + width, canvas - 40))
+    return image
+
+
+class TestTable:
+    def test_assemble_scales_aligns_and_tags(self):
+        actions = {"idle": [figure(400)] * 4, "jump": [figure(300), figure(400), figure(200), figure(400)]}
+        sheet, layout = sprites.assemble_table(actions, cell=128, height=100, colors=8)
+        assert sheet.size == (512, 256) and layout.rows == 2 and layout.cols == 4
+        assert layout.tags == [("idle", 0, 3, "forward"), ("jump", 4, 7, "forward")]
+        alpha = np.asarray(sheet)[..., 3] > 0
+        idle = alpha[:128, :128]
+        rows = np.where(idle.any(1))[0]
+        assert rows.max() == 128 - 4 - 1 and abs((rows.max() - rows.min() + 1) - 100) <= 2  # standing = 100 px
+        crouch = alpha[128:, 256:384]
+        assert np.where(crouch.any(1))[0].max() == 128 - 4 - 1  # same ground line
+        cols = np.where(idle.any(0))[0]
+        assert abs((cols.min() + cols.max()) / 2 - 64) <= 2      # centred
+
+    def test_too_wide_pose_is_shrunk_into_the_cell(self):
+        actions = {"idle": [figure(400)], "attack": [figure(300, width=500)]}
+        sheet, _ = sprites.assemble_table(actions, cell=128, height=100)
+        assert np.asarray(sheet)[128:, :, 3].any()
+
+    def test_empty_frames_raise(self):
+        with pytest.raises(ValueError, match="No character"):
+            sprites.assemble_table({"idle": [Image.new("RGB", (64, 64), WHITE)]})
+
+    def test_mirror_rows(self):
+        sheet = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+        sheet.putpixel((1, 5), (255, 0, 0, 255))
+        layout = sprites.SheetLayout(rows=1, cols=2, tags=[("run", 0, 1, "forward")])
+        out, mirrored = sprites.mirror_rows(sheet, layout)
+        assert out.size == (64, 64) and out.getpixel((30, 37))[3] == 255  # flipped inside its own cell
+        assert mirrored.tags == [("run", 0, 1, "forward"), ("run_left", 2, 3, "forward")]
+
+    def test_preview_gif(self, tmp_path):
+        sheet = Image.new("RGBA", (64, 64), (255, 0, 0, 255))
+        sheet.paste((0, 0, 255, 255), (32, 0, 64, 64))  # second column differs, so the GIF has 2 frames
+        layout = sprites.SheetLayout(rows=2, cols=2, tags=[("a", 0, 1, "forward"), ("b", 2, 3, "forward")])
+        path = tmp_path / "p.gif"
+        sprites.preview_gif(sheet, layout, str(path), scale=2)
+        gif = Image.open(path)
+        assert gif.size == (128, 64) and gif.n_frames == 2
+
+    def test_every_action_has_four_poses(self):
+        assert all(len(poses) == 4 for poses in sprites.ACTIONS.values())
+        assert set(sprites.DEFAULT_TABLE_ACTIONS) <= set(sprites.ACTIONS)

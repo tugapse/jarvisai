@@ -16,7 +16,7 @@ turns that into a real sprite sheet:
 
 import collections
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image
@@ -190,3 +190,113 @@ def count_colors(image: Image.Image) -> int:
     rgba = np.asarray(image.convert("RGBA"))
     opaque = rgba[rgba[..., 3] > 0][:, :3]
     return len(np.unique(opaque, axis=0)) if len(opaque) else 0
+
+
+# --- sprite tables: one generated frame per pose, assembled on a grid ----------------------------
+
+# Side-view poses per action, one image each. Precise poses keep the frames apart; vague ones
+# ("running") come back as near copies of the reference.
+ACTIONS: Dict[str, List[str]] = {
+    "idle": ["standing relaxed, breathing in, chest slightly raised", "standing relaxed, neutral pose",
+             "standing relaxed, breathing out, shoulders slightly lowered", "standing relaxed, neutral pose"],
+    "walk": ["walking, left leg forward, right arm forward", "walking, legs together, passing pose",
+             "walking, right leg forward, left arm forward", "walking, legs together, passing pose"],
+    "run": ["sprinting, body leaning forward, left knee raised high, right leg pushing off behind",
+            "sprinting, body leaning forward, both feet off the ground, legs spread wide in a long stride",
+            "sprinting, body leaning forward, right knee raised high, left leg pushing off behind",
+            "sprinting, body leaning forward, one foot touching the ground under the body"],
+    "attack": ["holding the same weapon as in the image raised high behind the head, ready to strike",
+               "swinging the same weapon as in the image down in front of the body, mid-swing",
+               "thrusting the same weapon as in the image forward at chest height, lunging with the front leg bent",
+               "pulling the same weapon as in the image back, half-way back to a guard stance"],
+    "jump": ["crouching low with bent knees, about to jump", "jumping upward, knees pulled up, arms raised",
+             "at the top of the jump in mid-air, legs tucked", "landing, knees bent, one hand down"],
+    "hurt": ["recoiling backwards from a hit, head thrown back", "stumbling backwards, arms flailing",
+             "regaining balance, leaning back", "standing again, hunched and hurt"],
+    "die": ["hit hard, falling backwards", "falling, body tilted far back, feet leaving the ground",
+            "lying on the back on the ground", "lying flat and still on the ground"],
+}
+DEFAULT_TABLE_ACTIONS = ("idle", "run", "attack", "jump")
+
+
+def cut_out(image: Image.Image, tolerance: float = 40.0) -> Optional[Image.Image]:
+    """Transparent background, cropped to the character (None when nothing is left)."""
+    rgba = remove_background(image, tolerance)
+    box = rgba.getchannel("A").getbbox()
+    return rgba.crop(box) if box else None
+
+
+def _to_art(image: Image.Image, scale: float) -> Image.Image:
+    """Screen pixels -> art pixels: k-centroid by the nearest whole block, then the exact size."""
+    small = pixelate(image, max(1, round(1 / scale)))
+    target = (max(1, round(image.size[0] * scale)), max(1, round(image.size[1] * scale)))
+    return small.resize(target, Image.Resampling.NEAREST)
+
+
+def _anchor_x(frame: Image.Image) -> int:
+    """Horizontal anchor: the middle of the legs (the lower 40%), so a swung weapon doesn't shift the body."""
+    alpha = np.asarray(frame.getchannel("A")) > 0
+    legs = alpha[int(alpha.shape[0] * 0.6):]
+    cols = np.where((legs if legs.any() else alpha).any(0))[0]
+    return int(cols.mean()) if len(cols) else frame.size[0] // 2
+
+
+def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, height: int = 100,
+                   colors: int = 32, tolerance: float = 40.0, ground: int = 4) -> Tuple[Image.Image, SheetLayout]:
+    """
+    One row per action: every frame cut out, scaled so a standing pose is ``height`` art pixels tall
+    (the median height of the first action's frames, idle by default), turned into real pixels,
+    feet on a common ground line ``ground`` pixels above the cell bottom, centred on the legs.
+    Returns the sheet and its layout (tags = the actions).
+    """
+    cut = {name: [cut_out(frame, tolerance) for frame in frames] for name, frames in actions.items()}
+    reference = [f for f in next(iter(cut.values())) if f is not None] or [f for fs in cut.values() for f in fs if f]
+    if not reference:
+        raise ValueError("No character found in the generated frames (all background).")
+    scale = height / float(np.median([f.size[1] for f in reference]))
+    cols = max(len(frames) for frames in actions.values())
+    sheet = Image.new("RGBA", (cell * cols, cell * len(cut)), (0, 0, 0, 0))
+    tags = []
+    for r, (name, frames) in enumerate(cut.items()):
+        tags.append((name, r * cols, r * cols + len(frames) - 1, "forward"))
+        for c, frame in enumerate(frames):
+            if frame is None:
+                continue
+            art = _to_art(frame, scale)
+            if art.size[0] > cell or art.size[1] > cell - ground:  # a wide pose: shrink to fit the cell
+                art.thumbnail((cell, cell - ground), Image.Resampling.NEAREST)
+            x = c * cell + cell // 2 - _anchor_x(art)
+            x = max(c * cell, min(x, (c + 1) * cell - art.size[0]))
+            y = r * cell + cell - ground - art.size[1]
+            sheet.alpha_composite(art, (x, y))
+    return reduce_palette(sheet, colors), SheetLayout(rows=len(cut), cols=cols, tags=tags)
+
+
+def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") -> Tuple[Image.Image, SheetLayout]:
+    """Adds a horizontally flipped copy of every row below the sheet (facing the other way)."""
+    fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
+    out = Image.new("RGBA", (sheet.size[0], sheet.size[1] * 2), (0, 0, 0, 0))
+    out.paste(sheet, (0, 0))
+    for index in range(layout.rows * layout.cols):
+        r, c = divmod(index, layout.cols)
+        frame = sheet.crop((c * fw, r * fh, (c + 1) * fw, (r + 1) * fh)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        out.paste(frame, (c * fw, (r + layout.rows) * fh))
+    offset = layout.rows * layout.cols
+    tags = list(layout.tags) + [(f"{n}{suffix}", s + offset, e + offset, d) for n, s, e, d in layout.tags]
+    return out, SheetLayout(rows=layout.rows * 2, cols=layout.cols, tags=tags)
+
+
+def preview_gif(sheet: Image.Image, layout: SheetLayout, path: str, scale: int = 2, duration_ms: int = 150,
+                background=(40, 44, 52, 255)) -> None:
+    """Every animation (tag) playing side by side, on a dark background."""
+    fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
+    length = max(e - s + 1 for _n, s, e, _d in layout.tags)
+    frames = []
+    for step in range(length):
+        canvas = Image.new("RGBA", (fw * len(layout.tags), fh), background)
+        for slot, (_name, start, end, _direction) in enumerate(layout.tags):
+            index = start + step % (end - start + 1)
+            r, c = divmod(index, layout.cols)
+            canvas.alpha_composite(sheet.crop((c * fw, r * fh, (c + 1) * fw, (r + 1) * fh)), (slot * fw, 0))
+        frames.append(upscale(canvas, scale).convert("P", palette=Image.Palette.ADAPTIVE))
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=duration_ms, loop=0)

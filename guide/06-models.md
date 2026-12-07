@@ -288,7 +288,17 @@ tags (Godot, Unity, Phaser... import it).
 ai sprite "a knight in metal armor with a red plume"     # knight...png (128x128), .json, @4x.png, -raw.png
 ai sprite "a witch" --ref witch.png --palette 16          # walk sheet of the character in an image
 ai sprite "a slime monster" --single --pixels 64
+ai sprite "a young warrior with a sword" --table          # side-view table: idle, run, attack, jump
+ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
 ```
+
+`--table` draws a side-view base character first (or uses `--ref`), then each frame of each action as
+its own image, with the base as reference and a precise pose (4 per action: idle, walk, run, attack,
+jump, hurt, die; ~6 s each on an RTX 4060). The frames are cut out, scaled so a standing pose is
+`--height` pixels tall, put on a common ground line in `--cell`-sized cells, and share one palette
+(32 colours by default). `--mirror` adds the rows facing left (`<action>_left` tags). It writes
+`BASE.png`, `BASE.json`, `BASE@2x.png`, `BASE.gif` (every animation playing) and `BASE-raw/` (the base
+and every generated frame).
 
 **The LLM and the image model never share the GPU.** An image request unloads the chat model first.
 If the chat model is busy, the request waits for it, or with `on_busy` refuses (`fail`) or cancels

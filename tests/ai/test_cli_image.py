@@ -1,6 +1,7 @@
 """``ai image``: argument parsing, the request it sends, output file names and the server it picks."""
 
 import base64
+import os
 import json
 from types import SimpleNamespace
 
@@ -111,3 +112,71 @@ class TestSprite:
         assert sheet.size == (128, 128) and sheet.getpixel((0, 0))[3] == 0 and sheet.getpixel((16, 16))[3] == 255
         assert Image.open(f"{base}@4x.png").size == (512, 512) and Image.open(f"{base}-raw.png").size == (512, 512)
         assert len(json.loads(open(f"{base}.json").read())["frames"]) == 16
+
+
+class TestSpriteTable:
+    def parse(self, *argv):
+        from ai.cli import sprite
+        args = build_parser().parse_args(["sprite", *argv])
+        for key, value in sprite.DEFAULTS.items():
+            if not hasattr(args, key):
+                setattr(args, key, value)
+        return args
+
+    def test_actions(self):
+        from ai.cli import sprite
+        assert sprite.table_actions(None) == ["idle", "run", "attack", "jump"]
+        assert sprite.table_actions("Hurt, die,hurt") == ["hurt", "die"]
+        with pytest.raises(ValueError, match="Unknown action"):
+            sprite.table_actions("idle,dance")
+
+    def test_end_to_end(self, tmp_path, monkeypatch):
+        import io
+        from PIL import Image
+        from ai.cli import sprite
+
+        def png(height):
+            image = Image.new("RGB", (512, 512), (250, 250, 250))
+            image.paste((200, 30, 30), (226, 472 - height, 286, 472))
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG")
+            return base64.b64encode(buffer.getvalue()).decode()
+
+        calls = []
+
+        def fake_request(method, url, json=None, timeout=None, headers=None):
+            calls.append(json)
+            return SimpleNamespace(status_code=200, json=lambda: {"data": [{"b64_json": png(400), "seed": 1}]})
+
+        import httpx
+        monkeypatch.setattr(httpx, "request", fake_request)
+        base = tmp_path / "hero"
+        args = self.parse("a hero", "--table", "--actions", "idle,jump", "--mirror", "-o", str(base),
+                          "--seed", "9", "--server", "http://b:9999")
+        with pytest.raises(SystemExit) as done:
+            sprite.sprite_command(None, args, None)
+        assert done.value.code == 0
+        assert len(calls) == 1 + 8 and "ref_images" not in calls[0]
+        assert all(c["ref_images"] == [png(400)] for c in calls[1:])  # the base drawn first
+        assert all(c["raw_prompt"] and c["model"] == "images/pixel-art" for c in calls)
+        assert calls[0]["width"] == 768 and calls[1]["width"] == 512 and calls[1]["seed"] == 10
+        sheet = Image.open(f"{base}.png")
+        assert sheet.size == (512, 512)  # 4 rows (2 actions + mirrored) x 4 frames of 128
+        tags = [t["name"] for t in json.loads(open(f"{base}.json").read())["meta"]["frameTags"]]
+        assert tags == ["idle", "jump", "idle_left", "jump_left"]
+        assert os.path.isfile(f"{base}.gif") and os.path.isfile(f"{base}-raw/jump-3.png")
+
+    def test_ref_skips_the_base(self, tmp_path, monkeypatch):
+        from ai.cli import sprite
+        calls = []
+        monkeypatch.setattr(sprite, "write_table", lambda *a, **k: ([], __import__("PIL.Image").Image.new("RGBA", (128, 128)),
+                                                                 SimpleNamespace(rows=1, cols=4)))
+        import io
+        from PIL import Image
+        buffer = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(buffer, format="PNG")
+        b64 = base64.b64encode(buffer.getvalue()).decode()
+        args = self.parse("x", "--table", "--actions", "idle", "--server", "http://b:9999")
+        base_png, frames, _ = sprite.run_table(args, "http://b:9999", b64, lambda *_: None,
+                                               lambda m, u, body, t: calls.append(body) or {"data": [{"b64_json": b64}]})
+        assert len(calls) == 4 and all(c["ref_images"] == [b64] for c in calls) and len(frames["idle"]) == 4
