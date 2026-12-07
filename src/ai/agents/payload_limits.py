@@ -9,12 +9,12 @@ the full result for the Sentinel / long-term memory), with a note on how to get 
 import json
 from typing import Any, Dict
 
-DEFAULT_TOOL_RESULT_MAX_CHARS = 25000
+DEFAULT_TOOL_RESULT_MAX_CHARS = 100000
 # Tool results above this size are distilled into a fact sheet by the Sentinel when the context fills
 # up (and by /compact); smaller ones stay as they are.
 HEAVY_RESULT_CHARS = 8000
 # Tool results of earlier steps (all but the most recent ones) are cut to this size in the payload.
-HISTORY_RESULT_MAX_CHARS = 8000
+HISTORY_RESULT_MAX_CHARS = 20000
 
 
 def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):
@@ -44,7 +44,8 @@ def cap_tool_result(result: Any, max_chars: int = DEFAULT_TOOL_RESULT_MAX_CHARS)
     if not max_chars or max_chars <= 0:
         return result
     try:
-        text = json.dumps(result, default=str)
+        # Characters as the model reads them: an accented letter is one, not a 6-character \u escape.
+        text = json.dumps(result, default=str, ensure_ascii=False)
     except Exception:
         text = str(result)
     if len(text) <= max_chars:

@@ -230,7 +230,7 @@ that is already there keeps its value.
 | `AGENT_THOUGHT` | `false` *auto* | Show the agents' reasoning (`/thoughts` toggles it). |
 | `AGENT_RESPONSE_FORMAT` | `plain` | How agents write their answers: `plain` (`____@` sections) or `xml`. A pipeline's or agent's `response_format` wins. See [Agents](03-agents.md#the-plain-format). |
 | `AGENT_TOOL_CATEGORIES` | `true` | Agents see tool categories and open them with `open_tools`; `false` lists every tool. |
-| `AGENT_TOOL_RESULT_MAX_CHARS` | `12000` | Longest tool result put in an agent's context (0 = no limit). |
+| `AGENT_TOOL_RESULT_MAX_CHARS` | `100000` | Longest tool result put in an agent's context (0 = no limit); never more than 60% of the model's prompt room. |
 | `TOOLS_FILESYSTEM_ENABLED` | `true` *auto* | Built-in file tools. |
 | `TOOLS_SEARCH_ENABLED` | `true` *auto* | Built-in search tools. |
 | `TOOLS_SHELL_ENABLED` | `true` *auto* | Built-in shell tool. |

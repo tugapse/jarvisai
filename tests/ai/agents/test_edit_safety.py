@@ -235,7 +235,7 @@ def test_payload_caps_results_but_memory_keeps_them(tmp_path, monkeypatch):
     conn = MagicMock()
     conn.get_context_limit.return_value, conn.get_max_tokens.return_value = 100000, 1000
     orch = AgentOrchestrator(conn, MagicMock(), pipeline, MagicMock())
-    big = {"status": "SUCCESS", "files": {"@ROOT/big.py": "\n".join(f"line {i}" for i in range(5000))}}
+    big = {"status": "SUCCESS", "files": {"@ROOT/big.py": "\n".join(f"line {i}" for i in range(20000))}}
     orch.memory.record_tool_result("MASTER", "read_file", {"path": "@ROOT/big.py"}, big)
     payload = orch._prepare_payload("q", "MASTER")
     sent = payload["messages_received"][-1]["result"]
@@ -268,7 +268,7 @@ def _orch(tmp_path, monkeypatch):
 
 
 def _big(n):
-    return {"status": "SUCCESS", "files": {f"@ROOT/f{n}.py": "\n".join(f"line {i} of file {n}" for i in range(3000))}}
+    return {"status": "SUCCESS", "files": {f"@ROOT/f{n}.py": "\n".join(f"line {i} of file {n}" for i in range(6000))}}
 
 
 def test_last_two_tool_results_keep_their_size(tmp_path, monkeypatch):
@@ -280,7 +280,8 @@ def test_last_two_tool_results_keep_their_size(tmp_path, monkeypatch):
     payload = orch._prepare_payload("q", "MASTER")
     sizes = [len(str(m["result"])) for m in payload["conversation_history"]]
     from ai.agents.payload_limits import HISTORY_RESULT_MAX_CHARS
-    assert sizes[0] < HISTORY_RESULT_MAX_CHARS + 1000 and sizes[1] < HISTORY_RESULT_MAX_CHARS + 1000  # older: shorter
+    # older: shorter (the limit counts JSON characters; str() and the truncation note add a little)
+    assert sizes[0] < HISTORY_RESULT_MAX_CHARS * 1.15 and sizes[1] < HISTORY_RESULT_MAX_CHARS * 1.15
     assert sizes[2] > 2 * HISTORY_RESULT_MAX_CHARS  # the latest history result keeps the normal limit
     assert len(str(payload["messages_received"][-1]["result"])) > 2 * HISTORY_RESULT_MAX_CHARS
 

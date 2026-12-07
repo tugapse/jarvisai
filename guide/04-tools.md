@@ -187,7 +187,7 @@ These are covered in [Knowledge & memory](05-knowledge-memory.md). In short:
 | Project boundary | File tools resolve every path inside `@ROOT`, after following symlinks. Anything outside is refused. |
 | Approvals | Tools in `HIL_TOOLS` ask you first (default: `execute_command`, `write_file`, `patch_file`, `delete_file`), and so do tools that declare it in code (`@tool(hil=True)`, or a category's `hil` / `hil_tools`). See [Approvals](03-agents.md#approvals-human-in-the-loop). |
 | Per-agent lists | An agent can only call the tools its pipeline gives it. |
-| Result size | Each result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (12000 characters). |
+| Result size | Each result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (100000 characters), and never more than 60% of the model's prompt room; results of earlier steps (all but the two latest) are cut to 20000. |
 | Web agents | Runs started from the web UI are kept inside their workdir; tools in `SERVER_TOTP_TOOLS` can require an authenticator code. |
 
 Keep in mind:
