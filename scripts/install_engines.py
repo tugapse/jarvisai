@@ -1,3 +1,4 @@
+import glob
 import os
 import sys
 import subprocess
@@ -27,6 +28,21 @@ VENV_DIR = os.environ.get("AI_VENV_PATH", os.path.join(BASE_DIR, ".venv"))
 # The 0.3.37 prebuilt CUDA wheels are compiled with AVX-512 and crash with
 # "Illegal instruction" on CPUs without it (e.g. Intel 12th-14th gen).
 LLAMA_CPP_VERSION = "0.3.36"
+
+# Prebuilt llama-cpp-python wheels, one index per backend (cpu, vulkan, cu124, cu130...).
+LLAMA_CPP_WHEELS = "https://abetlen.github.io/llama-cpp-python/whl"
+
+# PCI vendor ids of the GPUs the GGUF menu knows how to accelerate.
+GPU_VENDORS = {"10de": "nvidia", "1002": "amd", "8086": "intel"}
+
+# llama.cpp builds the GGUF engine can install (the menu shows them in this order).
+GGUF_BACKENDS = {
+    "cuda": "NVIDIA CUDA (prebuilt)",
+    "vulkan": "Vulkan (prebuilt: AMD, Intel, NVIDIA)",
+    "rocm": "AMD ROCm / HIP (build from source)",
+    "source": "CUDA or Vulkan, build from source (advanced)",
+    "cpu": "CPU only",
+}
 
 # The user's package index (jarvis-wake, jarvis-stt). Extra index: everything else comes from PyPI.
 PYTHON_INDEX_URL = "https://tugapse.github.io/python-index/"
@@ -65,7 +81,26 @@ SYSTEM_REQS = {
         "generic": "Curl",
         "debian": "curl",
         "arch": "curl"
-    }
+    },
+    # GGUF engine, per build (checked once the build is chosen, see gguf_install_plan).
+    "gguf_vulkan": {
+        "generic": "the Vulkan loader and your GPU's Vulkan driver",
+        "debian": "libvulkan1 mesa-vulkan-drivers",
+        "arch": "vulkan-icd-loader vulkan-radeon (AMD) or vulkan-intel (Intel)",
+        "windows": "the Vulkan runtime that comes with the GPU driver (update the AMD/Intel driver)",
+    },
+    "gguf_vulkan_source": {
+        "generic": "a C/C++ toolchain, CMake and the Vulkan SDK (glslc)",
+        "debian": "build-essential cmake libvulkan-dev glslc",
+        "arch": "base-devel cmake vulkan-headers vulkan-icd-loader shaderc",
+        "windows": "Visual Studio Build Tools (C++) and the Vulkan SDK (https://vulkan.lunarg.com)",
+    },
+    "gguf_rocm": {
+        "generic": "ROCm with the HIP SDK (hipconfig)",
+        "debian": "rocm-hip-sdk (from AMD's ROCm repository)",
+        "arch": "rocm-hip-sdk",
+        "windows": "the AMD HIP SDK, and a GPU it supports",
+    },
 }
 
 class SystemDiagnostics:
@@ -91,6 +126,113 @@ class SystemDiagnostics:
         except Exception:
             pass
         return None
+
+    @staticmethod
+    def _run(args, timeout=30):
+        """stdout of a command, "" when it is missing, fails or hangs."""
+        try:
+            out = subprocess.run(args, capture_output=True, text=True, errors="replace",
+                                 timeout=timeout, stdin=subprocess.DEVNULL)
+            return out.stdout if out.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    @staticmethod
+    def detect_gpus():
+        """The display adapters as [{"vendor": "nvidia"|"amd"|"intel"|"other", "name": ...}]; [] when unknown."""
+        if os.name == "nt":
+            script = "Get-CimInstance Win32_VideoController | ForEach-Object { $_.PNPDeviceID + '|' + $_.Name }"
+            lines = SystemDiagnostics._run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script])
+            gpus = []
+            for line in lines.splitlines():
+                pnp, _, name = line.partition("|")
+                vendor = re.search(r"VEN_([0-9A-F]{4})", pnp, re.IGNORECASE)
+                if vendor and name.strip():
+                    gpus.append({"vendor": GPU_VENDORS.get(vendor.group(1).lower(), "other"), "name": name.strip()})
+            return gpus
+        if sys.platform.startswith("linux"):
+            gpus, seen = [], set()
+            # card0, card1... (card0-HDMI-A-1 and the like are connectors of the same device)
+            for vendor_file in sorted(glob.glob("/sys/class/drm/card[0-9]*/device/vendor")):
+                device_dir = os.path.realpath(os.path.dirname(vendor_file))
+                if device_dir in seen:
+                    continue
+                seen.add(device_dir)
+                try:
+                    with open(vendor_file) as f:
+                        vendor_id = f.read().strip().lower().replace("0x", "")
+                    with open(os.path.join(device_dir, "device")) as f:
+                        device_id = f.read().strip().lower().replace("0x", "")
+                except OSError:
+                    continue
+                vendor = GPU_VENDORS.get(vendor_id, "other")
+                gpus.append({"vendor": vendor, "name": f"{vendor.upper()} GPU [{vendor_id}:{device_id}]"})
+            return gpus
+        return []
+
+    @staticmethod
+    def has_vulkan_loader():
+        """True when the Vulkan loader (vulkan-1.dll / libvulkan.so.1) the Vulkan build needs is installed."""
+        if os.name == "nt":
+            system32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+            return os.path.isfile(os.path.join(system32, "vulkan-1.dll"))
+        import ctypes.util
+        return ctypes.util.find_library("vulkan") is not None
+
+    @staticmethod
+    def vulkan_devices():
+        """
+        The GPUs Vulkan sees, from ``vulkaninfo --summary``, as [{"name", "type"}] (type: discrete,
+        integrated...). Software renderers (llvmpipe) are left out. None without vulkaninfo.
+        """
+        if not shutil.which("vulkaninfo"):
+            return None
+        summary = SystemDiagnostics._run(["vulkaninfo", "--summary"])
+        names = re.findall(r"deviceName\s*=\s*(.+)", summary)
+        types = re.findall(r"deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(\w+)", summary)
+        return [{"name": n.strip(), "type": t.lower().replace("_gpu", "")}
+                for n, t in zip(names, types) if t != "CPU"]
+
+    @staticmethod
+    def has_rocm():
+        """True when ROCm / the HIP SDK is installed (hipconfig, HIP_PATH or /opt/rocm)."""
+        return bool(shutil.which("hipconfig") or os.environ.get("HIP_PATH") or os.path.isdir("/opt/rocm"))
+
+    @staticmethod
+    def rocm_gpu_targets():
+        """The gfx targets ROCm reports for this machine's GPUs (e.g. ["gfx1030"]); [] when unknown."""
+        for tool in ("rocminfo", "hipinfo"):
+            if shutil.which(tool):
+                found = re.findall(r"\bgfx[0-9a-f]{3,4}\b", SystemDiagnostics._run([tool]))
+                if found:
+                    return sorted(set(found))
+        return []
+
+    @staticmethod
+    def has_msvc():
+        """Windows: True when Visual Studio (Build Tools) has the C++ compiler a source build needs."""
+        vswhere = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                               "Microsoft Visual Studio", "Installer", "vswhere.exe")
+        if not os.path.isfile(vswhere):
+            return False
+        return bool(SystemDiagnostics._run([vswhere, "-products", "*", "-requires",
+                                            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                            "-property", "installationPath"]).strip())
+
+    @staticmethod
+    def explain_requirement(req_key):
+        """Prints the system packages ``SYSTEM_REQS[req_key]`` needs, for this OS / distro."""
+        req = SYSTEM_REQS[req_key]
+        if os.name == "nt":
+            print(f"{C_YELLOW}Needs:{C_END} {C_BOLD}{req.get('windows', req['generic'])}{C_END}")
+            return
+        distro = SystemDiagnostics.get_distro()
+        if distro == "debian":
+            print(f"{C_YELLOW}Please run:{C_END} {C_BOLD}sudo apt update && sudo apt install {req['debian']}{C_END}")
+        elif distro == "arch":
+            print(f"{C_YELLOW}Please run:{C_END} {C_BOLD}sudo pacman -S {req['arch']}{C_END}")
+        else:
+            print(f"{C_YELLOW}Needs:{C_END} {C_BOLD}{req['generic']}{C_END}")
 
     @staticmethod
     def check_engine_deps(engine_id):
@@ -161,6 +303,223 @@ def setup_speech_to_text():
     print(f"Then: {C_BOLD}ai voice{C_END}")
 
 
+# --- GGUF engine: which llama.cpp build -----------------------------------------------
+
+def _confirm(prompt):
+    return input(f"{C_BOLD}{prompt} (y/n): {C_END}").strip().lower() == "y"
+
+
+def _wheel_args(index):
+    """
+    pip arguments for a prebuilt llama-cpp-python from one wheel index. --only-binary: without it,
+    when the index lacks this version pip compiles the PyPI source without GPU flags, a CPU-only
+    engine that looks installed. --force-reinstall: the same version from another index (switching
+    from CPU to Vulkan, say) would otherwise count as already installed.
+    """
+    return ["--extra-index-url", f"{LLAMA_CPP_WHEELS}/{index}", "--only-binary=llama-cpp-python",
+            "--no-cache-dir", "--force-reinstall", "--upgrade"]
+
+
+# Source builds: never a cached wheel built with other CMAKE_ARGS.
+SOURCE_ARGS = ["--no-binary=llama-cpp-python", "--no-cache-dir", "--force-reinstall", "--upgrade"]
+
+
+def recommended_gguf_backend(gpus, vulkan_gpus):
+    """
+    The build the menu offers first: CUDA with an NVIDIA GPU; Vulkan with an AMD or Intel GPU
+    unless Vulkan sees no GPU (``vulkan_gpus`` is [] without the loader, None when vulkaninfo is
+    missing and the loader alone decides); else CPU.
+    """
+    vendors = {gpu["vendor"] for gpu in gpus}
+    if "nvidia" in vendors:
+        return "cuda"
+    if vendors & {"amd", "intel"} and vulkan_gpus != []:
+        return "vulkan"
+    return "cpu"
+
+
+def choose_gguf_backend():
+    """Shows the GPUs found and asks which llama.cpp build to install. Returns a GGUF_BACKENDS key."""
+    gpus = SystemDiagnostics.detect_gpus()
+    vulkan_gpus = SystemDiagnostics.vulkan_devices() if SystemDiagnostics.has_vulkan_loader() else []
+    default = recommended_gguf_backend(gpus, vulkan_gpus)
+
+    print(f"\n{C_YELLOW}--- GPU acceleration for GGUF (llama.cpp) ---{C_END}")
+    for gpu in gpus:
+        print(f"{C_GREEN}[*]{C_END} {gpu['name']} ({gpu['vendor'].upper()})")
+    if not gpus:
+        print(f"{C_YELLOW}[!] Could not list this machine's GPUs.{C_END}")
+    if vulkan_gpus is None:
+        print("    Vulkan: loader found (install vulkaninfo / vulkan-tools to list its GPUs)")
+    elif vulkan_gpus:
+        print("    Vulkan: " + ", ".join(f"{d['name']} ({d['type']})" for d in vulkan_gpus))
+    else:
+        print(f"    Vulkan: {C_YELLOW}not available{C_END}")
+    if SystemDiagnostics.has_rocm():
+        print("    ROCm / HIP SDK: found")
+
+    keys = list(GGUF_BACKENDS)
+    print()
+    for i, key in enumerate(keys, 1):
+        mark = f" {C_GREEN}(recommended){C_END}" if key == default else ""
+        print(f"{C_BOLD}{i}.{C_END} {GGUF_BACKENDS[key]}{mark}")
+    while True:
+        answer = input(f"\n{C_CYAN}Select option (1-{len(keys)}) [default {keys.index(default) + 1}]: {C_END}").strip()
+        if not answer:
+            return default
+        if answer.isdigit() and 1 <= int(answer) <= len(keys):
+            return keys[int(answer) - 1]
+        print(f"{C_RED}Pick a number from the list.{C_END}")
+
+
+def gguf_install_plan(backend, env):
+    """
+    How to install the chosen build. Source builds put their CMake flags in ``env``.
+
+    Returns:
+        (pip_args, backend, build): the backend actually built ("cuda", "vulkan", "rocm" or "cpu")
+        and "wheel" or "source"; None when the user stops.
+    """
+    if backend == "cpu":
+        return _wheel_args("cpu"), "cpu", "wheel"
+    if backend == "vulkan":
+        if not SystemDiagnostics.has_vulkan_loader():
+            print(f"\n{C_RED}[!] The Vulkan loader is not installed: the Vulkan build would not start.{C_END}")
+            SystemDiagnostics.explain_requirement("gguf_vulkan")
+            if not _confirm("Install the Vulkan build anyway?"):
+                return None
+        return _wheel_args("vulkan"), "vulkan", "wheel"
+    if backend == "cuda":
+        return _cuda_plan(env)
+    if backend == "rocm":
+        return _rocm_plan(env)
+    kind = input(f"{C_CYAN}Build with (1) CUDA or (2) Vulkan? [1]: {C_END}").strip()
+    return _vulkan_source_plan(env) if kind == "2" else _cuda_source_plan(env)
+
+
+def _cuda_plan(env):
+    detected_cuda = SystemDiagnostics.detect_cuda_version()
+    if detected_cuda:
+        print(f"\n{C_GREEN}[*] Detected System CUDA Version via nvidia-smi: {detected_cuda}{C_END}")
+    else:
+        print(f"\n{C_YELLOW}[!] Could not automatically parse CUDA version from nvidia-smi.{C_END}")
+
+    print(f"\n{C_YELLOW}--- Select CUDA Version ---{C_END}")
+    print(f"{C_BOLD}1.{C_END} CUDA 13.x / Modern (cu130)")
+    print(f"{C_BOLD}2.{C_END} CUDA 12.x (cu124)")
+    print(f"{C_BOLD}3.{C_END} CUDA 11.4")
+    print(f"{C_BOLD}4.{C_END} Build from Source (Advanced/Custom Hardware)")
+
+    default_choice = "1" if detected_cuda and detected_cuda.startswith("13") else "2"
+    cuda_choice = input(f"\n{C_CYAN}Select option (1/2/3/4) [default {default_choice}]: {C_END}").strip()
+    cuda_choice = cuda_choice or default_choice
+    indexes = {"1": "cu130", "2": "cu124", "3": "cu114"}
+    if cuda_choice in indexes:
+        return _wheel_args(indexes[cuda_choice]), "cuda", "wheel"
+    return _cuda_source_plan(env)
+
+
+def _source_toolchain_ok():
+    """A source build needs a C/C++ compiler; when it is missing, asks whether to go on."""
+    if os.name != "nt":
+        return SystemDiagnostics.check_engine_deps("gguf")
+    if SystemDiagnostics.has_msvc():
+        return True
+    print(f"\n{C_RED}[!] Visual Studio Build Tools with the C++ compiler were not found.{C_END}")
+    print(f"Install 'Desktop development with C++' from {C_BOLD}https://visualstudio.microsoft.com/visual-cpp-build-tools/{C_END}")
+    return _confirm("Build anyway?")
+
+
+def _cuda_source_plan(env):
+    if not _source_toolchain_ok():
+        return None
+    arch = input(f"{C_CYAN}Enter GPU architecture (e.g., 89 for RTX 4000) or press Enter for 'native': {C_END}").strip()
+    env["CMAKE_ARGS"] = f"-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES={arch or 'native'}"
+    env["FORCE_CMAKE"] = "1"
+    return SOURCE_ARGS, "cuda", "source"
+
+
+def _vulkan_source_plan(env):
+    if not _source_toolchain_ok():
+        return None
+    if not (os.environ.get("VULKAN_SDK") or shutil.which("glslc")):
+        print(f"\n{C_RED}[!] The Vulkan SDK was not found (VULKAN_SDK / glslc): it compiles the GPU shaders.{C_END}")
+        SystemDiagnostics.explain_requirement("gguf_vulkan_source")
+        if not _confirm("Build anyway?"):
+            return None
+    env["CMAKE_ARGS"] = "-DGGML_VULKAN=on"
+    env["FORCE_CMAKE"] = "1"
+    return SOURCE_ARGS, "vulkan", "source"
+
+
+def _rocm_plan(env):
+    """ROCm has no prebuilt wheels: llama.cpp is built with HIP for the GPU targets given."""
+    if not SystemDiagnostics.has_rocm():
+        print(f"\n{C_RED}[!] ROCm / the HIP SDK was not found.{C_END}")
+        SystemDiagnostics.explain_requirement("gguf_rocm")
+        print(f"Without ROCm, the {C_BOLD}Vulkan{C_END} build also runs on AMD GPUs.")
+        return None
+    if os.name != "nt" and not _source_toolchain_ok():
+        return None
+    found = ",".join(SystemDiagnostics.rocm_gpu_targets())
+    targets = input(f"{C_CYAN}GPU target(s), e.g. gfx1030 [{found or 'none found'}]: {C_END}").strip() or found
+    if not targets:
+        print(f"{C_RED}[!] A GPU target is needed (rocminfo lists it as gfx....).{C_END}")
+        return None
+    targets = targets.replace(",", ";")
+    # GPU_TARGETS is llama.cpp's name for it; AMDGPU_TARGETS the one older releases read.
+    cmake_args = f"-DGGML_HIP=on -DGPU_TARGETS={targets} -DAMDGPU_TARGETS={targets}"
+    hipconfig = shutil.which("hipconfig")
+    if os.name == "nt":
+        # The HIP SDK's clang builds it, with Ninja (llama.cpp's Windows HIP instructions).
+        hip_path = os.environ.get("HIP_PATH", "")
+        env["PATH"] = os.path.join(hip_path, "bin") + os.pathsep + env.get("PATH", "")
+        env["CMAKE_GENERATOR"] = "Ninja"
+        cmake_args += " -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++"
+    elif hipconfig:
+        clang_dir = SystemDiagnostics._run([hipconfig, "-l"]).strip()
+        rocm_path = SystemDiagnostics._run([hipconfig, "-R"]).strip()
+        if clang_dir:
+            env["HIPCXX"] = os.path.join(clang_dir, "clang")
+        if rocm_path:
+            env["HIP_PATH"] = rocm_path
+    env["CMAKE_ARGS"] = cmake_args
+    env["FORCE_CMAKE"] = "1"
+    return SOURCE_ARGS, "rocm", "source"
+
+
+def verify_gguf_engine(venv_python, backend):
+    """Loads the new llama-cpp-python in the venv and tells whether it can use the GPU."""
+    print(f"\n{C_BLUE}>>> Checking the GGUF engine...{C_END}")
+    code = "import llama_cpp; print('GPU_OFFLOAD', llama_cpp.llama_supports_gpu_offload())"
+    try:
+        out = subprocess.run([venv_python, "-c", code], capture_output=True, text=True, errors="replace",
+                             timeout=180, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"{C_YELLOW}[!] Could not check it: {e}{C_END}")
+        return
+    if out.returncode != 0:
+        last = (out.stderr.strip().splitlines() or [f"exit code {out.returncode}"])[-1]
+        print(f"{C_RED}[!] llama-cpp-python is installed but does not load: {last}{C_END}")
+        print("If it stops with 'Illegal instruction', the wheel needs CPU features this CPU lacks: "
+              "build from source (option 4).")
+        return
+    # ggml_vulkan: 0 = AMD Radeon ... | uma: 1 | ...   /   Device 0: NVIDIA GeForce ..., compute capability
+    devices = [line.strip() for line in out.stderr.splitlines()
+               if re.match(r"\s*(ggml_vulkan: \d+ =|Device \d+:)", line)]
+    for device in devices:
+        print(f"{C_GREEN}[*] {device}{C_END}")
+    if backend == "cpu":
+        print("CPU build: models run on the CPU.")
+    elif "GPU_OFFLOAD True" in out.stdout:
+        print(f"{C_GREEN}GPU offload: on.{C_END} Models with n_gpu_layers -1 load on the GPU.")
+        if any("uma: 1" in device for device in devices):
+            print(f"{C_YELLOW}Integrated GPU:{C_END} it can only use the memory reserved for it (set in the "
+                  "BIOS/UEFI). JARVIS loads fewer layers on it when a model does not fit.")
+    else:
+        print(f"{C_YELLOW}[!] This build cannot use the GPU: models will run on the CPU.{C_END}")
+
+
 def setup_venv():
     if not os.path.exists(VENV_DIR):
         print(f"{C_YELLOW}>>> .venv not found. Creating virtual environment...{C_END}")
@@ -192,8 +551,9 @@ def save_config(config):
     with open(CONFIG_FILE, "w") as f:
         json.dump(config, f, indent=4)
 
-def update_engine_status(config, engine_id, is_installed):
-    config[engine_id] = {"installed": is_installed}
+def update_engine_status(config, engine_id, is_installed, **details):
+    """Records an install (with ``details`` such as the GGUF backend) or an uninstall."""
+    config[engine_id] = {"installed": is_installed, **(details if is_installed else {})}
     # Keep legacy keys synced in installed_engines.json so existing loaders never break
     if engine_id == "gemini":
         config["gemini_api"] = {"installed": is_installed}
@@ -214,8 +574,9 @@ def main_menu():
         print(f"=============================================={C_END}\n")
         
         for i, eng in enumerate(ENGINES, 1):
-            is_installed = config.get(eng['id'], {}).get("installed", False)
-            status_text = f"{C_GREEN}[INSTALLED]{C_END}" if is_installed else f"{C_RED}[NOT INSTALLED]{C_END}"
+            state = config.get(eng['id'], {})
+            backend = f": {state['backend'].upper()}" if state.get("backend") else ""
+            status_text = f"{C_GREEN}[INSTALLED{backend}]{C_END}" if state.get("installed") else f"{C_RED}[NOT INSTALLED]{C_END}"
             print(f"{C_BOLD}{i:2}. {eng['name']:<35}{C_END} {status_text}")
 
         print(f"\n{C_CYAN}----------------------------------------------{C_END}")
@@ -237,58 +598,27 @@ def main_menu():
 def run_pip(engine, config, venv_python, action):
     env = os.environ.copy()
     deps = engine['deps']
-    
+    details = {}  # recorded with the install in installed_engines.json (GGUF: its backend)
+
     cmd = [venv_python, "-m", "pip", action]
     
     if action == "install":
-        if not SystemDiagnostics.check_engine_deps(engine['id']):
+        # The GGUF engine checks its system packages once its build is chosen (a prebuilt wheel
+        # needs no compiler).
+        if engine['id'] != "gguf" and not SystemDiagnostics.check_engine_deps(engine['id']):
             print(f"{C_RED}>>> Installation aborted.{C_END}")
             input("\nPress Enter to return to menu...")
             return
 
         if engine['id'] == "gguf":
-            gpu = input(f"{C_CYAN}Enable CUDA (GPU) support for GGUF? (y/n): {C_END}").lower() == 'y'
-            if gpu:
-                detected_cuda = SystemDiagnostics.detect_cuda_version()
-                if detected_cuda:
-                    print(f"\n{C_GREEN}[*] Detected System CUDA Version via nvidia-smi: {detected_cuda}{C_END}")
-                else:
-                    print(f"\n{C_YELLOW}[!] Could not automatically parse CUDA version from nvidia-smi.{C_END}")
-
-                print(f"\n{C_YELLOW}--- Select CUDA Version ---{C_END}")
-                print(f"{C_BOLD}1.{C_END} CUDA 13.x / Modern (cu130)")
-                print(f"{C_BOLD}2.{C_END} CUDA 12.x (cu124)")
-                print(f"{C_BOLD}3.{C_END} CUDA 11.4")
-                print(f"{C_BOLD}4.{C_END} Build from Source (Advanced/Custom Hardware)")
-                
-                default_choice = "1" if detected_cuda and detected_cuda.startswith("13") else "2"
-                cuda_choice = input(f"\n{C_CYAN}Select option (1/2/3/4) [default {default_choice}]: {C_END}").strip()
-                if not cuda_choice:
-                    cuda_choice = default_choice
-
-                if cuda_choice == '1':
-                    cmd += [
-                        "--extra-index-url", "https://abetlen.github.io/llama-cpp-python/whl/cu130",
-                        "--no-cache-dir", "--force-reinstall", "--upgrade"
-                    ]
-                elif cuda_choice == '2':
-                    cmd += [
-                        "--extra-index-url", "https://abetlen.github.io/llama-cpp-python/whl/cu124",
-                        "--no-cache-dir", "--force-reinstall", "--upgrade"
-                    ]
-                elif cuda_choice == '3':
-                    cmd += [
-                        "--extra-index-url", "https://abetlen.github.io/llama-cpp-python/whl/cu114",
-                        "--no-cache-dir", "--force-reinstall", "--upgrade"
-                    ]
-                else:
-                    arch = input(f"{C_CYAN}Enter GPU architecture (e.g., 89 for RTX 4000) or press Enter for 'native': {C_END}").strip()
-                    arch = arch if arch else "native"
-                    env["CMAKE_ARGS"] = f"-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES={arch}"
-                    env["FORCE_CMAKE"] = "1"
-                    cmd += ["--no-cache-dir", "--force-reinstall", "--upgrade"]
-            else:
-                cmd += ["--extra-index-url", "https://abetlen.github.io/llama-cpp-python/whl/cpu", "--upgrade"]
+            plan = gguf_install_plan(choose_gguf_backend(), env)
+            if plan is None:
+                print(f"{C_RED}>>> Installation aborted.{C_END}")
+                input("\nPress Enter to return to menu...")
+                return
+            pip_args, backend, build = plan
+            cmd += pip_args
+            details = {"backend": backend, "build": build}
         elif engine['id'] == "voice_input":
             cmd += ["--extra-index-url", PYTHON_INDEX_URL, "--upgrade"]
         else:
@@ -327,8 +657,10 @@ def run_pip(engine, config, venv_python, action):
     try:
         print(f"\n{C_BLUE}>>> Executing {action} for {engine['name']}...{C_END}")
         subprocess.run(cmd, env=env, check=True)
-        update_engine_status(config, engine['id'], action == "install")
+        update_engine_status(config, engine['id'], action == "install", **details)
         print(f"\n{C_GREEN}>>> Success!{C_END}")
+        if engine['id'] == "gguf" and action == "install":
+            verify_gguf_engine(venv_python, details["backend"])
         if engine['id'] == "voice_input" and action == "install":
             setup_speech_to_text()
     except Exception as e:

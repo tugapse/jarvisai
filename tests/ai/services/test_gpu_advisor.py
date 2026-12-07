@@ -229,3 +229,46 @@ def test_cpu_only_keeps_kv_cache_and_compute_off_the_gpu(loads, printed):
     last = loads[-1]["model_properties"]
     assert last["n_gpu_layers"] == 0 and last["offload_kqv"] is False and last["op_offload"] is False
     assert all("op_offload" not in c["model_properties"] for c in loads[:-1])
+
+
+# --- GPU memory without nvidia-smi: the AMD GPU ------------------------------------------
+
+AMD = {"name": "AMD Radeon PRO Graphics", "total_mb": 4096, "used_mb": 3900, "utilization_percent": None,
+       "temperature_c": None, "luid": "luid_0x00000000_0x0001A0B5"}
+
+
+@pytest.fixture
+def amd(monkeypatch):
+    from ai.services import amd_gpu, gpu_advisor
+    monkeypatch.setattr(gpu_advisor.sys, "platform", "win32")
+    monkeypatch.setattr(amd_gpu, "adapters", lambda: [dict(AMD, total_mb=512, used_mb=0, name="small"), dict(AMD)])
+    monkeypatch.setattr(amd_gpu, "processes", lambda adapter: [(7, "python.exe", 3000)] if adapter["name"] == AMD["name"] else [])
+    return gpu_advisor
+
+
+def test_amd_snapshot_reads_the_biggest_amd_gpu(amd):
+    snapshot = amd.amd_snapshot()
+    assert (snapshot.free_mb, snapshot.total_mb) == (196, 4096)
+    assert snapshot.holders == [GpuHolder(7, "python.exe", 3000)]
+
+
+def test_amd_snapshot_is_windows_only(amd, monkeypatch):
+    monkeypatch.setattr(amd.sys, "platform", "linux")
+    assert amd.amd_snapshot() is None
+
+
+def test_gpu_snapshot_prefers_nvidia_smi(amd, monkeypatch):
+    nvidia = GpuSnapshot(8000, 24576)
+    monkeypatch.setattr(amd, "nvidia_snapshot", lambda: nvidia)
+    assert amd.gpu_snapshot() is nvidia
+    monkeypatch.setattr(amd, "nvidia_snapshot", lambda: None)
+    assert amd.gpu_snapshot().total_mb == 4096
+
+
+def test_local_gpus_lists_nvidia_and_amd(amd, monkeypatch):
+    rtx = {"name": "RTX", "memory_used_mb": 1, "memory_total_mb": 2, "utilization_percent": 3, "temperature_c": 4}
+    monkeypatch.setattr(amd, "nvidia_gpus", lambda: [rtx])
+    gpus = amd.local_gpus()
+    assert gpus[0] == rtx
+    assert gpus[2] == {"name": "AMD Radeon PRO Graphics", "memory_used_mb": 3900, "memory_total_mb": 4096,
+                       "utilization_percent": None, "temperature_c": None}
