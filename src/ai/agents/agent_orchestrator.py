@@ -631,6 +631,7 @@ class AgentOrchestrator(Events):
     # enough, except for the most recent ones (the agent is usually still working with them).
     HISTORY_RESULT_MAX_CHARS = HISTORY_RESULT_MAX_CHARS
     KEEP_RECENT_RESULTS = 2
+    RESULT_PROMPT_SHARE = 0.6  # the largest share of the model's prompt room one tool result may take
 
     def _capped_history(self, history: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -654,11 +655,11 @@ class AgentOrchestrator(Events):
         limit = self._int_setting(self._current_config(), ProgramSetting.AGENT_TOOL_RESULT_MAX_CHARS,
                                   DEFAULT_TOOL_RESULT_MAX_CHARS)
         if limit > 0:
-            # never more than half the prompt room of the current model (~3.2 chars/token)
+            # never more than RESULT_PROMPT_SHARE of the current model's prompt room (~3.2 chars/token)
             try:
                 window, reserve = self.context_sentinel.current_limits()
                 if window > reserve:
-                    limit = min(limit, max(2000, int((window - reserve) * 3.2 * 0.5)))
+                    limit = min(limit, max(2000, int((window - reserve) * 3.2 * self.RESULT_PROMPT_SHARE)))
             except Exception:
                 pass
         out = []

@@ -344,7 +344,7 @@ keeps the prompt small for models with short context windows. A pipeline can set
 top level to override the setting for its agents; `chat` lists its few tools in full.
 
 **Size limits.**
-- Each tool result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (12000) characters.
+- Each tool result is capped at `AGENT_TOOL_RESULT_MAX_CHARS` (100000) characters, and never more than 60% of the model's prompt room (~3.2 characters per token); results of earlier steps, except the two latest, are cut to 20000.
 - Before each call, the **Context Sentinel** estimates the size (≈3.2 characters per token, system
   prompt included) against the model's real context window minus its output reserve. Above 90%,
   older large tool results (over 2000 characters) are summarized by the model, the summaries are
