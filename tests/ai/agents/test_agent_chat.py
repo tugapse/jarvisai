@@ -943,7 +943,7 @@ class TestCompactSession:
         state = orch.session_manager.get_session()
         mem = state["memory"]["agents"]["MASTER"]
         mem["history"] = [{"from": "USER", "message": f"m{i}"} for i in range(8)]
-        mem["messages_received"] = [{"from": "SYSTEM", "tool": "read_file", "result": {"status": "SUCCESS", "content": "x" * 3000}}]
+        mem["messages_received"] = [{"from": "SYSTEM", "tool": "read_file", "result": {"status": "SUCCESS", "content": "x" * 10000}}]
         orch.session_manager.commit(state)
 
         ltm = self.FakeLTM()

@@ -10,6 +10,11 @@ import json
 from typing import Any, Dict
 
 DEFAULT_TOOL_RESULT_MAX_CHARS = 25000
+# Tool results above this size are distilled into a fact sheet by the Sentinel when the context fills
+# up (and by /compact); smaller ones stay as they are.
+HEAVY_RESULT_CHARS = 8000
+# Tool results of earlier steps (all but the most recent ones) are cut to this size in the payload.
+HISTORY_RESULT_MAX_CHARS = 8000
 
 
 def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):

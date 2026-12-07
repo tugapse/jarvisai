@@ -2,6 +2,7 @@ import json
 from typing import Dict, Any, Optional, Tuple
 import ai.functions as func
 from ai.color import Color
+from ai.agents.payload_limits import HEAVY_RESULT_CHARS
 
 
 def result_paths(result) -> list:
@@ -118,7 +119,7 @@ class ContextSentinel:
         for i, msg in enumerate(agent_memory.messages_received):
             if msg.get("from") == "SYSTEM" and "result" in msg and i not in protected:
                 # Trigger distillation for heavy outputs (code/logs)
-                if len(json.dumps(msg["result"])) > 2000:
+                if len(json.dumps(msg["result"], default=str)) > HEAVY_RESULT_CHARS:
                     distilled = self._summarize_data(msg["result"])
                     
                     # LINK: Archive to Vector Memory before we prune the active context

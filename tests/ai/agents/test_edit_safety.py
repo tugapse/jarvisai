@@ -279,9 +279,10 @@ def test_last_two_tool_results_keep_their_size(tmp_path, monkeypatch):
     orch.memory.record_tool_result("MASTER", "read_file", {}, _big(3))     # this turn's result
     payload = orch._prepare_payload("q", "MASTER")
     sizes = [len(str(m["result"])) for m in payload["conversation_history"]]
-    assert sizes[0] < 2500 and sizes[1] < 2500     # older: short reminders
-    assert sizes[2] > 5000                          # the latest history result keeps the normal limit
-    assert len(str(payload["messages_received"][-1]["result"])) > 5000
+    from ai.agents.payload_limits import HISTORY_RESULT_MAX_CHARS
+    assert sizes[0] < HISTORY_RESULT_MAX_CHARS + 1000 and sizes[1] < HISTORY_RESULT_MAX_CHARS + 1000  # older: shorter
+    assert sizes[2] > 2 * HISTORY_RESULT_MAX_CHARS  # the latest history result keeps the normal limit
+    assert len(str(payload["messages_received"][-1]["result"])) > 2 * HISTORY_RESULT_MAX_CHARS
 
 
 def test_sentinel_keeps_the_latest_results():
