@@ -117,7 +117,27 @@ class Worker:
                 self.send("error", message=f"{type(e).__name__}: {e}")
 
 
+def die_with_parent() -> None:
+    """
+    Linux: the kernel kills this worker when the server dies, even abruptly (SIGKILL, crash) and in
+    the middle of a generation, so a dead server never leaves GBs of VRAM held. Elsewhere the worker
+    still exits on stdin EOF once its current job ends.
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    try:
+        import ctypes
+        import signal
+        PR_SET_PDEATHSIG = 1
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
+        if os.getppid() == 1:  # the parent was already gone before prctl took effect
+            os._exit(0)
+    except Exception:
+        pass
+
+
 def main() -> None:
+    die_with_parent()
     # Keep the real stdout for the protocol; everything else printed to fd 1 goes to stderr.
     protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
     os.dup2(2, 1)

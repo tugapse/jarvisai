@@ -5,7 +5,9 @@ SdCppImageEngine with the real worker process; only stable-diffusion-cpp-python 
 
 import base64
 import io
+import json
 import os
+import sys
 
 import pytest
 from PIL import Image
@@ -108,3 +110,43 @@ def test_worker_python_from_the_environment(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         SdCppImageEngine("k", config, popen=fake_popen).load()
     assert started[0][0] == "/opt/sd-venv/bin/python"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="PR_SET_PDEATHSIG is Linux only")
+def test_worker_dies_with_a_killed_parent(tmp_path, monkeypatch):
+    """A SIGKILLed server (no clean unload) must not leave its worker, and its VRAM, behind."""
+    import signal
+    import subprocess
+    import time
+    src = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "src"))
+    monkeypatch.setenv("PYTHONPATH", f"{FAKE_SD}{os.pathsep}{src}")
+    monkeypatch.setenv("FAKE_SD_SLOW", "30")
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"x")
+    load = json.dumps({"op": "load", "config": {"files": {"diffusion_model_path": str(model)}}})
+    generate = json.dumps({"op": "generate", "job": job()})
+    # The parent starts a worker busy with a slow generation (so it is not reading stdin), prints
+    # its pid, then sleeps holding the pipes open until it is killed.
+    parent = subprocess.Popen([sys.executable, "-c", (
+        "import subprocess, sys, time\n"
+        "w = subprocess.Popen([sys.executable, '-m', 'ai.core.images.sd_worker'], stdin=subprocess.PIPE,"
+        " stdout=subprocess.PIPE, text=True)\n"
+        f"w.stdin.write({load!r} + '\\n' + {generate!r} + '\\n'); w.stdin.flush()\n"
+        "line = 'x'\n"
+        "while line and 'ready' not in line: line = w.stdout.readline()\n"
+        "print(w.pid, flush=True)\n"
+        "time.sleep(60)\n")], stdout=subprocess.PIPE, text=True)
+    worker_pid = int(parent.stdout.readline() or 0)
+    assert worker_pid, "the worker did not start"
+    time.sleep(0.5)  # let the worker reach prctl
+    os.kill(worker_pid, 0)  # it really runs (a worker that failed to start would pass the check below)
+    parent.send_signal(signal.SIGKILL)
+    parent.wait(5)
+    for _ in range(50):
+        try:
+            os.kill(worker_pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.1)
+    os.kill(worker_pid, signal.SIGKILL)
+    pytest.fail("the worker outlived its killed parent")

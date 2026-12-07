@@ -17,6 +17,9 @@ class StableDiffusion:
     def generate_image(self, prompt, width, height, sample_steps, seed, progress_callback=None, **kwargs):
         if os.environ.get("FAKE_SD_CRASH"):
             os._exit(3)
+        if os.environ.get("FAKE_SD_SLOW"):
+            import time
+            time.sleep(float(os.environ["FAKE_SD_SLOW"]))  # busy: not reading stdin
         for step in range(1, sample_steps + 1):
             if progress_callback:
                 progress_callback(step, sample_steps, 0.1)
