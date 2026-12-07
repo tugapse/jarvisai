@@ -17,7 +17,7 @@ DESCRIPTION = """Serve models, agents and the web UI to other devices.
 """
 
 DEFAULTS = {"server": False, "relay": None, "modules": [], "frontend": None, "server_totp_setup": False,
-            "server_fallback": None}
+            "server_fallback": None, "server_fallback_command": False}
 
 LEGACY = {
     "--server": "ai server",
@@ -49,7 +49,8 @@ def register(subparsers, parent):
                            usage="%(prog)s [status | on [MODEL] | off | model MODEL]")
     fallback.add_argument("server_fallback", nargs="*", metavar="ACTION",
                           help="'status' (default), 'on [MODEL]', 'off' or 'model MODEL'")
-    fallback.set_defaults(server=False)
+    # A flag of its own: 'ai server fallback' alone parses to an empty (falsy) action list.
+    fallback.set_defaults(server=False, server_fallback_command=True)
 
 
 def add_legacy(parser):
@@ -213,9 +214,9 @@ def fallback(prog, args, directory_manager) -> None:
     """
     import sys
     import ai.functions as func
-    command = getattr(args, "server_fallback", None)
-    if command is None:
+    if not getattr(args, "server_fallback_command", False):
         return
+    command = getattr(args, "server_fallback", None) or []
     action = command[0] if command else "status"
     rest = command[1:]
     if action == "status" and not rest:

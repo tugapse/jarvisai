@@ -150,3 +150,19 @@ def test_knowledge_sync_command():
     assert args.sync_remote_project == "/srv/proj" and not args.sync_pull and not args.sync_push
     with pytest.raises(SystemExit):
         parse("knowledge", "sync", "server-x", "--pull", "--push")
+
+
+@pytest.mark.parametrize("argv, actions", [
+    (["server", "fallback"], []),
+    (["server", "fallback", "on", "agents/lite"], ["on", "agents/lite"]),
+    (["server", "fallback", "off"], ["off"]),
+])
+def test_server_fallback_is_a_maintenance_command(argv, actions):
+    # 'ai server fallback' alone parses to an empty action list: the flag must still mark it,
+    # or the program loads the default model first (and fails when it is missing).
+    args = parse(*argv)
+    assert args.server is False and args.server_fallback_command is True and (args.server_fallback or []) == actions
+
+
+def test_other_commands_are_not_the_fallback_command():
+    assert parse("server").server_fallback_command is False
