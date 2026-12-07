@@ -1,5 +1,17 @@
 # Changelog
 
+## [v3.37.0] - 2026-12-07
+
+### Features
+- feat(images): Image generation on the Brain Server with stable-diffusion.cpp (`model_type: sd_cpp`): `POST /api/v1/images/generations` (OpenAI-style, `b64_json`) and `GET /api/v1/images/models`, forwarded by relays (API level 10). Shipped configs: `images/z-image-turbo` (default), `images/flux2-klein-4b`, `images/pixel-art`, `images/sprite-walk`
+- feat(images): The image model and the chat model never share the GPU: an image request unloads the chat model (wait / fail / force when busy), the next chat request swaps back, idle unload frees both; the model runs in a child process that dies with the server
+- feat(images): VAE tiling `auto`: decodes in tiles when the GPU has less than 7500 MB free (e.g. a speech-to-text model loaded)
+- feat(images): LoRAs, prompt templates and reference images (`ref_images`) in image configs and requests
+- feat(cli): `ai image PROMPT` saves images generated on the local server or `--server URL`
+- feat(cli): `ai sprite` makes pixel-art sprites: 4-direction walk sheets, single sprites (`--single`) and side-view tables of animations (`--table`: idle, walk, run, attack, jump, hurt, die; `--mirror`), with real pixels, transparent background, a reduced palette, Aseprite JSON and a GIF preview
+- feat(install): `ai install` → Image generation builds stable-diffusion-cpp-python with CUDA for this GPU, patching it for CUDA 13.x toolkits
+- docs: New guide page [Images](guide/11-images.md)
+
 ## [v3.36.0] - 2026-12-07
 
 ### Features
