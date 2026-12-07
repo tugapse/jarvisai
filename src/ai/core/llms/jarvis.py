@@ -66,6 +66,13 @@ class JarvisAiModel(BaseModel):
         # A relay server sets a RelayFallback here: while the server cannot be reached, calls are
         # answered by a local model (see ai/modules/server/relay_fallback.py). None = no fallback.
         self.fallback = None
+        fallback_model = str(kargs.get("fallback_model") or "").strip()
+        if fallback_model:
+            # A CLI config pointing at another machine: answer here with this model while it is down.
+            from ai.config import ProgramConfig
+            from ai.modules.server.relay_fallback import RelayFallback
+            self.fallback = RelayFallback(ProgramConfig.get_current() or ProgramConfig({}), self.base_url,
+                                          model=fallback_model)
 
     def chat(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
         """
@@ -116,7 +123,12 @@ class JarvisAiModel(BaseModel):
         local.listeners = self.listeners
         local.stop_generation_event = self.stop_generation_event
         local.system_prompt = self.system_prompt
+        messages, trimmed = self._fit_local_context(local, messages)
         fallback.record(reason)
+        import socket
+        from ai.modules.server.relay_fallback import notify_fallback
+        notify_fallback({"relay": fallback.relay_url, "model": fallback.loaded_key or fallback.model,
+                         "reason": reason, "host": socket.gethostname(), "trimmed": trimmed})
         result = local.chat(messages, images or [], stream, options)
         if not stream or isinstance(result, (str, dict)):
             fallback.touch()
@@ -128,6 +140,31 @@ class JarvisAiModel(BaseModel):
             finally:
                 fallback.touch()
         return relay_tokens()
+
+    @staticmethod
+    def _fit_local_context(local, messages):
+        """The messages cut to the local model's context (usually smaller than the server's)."""
+        from ai.modules.server.relay_fallback import estimate_tokens, fit_messages
+        info = getattr(local, "token_info_count", None)
+        window = int(getattr(info, "max_context_window", 0) or 0)
+        if window <= 0:
+            return messages, 0
+        options = getattr(local, "options", None) or {}
+        reserve = int(options.get("max_new_tokens") or getattr(info, "max_output_tokens", 0) or 1024)
+        counter = getattr(local, "get_message_tokens", None)
+
+        def count(items):
+            if callable(counter):
+                try:
+                    return int(counter(items))
+                except Exception:
+                    pass
+            return estimate_tokens(items)
+        fitted, dropped = fit_messages(messages, window - reserve, count)
+        if dropped:
+            func.out(f"[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit "
+                     f"its {window}-token context.", level="WARNING")
+        return fitted, dropped
 
     def _chat_remote(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
         """
@@ -272,6 +309,9 @@ class JarvisAiModel(BaseModel):
 
         try:
             data = call_with_retry(request, self.retry_policy, PROVIDER, self.stop_generation_event)
+            if isinstance(data, dict) and isinstance(data.get("notice"), dict):
+                from ai.modules.server.relay_fallback import notify_fallback
+                notify_fallback(data["notice"], log_unheard=True)
             final_text = data["choices"][0]["message"]["content"] or ""
         except LLMAPIError as e:
             func.error(f"[{PROVIDER}] {e.user_message()}")
@@ -301,6 +341,11 @@ class JarvisAiModel(BaseModel):
                 try:
                     chunk_data = json.loads(data_str)
                 except json.JSONDecodeError:
+                    continue
+                if isinstance(chunk_data, dict) and isinstance(chunk_data.get("notice"), dict):
+                    # The server answered with its own fallback model: pass the notice on.
+                    from ai.modules.server.relay_fallback import notify_fallback
+                    notify_fallback(chunk_data["notice"], log_unheard=True)
                     continue
                 if isinstance(chunk_data, dict) and chunk_data.get("error"):
                     # The server failed mid-generation and reports it in-band.

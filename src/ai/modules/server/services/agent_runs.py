@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 import ai.functions as func
+from ai.modules.server.relay_fallback import notice_text, set_fallback_notifier
 from ai.agents.response_stream import ResponseStream
 from ai.agents.agent_io import (AgentEvent, AgentIO, PERMISSION_ALWAYS, PERMISSION_NO,
                                 PERMISSION_YES)
@@ -32,6 +33,23 @@ _DECISIONS = {"yes": PERMISSION_YES, "no": PERMISSION_NO, "always": PERMISSION_A
 
 ACTION_RUN = "run"
 ACTION_COMPACT = "compact"  # compact the session instead of running a turn
+
+
+FALLBACK_NOTICE_SECONDS = 60.0  # an agent run repeats the fallback notice at most this often
+
+
+def _fallback_reporter(run: "AgentRun"):
+    """An ``info`` event in the run's log when a model call was answered by the local fallback model."""
+    last = {"at": 0.0, "key": None}
+
+    def report(notice: Dict[str, Any]) -> None:
+        key = (notice.get("relay"), notice.get("model"), bool(notice.get("trimmed")))
+        now = time.monotonic()
+        if key == last["key"] and now - last["at"] < FALLBACK_NOTICE_SECONDS:
+            return
+        last.update(at=now, key=key)
+        run.put({"type": "info", "agent": None, "text": notice_text(notice), "data": {"relay_fallback": notice}})
+    return report
 
 
 class AgentApiError(Exception):
@@ -551,6 +569,7 @@ class AgentRunService:
     def _run(self, run: AgentRun, text: str, workdir: str) -> None:
         from ai.tools.base import project_root
 
+        set_fallback_notifier(_fallback_reporter(run))
         try:
             # Tools resolve @ROOT and relative paths, and sessions/memory pick their folder, from
             # the run root of this thread: every file a run touches stays inside its own folder,
@@ -577,6 +596,7 @@ class AgentRunService:
         """Compacts the run's session (``action: compact``) in the run thread, like ``_run``."""
         from ai.tools.base import project_root
 
+        set_fallback_notifier(_fallback_reporter(run))
         try:
             run.put({"type": "status", "agent": None, "text": "Compacting context and memory…", "data": {}})
             with project_root(workdir):

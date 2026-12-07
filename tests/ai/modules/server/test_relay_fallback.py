@@ -258,3 +258,141 @@ class TestRouter:
     def test_not_a_relay_is_409(self, client):
         client.app.state.brain_hub.fallback = None
         assert client.get("/api/v1/brain/fallback").status_code == 409
+
+
+# --- notices, context, CLI configs, embeddings -------------------------------------------
+
+from ai.modules.server.relay_fallback import fallback_notices, fit_messages, notice_text
+
+
+class TestFitMessages:
+    def test_fits_already(self):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "hi"}]
+        assert fit_messages(msgs, 100, lambda m: len(m)) == (msgs, 0)
+
+    def test_drops_the_oldest_and_keeps_system_and_last(self):
+        msgs = [{"role": "system", "content": "s"}] + [{"role": "user", "content": str(i)} for i in range(5)]
+        kept, dropped = fit_messages(msgs, 3, lambda m: len(m))
+        assert dropped == 3 and [m["content"] for m in kept] == ["s", "3", "4"]
+
+    def test_a_long_last_message_keeps_its_end(self):
+        msgs = [{"role": "user", "content": "a" * 400 + "END"}]
+        kept, _ = fit_messages(msgs, 10)
+        assert kept[0]["content"].endswith("END") and len(kept[0]["content"]) < 403
+
+
+class ContextLLM(LocalLLM):
+    def __init__(self, key):
+        super().__init__(key)
+        from ai.core.llms.base_llm import TokenCountInfo
+        self.token_info_count = TokenCountInfo()
+        self.token_info_count.max_context_window = 10
+        self.options = {"max_new_tokens": 4}
+
+    def get_message_tokens(self, messages):
+        return len(messages)
+
+
+def test_notice_reaches_the_listener_and_history_fits(model, fallback, probe, monkeypatch):
+    monkeypatch.setattr(fallback, "_load_model", lambda key: ContextLLM(key))
+    fallback.configure(enabled=True, model="agents/Gemma")
+    probe.reason = "ConnectError"
+    heard = []
+    msgs = [{"role": "system", "content": "s"}] + [{"role": "user", "content": str(i)} for i in range(10)]
+    with fallback_notices(heard.append):
+        assert model.chat(msgs, stream=False) == "local answer"
+    assert fallback.llm.calls[0] == msgs[:1] + msgs[-5:]  # 10-token window - 4 for the answer = 6 messages
+    assert heard[0]["model"] == "agents/Gemma" and heard[0]["trimmed"] == 5
+    assert "unreachable" in notice_text(heard[0]) and "oldest 5" in notice_text(heard[0])
+
+
+def test_cli_config_with_fallback_model(monkeypatch):
+    llm = JarvisAiModel("m", base_url="http://server-x:9999", fallback_model="agents/gemma")
+    assert llm.fallback is not None and llm.fallback.enabled and llm.fallback.model == "agents/gemma"
+    assert JarvisAiModel("m", base_url="http://server-x:9999").fallback is None
+
+
+def test_server_notice_in_the_stream_is_passed_on(monkeypatch):
+    llm = JarvisAiModel("m", base_url="http://server-x:9999")
+    lines = ['data: {"notice": {"model": "small", "relay": "http://brain:9999"}}',
+             'data: {"choices": [{"delta": {"content": "hi"}}]}', "data: [DONE]"]
+
+    class Response:
+        status_code = 200
+        def iter_lines(self):
+            return iter(lines)
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: Response())
+    monkeypatch.setattr(JarvisAiModel, "_raise_for_status", staticmethod(lambda r: None))
+    heard = []
+    with fallback_notices(heard.append):
+        assert list(llm._open_stream({})) == ["hi"]
+    assert heard == [{"model": "small", "relay": "http://brain:9999"}]
+
+
+def test_chat_stream_sends_a_notice_event(model, fallback, probe):
+    import asyncio
+    from types import SimpleNamespace
+    from ai.modules.server.services.chat import ChatResponseHandler
+    fallback.configure(enabled=True, model="agents/Gemma")
+    probe.reason = "ConnectError"
+    hub = SimpleNamespace(orchestrator=SimpleNamespace(llm=model), add_history_message=lambda *a: None,
+                          save_history_to_json=lambda *a: None, history_file="")
+    handler = ChatResponseHandler.__new__(ChatResponseHandler)
+    handler.brain_hub = hub
+
+    async def collect():
+        response = await handler.stream_response([{"role": "user", "content": "hi"}])
+        return [chunk async for chunk in response.body_iterator]
+    events = asyncio.run(collect())
+    notices = [json.loads(e[6:])["notice"] for e in events if '"notice"' in e]
+    assert len(notices) == 1 and notices[0]["model"] == "agents/Gemma" and "unreachable" in notices[0]["text"]
+    assert any("local " in e for e in events)
+
+
+def test_agent_run_reports_the_fallback_once_a_minute(monkeypatch):
+    from ai.modules.server.services import agent_runs
+    events = []
+    run = type("Run", (), {"put": lambda self, e: events.append(e)})()
+    report = agent_runs._fallback_reporter(run)
+    clock = [0.0]
+    monkeypatch.setattr(agent_runs.time, "monotonic", lambda: clock[0])
+    notice = {"relay": "http://brain:9999", "model": "small"}
+    report(notice)
+    report(notice)
+    clock[0] += 61
+    report(notice)
+    assert len(events) == 2 and events[0]["type"] == "info" and events[0]["data"]["relay_fallback"] == notice
+
+
+class TestEmbeddings:
+    @pytest.fixture
+    def provider(self, monkeypatch):
+        from ai.modules.vector_memory import vector_memory as vm
+        current = ProgramConfig({})
+        monkeypatch.setattr(ProgramConfig, "_current", current)
+        monkeypatch.setattr(vm, "_EMBEDDERS", {})
+
+        class Local(vm.EmbeddingProvider):
+            def embed(self, text):
+                return [1.0]
+        monkeypatch.setattr(vm, "SentenceTransformerEmbeddingProvider", lambda name: Local())
+
+        def down(*a, **k):
+            raise httpx.ConnectError("No route to host")
+        monkeypatch.setattr(httpx, "post", down)
+        return current, vm.RemoteEmbeddingProvider("http://brain:9999")
+
+    def test_down_without_fallback_fails(self, provider):
+        _, remote = provider
+        with pytest.raises(RuntimeError, match="unreachable"):
+            remote.embed("x")
+
+    def test_down_with_fallback_embeds_here(self, provider):
+        current, remote = provider
+        current.set(ProgramSetting.RELAY_FALLBACK_ENABLED, True)
+        assert remote.embed_many(["a", "b"]) == [[1.0], [1.0]]

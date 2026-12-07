@@ -200,6 +200,10 @@ Sends the request to a JARVIS Brain Server, which runs the model there.
 - `base_url`: the server (or `AI_API_BASE_URL`; default `http://127.0.0.1:9999`).
 - `server_model`: the **server's** model config to use (or `AI_SERVER_MODEL`).
 - `n_ctx`: the remote model's window, so the local Context Sentinel can do its job.
+- `fallback_model` (optional): a local model config (e.g. `"agents/gemma4-gguf"`) that answers
+  while the server cannot be reached (connection refused, no route, connect timeout). Each call
+  asks the server first; a busy server is waited for. Leave it out on a machine without a GPU.
+  The history is cut to the local model's context, and a warning says it answered.
 
 See [Server](07-server.md) for the server side and for relay mode, which does the same for a whole server.
 
