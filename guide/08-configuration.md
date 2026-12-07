@@ -292,6 +292,8 @@ that is already there keeps its value.
 | `SERVER_TRUST_LOCALHOST` | `true` | Browsers on the server's own machine (`localhost`) need no pairing. `false` on shared machines or behind a reverse proxy without forwarding headers. |
 | `SERVER_ALLOWED_ORIGINS` | `localhost:4200` | Browser origins allowed by CORS. |
 | `SERVER_RELAY_URL` | — | Brain Server for relay mode (same as `ai server --relay`). |
+| `RELAY_FALLBACK_ENABLED` | `false` | Relay mode: while the Brain Server cannot be reached, answer with `RELAY_FALLBACK_MODEL` on this machine. Set with `ai server fallback on|off` or the web System page. Keep it off on machines without a GPU. |
+| `RELAY_FALLBACK_MODEL` | — | Local model config (e.g. `agents/gemma4-gguf`) the relay fallback loads; unloaded after `SERVER_IDLE_UNLOAD_MINUTES` idle. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
 | `SERVER_AGENT_MAX_RUNS` | `2` | Agent runs (web, editor) that may go at the same time; they share the model and take turns on it. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |

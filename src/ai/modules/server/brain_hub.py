@@ -69,6 +69,11 @@ class BrainHub:
         self.relay_url: Optional[str] = relay_url.rstrip("/") if relay_url else None
         self._relay_cache: Optional[tuple] = None  # (monotonic time, remote model configs)
         self._relay_list_failed = False  # the last Brain Server listing failed (network/HTTP)
+        # Relay mode: a local model answers while the Brain Server is down, when turned on.
+        self.fallback = None
+        if self.relay_url:
+            from ai.modules.server.relay_fallback import RelayFallback
+            self.fallback = RelayFallback(config, self.relay_url)
         self.orchestrator = ModelOrchestrator(config)
         self.history_file: str = ""
         self.current_model_id: Optional[str] = None
@@ -469,6 +474,8 @@ class BrainHub:
             # Inference only: the chat's tool interception would cut answers at '____' / '<|'.
             if self.orchestrator.llm is not None:
                 self.orchestrator.llm.intercept_tools = False
+                if self.fallback is not None:
+                    self.orchestrator.llm.fallback = self.fallback
                 slot = self._generation_slot()
                 if slot is not None:
                     slot.subscribe(self._publish_activity)  # generating / queued in ai ps
@@ -591,6 +598,8 @@ class BrainHub:
 
     def stop_idle_unloader(self) -> None:
         self._idle_stop.set()
+        if self.fallback is not None:
+            self.fallback.stop()
 
     @staticmethod
     def is_loadable(config_data: dict) -> bool:
@@ -680,7 +689,7 @@ class BrainHub:
         except Exception as e:
             func.error(f"BrainHub: Brain Server {self.relay_url} model list failed: {e}")
             self._relay_list_failed = True
-            return cached[1] if cached else []
+            return cached[1] if cached else self._fallback_model_configs()
         self._relay_list_failed = False
         configs = []
         for item in data:
@@ -693,6 +702,17 @@ class BrainHub:
             configs.append(entry)
         self._relay_cache = (time.monotonic(), configs)
         return configs
+
+    def _fallback_model_configs(self) -> list:
+        """
+        While the Brain Server cannot list its models: the local fallback model, when turned on, so
+        a client still has a model to choose (its calls are answered locally until the server is back).
+        """
+        fallback = self.fallback
+        if fallback is None or not fallback.enabled or not fallback.model:
+            return []
+        return [{"key": self.model_key(fallback.model), "model_name": fallback.model, "model_type": "jarvis",
+                 "loadable": True, "vision": False, "fallback": True, "n_ctx": None, "max_new_tokens": None}]
 
     def _relay_config(self, key: str, on_busy: str) -> dict:
         """

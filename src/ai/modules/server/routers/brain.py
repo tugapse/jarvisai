@@ -4,6 +4,9 @@
 No pairing needed: a relay server asks its Brain Server for it without being paired there, so the
 answer is a summary only (host name, loaded model, engine queue, GPUs, how many instances run).
 Folders, commands and sessions stay behind /api/v1/instances, which needs a paired device.
+
+/api/v1/brain/fallback (paired devices): the relay fallback, a local model that answers while the
+Brain Server is down (see relay_fallback.py). Same settings as ``ai server fallback``.
 """
 
 import asyncio
@@ -11,7 +14,10 @@ import socket
 from collections import Counter
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+
+from ai.modules.server.routers.auth import require_device
 
 import ai.functions as func
 
@@ -63,3 +69,39 @@ async def brain_status(request: Request):
         return {"relay": relay, "brain": None, "error": error}
     brain = remote.get("brain") if isinstance(remote, dict) else None
     return {"relay": relay, "brain": brain, "error": None if brain else "The Brain Server sent no status."}
+
+
+class FallbackUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    model: Optional[str] = None
+
+
+def _fallback(request: Request):
+    hub = getattr(request.app.state, "brain_hub", None)
+    fallback = getattr(hub, "fallback", None)
+    if fallback is None:
+        raise HTTPException(status_code=409, detail="Not a relay server: the fallback only applies in relay mode.")
+    return fallback
+
+
+@router.get("/fallback", dependencies=[Depends(require_device)])
+async def fallback_status(request: Request):
+    """``{relay, enabled, model, models, loaded, calls, last}``; 409 when not in relay mode."""
+    fallback = _fallback(request)
+    return await asyncio.to_thread(fallback.status)
+
+
+@router.put("/fallback")
+async def fallback_update(payload: FallbackUpdate, request: Request, device: dict = Depends(require_device)):
+    """Turns the fallback on or off and/or chooses its local model; saved in config.json."""
+    from ai.modules.server.relay_fallback import FallbackError
+    fallback = _fallback(request)
+    try:
+        result = await asyncio.to_thread(fallback.configure, payload.enabled, payload.model)
+    except FallbackError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    auth = getattr(request.app.state, "auth", None)
+    if auth is not None and hasattr(auth, "audit"):
+        auth.audit("relay_fallback", device_id=device.get("device_id"), enabled=result["enabled"],
+                   model=result["model"])
+    return result
