@@ -90,7 +90,7 @@ def test_relay_error_is_passed_on(monkeypatch):
     monkeypatch.setattr(httpx, "request", lambda *a, **k: SimpleNamespace(
         status_code=409, json=lambda: {"detail": "busy"}, text=""))
     response = client_for(FakeHub(relay_url="http://brain:9999")).post("/api/v1/images/generations", json={"prompt": "x"})
-    assert response.status_code == 409 and response.json()["detail"] == "busy"
+    assert response.status_code == 409 and response.json()["detail"] == "Brain Server http://brain:9999: busy"
 
 
 def test_relayed_twice_is_refused():

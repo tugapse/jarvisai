@@ -71,7 +71,9 @@ def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] =
             detail = response.json().get("detail")
         except Exception:
             detail = response.text
-        raise HTTPException(status_code=response.status_code, detail=detail or f"HTTP {response.status_code}")
+        # Name the Brain Server: its "on this server" would otherwise read as this relay.
+        raise HTTPException(status_code=response.status_code,
+                            detail=f"Brain Server {hub.relay_url}: {detail or f'HTTP {response.status_code}'}")
     return response.json()
 
 

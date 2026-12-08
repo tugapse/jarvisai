@@ -2,6 +2,8 @@
 import os
 from typing import List, Optional
 
+from httpx import Response
+
 from ai.cli.base import add_command
 
 NAME = "image"
@@ -83,7 +85,7 @@ def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 3
     import httpx
     from ai.services.server_control import ServerControlError
     try:
-        response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli"})
+        response: Response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli"})
     except httpx.HTTPError as e:
         raise ServerControlError(f"{url} is not answering: {e}") from e
     if response.status_code >= 400:
@@ -122,7 +124,7 @@ def image_command(prog, args, directory_manager) -> None:
         if not args.image_prompt:
             func.error('Give a prompt: ai image "a red fox in the snow"')
             sys.exit(2)
-        func.out(f"Generating on {endpoint} (the first image also loads the model)...")
+        func.log(f"Generating on {endpoint} (the first image also loads the model)...")
         start = time.time()
         result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args), GENERATE_TIMEOUT)
     except ServerControlError as e:
