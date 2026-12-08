@@ -241,20 +241,25 @@ def build(prog, args, directory_manager) -> None:
         sys.exit(1)
     view.busy.stop()
 
+    if not preview["files"] and preview.get("orphans"):
+        # Nothing to generate, but the outputs of deleted or moved sources still go (after a yes).
+        func.out(view.render_summary(preview, project, "files" if files else (args.kb_mode or "changed")))
+        if not getattr(args, "kb_yes", False):
+            ProcessManager.set_state("activity", "waiting for confirmation (y/n)")
+            if not confirm(view.render_question(preview)):
+                sys.exit(1)
+        try:
+            pruned = service.prune(project, **overrides)
+        except Exception as e:
+            func.error(f"Knowledge cleanup failed: {e}")
+            sys.exit(1)
+        func.out("\n" + view.render_pruned(pruned["removed"]))
+        if pruned.get("export"):
+            func.out(view.render_export(pruned["export"]))
+        sys.exit(0)
     if not preview["files"]:
         func.out(view.render_nothing_to_do(preview))
-        pruned = {}
-        if preview.get("orphans"):
-            # Nothing to generate, but outputs of deleted or moved sources still go.
-            try:
-                pruned = service.prune(project, **overrides)
-            except Exception as e:
-                func.error(f"Knowledge cleanup failed: {e}")
-                sys.exit(1)
-            func.out(view.render_pruned(pruned["removed"]))
-            if pruned.get("export"):
-                func.out(view.render_export(pruned["export"]))
-        if overrides["export_dir"] is not None and not pruned.get("export"):
+        if overrides["export_dir"] is not None:
             # --export / --no-export with nothing to build: still copy (or just forget the folder).
             try:
                 export = service.export(project, **overrides)
@@ -353,6 +358,10 @@ def sync_command(prog, args, directory_manager) -> None:
         func.out(f"From {remote.url}: {line(report['pull'])} {verb} copied here.")
     if push:
         func.out(f"To {remote.url}: {line(report['push'])} {verb} copied there.")
+    if report.get("removed_here"):
+        func.out(f"Here: {report['removed_here']} output(s) of deleted or moved sources {verb} removed.")
+    if sum(report.get("removed_there", {}).values()) and not report.get("removed_there_error"):
+        func.out(f"On {remote.url}: {line(report['removed_there'])} of deleted or moved sources {verb} removed.")
     sys.exit(0)
 
 

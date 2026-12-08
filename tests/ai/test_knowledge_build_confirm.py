@@ -50,6 +50,20 @@ def test_summary_lists_files_kinds_and_reasons(project, tmp_path):
     text = plain(view.render_summary(preview, str(project), "changed", width=100))
     assert "knowledge build" in text and "╭─" in text and "╰" in text
     assert "2 files to process" in text and "app/main.py" in text and "new" in text
+    assert "No outputs of deleted or moved sources to remove" in text
+
+
+def test_summary_and_question_show_the_outputs_to_remove(project, tmp_path):
+    builder(project, tmp_path).run()
+    (project / "src" / "app" / "util.py").unlink()
+    preview = builder(project, tmp_path).preview()
+    text = plain(view.render_summary(preview, str(project), "changed", width=100))
+    assert "3 outputs to remove" in text and "1 source deleted or moved" in text
+    assert text.index("╰") < text.index("to remove")   # right below the card
+    assert "files to process" not in text           # nothing to generate
+    assert "Remove 3 outputs" in plain(view.render_question(preview))
+    preview["files"], preview["calls"] = [{"file": "app/main.py", "kinds": ["docs"], "status": {"docs": "ok"}}], 1
+    assert "for 1 file and remove 3 outputs" in plain(view.render_question(preview))
 
 
 def test_summary_counts_files_beyond_the_list():

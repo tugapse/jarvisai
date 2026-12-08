@@ -116,7 +116,7 @@ def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Opti
         f"  {R.GREY}mode    {R.RESET} {mode}",
         "",
     ]
-    lines = [R.render_card(title, rows, inner)]
+    lines = [R.render_card(title, rows, inner), _render_orphans(preview.get("orphans") or [])]
 
     files: List[Dict[str, Any]] = preview["files"]
     kinds = {}
@@ -124,8 +124,9 @@ def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Opti
         for kind in item["kinds"]:
             kinds[kind] = kinds.get(kind, 0) + 1
     split = " · ".join(f"{kind} {n}" for kind, n in sorted(kinds.items()))
-    lines.append(f"\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(files), 'file')}{R.RESET} to process"
-                 f" {R.GREY}· {_plural(preview['calls'], 'model call')}{f' ({split})' if split else ''}{R.RESET}")
+    if files or not preview.get("orphans"):
+        lines.append(f"\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(files), 'file')}{R.RESET} to process"
+                     f" {R.GREY}· {_plural(preview['calls'], 'model call')}{f' ({split})' if split else ''}{R.RESET}")
     name_width = min(max((len(i["file"]) for i in files[:MAX_LISTED]), default=0), inner - 30)
     for n, item in enumerate(files[:MAX_LISTED]):
         prefix = f"  {R.GREY}{R.ELBOW}{R.RESET}  " if n == 0 else "     "
@@ -135,10 +136,16 @@ def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Opti
         lines.append(f"     {R.GREY}… +{len(files) - MAX_LISTED} more{R.RESET}")
     if preview.get("remaining"):
         lines.append(f"  {R.GREY}{_plural(preview['remaining'], 'more file')} left for a later run (--max).{R.RESET}")
-    orphans = preview.get("orphans") or []
-    if orphans:
-        lines.append(f"  {R.GREY}{_plural(len(orphans), 'output')} of deleted or moved sources will be removed.{R.RESET}")
     return "\n".join(lines)
+
+
+def _render_orphans(orphans: List[Dict[str, Any]]) -> str:
+    """One line on the outputs of deleted or moved sources the build removes (also when there are none)."""
+    if not orphans:
+        return f"\n{R.GREY}{R.BULLET} No outputs of deleted or moved sources to remove{R.RESET}"
+    sources = len({os.path.splitext(item["file"])[0] for item in orphans})
+    return (f"\n{R.RED}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(orphans), 'output')}{R.RESET} to remove"
+            f" {R.GREY}· {_plural(sources, 'source')} deleted or moved{R.RESET}")
 
 
 def render_pruned(removed: List[Dict[str, Any]]) -> str:
@@ -161,7 +168,13 @@ def render_nothing_to_do(preview: Dict[str, Any]) -> str:
 def render_question(preview: Dict[str, Any]) -> str:
     """The approval box's look: what will happen, then the keys."""
     files = len(preview["files"])
-    head = (f"\n{TerminalUI.WARN}?{R.RESET} {R.BOLD}Build knowledge{R.RESET} for {_plural(files, 'file')}"
+    removed = len(preview.get("orphans") or [])
+    if not files:
+        head = (f"\n{TerminalUI.WARN}?{R.RESET} {R.BOLD}Remove {_plural(removed, 'output')}{R.RESET}"
+                f" of deleted or moved sources {R.GREY}(no model calls){R.RESET}")
+        return f"{head}\n  {R.GREEN}y{R.RESET} remove   {R.RED}n{R.RESET} cancel"
+    also = f" and remove {_plural(removed, 'output')}" if removed else ""
+    head = (f"\n{TerminalUI.WARN}?{R.RESET} {R.BOLD}Build knowledge{R.RESET} for {_plural(files, 'file')}{also}"
             f" {R.GREY}({_plural(preview['calls'], 'model call')}, writes to the output folder){R.RESET}")
     return f"{head}\n  {R.GREEN}y{R.RESET} build   {R.RED}n{R.RESET} cancel"
 

@@ -11,8 +11,12 @@ the version that fits the receiving machine's source best:
 
 A file whose source no longer exists on the receiver is skipped, unless the receiver has no
 source tree for the project at all (a server that only serves the knowledge): then it keeps
-everything, newer wins. Nothing is deleted. Build state entries travel with the files, so a later
+everything, newer wins. Build state entries travel with the files, so a later
 ``ai knowledge build`` (mode changed) regenerates only what is still outdated.
+
+Knowledge of deleted or moved sources is removed: the client prunes its own output first (see
+KnowledgeBuilder.prune), then removes on the server every generated file whose source is gone
+here and, when the server has a source tree, there too.
 """
 
 import os
@@ -272,6 +276,51 @@ def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) ->
     return written
 
 
+def delete_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> int:
+    """Removes the generated files of ``rels`` (sources gone) and their state entries. Returns the count."""
+    if kind not in KINDS:
+        raise SyncError(f"Unknown kind '{kind}'.")
+    builder = KnowledgeBuilder(cfg)
+    state = builder._state(kind)
+    kind_dir = os.path.realpath(cfg.kind_dir(kind))
+    removed = 0
+    for rel in rels:
+        rel = str(rel or "")
+        entry = state["files"].get(rel) or {}
+        target = _target_from_state(cfg, kind, rel, entry) if rel else None
+        if target is not None:
+            path = os.path.realpath(os.path.join(kind_dir, _safe_target(target)))
+            if not path.startswith(kind_dir + os.sep):
+                raise SyncError(f"Invalid target path '{target}'.")
+            os.remove(path)
+            removed += 1
+        state["files"].pop(rel, None)
+    if os.path.isdir(kind_dir):
+        builder._save_state(kind)
+        for dirpath, _, _ in os.walk(kind_dir, topdown=False):
+            if dirpath != kind_dir and not os.listdir(dirpath):
+                os.rmdir(dirpath)
+    return removed
+
+
+def stale(receiver: Dict[str, Any], cfg: BuildConfig) -> Dict[str, List[str]]:
+    """
+    Per kind, the receiver's generated files whose source no longer exists on this machine (whose
+    source tree is ``cfg.source_root``) nor, when the receiver has a source tree, there.
+    Nothing when this machine has no source tree: it can't tell what was deleted.
+    """
+    if not os.path.isdir(cfg.source_root):
+        return {k: [] for k in KINDS}
+    theirs = receiver.get("sources") or {}
+
+    def gone(rel: str) -> bool:
+        if os.path.isfile(os.path.join(cfg.source_root, rel)):
+            return False
+        return not receiver.get("has_sources") or rel not in theirs
+
+    return {kind: sorted(rel for rel in (receiver.get("kinds") or {}).get(kind, {}) if gone(rel)) for kind in KINDS}
+
+
 def finish(service: KnowledgeService, cfg: BuildConfig) -> Dict[str, Any]:
     """After receiving files: remember the build settings, register and reload the outputs, export."""
     service.registry.set_build_config(
@@ -335,14 +384,24 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
         params["extensions"] = saved["extensions"]
     theirs = remote.call("GET", "/api/v1/knowledge/sync/state", params=params)
     cfg = build_config_for(service, project, theirs.get("source_root"), theirs.get("extensions"))
+    builder = KnowledgeBuilder(cfg)
+    if dry_run:
+        pruned = [{"kind": k, "file": f} for k, f in builder.orphans()]
+    else:
+        pruned = builder.prune()["removed"]
     mine = sync_state(cfg)
 
     to_pull = plan(theirs, mine) if pull else {k: [] for k in KINDS}
     to_push = plan(mine, theirs) if push else {k: [] for k in KINDS}
+    to_delete = stale(theirs, cfg) if push else {k: [] for k in KINDS}
     report = {"remote_project": target, "pull": {k: len(v) for k, v in to_pull.items()},
-              "push": {k: len(v) for k, v in to_push.items()}, "dry_run": dry_run}
+              "push": {k: len(v) for k, v in to_push.items()},
+              "removed_here": len(pruned), "removed_there": {k: len(v) for k, v in to_delete.items()},
+              "dry_run": dry_run}
     if dry_run:
         return report
+    if pruned and not _count(to_pull):
+        report["export"] = finish(service, cfg)
 
     if _count(to_pull):
         for kind, rels in to_pull.items():
@@ -354,8 +413,20 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
                 say(f"Pulled {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
         report["export"] = finish(service, cfg)
 
+    source_root = os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/")
+    if _count(to_delete):
+        try:
+            for kind, rels in to_delete.items():
+                for start in range(0, len(rels), BATCH):
+                    remote.call("POST", "/api/v1/knowledge/sync/delete",
+                                json={"project": target, "kind": kind, "rels": rels[start:start + BATCH]})
+                if rels:
+                    say(f"Removed {kind} there: {len(rels)}")
+        except Exception as e:
+            # A server from before /sync/delete: the rest of the sync still goes on.
+            report["removed_there_error"] = str(getattr(e, "detail", e))
+            say(f"Could not remove stale knowledge there (update that server): {report['removed_there_error']}")
     if _count(to_push):
-        source_root = os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/")
         for kind, rels in to_push.items():
             for start in range(0, len(rels), BATCH):
                 files = read_files(cfg, kind, rels[start:start + BATCH])
@@ -363,6 +434,7 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
                             json={"project": target, "kind": kind, "files": files,
                                   "source_root": source_root, "extensions": cfg.extensions})
                 say(f"Pushed {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
+    if _count(to_push) or _count(to_delete):
         remote.call("POST", "/api/v1/knowledge/sync/finish",
                     json={"project": target, "source_root": source_root, "extensions": cfg.extensions})
     return report

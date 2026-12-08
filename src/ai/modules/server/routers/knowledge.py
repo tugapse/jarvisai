@@ -248,6 +248,16 @@ def sync_write(request: Request, body: SyncWrite):
     return {"written": _sync_call(sync.write_files, cfg, body.kind, body.files)}
 
 
+@router.post("/sync/delete")
+def sync_delete(request: Request, body: SyncRead):
+    """Removes generated files whose source was deleted or moved (``rels``: source paths)."""
+    from ai.modules.knowledge import sync
+    if len(body.rels) > sync.BATCH:
+        raise HTTPException(status_code=413, detail=f"At most {sync.BATCH} files per request.")
+    cfg = _sync_service(request).build_config(_sync_project(body.project))
+    return {"removed": _sync_call(sync.delete_files, cfg, body.kind, body.rels)}
+
+
 @router.post("/sync/finish")
 def sync_finish(request: Request, body: SyncFinish):
     """After a push: register and reload the project's knowledge here."""
