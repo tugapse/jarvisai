@@ -558,6 +558,82 @@ class KnowledgeBuilder:
         except OSError:
             return "missing"
 
+    # ------------------------------------------------------------------ stale outputs
+    def orphans(self) -> List[Tuple[str, str]]:
+        """
+        Outputs whose source file is gone (deleted, moved or renamed), as (kind, target_rel) pairs.
+        A target 'a/b.md' still has its source while a file 'a/b' or 'a/b.<ext>' exists under the
+        source root. Nothing is reported when the source root itself is missing, so a wrong or
+        unmounted path never wipes the knowledge.
+        """
+        root = self.config.source_root
+        if not os.path.isdir(root):
+            return []
+        listings: Dict[str, set] = {}
+
+        def stems_in(folder: str) -> set:
+            if folder not in listings:
+                try:
+                    names = os.listdir(os.path.join(root, folder))
+                except OSError:
+                    names = []
+                stems = set()
+                for name in names:
+                    if os.path.isfile(os.path.join(root, folder, name)):
+                        stems.add(name)
+                        stems.add(os.path.splitext(name)[0])
+                listings[folder] = stems
+            return listings[folder]
+
+        out = []
+        for kind in KINDS:
+            kind_dir, ext = self.config.kind_dir(kind), TASKS[kind][1]
+            if not os.path.isdir(kind_dir):
+                continue
+            for dirpath, _, filenames in os.walk(kind_dir):
+                for name in filenames:
+                    if name == STATE_FILE or name.endswith(".tmp") or not name.endswith(ext):
+                        continue
+                    rel = os.path.relpath(os.path.join(dirpath, name), kind_dir).replace(os.sep, "/")
+                    folder, base = os.path.split(rel[: -len(ext)])
+                    if base not in stems_in(folder):
+                        out.append((kind, rel))
+        out.sort()
+        return out
+
+    def prune(self) -> Dict[str, Any]:
+        """
+        Removes the outputs of every kind whose source file no longer exists (see orphans), the
+        state entries of missing sources and the folders left empty. Returns
+        {"removed": [{"kind", "file"}], "count": n}.
+        """
+        root = self.config.source_root
+        if not os.path.isdir(root):
+            return {"removed": [], "count": 0}
+        removed = []
+        for kind, rel in self.orphans():
+            path = os.path.join(self.config.kind_dir(kind), rel)
+            try:
+                os.remove(path)
+            except OSError as e:
+                func.error(f"Knowledge: could not remove {path}: {e}")
+                continue
+            removed.append({"kind": kind, "file": rel})
+        for kind in KINDS:
+            kind_dir = self.config.kind_dir(kind)
+            if not os.path.isdir(kind_dir):
+                continue
+            files = self._state(kind)["files"]
+            gone = [rel for rel in files if not os.path.isfile(os.path.join(root, rel))]
+            for rel in gone:
+                del files[rel]
+            if gone:
+                self._save_state(kind)
+            for dirpath, _, _ in os.walk(kind_dir, topdown=False):
+                if dirpath != kind_dir and not os.listdir(dirpath):
+                    os.rmdir(dirpath)
+        return {"removed": removed, "count": len(removed)}
+
     # ------------------------------------------------------------------ planning
     def git_changed(self, target: str = "master") -> List[str]:
         try:
@@ -763,12 +839,14 @@ class KnowledgeBuilder:
                           "status": {k: self.file_status(k, rel) for k in self.config.kinds}})
         return {"files": items, "planned": len(queue), "remaining": len(queue) - limit,
                 "calls": sum(len(i["kinds"]) for i in items), "source_root": self.config.source_root,
-                "output": self.config.output_dir, "extensions": self.config.extensions_label}
+                "output": self.config.output_dir, "extensions": self.config.extensions_label,
+                "orphans": [{"kind": k, "file": f} for k, f in self.orphans()]}
 
     def run(self, mode: str = "changed", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,
             diff_target: str = "master", force: bool = False) -> Dict[str, Any]:
         """
-        Processes the planned files (docs before knowledge for each file).
+        Removes the outputs of sources that no longer exist (see prune), then processes the
+        planned files (docs before knowledge for each file).
 
         Args:
             mode: missing | changed | all | diff[:branch] (ignored when files are given).
@@ -777,9 +855,11 @@ class KnowledgeBuilder:
             force: Regenerate every kind of a planned file, even when it is up to date.
 
         Returns:
-            {"done": [...], "failed": [{"file", "kind", "error"}], "remaining": n, "seconds": s, "output": dir}
+            {"done": [...], "failed": [{"file", "kind", "error"}], "remaining": n, "seconds": s, "output": dir,
+             "pruned": [{"kind", "file"}]}
         """
         started = time.time()
+        pruned = self.prune()["removed"]
         explicit = bool(files)
         queue = self.plan("files" if explicit else mode, files, diff_target)
         all_files = self.scan()
@@ -807,7 +887,7 @@ class KnowledgeBuilder:
             processed += 1
         return {"done": done, "failed": failed, "remaining": max(0, len(queue) - processed),
                 "seconds": round(time.time() - started, 1), "output": self.config.output_dir,
-                "cancelled": self.cancel_event.is_set()}
+                "cancelled": self.cancel_event.is_set(), "pruned": pruned}
 
 
 # --------------------------------------------------------------------------- service
@@ -860,6 +940,23 @@ class KnowledgeService:
                 self.store.clear_stale(os.path.join(cfg.source_root, rel))
         report["export"] = self._export(cfg)
         return report
+
+    def prune(self, project: str, **overrides) -> Dict[str, Any]:
+        """
+        Removes the outputs of sources that no longer exist without building (see
+        KnowledgeBuilder.prune), then reloads the outputs in the store and refreshes the export.
+        """
+        cfg = self.build_config(project, **overrides)
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError("A knowledge build is already running.")
+        try:
+            result = KnowledgeBuilder(cfg).prune()
+        finally:
+            self._lock.release()
+        if result["count"]:
+            self.register_outputs(cfg)
+            result["export"] = self._export(cfg)
+        return result
 
     def save_export(self, cfg: BuildConfig) -> None:
         """Remembers the export folder (relative to the project when inside it), or that there is none."""

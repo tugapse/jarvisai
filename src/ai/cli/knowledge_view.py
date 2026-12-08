@@ -135,7 +135,22 @@ def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Opti
         lines.append(f"     {R.GREY}… +{len(files) - MAX_LISTED} more{R.RESET}")
     if preview.get("remaining"):
         lines.append(f"  {R.GREY}{_plural(preview['remaining'], 'more file')} left for a later run (--max).{R.RESET}")
+    orphans = preview.get("orphans") or []
+    if orphans:
+        lines.append(f"  {R.GREY}{_plural(len(orphans), 'output')} of deleted or moved sources will be removed.{R.RESET}")
     return "\n".join(lines)
+
+
+def render_pruned(removed: List[Dict[str, Any]]) -> str:
+    """One line about the outputs removed because their source is gone."""
+    if not removed:
+        return ""
+    kinds: Dict[str, int] = {}
+    for item in removed:
+        kinds[item["kind"]] = kinds.get(item["kind"], 0) + 1
+    split = " · ".join(f"{kind} {n}" for kind, n in sorted(kinds.items()))
+    return (f"  {R.GREY}removed: {_plural(len(removed), 'output')} of deleted or moved sources"
+            f" ({split}){R.RESET}")
 
 
 def render_nothing_to_do(preview: Dict[str, Any]) -> str:
@@ -226,6 +241,8 @@ def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:
     width = min((width or R.terminal_width()) - 1, 100)
     rule = "─" * max(3, width - 3 - R.visible_len(text))
     out = f"\n{R.GREY}──{text}{rule}{R.RESET}\n  {R.GREY}output: {_home(report.get('output') or '')}{R.RESET}"
+    if report.get("pruned"):
+        out += "\n" + render_pruned(report["pruned"])
     export = report.get("export")
     if export:
         out += "\n" + render_export(export)

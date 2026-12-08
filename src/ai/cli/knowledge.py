@@ -243,7 +243,18 @@ def build(prog, args, directory_manager) -> None:
 
     if not preview["files"]:
         func.out(view.render_nothing_to_do(preview))
-        if overrides["export_dir"] is not None:
+        pruned = {}
+        if preview.get("orphans"):
+            # Nothing to generate, but outputs of deleted or moved sources still go.
+            try:
+                pruned = service.prune(project, **overrides)
+            except Exception as e:
+                func.error(f"Knowledge cleanup failed: {e}")
+                sys.exit(1)
+            func.out(view.render_pruned(pruned["removed"]))
+            if pruned.get("export"):
+                func.out(view.render_export(pruned["export"]))
+        if overrides["export_dir"] is not None and not pruned.get("export"):
             # --export / --no-export with nothing to build: still copy (or just forget the folder).
             try:
                 export = service.export(project, **overrides)
