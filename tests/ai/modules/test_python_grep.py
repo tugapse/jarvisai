@@ -1,9 +1,13 @@
+import os
 import shutil
 import subprocess
+from types import SimpleNamespace
 
 import pytest
 
-from ai.tools.search.tools import _python_grep
+from optional_deps import skip_unless_symlinks
+import ai.tools.search.tools as search
+from ai.tools.search.tools import _parse_grep_output, _python_grep
 
 
 def _tree(tmp_path):
@@ -51,7 +55,6 @@ def test_bad_regex_is_searched_as_text(tmp_path):
 
 
 def test_smart_search_without_grep(tmp_path, monkeypatch):
-    import ai.tools.search.tools as search
     root = _tree(tmp_path)
     monkeypatch.setattr(search.shutil, "which", lambda name: None)
     monkeypatch.setattr(search, "_resolve_path", lambda kwargs: str(root))
@@ -60,3 +63,62 @@ def test_smart_search_without_grep(tmp_path, monkeypatch):
     assert res["status"] == "SUCCESS"
     assert "@ROOT/src/a.py:3:def load_config():" in res["matched_content"]
     assert not any("node_modules" in line or "bin.dat" in line for line in res["matched_content"])
+
+
+def test_parse_grep_output_keeps_drive_hyphen_and_text_whole():
+    out = ("C:\\Users\\me\\my-app/src/a.py\x002-\n"
+           "C:\\Users\\me\\my-app/src/a.py\x003:x = d[1:5:2]  # 'C:\\\\tmp\\n'\n"
+           "--\n"
+           "/srv/my-app/b-1.txt\x0012-a-b: c\n")
+    assert _parse_grep_output(out) == [
+        ("C:\\Users\\me\\my-app/src/a.py", 2, False, ""),
+        ("C:\\Users\\me\\my-app/src/a.py", 3, True, "x = d[1:5:2]  # 'C:\\\\tmp\\n'"),
+        None,
+        ("/srv/my-app/b-1.txt", 12, False, "a-b: c"),
+    ]
+
+
+def _fake_grep(monkeypatch, root, stdout, returncode=0):
+    """smart_search in ``root`` with a grep that prints ``stdout``; returns the recorded calls."""
+    calls = []
+
+    def run(cmd, **kwargs):
+        calls.append((cmd, kwargs))
+        return subprocess.CompletedProcess(cmd, returncode, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(search.shutil, "which", lambda name: "grep")
+    monkeypatch.setattr(search, "subprocess", SimpleNamespace(run=run))
+    monkeypatch.setattr(search, "_resolve_path", lambda kwargs: str(root))
+    monkeypatch.setattr(search, "get_project_root", lambda: str(root))
+    return calls
+
+
+def test_smart_search_rewrites_only_the_path(tmp_path, monkeypatch):
+    # Git for Windows' grep joins the folder it was given and the rest with '/' ('C:\...\tmp/my-app/...').
+    a, generated = f"{tmp_path}/my-app/src/a.py", f"{tmp_path}/my-app/gen/b.py"
+    calls = _fake_grep(monkeypatch, tmp_path, f"{a}\x003:x = 'C:\\\\tmp\\n' + d[1:5:2]\n{a}\x004-pass\n"
+                                              f"--\n{generated}\x001:x = 1\n")
+    res = search.smart_search(pattern="x", exclude_dirs=["my-app/gen"])  # with a '/': filtered here, not by grep
+    assert res["matched_content"] == ["@ROOT/my-app/src/a.py:3:x = 'C:\\\\tmp\\n' + d[1:5:2]",
+                                      "@ROOT/my-app/src/a.py-4-pass"]
+    cmd, kwargs = calls[0]
+    assert "--null" in cmd and kwargs["encoding"] == "utf-8"
+
+
+def test_smart_search_root_through_a_link(tmp_path, monkeypatch):
+    # resolve_path searches the real folder: results are '@ROOT/...' even when the root is a link to it.
+    skip_unless_symlinks()
+    real = _tree(tmp_path / "real")
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    monkeypatch.setattr(search.shutil, "which", lambda name: None)
+    monkeypatch.setattr(search, "_resolve_path", lambda kwargs: os.path.realpath(link))
+    monkeypatch.setattr(search, "get_project_root", lambda: str(link))
+    assert "@ROOT/src/a.py:3:def load_config():" in search.smart_search(pattern="load_config")["matched_content"]
+
+
+def test_smart_search_falls_back_to_python_when_grep_fails(tmp_path, monkeypatch):
+    root = _tree(tmp_path)
+    _fake_grep(monkeypatch, root, "", returncode=2)
+    res = search.smart_search(pattern="load_config")
+    assert "@ROOT/src/a.py:3:def load_config():" in res["matched_content"]
