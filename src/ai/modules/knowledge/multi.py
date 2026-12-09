@@ -114,7 +114,8 @@ class MultiProjectKnowledge:
         found = project_path(path, root)
         if not found:
             return None
-        return os.path.join(root, found[len("@ROOT/"):]) if found.startswith("@ROOT/") else found
+        # The '@ROOT/...' part uses '/': normpath gives the OS's separators all along the path.
+        return os.path.normpath(os.path.join(root, found[len("@ROOT/"):])) if found.startswith("@ROOT/") else found
 
     # ------------------------------------------------------------------ store interface
 
