@@ -2,7 +2,10 @@
 
 from types import SimpleNamespace
 
-from ai.core.llms.gguf_model import GGUFImageLLM
+from optional_deps import require
+
+require("llama_cpp", "huggingface_hub")
+from ai.core.llms.gguf_model import GGUFImageLLM  # noqa: E402
 
 
 def engine(chat_handler=None, handlers=None):

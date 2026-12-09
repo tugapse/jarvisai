@@ -4,7 +4,9 @@ import time
 
 import pytest
 
-pytest.importorskip("chromadb")
+from optional_deps import require
+
+require("chromadb")
 
 import ai.modules.vector_memory.vector_memory as vm
 from ai.modules.vector_memory.multi_scope import MultiScopeMemory

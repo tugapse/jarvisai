@@ -1,5 +1,9 @@
 """CLI requests to the local server keep their history apart from the web sessions."""
 
+from optional_deps import require
+
+require("fastapi")
+
 import json
 from types import SimpleNamespace
 

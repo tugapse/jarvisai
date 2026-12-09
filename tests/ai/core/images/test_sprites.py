@@ -1,5 +1,9 @@
 """Sprite post-processing on synthetic "fake pixel art": no model involved."""
 
+from optional_deps import require
+
+require("PIL")
+
 import numpy as np
 import pytest
 from PIL import Image

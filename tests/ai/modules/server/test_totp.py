@@ -5,6 +5,7 @@ TOTP codes (RFC 6238) and their use in agent permission answers.
 import pytest
 
 from ai.config import ProgramSetting
+from optional_deps import assert_private_mode
 from ai.modules.server.services import totp as T
 from ai.modules.server.services.agent_runs import AgentApiError, AgentRun, AgentRunService
 
@@ -37,10 +38,10 @@ class TestGuard:
         return g
 
     def test_disabled_until_setup_and_file_is_private(self, guard):
-        import os, stat
         assert not guard.enabled
         guard.setup()
-        assert guard.enabled and stat.S_IMODE(os.stat(guard.path).st_mode) == 0o600
+        assert guard.enabled
+        assert_private_mode(guard.path)
 
     def test_current_code_passes_once(self, guard):
         secret = guard.setup()

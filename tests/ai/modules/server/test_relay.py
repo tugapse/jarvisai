@@ -9,6 +9,7 @@ from ai.modules.server.relay import is_self_relay, normalize_relay_url
 from ai.modules.server.brain_hub import BrainHub
 from ai.modules.server.exceptions import ModelNotFoundError
 from ai.services.engine_manager import EngineManager
+from optional_deps import needs
 
 RELAY = "http://brain:9999"
 
@@ -145,6 +146,7 @@ def test_engine_passes_the_window_and_vision_to_the_jarvis_client():
     assert llm.supports_vision is False
 
 
+@needs("fastapi", "PIL")
 class TestRelayedImages:
     """Web chat on a relay: images reach the Brain Server, or are refused like on a local model."""
 
@@ -204,6 +206,7 @@ class TestCli:
         assert not is_self_relay(url, "0.0.0.0", 9999)
 
 
+@needs("fastapi")
 def test_relayed_chat_forwards_the_request_sampling_settings(relay_hub, auth, tmp_path, monkeypatch):
     """Web sliders on a relay: the Brain Server gets this request's settings."""
     from fastapi.testclient import TestClient

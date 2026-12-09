@@ -5,6 +5,10 @@ The real ModelOrchestrator runs; only the engine (EngineManager.load_model_insta
 config folder are faked, so no model is loaded.
 """
 
+from optional_deps import require
+
+require("fastapi")
+
 import gc
 import json
 import threading

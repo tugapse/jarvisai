@@ -14,6 +14,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from optional_deps import needs
+
+# llama_cpp and ollama are faked below; the modules' other imports must be installed.
+needs_gguf = needs("huggingface_hub")
+needs_ollama = needs("tqdm")
 
 
 @pytest.fixture
@@ -50,6 +55,7 @@ def bare(cls, **attrs):
 MESSAGES = [{"role": "user", "content": "hi"}]
 
 
+@needs_gguf
 class TestGGUF:
     def make(self, gguf_module, llama):
         model = bare(gguf_module.GGUFImageLLM, llama_model=llama)
@@ -80,6 +86,7 @@ class TestGGUF:
         assert list(model.chat(MESSAGES, stream=True)) == ["Model not loaded."]
 
 
+@needs_ollama
 class TestOllama:
     def test_non_stream_returns_text(self, ollama_module):
         client = MagicMock()
@@ -94,6 +101,7 @@ class TestOllama:
         assert list(model.chat(MESSAGES, stream=True)) == ["a", "b"]
 
 
+@needs_gguf
 class TestGGUFUnload:
     """unload() must work whether or not the model ever streamed, and more than once."""
 

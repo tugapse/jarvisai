@@ -9,7 +9,9 @@ for the availability of 'torch' in a way that can conflict with pytest's test
 discovery process, leading to a "ValueError: torch.__spec__ is not set" error.
 
 By importing 'torch' here, we ensure that it is fully loaded and initialized
-before pytest begins collecting tests, thus preventing the error.
+before pytest begins collecting tests, thus preventing the error. torch comes
+with an optional engine: without it there is nothing to work around, and the
+tests that need it skip themselves (see optional_deps.py).
 
 Additionally, we use the pytest_configure hook to load the ProgramConfig
 before any tests are collected. This is necessary because some modules
@@ -21,7 +23,10 @@ are imported, resolving the "RuntimeError: ProgramConfig not initialized."
 import os
 import tempfile
 
-import torch
+try:
+    import torch  # noqa: F401
+except ImportError:
+    pass
 from ai.config import ProgramConfig
 
 def pytest_configure(config):

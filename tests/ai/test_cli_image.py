@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from ai.cli import build_parser, image
+from optional_deps import needs
 
 
 def parse(*argv):
@@ -90,6 +91,7 @@ class TestSprite:
         from ai.cli import sprite
         assert sprite.slug("A Knight, with a RED plume!") == "a-knight-with-a-red-plume"
 
+    @needs("PIL")
     def test_end_to_end_writes_sheet_json_preview_raw(self, tmp_path, monkeypatch):
         import io
         from PIL import Image
@@ -114,6 +116,7 @@ class TestSprite:
         assert len(json.loads(open(f"{base}.json").read())["frames"]) == 16
 
 
+@needs("PIL")  # sprite.table_actions loads ai.core.images.sprites, which imports PIL
 class TestSpriteTable:
     def parse(self, *argv):
         from ai.cli import sprite

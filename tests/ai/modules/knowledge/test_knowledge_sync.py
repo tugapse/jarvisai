@@ -3,9 +3,12 @@ ai knowledge sync: two machines exchange generated knowledge file by file, throu
 server routes (/api/v1/knowledge/sync/*).
 """
 
+from optional_deps import assert_private_mode, require
+
+require("fastapi")
+
 import json
 import os
-import stat
 
 import pytest
 from fastapi import FastAPI
@@ -272,11 +275,11 @@ def test_remote_server_pairs_once_and_keeps_the_token(tmp_path):
     assert remote.url == "http://server-x:9999"
     assert remote.call("GET", "/api/v1/knowledge/sync/projects") == {"ok": True}
     assert tokens.get("http://server-x:9999") == server.token
-    assert stat.S_IMODE(os.stat(tokens.path).st_mode) == 0o600
 
     again = RemoteServer("http://server-x:9999/", tokens=tokens, ask=lambda prompt: pytest.fail("asked again"),
                          request=server)
     assert again.call("GET", "/x") == {"ok": True}
+    assert_private_mode(tokens.path)
 
 
 def test_remote_server_pairs_again_when_the_token_is_refused(tmp_path):
