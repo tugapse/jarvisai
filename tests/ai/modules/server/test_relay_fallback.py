@@ -5,6 +5,10 @@ The probe, the local configs and the local model are faked; JarvisAiModel is rea
 remote call replaced, so no network and no model are used.
 """
 
+from optional_deps import require
+
+require("fastapi")
+
 import json
 
 import httpx

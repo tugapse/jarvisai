@@ -43,6 +43,8 @@ ai = "ai.main:run"
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
 testpaths = ["tests"]
+# Also list why each test was skipped or xfailed (a missing engine, an OS capability).
+addopts = "-rfEsx"
 
 [tool.pyright]
 extraPaths = ["src"]

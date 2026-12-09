@@ -1,5 +1,9 @@
 """/api/v1/brain: a summary of the machine that runs the models (no pairing, no folders)."""
 
+from optional_deps import require
+
+require("fastapi")
+
 import subprocess
 from types import SimpleNamespace
 

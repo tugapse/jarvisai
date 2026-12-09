@@ -12,6 +12,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from optional_deps import needs
+
 from ai.core.llms.api_retry import LLMAPIError
 
 MESSAGES = [{"role": "user", "content": "hi"}]
@@ -37,6 +39,7 @@ def ollama_module(monkeypatch):
     return importlib.import_module("ai.core.llms.ollama_model")
 
 
+@needs("tqdm")  # ollama is faked; ollama_model also imports tqdm
 class TestOllama:
     def make(self, ollama_module, client):
         return bare(ollama_module.OllamaModel, model=client, model_name="m", keep_alive=False,
@@ -105,15 +108,10 @@ class TestOpenAI:
         assert sent["max_completion_tokens"] == 64 and "temperature" not in sent and "max_tokens" not in sent
 
 
-try:
-    import torch  # noqa: F401
-    import transformers  # noqa: F401
-    HAS_TORCH = True
-except Exception:
-    HAS_TORCH = False
+needs_hf = needs("torch", "transformers")
 
 
-@pytest.mark.skipif(not HAS_TORCH, reason="torch/transformers not installed")
+@needs_hf
 class TestHuggingFace:
     def make(self):
         from ai.core.llms.huggingface_model import HuggingFaceModel
@@ -146,7 +144,7 @@ class TestHuggingFace:
             HuggingFaceModel(model_name="missing/model")
 
 
-@pytest.mark.skipif(not HAS_TORCH, reason="torch/transformers not installed")
+@needs_hf
 def test_huggingface_stream_failure_raises_instead_of_truncating(monkeypatch):
     """The generation thread failing mid-stream: was only logged, the reply silently cut short."""
     import queue

@@ -1,5 +1,9 @@
 """Remote LLM resilience: timeouts and transient API errors must not look like broken model output."""
 
+from optional_deps import require
+
+require("google.genai")
+
 import sys
 import threading
 import time

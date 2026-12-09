@@ -2,7 +2,9 @@
 
 import pytest
 
-pytest.importorskip("llama_cpp")
+from optional_deps import require
+
+require("llama_cpp", "huggingface_hub")
 from ai.core.llms import gguf_model, gguf_probe  # noqa: E402
 from ai.core.llms.gguf_probe import FAILED, FITS, NO_FIT, UNKNOWN, ProbeResult  # noqa: E402
 

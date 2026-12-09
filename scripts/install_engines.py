@@ -279,7 +279,7 @@ class SystemDiagnostics:
 ENGINES = [
     {"id": "gguf", "name": "Llama-CPP GGUF", "deps": [f"llama-cpp-python=={LLAMA_CPP_VERSION}", "huggingface-hub", "numpy"]},
     {"id": "transformers", "name": "Transformers (HF)", "deps": ["torch", "transformers", "accelerate", "huggingface-hub", "bitsandbytes", "autoawq", "turboquant", "gptqmodel"]},
-    {"id": "ollama", "name": "Ollama (Local API)", "deps": ["ollama", "requests"]},
+    {"id": "ollama", "name": "Ollama (Local API)", "deps": ["ollama", "requests", "tqdm"]},
     {"id": "openai", "name": "OpenAI (Cloud API)", "deps": ["openai"]},
     {"id": "gemini", "name": "Gemini (API Key & Vertex AI)", "deps": ["google-genai", "pillow"]},
     {"id": "server_hub", "name": "Neural Hub (Main PC Server)", "deps": ["fastapi", "uvicorn", "pydantic", "python-multipart"]},

@@ -1,3 +1,7 @@
+from optional_deps import require
+
+require("fastapi")
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient

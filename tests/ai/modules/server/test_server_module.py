@@ -1,3 +1,7 @@
+from optional_deps import require
+
+require("fastapi", "uvicorn")
+
 import ai.functions as func
 import unittest
 from unittest.mock import Mock, patch, MagicMock

@@ -7,6 +7,7 @@ import os
 import pytest
 
 import ai.tools.base as base
+from optional_deps import skip_unless_symlinks
 
 
 @pytest.fixture
@@ -38,6 +39,7 @@ def test_sibling_folder_sharing_the_prefix_is_denied(root, tmp_path):
 def test_symlink_pointing_outside_is_denied(root, tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
+    skip_unless_symlinks()
     os.symlink(outside, root / "link")
     with pytest.raises(PermissionError):
         base.resolve_path({"path": "link/secret.txt"})

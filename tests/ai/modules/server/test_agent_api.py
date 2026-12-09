@@ -5,6 +5,10 @@ The orchestrator is faked (``build_orchestrator`` is patched); the service, rout
 permission waits and working-directory guard are real.
 """
 
+from optional_deps import require, skip_unless_symlinks
+
+require("fastapi")
+
 import json
 import os
 import threading
@@ -465,6 +469,7 @@ class TestWorkspace:
         (workdir / "b.txt").write_text("12345")
         (workdir / "a-dir").mkdir()
         (workdir / ".hidden").write_text("x")
+        skip_unless_symlinks()
         os.symlink(tmp_path, workdir / "link")
         data = client.get("/api/v1/agent/workspace/list").json()
         assert data["path"] == ""

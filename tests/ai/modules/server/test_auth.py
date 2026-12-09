@@ -2,9 +2,12 @@
 Device pairing and protected routes: the real app, AuthService and cookie handling.
 """
 
+from optional_deps import assert_private_mode, require
+
+require("fastapi")
+
 import json
 import os
-import stat
 
 import pytest
 from fastapi.testclient import TestClient
@@ -82,7 +85,7 @@ class TestPairing:
         token = pair(TestClient(app, client=LAN), auth, return_token=True).json()["token"]
         text = open(auth.store.path).read()
         assert token not in text and "token_hash" in text
-        assert stat.S_IMODE(os.stat(auth.store.path).st_mode) == 0o600
+        assert_private_mode(auth.store.path)
 
     def test_wrong_code_is_401_and_five_wrong_codes_void_the_pairing(self, browser, auth):
         started = browser.post("/api/v1/auth/pair/start", json={"device_name": "x"}).json()

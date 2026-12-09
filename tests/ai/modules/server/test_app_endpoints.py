@@ -4,6 +4,10 @@ Server endpoints for stats, unload, shutdown and per-request sampling settings.
 The real app (create_app) and BrainHub run; only the engine is faked (see conftest).
 """
 
+from optional_deps import needs, require
+
+require("fastapi")
+
 from unittest.mock import MagicMock
 
 import pytest
@@ -141,6 +145,7 @@ def png_data_url(color="red"):
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
+@needs("PIL")
 class TestImages:
     @pytest.fixture
     def vision(self, folders):
@@ -162,8 +167,9 @@ class TestImages:
         r = chat(client, messages=self.message([png_data_url()]))
         assert r.status_code == 400 and "cannot read images" in r.json()["detail"]
 
-    @pytest.mark.parametrize("images", [["http://x/a.png"], ["data:image/png;base64,@@"], [png_data_url()] * 5])
+    @pytest.mark.parametrize("images", [["http://x/a.png"], ["data:image/png;base64,@@"], None])
     def test_bad_images_are_422(self, client, vision, images):
+        images = images or [png_data_url()] * 5  # too many; built here, not at collection: it needs PIL
         assert chat(client, model="eyes", messages=self.message(images)).status_code == 422
 
     def test_undecodable_image_is_400(self, client, vision):

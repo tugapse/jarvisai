@@ -1,5 +1,9 @@
 """POST /api/v1/images/generations and GET /api/v1/images/models, with a fake hub."""
 
+from optional_deps import require
+
+require("fastapi")
+
 from types import SimpleNamespace
 
 import pytest

@@ -5,6 +5,7 @@ import os
 import pytest
 
 from ai.core.llms import gguf_probe
+from optional_deps import needs
 from ai.core.llms.gguf_probe import FAILED, FITS, NO_FIT, UNKNOWN, check_fit, needs_probe
 
 
@@ -165,8 +166,8 @@ def test_failures_and_unreadable_gpu_memory_are_not_cached(model, tmp_path):
 
 # --- the real child process --------------------------------------------------------------------
 
+@needs("llama_cpp")
 def test_the_child_reports_a_load_error(tmp_path):
-    pytest.importorskip("llama_cpp")
     request = {"model_path": str(tmp_path / "missing.gguf"), "n_ctx": 512, "kwargs": {"n_gpu_layers": 0}}
     answer = gguf_probe._run_child(request, 120, lambda: 1)
     assert answer["status"] == "failed", answer

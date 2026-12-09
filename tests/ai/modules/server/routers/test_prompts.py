@@ -1,3 +1,7 @@
+from optional_deps import require
+
+require("fastapi")
+
 import unittest
 from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
