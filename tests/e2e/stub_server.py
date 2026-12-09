@@ -70,12 +70,26 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"detail": "invalid JSON"})
             return
         self._record(payload)
+        epoch = self._epoch()
         self._delay()
+        if self._epoch() != epoch:
+            # The tests were reset while this request waited: its client is gone, and the
+            # queued replies belong to the next test.
+            self.close_connection = True
+            return
         reply = self._next_reply()
         if payload.get("stream"):
             self._stream(reply)
         else:
             self._json(200, {"choices": [{"message": {"role": "assistant", "content": reply}}]})
+
+    def _epoch(self):
+        """STATE_DIR/epoch, rewritten by every stub_reset."""
+        try:
+            with open(os.path.join(self.state_dir, "epoch"), encoding="utf-8") as f:
+                return f.read().strip()
+        except OSError:
+            return ""
 
     def _delay(self):
         """STATE_DIR/delay.txt (seconds): wait before answering, e.g. to interrupt a run mid-request."""
