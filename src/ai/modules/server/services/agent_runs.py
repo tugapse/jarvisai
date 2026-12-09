@@ -336,7 +336,7 @@ class AgentRunService:
             AgentApiError: 400 relative path leaving the workspace, not a directory, or refused.
         """
         cwd = os.path.expanduser((cwd or "").strip())
-        if not os.path.isabs(cwd):
+        if not _absolute(cwd):
             path = _inside(self.workspace_root(), cwd.rstrip("/") or ".")
             if path is None:
                 raise AgentApiError(400, "A relative cwd must stay inside the default workspace.")
@@ -376,7 +376,7 @@ class AgentRunService:
         folders first. Raises 400 not absolute or not a directory, 404 missing, 403 unreadable.
         """
         path = os.path.expanduser((path or "").strip())
-        if not path or not os.path.isabs(path):
+        if not path or not _absolute(path):
             raise AgentApiError(400, "path must be absolute.")
         path = os.path.realpath(path)
         if not os.path.exists(path):
@@ -393,7 +393,7 @@ class AgentRunService:
     def make_folder(self, path: str) -> str:
         """Creates ``path`` (absolute, parents included). 400 bad or refused, 409 exists, 403 denied."""
         path = os.path.expanduser((path or "").strip())
-        if not path or not os.path.isabs(path):
+        if not path or not _absolute(path):
             raise AgentApiError(400, "path must be absolute.")
         path = os.path.realpath(path)
         if os.path.exists(path):
@@ -733,6 +733,15 @@ def compact_message(report: Dict[str, Any]) -> str:
     return f"- {context}\n- {memory}"
 
 
+def _absolute(path: str) -> bool:
+    """
+    ``os.path.isabs``, plus a path that starts with a separator on Windows: since Python 3.13 '/' and
+    '\\x' are not absolute there (no drive), but they name the current drive's root, not a folder
+    inside the workspace (``realpath`` turns them into 'C:\\', 'C:\\x').
+    """
+    return os.path.isabs(path) or (os.name == "nt" and path[:1] in ("/", "\\"))
+
+
 def _under(path: str, folder: str) -> bool:
     """``path`` is ``folder`` or inside it (case-insensitive on Windows)."""
     path, folder = os.path.normcase(path), os.path.normcase(folder).rstrip("\\/")
@@ -785,7 +794,7 @@ def _scan(path: str, hidden: bool, follow_links: bool) -> List[dict]:
 
 def _inside(root: str, relative: str) -> Optional[str]:
     """``root/relative`` resolved, or None when it leaves ``root``."""
-    if os.path.isabs(relative) or ".." in relative.replace("\\", "/").split("/"):
+    if _absolute(relative) or ".." in relative.replace("\\", "/").split("/"):
         return None
     root = os.path.realpath(root)
     path = os.path.realpath(os.path.join(root, relative))
