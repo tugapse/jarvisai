@@ -4,6 +4,7 @@ prompt_toolkit agent chat UI.
 """
 
 import asyncio
+import os
 import threading
 import time
 from unittest.mock import MagicMock
@@ -392,6 +393,18 @@ class TestCompleter:
         monkeypatch.chdir(tmp_path)
         texts = [c.text for c in AgentChatCompleter({}).get_completions(Document("look at @"), CompleteEvent())]
         assert texts == ["src/", "a.txt"]
+
+    @pytest.mark.parametrize("typed", ["@src/", "@src\\"])
+    def test_either_separator_browses_a_folder(self, tmp_path, monkeypatch, typed):
+        from prompt_toolkit.completion import CompleteEvent
+        from prompt_toolkit.document import Document
+        from ai.agents.chat_ui.app import AgentChatCompleter
+        if typed.endswith("\\") and os.sep != "\\":
+            pytest.skip("'\\' is a separator only on Windows")
+        (tmp_path / "src").mkdir(); (tmp_path / "src" / "main.py").write_text("x")
+        monkeypatch.chdir(tmp_path)
+        texts = [c.text for c in AgentChatCompleter({}).get_completions(Document(typed), CompleteEvent())]
+        assert texts == ["src/main.py"]
 
 
 class TestTranscriptFormatter:

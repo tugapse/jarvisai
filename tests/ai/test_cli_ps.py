@@ -16,7 +16,7 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 NOW = datetime(2026, 12, 5, 22, 30, 0)
 MAINTENANCE = ["list_sessions", "list_running", "knowledge_list"]
 
-AGENT = {"pid": "200", "mode": "agent", "cwd": os.path.expanduser("~/Code/omega-engine"),
+AGENT = {"pid": "200", "mode": "agent", "cwd": os.path.join(os.path.expanduser("~"), "Code", "omega-engine"),
          "command": "ai agent --resume 3f2a", "started": "2026-12-05 22:10:00", "model": "gemma4",
          "session": "3f2a9c1e-1111-2222-3333-444455556666", "activity": "[3/20] coder: Implement the parser"}
 SERVER = {"pid": "100", "mode": "server", "cwd": "/", "command": "ai server", "started": "2026-12-04 18:40:00",
@@ -60,7 +60,7 @@ def test_table_shows_folder_uptime_model_activity_and_the_detail_line():
     assert lines[1].split()[:5] == ["100", "server", "http://127.0.0.1:9999", "1d3h", "default"]
     assert "busy: 3 chats" in lines[1]
     assert lines[2].strip() == "ai server"
-    assert "~/Code/omega-engine" in lines[3] and "20m" in lines[3] and "[3/20] coder" in lines[3]
+    assert os.path.join("~", "Code", "omega-engine") in lines[3] and "20m" in lines[3] and "[3/20] coder" in lines[3]
     assert lines[4].strip() == "ai agent --resume 3f2a  · session 3f2a9c1e"
 
 

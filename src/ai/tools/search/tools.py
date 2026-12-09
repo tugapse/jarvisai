@@ -4,9 +4,9 @@ import os
 import re
 import shutil
 import subprocess
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
-from ai.tools.base import tool, resolve_path as _resolve_path, sanitize_output_path as _sanitize_output_path, ensure_list, get_project_root
+from ai.tools.base import tool, resolve_path as _resolve_path, sanitize_output_path as _sanitize_output_path, ensure_list, get_project_root, project_relative
 
 
 @tool
@@ -90,32 +90,34 @@ def smart_search(**kwargs) -> Dict[str, Any]:
                     if match_found:
                         all_matched_filenames.append(_sanitize_output_path(full_item_path))
 
-        all_raw_lines = []
+        entries = None
         if shutil.which("grep"):
-            grep_cmd = ["grep", "-E", "-n", "-i", "-r", "-H", "-C", "1", "-I"]
+            # --null: a NUL ends each file name, so a path may hold ':' (a Windows drive) or '-'.
+            grep_cmd = ["grep", "-E", "-n", "-i", "-r", "-H", "-C", "1", "-I", "--null"]
             for ex in exclude_list:
                 if "/" not in ex and "\\" not in ex:
                     grep_cmd.append(f"--exclude-dir={ex}")
             grep_cmd.extend([raw_pattern, full_path])
-            grep_res = subprocess.run(grep_cmd, capture_output=True, text=True)
+            # The files are read as UTF-8, whatever the locale (cp1252 on Windows).
+            grep_res = subprocess.run(grep_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
             if grep_res.returncode <= 1:
-                for line in grep_res.stdout.splitlines():
-                    filepath_part = line.split(":")[0].split("-")[0]
-                    if not is_excluded(filepath_part):
-                        all_raw_lines.append(line)
-        else:
-            # No grep (e.g. Windows): same output format, in Python
-            all_raw_lines = _python_grep(raw_pattern, full_path, is_excluded)
+                entries = _parse_grep_output(grep_res.stdout)
+        if entries is None:
+            # No grep (e.g. Windows) or it failed (an -E syntax error, an unknown option): in Python
+            entries = _python_grep_entries(raw_pattern, full_path, is_excluded)
+
+        # Only the path is rewritten ('@ROOT/...', '/'): the text is the file's, backslashes included.
+        # The searched folder is under the root's real path (resolve_path): compare with that one.
+        real_root = os.path.realpath(get_project_root())
+        all_raw_lines = _format_grep_entries(_without_excluded(entries, is_excluded),
+                                             lambda path: _display_path(path, real_root))
 
         total_file_matches = len(all_matched_filenames)
         total_content_matches = len(all_raw_lines)
         total_pages = max(1, math.ceil(max(total_file_matches, total_content_matches) / PAGE_SIZE))
 
         paginated_filenames = all_matched_filenames[start_idx:end_idx]
-        paginated_content = [
-            line.replace(get_project_root(), "@ROOT").replace(os.sep, "/")
-            for line in all_raw_lines[start_idx:end_idx]
-        ]
+        paginated_content = all_raw_lines[start_idx:end_idx]
 
         if page < total_pages:
             paginated_content.append(f"... [End of Page {page}. Call tool again with page={page + 1} to see more] ...")
@@ -135,12 +137,76 @@ def smart_search(**kwargs) -> Dict[str, Any]:
         return {"status": "FAILED", "error": str(e)}
 
 
+# A grep result line is (path, line number, is a match, text); None stands for the '--' between groups.
+GrepEntry = Optional[Tuple[str, int, bool, str]]
+
+_GREP_LINE_NUMBER = re.compile(r"(\d+)([:-])")
+
+
+def _parse_grep_output(stdout: str) -> List[GrepEntry]:
+    """
+    The lines of ``grep --null -n -C N`` output: ``path\\0N:text`` for a match, ``path\\0N-text`` for
+    a context line, ``--`` between groups. The NUL is what ends the path, so ':' and '-' in it
+    (C:\\..., my-app/) don't cut it short, and the text is kept whole.
+    """
+    entries: List[GrepEntry] = []
+    for line in stdout.split("\n"):
+        path, nul, rest = line.partition("\0")
+        if not nul:
+            if line == "--":
+                entries.append(None)
+            continue
+        number = _GREP_LINE_NUMBER.match(rest)
+        if number:
+            entries.append((path, int(number.group(1)), number.group(2) == ":", rest[number.end():]))
+    return entries
+
+
+def _without_excluded(entries: List[GrepEntry], is_excluded) -> List[GrepEntry]:
+    """``entries`` without the lines of excluded files, nor the '--' left with nothing between them."""
+    kept: List[GrepEntry] = []
+    for entry in entries:
+        if entry is None:
+            if kept and kept[-1] is not None:
+                kept.append(None)
+        elif not is_excluded(entry[0]):
+            kept.append(entry)
+    if kept and kept[-1] is None:
+        kept.pop()
+    return kept
+
+
+def _format_grep_entries(entries: List[GrepEntry], show_path=lambda path: path) -> List[str]:
+    """grep's lines: ``path:N:text`` for matches, ``path-N-text`` for context lines, ``--`` between groups."""
+    lines = []
+    for entry in entries:
+        if entry is None:
+            lines.append("--")
+            continue
+        path, number, is_match, text = entry
+        sep = ":" if is_match else "-"
+        lines.append(f"{show_path(path)}{sep}{number}{sep}{text}")
+    return lines
+
+
+def _display_path(path: str, root: str) -> str:
+    """``path`` as agents see it: '@ROOT/...' inside the project, and '/' as the separator."""
+    relative = project_relative(path, root)
+    if relative is None:
+        return os.path.normpath(path).replace(os.sep, "/")
+    return "@ROOT" if relative == "." else f"@ROOT/{relative}"
+
+
 def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list:
     """
     ``grep -E -n -i -r -H -C 1 -I`` in Python: ``path:N:text`` for matches, ``path-N-text`` for
     context lines, ``--`` between groups. Binary files (a NUL byte near the start) are skipped.
     """
-    import re
+    return _format_grep_entries(_python_grep_entries(pattern, root, is_excluded, context))
+
+
+def _python_grep_entries(pattern: str, root: str, is_excluded, context: int = 1) -> List[GrepEntry]:
+    """What ``_python_grep`` shows, as entries (see ``GrepEntry``)."""
     try:
         regex = re.compile(pattern, re.IGNORECASE)
     except re.error:
@@ -154,7 +220,7 @@ def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list
             dirs[:] = sorted(d for d in dirs if not is_excluded(os.path.join(directory, d)))
             paths += [os.path.join(directory, f) for f in sorted(files)]
 
-    out = []
+    out: List[GrepEntry] = []
     for path in paths:
         if is_excluded(path):
             continue
@@ -175,9 +241,8 @@ def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list
                 shown.add(j)
         for j in sorted(shown):
             if out and j > last + 1:  # new group (or new file)
-                out.append("--")
-            sep = ":" if j in hits else "-"
-            out.append(f"{path}{sep}{j + 1}{sep}{lines[j]}")
+                out.append(None)
+            out.append((path, j + 1, j in hits, lines[j]))
             last = j
     return out
 

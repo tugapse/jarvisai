@@ -67,17 +67,10 @@ class PrefixCompleter(Completer):
         Args:
             query: The partial path/filename being typed after '@'.
         """
-        # Handle trailing separator to allow directory browsing
-        has_trailing_sep = query.endswith(os.sep)
-        
-        if has_trailing_sep:
-            dirname, partial_name = query, ""
-        else:
-            parts = query.rsplit(os.sep, 1)
-            if len(parts) == 2:
-                dirname, partial_name = parts[0], parts[1]
-            else:
-                dirname, partial_name = "", query
+        # '/' works as a separator everywhere (Windows accepts both): it is what suggestions use,
+        # and a typed '\' counts as one. dirname keeps its trailing '/', so '@/' is the root.
+        head, sep, partial_name = query.replace(os.sep, "/").rpartition("/")
+        dirname = head + sep
 
         search_dir = dirname if dirname else "."
         
@@ -101,11 +94,11 @@ class PrefixCompleter(Completer):
 
         # Folders first, then files, alphabetically. A bare '@' lists the current folder.
         for _, _, name, is_dir in sorted(entries):
-            full_path = os.path.join(dirname, name)
+            full_path = dirname + name
             # Folders end with a separator so the next completion browses inside them.
-            yield Completion(full_path + os.sep if is_dir else full_path,
+            yield Completion(full_path + "/" if is_dir else full_path,
                              start_position=-len(query),
-                             display=name + os.sep if is_dir else name)
+                             display=name + "/" if is_dir else name)
 
 
 

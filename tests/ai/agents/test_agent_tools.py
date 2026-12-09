@@ -83,7 +83,7 @@ class TestAgentToolsExtensive:
         write_file(path="logs/error.log", content="CRITICAL: DB Down")
         mock_run.return_value = MagicMock(
             returncode=0,
-            stdout=f"{os.path.join(self.sandbox_dir, 'logs', 'error.log')}:1:CRITICAL: DB Down\n",
+            stdout=f"{os.path.join(self.sandbox_dir, 'logs', 'error.log')}\x001:CRITICAL: DB Down\n",  # grep --null
         )
 
         res_f = smart_search(pattern=r"error.*log")
