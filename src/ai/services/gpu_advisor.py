@@ -184,6 +184,7 @@ class GpuAdvisor:
         self.ask = ask
         self.find_config = find_config or self._find_config
         self.auto_server = auto_server
+        self._gpu_unusable = False  # set once a GPU load fails with an error other than out of memory
 
     # --- discovery -------------------------------------------------------------------------
 
@@ -260,7 +261,15 @@ class GpuAdvisor:
         return self._partial(error, snapshot.free_mb if snapshot else None)
 
     def _try_layers(self, layers: int):
-        """Loads the model with ``layers`` on the GPU; None when it does not fit (memory freed)."""
+        """
+        Loads the model with ``layers`` on the GPU; None when it does not fit (memory freed).
+
+        A GPU load that fails with another error (on Vulkan, an access violation once an earlier
+        failed load broke the device for this process) makes every later GPU try return None at
+        once, so the search ends on the CPU. A CPU-only load raises its error.
+        """
+        if layers > 0 and self._gpu_unusable:
+            return None
         config = copy.deepcopy(self.model_config)
         properties = config.setdefault("model_properties", {})
         properties["n_gpu_layers"] = layers
@@ -274,6 +283,16 @@ class GpuAdvisor:
         except GpuMemoryError as e:
             func.debug(f"GpuAdvisor: {layers} GPU layers did not fit.")
             self._last_error = e.with_traceback(None)  # its frames hold the failed attempt alive
+            del e
+            gc.collect()
+            return None
+        except Exception as e:
+            if layers == 0:
+                raise
+            func.out(f"{Color.YELLOW}[ ! ] The GPU could not load {self.key} ({e}); "
+                     f"loading it on the CPU only.{Color.RESET}")
+            self._gpu_unusable = True
+            self._last_error = e.with_traceback(None)
             del e
             gc.collect()
             return None
@@ -294,6 +313,7 @@ class GpuAdvisor:
         model wrongly left on the CPU costs minutes per answer), down to CPU only.
         """
         self._last_error = error
+        self._gpu_unusable = False
         func.out(f"{Color.CYAN}[ * ] Finding how much of {self.key} fits on the GPU...{Color.RESET}")
         top = self._upper_bound(error, free_mb)
         llm = self._try_layers(top) if top > 0 else None
