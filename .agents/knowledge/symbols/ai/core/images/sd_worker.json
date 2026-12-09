@@ -1,0 +1,210 @@
+{
+  "source_path": "/ai/core/images/sd_worker.py",
+  "symbols": [
+    {
+      "id": "/ai/core/images/sd_worker.py#open_b64_image",
+      "label": "Function",
+      "name": "open_b64_image",
+      "parent": "",
+      "signature": "def open_b64_image(data: str) -> Image",
+      "description": "Decodes a base64 encoded string assumed to contain PNG data and opens it as a PIL Image object, converting it to RGB format.",
+      "params": {
+        "data": "base64 encoded string of the image data"
+      },
+      "returns": "the opened and converted PIL Image object",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#free_vram_mb",
+      "label": "Function",
+      "name": "free_vram_mb",
+      "parent": "",
+      "signature": "def free_vram_mb() -> Optional[int]",
+      "description": "Executes the 'nvidia-smi' command to query the free memory on the first NVIDIA GPU and returns this value in MB, or None if the command fails or cannot be read.",
+      "params": {},
+      "returns": "the free GPU memory in MB, or None",
+      "raises": [],
+      "side_effects": "executes external process 'nvidia-smi'",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#use_vae_tiling",
+      "label": "Function",
+      "name": "use_vae_tiling",
+      "parent": "",
+      "signature": "def use_vae_tiling(job: dict, free_mb=None) -> bool",
+      "description": "Determines if VAE tiling should be used during image generation based on the job settings and current GPU memory. If the setting is 'auto', it checks if the free memory is below a threshold (defaulting to 7500 MB).",
+      "params": {
+        "job": "the job dictionary containing generation parameters",
+        "free_mb": "optional pre-read free memory in MB"
+      },
+      "returns": "True if VAE tiling should be used, False otherwise",
+      "raises": [],
+      "side_effects": "calls free_vram_mb() if free_mb is None",
+      "calls": [
+        "free_vram_mb"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker",
+      "label": "Class",
+      "name": "Worker",
+      "parent": "",
+      "signature": "class Worker:",
+      "description": "Manages the lifecycle and request handling for a single Stable Diffusion model instance. It processes JSON-per-line requests from stdin, loads models, and generates images.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker.__init__",
+      "label": "Constructor",
+      "name": "Worker.__init__",
+      "parent": "Worker",
+      "signature": "def __init__(self, out):",
+      "description": "Initializes the Worker instance, storing the output stream and setting initial state variables for the SD model and lora tags.",
+      "params": {
+        "out": "the output stream object used for sending events"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker.send",
+      "label": "Method",
+      "name": "Worker.send",
+      "parent": "Worker",
+      "signature": "def send(self, event: str, **data) -> None:",
+      "description": "Sends a structured event message to the output stream, ensuring the message is immediately flushed.",
+      "params": {
+        "event": "the type of event being sent (e.g., 'loading', 'ready')",
+        "data": "arbitrary keyword arguments containing event details"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "writes to the output stream and flushes it",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker.load",
+      "label": "Method",
+      "name": "Worker.load",
+      "parent": "Worker",
+      "signature": "def load(self, config: dict) -> None:",
+      "description": "Loads a Stable Diffusion model configuration by iterating over specified files and loras. It resolves file paths, constructs lora tags, initializes the StableDiffusion object, and sends 'loading' and 'ready' events.",
+      "params": {
+        "config": "the configuration dictionary containing 'files', 'loras', and 'engine_options'"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates self.sd and self.lora_tags; calls external functions to resolve paths and initializes the SD model",
+      "calls": [
+        "ai/core/images/image_config.resolve_file",
+        "stable_diffusion_cpp.StableDiffusion"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker.generate",
+      "label": "Method",
+      "name": "Worker.generate",
+      "parent": "Worker",
+      "signature": "def generate(self, job: dict) -> None:",
+      "description": "Generates one or more images based on a job specification. It first checks if a model is loaded, determines if VAE tiling is needed, constructs the prompt, processes reference images, and iterates to generate and encode results.",
+      "params": {
+        "job": "the job dictionary containing generation parameters like prompt, width, height, etc."
+      },
+      "returns": "None",
+      "raises": [
+        "RuntimeError when self.sd is None"
+      ],
+      "side_effects": "mutates self.image_index; calls self.sd.generate_image() which performs generation; sends 'images' event",
+      "calls": [
+        "use_vae_tiling",
+        "open_b64_image",
+        "self.sd.generate_image"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker._progress",
+      "label": "Method",
+      "name": "Worker._progress",
+      "parent": "Worker",
+      "signature": "def _progress(self, step: int, steps: int, _time: float) -> None:",
+      "description": "Reports the progress of an ongoing image generation job by sending a 'progress' event to the output stream. It silently ignores any exceptions during this reporting.",
+      "params": {
+        "step": "the current step in the generation process",
+        "steps": "the total number of steps",
+        "_time": "the time elapsed during the step"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "sends a 'progress' event",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#Worker.serve",
+      "label": "Method",
+      "name": "Worker.serve",
+      "parent": "Worker",
+      "signature": "def serve(self, lines) -> None:",
+      "description": "Reads and processes lines from the input stream. It parses each line as a JSON request, checks the operation ('op'), and delegates the request to either the load or generate method, or sends an error if the operation is unknown.",
+      "params": {
+        "lines": "an iterable of lines read from the input stream"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "reads from the input stream",
+      "calls": [
+        "self.load",
+        "self.generate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#die_with_parent",
+      "label": "Function",
+      "name": "die_with_parent",
+      "parent": "",
+      "signature": "def die_with_parent() -> None:",
+      "description": "Configures the process to terminate automatically when its parent process dies, specifically for Linux environments. This ensures VRAM is released even if the parent process terminates abruptly.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "sets process death signal using libc.so.6 on Linux",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/core/images/sd_worker.py#main",
+      "label": "Function",
+      "name": "main",
+      "parent": "",
+      "signature": "def main() -> None:",
+      "description": "Sets up the worker environment by ensuring process death signals are set, redirecting standard output to standard error, and then initializing and running the Worker instance to serve requests from standard input.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "modifies sys.stdout and sys.stderr; starts the main serving loop",
+      "calls": [
+        "die_with_parent",
+        "Worker"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

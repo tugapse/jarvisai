@@ -1,0 +1,38 @@
+{
+  "component": {
+    "name": "model_configs",
+    "source_path": "/ai/modules/server/routers/model_configs.py",
+    "doc_path": "/ai/modules/server/routers/model_configs.json",
+    "type": "controller"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as an API router for managing user-specific model configurations, exposing endpoints for CRUD operations. It intelligently routes requests either to local service functions or relays them to a remote Brain Server via a configured hub. It handles request lifecycle events, such as clearing caches after non-GET requests, and integrates auditing for configuration changes."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/routers/model_configs.py",
+      "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/model_configs.py",
+      "target": "/ai/modules/server/services/model_configs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/model_configs.py",
+      "target": "/ai/services/remote_server.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "pydantic",
+      "asyncio",
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

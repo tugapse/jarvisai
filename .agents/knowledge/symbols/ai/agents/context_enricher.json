@@ -7,7 +7,7 @@
       "name": "_short",
       "parent": "",
       "signature": "def _short(text: str, size: int) -> str:",
-      "description": "Trims a given string to a specified size, appending '...' if truncation occurs. It first cleans up whitespace from the input text.",
+      "description": "Truncates a given string to a specified size, ensuring it ends with '...' if truncated.",
       "params": {
         "text": "The input string to be shortened",
         "size": "The maximum allowed length of the resulting string"
@@ -24,17 +24,15 @@
       "name": "_first_sentence",
       "parent": "",
       "signature": "def _first_sentence(text: str, size: int = 180) -> str:",
-      "description": "Extracts the first complete sentence from a text, or shortens the text if the first sentence exceeds the specified size. It cleans up whitespace before processing.",
+      "description": "Extracts the first complete sentence from a text, or shortens the text if no clear sentence boundary is found within the size limit.",
       "params": {
-        "text": "The input string",
-        "size": "The maximum length to check for the first sentence (default 180)"
+        "text": "The input text",
+        "size": "The maximum length to search for the first sentence (default 180)"
       },
-      "returns": "The first sentence, or a shortened version of the text",
+      "returns": "The first sentence or a shortened version of the text",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "_short"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -43,9 +41,9 @@
       "name": "paths_from_params",
       "parent": "",
       "signature": "def paths_from_params(params: Dict[str, Any]) -> List[str]:",
-      "description": "Extracts a list of file paths from a dictionary of parameters, checking common keys like 'path', 'filepath', 'file', 'paths', or 'files'. It handles both string and list/tuple inputs.",
+      "description": "Extracts a list of file paths from a dictionary of tool call parameters by checking common keys like 'path', 'filepath', 'file', 'paths', or 'files'.",
       "params": {
-        "params": "The dictionary containing tool call parameters"
+        "params": "A dictionary containing tool call parameters"
       },
       "returns": "A list of extracted file path strings",
       "raises": [],
@@ -59,17 +57,43 @@
       "name": "touched_files",
       "parent": "",
       "signature": "def touched_files(tool_results: Iterable[Dict[str, Any]], limit: int = 3) -> List[str]:",
-      "description": "Identifies and returns a list of distinct file paths that were read or written by successful tool calls. It processes tool results in reverse order to prioritize more recent activity and stops once the limit is reached.",
+      "description": "Determines the most recent distinct files that were read or written to based on a list of tool results, respecting a specified limit.",
       "params": {
-        "tool_results": "An iterable of tool execution results",
+        "tool_results": "An iterable of dictionaries representing tool execution results",
         "limit": "The maximum number of distinct files to return (default 3)"
       },
-      "returns": "A list of file paths",
+      "returns": "A list of file paths, ordered from newest to oldest",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "paths_from_params"
-      ],
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/context_enricher.py#FILE_TOOLS_READ",
+      "label": "Constant",
+      "name": "FILE_TOOLS_READ",
+      "parent": "",
+      "signature": "FILE_TOOLS_READ = (\"read_file\", \"read_files\", \"grep_file\")",
+      "description": "A tuple containing the names of tools that read files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/context_enricher.py#FILE_TOOLS_WRITE",
+      "label": "Constant",
+      "name": "FILE_TOOLS_WRITE",
+      "parent": "",
+      "signature": "FILE_TOOLS_WRITE = (\"write_file\", \"patch_file\", \"delete_file\")",
+      "description": "A tuple containing the names of tools that write or modify files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -78,7 +102,7 @@
       "name": "PRIORITY_MEMORY_TYPES",
       "parent": "",
       "signature": "PRIORITY_MEMORY_TYPES = (\"decision\", \"user_preference\")",
-      "description": "A tuple containing memory types that are prioritized during the sorting of long-term memory hits.",
+      "description": "A tuple listing memory types that are prioritized during context enrichment.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -92,7 +116,7 @@
       "name": "ContextEnricher",
       "parent": "",
       "signature": "class ContextEnricher:",
-      "description": "Service that injects a limited, pre-computed slice of project knowledge and long-term memory into an agent's payload at the start of a task. It manages caching to avoid redundant computations.",
+      "description": "Service that injects a limited, pre-computed summary of project knowledge and long-term memory into an agent's payload at the start of a task.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -106,14 +130,14 @@
       "name": "ContextEnricher.__init__",
       "parent": "ContextEnricher",
       "signature": "def __init__(self, knowledge: Any = None, ltm: Any = None, knowledge_top_k: int = 4, max_chars: int = 1500, ltm_top_k: int = 4, ltm_min_relevance: float = 0.3):",
-      "description": "Initializes the ContextEnricher by setting up knowledge store, long-term memory, and configuration limits. It initializes internal cache and a threading lock.",
+      "description": "Initializes the enricher by setting up knowledge and memory stores, along with configuration parameters like character budgets and top-K limits.",
       "params": {
         "knowledge": "The KnowledgeStore instance, or None",
         "ltm": "The VectorMemory instance, or None",
-        "knowledge_top_k": "The maximum number of components to list under relevant_components (default 4)",
-        "max_chars": "The total character budget for knowledge blocks (default 1500)",
-        "ltm_top_k": "The maximum number of memories to list under long_term_memory (default 4)",
-        "ltm_min_relevance": "The minimum similarity score required for a memory to be injected (default 0.3)"
+        "knowledge_top_k": "The maximum number of components to list under relevant_components (0 disables)",
+        "max_chars": "The total character budget for knowledge blocks",
+        "ltm_top_k": "The maximum number of memories to list under long_term_memory (0 disables)",
+        "ltm_min_relevance": "The minimum similarity score required for a memory to be injected"
       },
       "returns": "",
       "raises": [],
@@ -126,15 +150,13 @@
       "label": "Property",
       "name": "ContextEnricher.active",
       "parent": "ContextEnricher",
-      "signature": "def active(self) -> bool:",
-      "description": "Determines if the enricher is active, which is true if either the knowledge store has sources and knowledge_top_k is set, or if the LTM is configured and ltm_top_k is set.",
+      "signature": "@property\ndef active(self) -> bool:",
+      "description": "Checks if the enricher is configured to be active, meaning either the knowledge store is present and configured, or the long-term memory store is present and configured.",
       "params": {},
-      "returns": "A boolean indicating if context enrichment is enabled",
+      "returns": "True if the enricher is active, False otherwise",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "self.knowledge.has_sources"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -143,22 +165,23 @@
       "name": "ContextEnricher.enrich",
       "parent": "ContextEnricher",
       "signature": "def enrich(self, payload: Dict[str, Any], agent: str, task: str, tool_results: Iterable[Dict[str, Any]] = (), allowed_sources: Optional[List[str]] = None) -> Dict[str, Any]:",
-      "description": "Enriches the provided payload by injecting relevant knowledge components and long-term memory blocks. It first checks if the task is non-empty and the enricher is active. It uses a cache keyed by agent, task, files, and stale status to prevent recomputation. If blocks are missing from the cache, it calls internal methods to generate knowledge and memory blocks, respecting character budgets. Finally, it updates the payload in place and returns it.",
+      "description": "Enriches the provided agent payload by adding knowledge and memory blocks if the task is non-empty and the enricher is active. It checks a cache first, and if no cache hit occurs, it generates blocks by calling knowledge and memory retrieval methods.",
       "params": {
         "payload": "The dictionary payload to be enriched",
         "agent": "The identifier for the agent",
         "task": "The current task description",
-        "tool_results": "An iterable of results from executed tools (default empty)",
+        "tool_results": "An iterable of results from executed tools",
         "allowed_sources": "An optional list of sources to restrict knowledge search"
       },
-      "returns": "The modified payload dictionary",
+      "returns": "The updated payload dictionary",
       "raises": [],
-      "side_effects": "Mutates the input payload dictionary; updates the internal cache",
+      "side_effects": "Mutates the input payload dictionary by updating it with context blocks; updates the internal cache.",
       "calls": [
         "touched_files",
-        "self._is_stale",
-        "self._knowledge_blocks",
-        "self._memory_block"
+        "ContextEnricher._is_stale",
+        "ContextEnricher._knowledge_blocks",
+        "ai.functions.debug",
+        "ContextEnricher._memory_block"
       ],
       "docstring_drift": ""
     },
@@ -168,11 +191,11 @@
       "name": "ContextEnricher.invalidate",
       "parent": "ContextEnricher",
       "signature": "def invalidate(self) -> None:",
-      "description": "Clears the internal cache of the ContextEnricher. This forces a complete recalculation of context blocks on the next call to enrich.",
+      "description": "Clears the internal cache dictionary, forcing a complete recalculation of context blocks on the next enrichment call.",
       "params": {},
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "Clears the internal cache",
+      "side_effects": "Clears the internal _cache dictionary.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -182,7 +205,7 @@
       "name": "ContextEnricher._is_stale",
       "parent": "ContextEnricher",
       "signature": "def _is_stale(self, path: str) -> bool:",
-      "description": "Checks if a given file path is considered stale by the knowledge store. It resolves the key for the path and checks the knowledge store's staleness status for that key.",
+      "description": "Determines if a given file path is stale by resolving its key in the knowledge store and checking the store's staleness status for that key.",
       "params": {
         "path": "The file path to check for staleness"
       },
@@ -190,7 +213,8 @@
       "raises": [],
       "side_effects": "",
       "calls": [
-        "self.knowledge.resolve_key"
+        "self.knowledge.resolve_key",
+        "self.knowledge.is_stale"
       ],
       "docstring_drift": ""
     },
@@ -200,19 +224,19 @@
       "name": "ContextEnricher._knowledge_blocks",
       "parent": "ContextEnricher",
       "signature": "def _knowledge_blocks(self, task: str, files: List[str], allowed: Optional[List[str]]) -> Dict[str, Any]:",
-      "description": "Generates the knowledge blocks, including relevant components and related files, based on the task and touched files. It iterates through knowledge store search results, formatting them while decrementing the character budget. It then iterates through touched files to find neighbors, formatting those results while respecting the remaining budget. The process stops immediately if the character budget is exceeded.",
+      "description": "Generates the 'relevant_components' and 'related_to_touched_files' blocks by querying the knowledge store based on the task and list of touched files, respecting character budgets.",
       "params": {
         "task": "The current task description",
-        "files": "A list of file paths identified as touched",
+        "files": "A list of files identified as touched by tool results",
         "allowed": "An optional list of sources to restrict knowledge search"
       },
       "returns": "A dictionary containing 'relevant_components' and/or 'related_to_touched_files'",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "self.knowledge.search",
         "display_path",
         "_first_sentence",
+        "self.knowledge.search",
         "self.knowledge.neighbors"
       ],
       "docstring_drift": ""
@@ -223,17 +247,16 @@
       "name": "ContextEnricher._memory_block",
       "parent": "ContextEnricher",
       "signature": "def _memory_block(self, task: str) -> List[str]:",
-      "description": "Generates the long-term memory block by querying the LTM. It searches for memories using the task, potentially doubling the top_k for initial retrieval, and skips stale memories. The retrieved hits are sorted first by whether their type is in PRIORITY_MEMORY_TYPES, then by score. Finally, it formats the top LTM_top_k hits, including a date stamp if available.",
+      "description": "Generates the 'long_term_memory' block by querying the vector memory store for relevant memories based on the task, prioritizing certain memory types.",
       "params": {
-        "task": "The current task description used for memory search"
+        "task": "The current task description"
       },
-      "returns": "A list of formatted strings representing memory blocks",
+      "returns": "A list of formatted strings representing the retrieved memories",
       "raises": [],
       "side_effects": "",
       "calls": [
         "self.ltm.search",
-        "memory_date",
-        "_short"
+        "memory_date"
       ],
       "docstring_drift": ""
     }

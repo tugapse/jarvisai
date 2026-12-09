@@ -1,42 +1,38 @@
 # agent (`src/ai/cli/agent.py`)
 
-This file registers and defines the command-line interface structure for running the AI agent pipeline, supporting interactive chat, one-shot tasks, and session resumption.
+This file defines the command-line interface structure for running the agent pipeline, supporting interactive chat, one-shot tasks, and session resumption.
 
 ## Look here to
-- How do I run the agent in interactive chat mode?
-- What command-line flags control session resumption or pipeline selection?
-- Where can I find the list of supported agent pipeline names?
-- How do I enable or disable sharing the chat with the JARVIS server?
-- How is the agent command registered with the main CLI parser?
+- How do I run an interactive chat session using the agent?
+- What arguments control resuming a previous agent session?
+- Where can I specify a custom pipeline configuration for the agent run?
+- How do I enable or disable sharing the chat session with the JARVIS server?
+- How do I provide multiple knowledge folders to the agent run?
 
 ## Not here
-- The specific logic for running the agent pipeline itself: this file only registers the command.
-- The definition of the `SUPPRESS` function: this is imported from [ai/cli/base.md](/ai/cli/base.md).
-- The full list of available commands: this is managed by the parent parser passed into `register`.
+- The core logic for running the agent pipeline itself is not defined here; this file only registers the CLI command.
+- The definition of the `SUPPRESS` function is in [ai/cli/base.md](/ai/cli/base.md).
 
 ## How it works
-### Registering the Agent Command
-1. `register` is called, which uses `add_command` from [ai/cli/base.md](/ai/cli/base.md) to create the `agent` command structure.
-2. `_add_options` is called on the new parser group to define arguments like `--resume`, `--pipeline`, and `--knowledge`.
+### Registering the agent command
+1. `register` is called, which uses `add_command` from `ai.cli.base` to create the main agent command structure.
+2. `_add_options` is called on the new parser group to define arguments like `--resume`, `--pipeline`, `--session-id`, `--full-access`, `--no-share`, and `--knowledge`.
 3. `parser.set_defaults(agent=True)` ensures the agent execution path is triggered when this command is used.
 
-### Handling Legacy Flags
-1. `add_legacy` is called to attach deprecated flags (like `--agent`) to the parser.
-2. `_add_options` is called again within `add_legacy` but with `hidden=True` to register these legacy options internally.
+### Handling legacy flags
+1. `add_legacy` is called to register deprecated flags (`--agent`, `--resume`, etc.) onto the parser.
+2. `_add_options` is called again within `add_legacy` but with `hidden=True` to register these old flags without showing them in standard help output.
 
 ## Changing it
-### Adding a new agent pipeline option
-1. Modify the `DESCRIPTION` string in `src/ai/cli/agent.py` to document the new pipeline name.
-2. Update the logic that consumes the `--pipeline` argument (outside this file) to handle the new pipeline name.
-
-### Changing the default behavior for session resumption
-1. Modify the `DEFAULTS` dictionary in `src/ai/cli/agent.py` to change the default value for `resume` or `session_id`.
-2. Ensure any downstream code relying on `DEFAULTS["resume"]` handles the new default state correctly.
+### Adding a new CLI option to the agent
+1. Modify the `_add_options` function to include the new argument definition, specifying its type, action, and help text.
+2. If the option is intended for legacy support, also call `add_legacy` and add the corresponding flag mapping to the `LEGACY` dictionary.
+3. Update the `DESCRIPTION` string in the module-level constants to reflect the new functionality.
 
 ## Contracts & pitfalls
-- The `register` function expects a `subparsers` object and a `parent` parser object to correctly integrate the command.
-- The `DEFAULTS` dictionary defines the initial state for the agent run; any downstream component relying on these defaults must be aware of the structure.
-- The `LEGACY` dictionary maps old flags to current usage; if a legacy flag is used, the system relies on the logic in `add_legacy` to correctly map it.
+- The `LEGACY` dictionary maps old flags to the current command structure; ensure new flags are added to the primary argument definitions, not just the legacy map.
+- The `--full-access` flag does not bypass permission checks from the MCP server.
+- The `--no-share` flag prevents the web UI from seeing the chat session.
 
 ## Configuration
 No configuration.

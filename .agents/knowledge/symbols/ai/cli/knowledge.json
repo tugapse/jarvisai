@@ -2,12 +2,12 @@
   "source_path": "/ai/cli/knowledge.py",
   "symbols": [
     {
-      "id": "ai/cli/knowledge.py#NAME",
+      "id": "/ai/cli/knowledge.py#NAME",
       "label": "Constant",
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"knowledge\"",
-      "description": "The name used for the knowledge command in the CLI.",
+      "description": "The name used for the knowledge command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,7 +16,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#HELP",
+      "id": "/ai/cli/knowledge.py#HELP",
       "label": "Constant",
       "name": "HELP",
       "parent": "",
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#QUERY_PIPELINE",
+      "id": "/ai/cli/knowledge.py#QUERY_PIPELINE",
       "label": "Constant",
       "name": "QUERY_PIPELINE",
       "parent": "",
       "signature": "QUERY_PIPELINE = \"knowledge.json\"",
-      "description": "The default file name used for the knowledge pipeline.",
+      "description": "Defines the pipeline configuration used when querying knowledge.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#DEFAULT_EXPORT",
+      "id": "/ai/cli/knowledge.py#DEFAULT_EXPORT",
       "label": "Constant",
       "name": "DEFAULT_EXPORT",
       "parent": "",
       "signature": "DEFAULT_EXPORT = \".agents/knowledge\"",
-      "description": "The default directory where knowledge is copied after a build.",
+      "description": "The default directory where generated knowledge is copied after a build.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#DESCRIPTION",
+      "id": "/ai/cli/knowledge.py#DESCRIPTION",
       "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
       "signature": "DESCRIPTION = \"\"\"Project knowledge: one component JSON and one Markdown doc per source file,...\"\"\"",
-      "description": "A detailed description of the project knowledge component, including usage examples for build, list, forget, and query commands.",
+      "description": "A detailed description of the project knowledge feature, including usage examples for build, list, forget, sync, and query.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,12 +72,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#DEFAULTS",
+      "id": "/ai/cli/knowledge.py#DEFAULTS",
       "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
-      "signature": "DEFAULTS = {\"build_knowledge\": None, \"kb_mode\": \"changed\", \"kb_only\": None, \"kb_ext\": None, \"kb_files\": None, \"kb_max\": 0, \"kb_force\": False, \"kb_yes\": False, \"kb_export\": None, \"knowledge_list\": False, \"knowledge_forget\": None}",
-      "description": "A dictionary containing default values for various build and knowledge management options.",
+      "signature": "DEFAULTS = {\"build_knowledge\": None, \"kb_mode\": \"changed\", \"kb_only\": None, \"kb_ext\": None, \"kb_files\": None, \"kb_max\": 0, \"kb_force\": False, \"kb_yes\": False, \"kb_export\": None, \"knowledge_list\": False, \"knowledge_list_scope\": None, \"knowledge_forget\": None, \"knowledge_sync\": None, \"sync_pull\": False, \"sync_push\": False, \"sync_remote_project\": None, \"sync_dry_run\": False}",
+      "description": "A dictionary holding default values for command-line arguments.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,7 +86,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#LEGACY",
+      "id": "/ai/cli/knowledge.py#LEGACY",
       "label": "Constant",
       "name": "LEGACY",
       "parent": "",
@@ -100,32 +100,29 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#register",
+      "id": "/ai/cli/knowledge.py#register",
       "label": "Function",
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the 'knowledge' command and its subcommands ('build', 'list', 'forget', 'query') with the main parser.",
+      "description": "Registers the knowledge command and its subcommands (build, list, forget, sync, query) with the argument parser.",
       "params": {
-        "subparsers": "The main argument parser object.",
+        "subparsers": "The argument parser object for subparsers.",
         "parent": "The parent parser object."
       },
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "ai.cli.base.add_command",
-        "ai.cli.base.add_actions"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#_JoinMessage",
+      "id": "/ai/cli/knowledge.py#_JoinMessage",
       "label": "Class",
       "name": "_JoinMessage",
       "parent": "",
       "signature": "class _JoinMessage(argparse.Action):",
-      "description": "A custom argparse action designed to collect multiple input words provided after the 'ai knowledge query' command into a single message string.",
+      "description": "An argparse action that collects multiple input values from the command line and joins them into a single string, storing it in the namespace as 'msg'.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -134,37 +131,18 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#_JoinMessage.__call__",
-      "label": "Method",
-      "name": "_JoinMessage.__call__",
-      "parent": "_JoinMessage",
-      "signature": "def __call__(self, parser, namespace, values, option_string=None):",
-      "description": "Executes the custom action by joining the provided values into a single string and storing it in the namespace as 'msg' if the string is not empty.",
-      "params": {
-        "parser": "The parser object.",
-        "namespace": "The namespace object.",
-        "values": "The list of values provided by the user.",
-        "option_string": "The option string (optional)."
-      },
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "ai/cli/knowledge.py#_kinds_arg",
+      "id": "/ai/cli/knowledge.py#_kinds_arg",
       "label": "Function",
       "name": "_kinds_arg",
       "parent": "",
       "signature": "def _kinds_arg(value: str):",
-      "description": "Acts as a custom type checker for argparse, parsing a comma-separated string of kind identifiers (e.g., 'docs,knowledge') into a list of strings by calling parse_kinds from the builder module.",
+      "description": "Converts a comma-separated string of kind names (e.g., 'docs,knowledge') into a list of strings by calling parse_kinds from the builder module.",
       "params": {
         "value": "The comma-separated string of kinds."
       },
       "returns": "A list of kind strings.",
       "raises": [
-        "argparse.ArgumentTypeError when parsing fails due to a ValueError from parse_kinds"
+        "argparse.ArgumentTypeError when parsing fails"
       ],
       "side_effects": "",
       "calls": [
@@ -173,14 +151,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#add_legacy",
+      "id": "/ai/cli/knowledge.py#add_legacy",
       "label": "Function",
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Adds several legacy command-line arguments to a given parser for backward compatibility, using SUPPRESS to hide them from standard help output.",
+      "description": "Adds legacy command-line arguments to a parser, mapping them to suppress old flags.",
       "params": {
-        "parser": "The argparse parser object."
+        "parser": "The argument parser object."
       },
       "returns": "",
       "raises": [],
@@ -189,79 +167,212 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#registry_command",
+      "id": "/ai/cli/knowledge.py#registry_command",
       "label": "Function",
       "name": "registry_command",
       "parent": "",
       "signature": "def registry_command(prog, args, directory_manager) -> None:",
-      "description": "Handles the 'list' and 'forget' subcommands. If 'list' is active, it retrieves and displays registered knowledge sources and their build status for the current directory. If 'forget' is active, it removes a specified source ID from the registry.",
+      "description": "Handles the 'list' and 'forget' commands. If 'forget' is specified, it removes a registered source ID from the registry for the current directory. If 'list' is specified, it either renders details for the current project or iterates and renders summaries for all registered projects.",
       "params": {
         "prog": "The program object.",
         "args": "The parsed arguments.",
         "directory_manager": "The directory manager object."
       },
-      "returns": "None.",
-      "raises": [],
-      "side_effects": "Reads and writes state to the knowledge registry, interacts with stdout/stderr for output.",
+      "returns": "None",
+      "raises": [
+        "SystemExit when an unknown list scope is provided"
+      ],
+      "side_effects": "Reads and modifies the knowledge registry state; prints output to stdout/stderr.",
       "calls": [
         "ai.modules.knowledge.registry.KnowledgeRegistry.remove_source",
-        "ai.modules.knowledge.registry.KnowledgeRegistry.get",
-        "ai.modules.knowledge.builder.resolve_build_config",
+        "ai.functions.out",
+        "ai.functions.error",
+        "ai.cli.knowledge_view.render_projects",
+        "ai.cli.knowledge_view.render_project",
+        "ai.modules.knowledge.registry.KnowledgeRegistry.projects",
         "ai.modules.knowledge.builder.KnowledgeBuilder.status"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#build",
+      "id": "/ai/cli/knowledge.py#_build_status",
       "label": "Function",
-      "name": "build",
+      "name": "_build_status",
       "parent": "",
-      "signature": "def build(prog, args, directory_manager) -> None:",
-      "description": "Handles the 'build' subcommand. It first previews which files need processing based on arguments. If files are found, it prompts the user for confirmation unless the --yes flag is set. If confirmed, it executes the knowledge generation process via the service, which iteratively processes files and renders a final report. It exits with status 2 if the build fails.",
+      "signature": "def _build_status(registry, project: str, entry: dict):",
+      "description": "Determines the build status for a specific project entry by checking if the entry exists and if the project directory is present on the filesystem.",
       "params": {
-        "prog": "The program object.",
-        "args": "The parsed arguments.",
-        "directory_manager": "The directory manager object."
+        "registry": "The knowledge registry instance.",
+        "project": "The path to the project directory.",
+        "entry": "The knowledge entry dictionary for the project."
       },
-      "returns": "None.",
+      "returns": "A dictionary containing the status, or None if the entry is incomplete or the directory does not exist.",
       "raises": [],
-      "side_effects": "Reads source files from disk, writes knowledge and documentation via the service layer, interacts with stdout/stdin for progress reporting and confirmation.",
+      "side_effects": "",
       "calls": [
-        "ai.cli.knowledge_view.busy.stop",
-        "ai.cli.knowledge_view.busy.start",
-        "ai.cli.knowledge_view.busy.update",
-        "ai.modules.knowledge.builder.service.preview",
-        "ai.cli.knowledge.confirm",
-        "ai.modules.knowledge.builder.service.build",
-        "ai.cli.knowledge_view.render_summary",
-        "ai.cli.knowledge_view.render_done",
-        "ai.cli.knowledge_view.render_nothing_to_do",
-        "ai.cli.knowledge_view.render_export",
-        "ai.cli.knowledge_view.render_live",
-        "ai.cli.knowledge_view.render_progress",
-        "ai.functions.func.error"
+        "ai.modules.knowledge.builder.KnowledgeBuilder",
+        "ai.modules.knowledge.builder.resolve_build_config"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/cli/knowledge.py#confirm",
+      "id": "/ai/cli/knowledge.py#project_details",
+      "label": "Function",
+      "name": "project_details",
+      "parent": "",
+      "signature": "def project_details(registry, project: str) -> dict:",
+      "description": "Gathers detailed information about a single project, including its build status, export directory, and a list of its registered sources.",
+      "params": {
+        "registry": "The knowledge registry instance.",
+        "project": "The path to the project directory."
+      },
+      "returns": "A dictionary containing the project details.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.knowledge.builder.resolve_build_config",
+        "_build_status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#project_summary",
+      "label": "Function",
+      "name": "project_summary",
+      "parent": "",
+      "signature": "def project_summary(registry, project: str, entry: dict) -> dict:",
+      "description": "Generates a concise, one-line summary dictionary for a project, including its existence status, build status, source count, and last updated timestamp.",
+      "params": {
+        "registry": "The knowledge registry instance.",
+        "project": "The path to the project directory.",
+        "entry": "The knowledge entry dictionary for the project."
+      },
+      "returns": "A dictionary containing the project summary.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_build_status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#build",
+      "label": "Function",
+      "name": "build",
+      "parent": "",
+      "signature": "def build(prog, args, directory_manager) -> None:",
+      "description": "Executes the knowledge building process. It first checks if the knowledge module is enabled. It then calls service.preview to determine files to process, handling orphans by pruning if necessary. If files exist, it prompts for confirmation unless --yes is set, checks for LLM availability, and finally calls service.build, reporting progress along the way. If no files are found, it may still attempt export if specified.",
+      "params": {
+        "prog": "The program object containing global state like modules and LLM.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The directory manager object."
+      },
+      "returns": "None",
+      "raises": [
+        "SystemExit when the knowledge module is disabled",
+        "Exception when previewing files",
+        "Exception when pruning",
+        "Exception when building knowledge"
+      ],
+      "side_effects": "Reads filesystem state; mutates global state via ProcessManager; writes progress and final reports to stdout.",
+      "calls": [
+        "ai.cli.knowledge_view.busy.stop",
+        "ai.functions.error",
+        "ai.cli.knowledge_view.busy.start",
+        "ai.cli.knowledge_view.busy.update",
+        "ai.services.process_manager.ProcessManager.set_state",
+        "ai.modules.knowledge.service.preview",
+        "ai.cli.knowledge_view.confirm",
+        "ai.modules.knowledge.service.prune",
+        "ai.modules.knowledge.service.export",
+        "ai.modules.knowledge.service.build",
+        "ai.cli.knowledge_view.render_summary",
+        "ai.cli.knowledge_view.render_nothing_to_do",
+        "ai.cli.knowledge_view.render_pruned",
+        "ai.cli.knowledge_view.render_export",
+        "ai.cli.knowledge_view.render_done",
+        "ai.cli.knowledge_view.render_question",
+        "ai.cli.knowledge_view.render_live",
+        "ai.cli.knowledge_view.render_progress",
+        "ai.cli.knowledge_view.render_activity",
+        "ai.cli.knowledge_view.Eta"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#confirm",
       "label": "Function",
       "name": "confirm",
       "parent": "",
       "signature": "def confirm(question: str, ask=input, interactive=None) -> bool:",
-      "description": "Displays a user-provided question and prompts for a 'y' or 'yes' confirmation. It returns False immediately if the environment lacks a terminal for interaction, handling EOFError and KeyboardInterrupt gracefully.",
+      "description": "Displays a question to the user and reads a 'y' or 'n' response. It only proceeds if the execution environment is interactive (i.e., has both stdin and stdout). If not interactive, it returns False, advising the user to use the --yes flag.",
       "params": {
         "question": "The question string to display to the user.",
-        "ask": "The function used to prompt the user (defaults to input).",
+        "ask": "The function used to read input (defaults to built-in input).",
         "interactive": "A boolean indicating if the environment is interactive."
       },
-      "returns": "True if the user confirms with 'y' or 'yes', False otherwise.",
+      "returns": "True if the user confirms (y/yes/s/sim), False otherwise.",
       "raises": [],
-      "side_effects": "Reads from standard input.",
+      "side_effects": "Reads from stdin; prints to stdout.",
       "calls": [
-        "ai.agents.chat_ui.renderer.R.RED",
-        "ai.agents.chat_ui.renderer.R.GREY"
+        "ai.functions.out"
       ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#sync_command",
+      "label": "Function",
+      "name": "sync_command",
+      "parent": "",
+      "signature": "def sync_command(prog, args, directory_manager) -> None:",
+      "description": "Manages the synchronization of project knowledge between the local directory and a remote JARVIS server. It initializes a RemoteServer, determines pull/push directions based on arguments, and calls sync_with to perform the exchange, handling potential SyncError or RemoteServerError. It then reports which files were pulled or pushed.",
+      "params": {
+        "prog": "The program object.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The directory manager object."
+      },
+      "returns": "None",
+      "raises": [
+        "SystemExit when SyncError or RemoteServerError occurs"
+      ],
+      "side_effects": "Performs network operations via RemoteServer; writes status reports to stdout.",
+      "calls": [
+        "ai.modules.knowledge.builder.KnowledgeService",
+        "ai.modules.knowledge.sync.SyncError",
+        "ai.modules.knowledge.sync.sync_with",
+        "ai.services.remote_server.RemoteServer",
+        "ai.services.remote_server.RemoteServerError",
+        "ai.functions.out",
+        "ai.functions.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#MAINTENANCE",
+      "label": "Constant",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (registry_command, sync_command)",
+      "description": "A tuple listing functions related to maintenance tasks like listing and syncing knowledge.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/knowledge.py#AFTER_MODEL",
+      "label": "Constant",
+      "name": "AFTER_MODEL",
+      "parent": "",
+      "signature": "AFTER_MODEL = (build,)",
+      "description": "A tuple listing functions that should run after the model has been loaded.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     }
   ]

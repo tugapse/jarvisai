@@ -1,0 +1,147 @@
+{
+  "source_path": "/ai/agents/response_stream.py",
+  "symbols": [
+    {
+      "id": "ai/agents/response_stream.py#MARKER",
+      "label": "Constant",
+      "name": "MARKER",
+      "parent": "",
+      "signature": "MARKER = \"____@\"",
+      "description": "A string constant used as a delimiter to identify the start of a specific section within the raw token stream.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#SECTION",
+      "label": "Constant",
+      "name": "SECTION",
+      "parent": "",
+      "signature": "SECTION = \"response\"",
+      "description": "A string constant defining the target section name that holds the agent's response content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream",
+      "label": "Class",
+      "name": "ResponseStream",
+      "parent": "",
+      "signature": "class ResponseStream:",
+      "description": "Manages the streaming of an agent's response text by parsing raw tokens to extract content specifically from the `____@response` section.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream.__init__",
+      "label": "Constructor",
+      "name": "ResponseStream.__init__",
+      "parent": "ResponseStream",
+      "signature": "def __init__(self) -> None:",
+      "description": "Initializes a new ResponseStream instance by immediately calling the reset method to clear any prior state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ResponseStream.reset"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream.reset",
+      "label": "Method",
+      "name": "ResponseStream.reset",
+      "parent": "ResponseStream",
+      "signature": "def reset(self) -> None:",
+      "description": "Resets the internal state of the stream, clearing the current section, line buffer, sent character count, and response start flag, preparing for a new agent response.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates internal state variables (_section, _line, _sent, _started)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream.feed",
+      "label": "Method",
+      "name": "ResponseStream.feed",
+      "parent": "ResponseStream",
+      "signature": "def feed(self, token: str) -> str:",
+      "description": "Processes a single incoming token string by appending it to the internal line buffer. It then processes any complete lines, emits content if the current section is 'response' and the line is not a marker, and returns the accumulated output text.",
+      "params": {
+        "token": "A raw token string received from the stream"
+      },
+      "returns": "The string content emitted by this token, which may be empty.",
+      "raises": [],
+      "side_effects": "mutates internal state variables (_line, _sent)",
+      "calls": [
+        "ResponseStream._end_line",
+        "ResponseStream._maybe_marker",
+        "ResponseStream._emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream._end_line",
+      "label": "Method",
+      "name": "ResponseStream._end_line",
+      "parent": "ResponseStream",
+      "signature": "def _end_line(self, line: str) -> str:",
+      "description": "Processes a completed line by checking if it starts with the section marker. If it does, it sets the internal section name and resets the start flag. If the section is not 'response', it returns an empty string; otherwise, it emits the line content.",
+      "params": {
+        "line": "The completed line string"
+      },
+      "returns": "The content of the line if it belongs to the response section, or an empty string otherwise.",
+      "raises": [],
+      "side_effects": "mutates internal state variables (_section, _started)",
+      "calls": [
+        "ResponseStream._emit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream._emit",
+      "label": "Method",
+      "name": "ResponseStream._emit",
+      "parent": "ResponseStream",
+      "signature": "def _emit(self, text: str) -> str:",
+      "description": "Emits the provided text segment. If this is the first emission for the response section, it strips leading newlines and sets the internal started flag if the text is not empty; otherwise, it returns the text as is.",
+      "params": {
+        "text": "The text segment to be emitted"
+      },
+      "returns": "The text segment, potentially stripped of leading newlines on the first emission.",
+      "raises": [],
+      "side_effects": "mutates internal state variable (_started)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/response_stream.py#ResponseStream._maybe_marker",
+      "label": "Method",
+      "name": "ResponseStream._maybe_marker",
+      "parent": "ResponseStream",
+      "signature": "def _maybe_marker(partial: str) -> bool:",
+      "description": "Checks if a partial line might still resolve to a section marker. It checks if the stripped head of the partial string starts with or is started by the MARKER.",
+      "params": {
+        "partial": "The partial line string"
+      },
+      "returns": "True if the partial string might be a marker, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

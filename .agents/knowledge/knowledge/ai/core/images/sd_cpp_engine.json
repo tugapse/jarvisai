@@ -1,0 +1,40 @@
+{
+  "component": {
+    "name": "sd_cpp_engine",
+    "source_path": "/ai/core/images/sd_cpp_engine.py",
+    "doc_path": "/ai/core/images/sd_cpp_engine.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a high-level controller for managing an external, dedicated worker process responsible for Stable Diffusion image generation. It handles the entire lifecycle, including process spawning, model loading via IPC, job submission, and graceful shutdown. It uses threading and locks to ensure serialized, safe interaction with the worker process's stdin/stdout streams."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/images/sd_cpp_engine.py",
+      "target": "/ai/core/images/image_config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/images/sd_cpp_engine.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/core/images/sd_cpp_engine.py",
+      "target": "/ai/core/images/sd_worker.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "AI_SD_WORKER_PYTHON"
+    ],
+    "external_dependencies": [
+      "subprocess",
+      "threading",
+      "collections",
+      "json"
+    ],
+    "has_side_effects": true
+  }
+}

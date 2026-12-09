@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module orchestrates the entire voice interaction pipeline, managing the flow from audio capture to final response dispatch. It handles configuration loading via VoiceSettings, utilizes a Router for decision-making between chat and agent modes, and manages the listening loop via VoiceLoop. It interfaces with external STT services and relies on internal routing logic defined by prefixes and LLM classification."
+    "semantic_summary": "This module orchestrates the entire voice interaction pipeline, managing the flow from microphone input to final response routing. It initializes settings, connects to an external Speech-to-Text (STT) service, and uses a Router to decide whether transcribed text should be handled by the general chat or a specific agent process. It handles configuration loading, service health checks, and the main listening loop until the conversation terminates."
   },
   "graph_edges": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "source": "/ai/modules/voice/voice_input.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/config.json",
       "relation": "imports"
     },
     {
@@ -26,7 +26,7 @@
     },
     {
       "source": "/ai/modules/voice/voice_input.py",
-      "target": "/ai/config.json",
+      "target": "/ai/functions.json",
       "relation": "imports"
     }
   ],
@@ -45,8 +45,8 @@
       "VOICE_INPUT_AUDIO_FILE"
     ],
     "external_dependencies": [
-      "jarvis-stt",
-      "jarvis-wake"
+      "jarvis-wake",
+      "jarvis-stt"
     ],
     "has_side_effects": true
   }

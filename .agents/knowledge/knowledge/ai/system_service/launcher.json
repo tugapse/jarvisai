@@ -1,17 +1,22 @@
 {
   "component": {
-    "name": "launcher.py",
+    "name": "launcher",
     "source_path": "/ai/system_service/launcher.py",
     "doc_path": "/ai/system_service/launcher.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This module is the primary entry point for launching the JARVIS service, handling the logic to determine the correct execution environment whether the code is running as a frozen executable or a standard Python script. It constructs command lists and initializes a Launch object by inspecting system state and environment variables. Its core responsibility is abstracting the startup mechanism to ensure the service runs correctly in various deployment contexts."
+    "semantic_summary": "This component is responsible for determining the correct invocation command necessary to start the AI service, adapting behavior based on whether the script is frozen or running normally. It constructs launch objects by resolving paths to the main script, handling platform-specific executables (like pythonw.exe), and filtering environment variables passed to the service process. It defines distinct commands for general service execution and for starting the server component in a non-windowless mode."
   },
   "graph_edges": [
     {
       "source": "/ai/system_service/launcher.py",
       "target": "/ai/main.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/system_service/launcher.py",
+      "target": "/ai/__init__.py",
       "relation": "imports"
     }
   ],

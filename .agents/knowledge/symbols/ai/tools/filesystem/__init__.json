@@ -1,0 +1,68 @@
+{
+  "source_path": "/ai/tools/filesystem/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/filesystem/__init__.py#CATEGORY",
+      "label": "Constant",
+      "name": "CATEGORY",
+      "parent": "",
+      "signature": "CATEGORY = \"filesystem\"",
+      "description": "Defines the category under which filesystem tools are grouped for presentation and prioritization.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/__init__.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"List folders and read, write, patch or delete project files.\"",
+      "description": "Provides a descriptive summary of the functionality offered by the filesystem tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/__init__.py#ORDER",
+      "label": "Constant",
+      "name": "ORDER",
+      "parent": "",
+      "signature": "ORDER = 10",
+      "description": "Sets the execution priority for filesystem tools relative to other tool categories.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/__init__.py#TOOLS",
+      "label": "Constant",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [read_dir, read_file, read_files, write_file, patch_file, delete_file]",
+      "description": "Contains the list of all available filesystem manipulation functions that are exposed by this module.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.tools.filesystem.tools.read_dir",
+        "ai.tools.filesystem.tools.read_file",
+        "ai.tools.filesystem.tools.read_files",
+        "ai.tools.filesystem.tools.write_file",
+        "ai.tools.filesystem.tools.patch_file",
+        "ai.tools.filesystem.tools.delete_file"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

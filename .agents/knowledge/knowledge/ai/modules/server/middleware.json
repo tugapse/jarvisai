@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements an ASGI middleware responsible for inspecting incoming HTTP requests targeting static assets. Its primary role is to ensure that the 'Content-Type' header is correctly set based on the requested file extension (.js, .css, .png, etc.). It intercepts requests, determines the correct MIME type, and injects the header into the scope if it is missing, ensuring proper browser rendering of static content."
+    "semantic_summary": "This component implements an ASGI middleware designed to intercept HTTP requests specifically targeting static assets. Its primary role is to inspect the request path and ensure the 'Content-Type' header is correctly set based on the file extension (e.g., .js, .css). It prevents header duplication and passes control to the next application layer after modification or inspection."
   },
   "graph_edges": [
     {

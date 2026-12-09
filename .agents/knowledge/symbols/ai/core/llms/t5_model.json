@@ -7,7 +7,7 @@
       "name": "T5Model",
       "parent": "",
       "signature": "class T5Model(BaseModel):",
-      "description": "Service that integrates T5-type (encoder-decoder / Seq2Seq) Hugging Face models for tasks like summarization or translation. It manages model loading, quantization, and inference.",
+      "description": "Service that integrates T5-type (encoder-decoder / Seq2Seq) Hugging Face models for tasks like summarization or translation. It handles chat by processing the full conversation context as a single input.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "T5Model.__init__",
       "parent": "T5Model",
       "signature": "def __init__(self, model_name: str, system_prompt=\"\", quantization_bits: int = 0, model_params=None, **kargs):",
-      "description": "Initializes the T5Model instance by setting model name, system prompt, and quantization settings. It attempts to load the LLM parameters and checks for GPU availability, raising specific RuntimeErrors upon loading failures like GatedRepoError or RepositoryNotFoundError.",
+      "description": "Initializes the T5Model instance by setting up the model name, system prompt, and quantization settings. It then attempts to load the necessary LLM parameters and checks for GPU availability.",
       "params": {
         "model_name": "The identifier of the Hugging Face T5 model.",
         "system_prompt": "A system prompt for the model.",
@@ -30,11 +30,12 @@
       },
       "returns": "",
       "raises": [
-        "RuntimeError when GatedRepoError occurs, indicating access is required.",
-        "RuntimeError when RepositoryNotFoundError occurs, indicating the model is not found.",
-        "RuntimeError when requests.exceptions.HTTPError occurs, indicating a download failure."
+        "RuntimeError when GatedRepoError occurs during model loading.",
+        "RuntimeError when RepositoryNotFoundError occurs during model loading.",
+        "RuntimeError when requests.exceptions.HTTPError occurs during model loading.",
+        "Exception when a critical error occurs during model initialization."
       ],
-      "side_effects": "Calls func.error and func.log upon initialization failures; sets self.model and self.tokenizer to None on failure.",
+      "side_effects": "Sets self.tokenizer and self.model to None upon loading failure; calls func.error and func.log upon failure.",
       "calls": [
         "BaseModel.__init__",
         "T5Model._load_llm_params"
@@ -47,11 +48,11 @@
       "name": "T5Model._load_llm_params",
       "parent": "T5Model",
       "signature": "def _load_llm_params(self):",
-      "description": "Loads the tokenizer and Seq2Seq model from Hugging Face. It first checks for GPU availability, then conditionally configures quantization using BitsAndBytesConfig if quantization_bits is 4 or 8. It attempts to load the tokenizer and model using ai.core.hf_cache.load_pretrained, falling back to non-quantized loading if bitsandbytes is unavailable.",
+      "description": "Loads the tokenizer and Seq2Seq model from Hugging Face. It first checks for GPU availability, then determines if quantization (4-bit or 8-bit) is possible using bitsandbytes. It loads the tokenizer and model using load_pretrained, handling potential import errors for bitsandbytes.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Imports torch and transformers dynamically; modifies self.quantization_bits if bitsandbytes is missing; sets self.tokenizer and self.model.",
+      "side_effects": "Mutates self.tokenizer and self.model; logs INFO/WARNING/ERROR messages via func.log/func.error.",
       "calls": [
         "T5Model.init_pytorch_cuda",
         "ai.core.hf_cache.load_pretrained",
@@ -65,20 +66,19 @@
       "label": "Method",
       "name": "T5Model.chat",
       "parent": "T5Model",
-      "signature": "def chat(self, messages: list, images:list[str] = None, stream: bool = True, options: object = {})",
-      "description": "Generates a response from the T5 model by processing the entire conversation context. It converts the message list into a single input string, performs necessary CUDA cache clearing if a GPU is available, tokenizes the input, and then calls _generate_response to get the full text output. Although stream=True by default, it yields the full response in one go.",
+      "signature": "def chat(self, messages: list, images:list[str] = None, stream: bool = True, options: object = {}):",
+      "description": "Generates a response from the T5 model by processing the entire conversation context as a single input. It formats the messages, tokenizes the input, moves tensors to the correct device, and calls _generate_response to get the full text output.",
       "params": {
         "messages": "A list of message dictionaries representing the conversation history.",
         "images": "List of image paths (unused by T5 in this implementation).",
         "stream": "If True, yields the final response (though T5 returns it all at once).",
         "options": "Dictionary containing generation parameters (e.g., max_new_tokens, temperature)."
       },
-      "returns": "str: The generated response text from the model (yielded).",
+      "returns": "The generated response text from the model, yielded.",
       "raises": [
-        "LLMAPIError when an unexpected error occurs during generation.",
-        "KeyboardInterrupt when the process is interrupted."
+        "LLMAPIError when an unexpected error occurs during generation."
       ],
-      "side_effects": "Clears CUDA cache and runs garbage collection if GPU is available; triggers self.STREAMING_FINISHED_EVENT if it inherits from Events.",
+      "side_effects": "Clears CUDA cache and performs garbage collection if GPU is available; triggers STREAMING_FINISHED_EVENT if the instance is an Events object.",
       "calls": [
         "T5Model._prepare_input",
         "T5Model._generate_response",
@@ -92,33 +92,32 @@
       "name": "T5Model._prepare_input",
       "parent": "T5Model",
       "signature": "def _prepare_input(self, messages: list):",
-      "description": "Prepares the input string required by T5 models by concatenating conversation messages into a single string. It formats messages based on predefined roles ('system', 'user', 'assistant'), using the system_prompt if available.",
+      "description": "Prepares the input string for T5 models by concatenating conversation messages into a single string. It uses predefined labels to format roles like 'system', 'user', and 'assistant' into readable prefixes.",
       "params": {
         "messages": "The list of message dictionaries to be formatted."
       },
-      "returns": "str: The conversation as one text string.",
+      "returns": "The conversation as one text string.",
       "raises": [],
       "side_effects": "",
       "calls": [],
-      "docstring_drift": "The docstring mentions roles must be 'system', 'user', or 'assistant' (case-insensitive), which is enforced by the code's role checking logic."
+      "docstring_drift": ""
     },
     {
       "id": "ai/core/llms/t5_model.py#T5Model._generate_response",
       "label": "Method",
       "name": "T5Model._generate_response",
       "parent": "T5Model",
-      "signature": "def _generate_response(self, inputs_on_device, options: dict = {})",
-      "description": "Generates a complete response from the T5 model using the provided tokenized inputs and generation options. It calls self.model.generate with parameters like max_new_tokens, temperature, and top_p, and then decodes the resulting tensor back into a readable string.",
+      "signature": "def _generate_response(self, inputs_on_device, options: dict = {}):",
+      "description": "Generates a complete response from the T5 model by calling the model's generate method. It uses parameters from generation_defaults merged with provided options to control sampling and length.",
       "params": {
-        "inputs_on_device": "Tokenized inputs placed on the appropriate device (CPU/GPU).",
+        "inputs_on_device": "Tensors containing input_ids and attention_mask moved to the correct device.",
         "options": "A dictionary containing generation parameters."
       },
-      "returns": "str: The decoded response text.",
+      "returns": "The decoded response text string.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "self.model.generate",
-        "self.tokenizer.decode"
+        "self.model.generate"
       ],
       "docstring_drift": ""
     },
@@ -128,11 +127,11 @@
       "name": "T5Model.list",
       "parent": "T5Model",
       "signature": "def list(self):",
-      "description": "Logs an informational message stating where Hugging Face models can be found on huggingface.co/models.",
+      "description": "Logs an informational message indicating where Hugging Face models can be found on the Hugging Face Hub.",
       "params": {},
-      "returns": "[]",
+      "returns": "An empty list.",
       "raises": [],
-      "side_effects": "Calls func.log to output information to the logging system.",
+      "side_effects": "Calls func.log to output information.",
       "calls": [
         "func.log"
       ],
@@ -144,18 +143,20 @@
       "name": "T5Model.pull",
       "parent": "T5Model",
       "signature": "def pull(self, model_name, stream=True):",
-      "description": "Simulates downloading and loading a Hugging Face model by attempting to load both the tokenizer and the model using ai.core.hf_cache.load_pretrained. It logs success or failure and yields the result if stream is True.",
+      "description": "Simulates the process of downloading and loading a Hugging Face model. It attempts to load both the tokenizer and the model using load_pretrained and logs the success or failure.",
       "params": {
         "model_name": "The name of the Hugging Face model to pull.",
-        "stream": "If True, yields the result message; otherwise, returns the message directly."
+        "stream": "If True, yields the success message; otherwise, returns the message directly."
       },
-      "returns": "str or Generator[str, None, None]",
+      "returns": "The success message string if stream is False, or yields the message if stream is True.",
       "raises": [],
-      "side_effects": "Calls func.log and func.error to report the outcome of the loading attempt.",
+      "side_effects": "Calls func.log and func.error to report status.",
       "calls": [
         "ai.core.hf_cache.load_pretrained",
         "AutoTokenizer.from_pretrained",
-        "AutoModelForSeq2SeqLM.from_pretrained"
+        "AutoModelForSeq2SeqLM.from_pretrained",
+        "func.log",
+        "func.error"
       ],
       "docstring_drift": ""
     }

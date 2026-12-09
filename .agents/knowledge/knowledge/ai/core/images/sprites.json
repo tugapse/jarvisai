@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "sprites",
+    "source_path": "/ai/core/images/sprites.py",
+    "doc_path": "/ai/core/images/sprites.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the core pipeline for converting raw, fuzzy diffusion model outputs into structured, pixel-perfect sprite sheets. It handles image processing tasks such as k-centroid downscaling (pixelation), background removal via flood fill, and color palette reduction. It supports assembling character sprite tables from multiple actions and generating preview GIFs from the final sheet structure."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/images/sprites.py",
+      "target": "/ai/core/images/sprites.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "numpy",
+      "PIL"
+    ],
+    "has_side_effects": true
+  }
+}

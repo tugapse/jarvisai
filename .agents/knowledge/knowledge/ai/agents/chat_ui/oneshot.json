@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the OneShotIO interface, designed to run a single, non-interactive agent request while mimicking the visual output style of a chat UI. It handles the lifecycle of a single agent run, managing user input simulation, automatic replies in non-TTY environments, and rendering turn summaries. It acts as the primary execution wrapper for single-shot agent interactions, orchestrating the agent run loop and providing persistence hints for continuation."
+    "semantic_summary": "This component implements the OneShotIO interface, designed to execute a single, non-interactive agent request while rendering output using the chat UI style. It manages the lifecycle of a single agent run, handling user input prompts, tool execution feedback, and session continuation hints. It supports both interactive and non-interactive modes, automatically replying when necessary in headless environments."
   },
   "graph_edges": [
     {

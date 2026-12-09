@@ -7,7 +7,7 @@
       "name": "ChatRoles",
       "parent": "",
       "signature": "class ChatRoles:",
-      "description": "Defines constants representing different roles within the chat session, such as user, assistant, system, control, and tool.",
+      "description": "Defines constants representing different roles within the chat interaction, such as user, assistant, system, control, and tool.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "PrefixCompleter",
       "parent": "",
       "signature": "class PrefixCompleter(Completer):",
-      "description": "Provides custom completion suggestions for user input, specifically suggesting predefined commands starting with '/' or file paths starting with '@'.",
+      "description": "Provides custom completion suggestions for user input, suggesting predefined commands when input starts with '/' and file paths when input starts with '@'.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "PrefixCompleter.__init__",
       "parent": "PrefixCompleter",
       "signature": "def __init__(self, commands: list[str]):",
-      "description": "Initializes the completer by storing the list of predefined command strings that it will suggest.",
+      "description": "Initializes the completer by storing a list of predefined command strings that it will suggest.",
       "params": {
         "commands": "A list of predefined command strings to suggest."
       },
@@ -51,12 +51,12 @@
       "name": "PrefixCompleter.get_completions",
       "parent": "PrefixCompleter",
       "signature": "def get_completions(self, document, complete_event):",
-      "description": "Generates completion suggestions by checking if the text before the cursor starts with '/' (for commands) or '@' (for files).",
+      "description": "Generates completion suggestions based on the text currently typed before the cursor. It yields command suggestions if the text starts with '/' or file path suggestions if it starts with '@'.",
       "params": {
         "document": "The current document state.",
         "complete_event": "The event triggering the completion."
       },
-      "returns": "",
+      "returns": "Completion objects",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -68,13 +68,13 @@
       "name": "PrefixCompleter._file_completion",
       "parent": "PrefixCompleter",
       "signature": "def _file_completion(self, query: str):",
-      "description": "Handles file path completion suggestions when the input starts with '@' by scanning the file system based on the provided query.",
+      "description": "Handles the logic for suggesting file paths when the input starts with '@'. It scans the filesystem based on the query to find matching files and directories.",
       "params": {
         "query": "The partial path/filename being typed after '@'."
       },
-      "returns": "",
+      "returns": "Completion objects",
       "raises": [],
-      "side_effects": "reads directory contents from the file system",
+      "side_effects": "reads the filesystem via os.scandir",
       "calls": [],
       "docstring_drift": ""
     },
@@ -84,7 +84,7 @@
       "name": "Chat",
       "parent": "Events",
       "signature": "class Chat(Events):",
-      "description": "Manages the entire interactive chat session, handling user input, command parsing, conversational state, and file attachment workflow via a prompt interface.",
+      "description": "Manages the interactive chat session, handling user input, command parsing, conversational state, and file attachment workflows. It inherits from Events to manage internal event triggering.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -98,7 +98,7 @@
       "name": "EVENT_CHAT_SENT",
       "parent": "Chat",
       "signature": "EVENT_CHAT_SENT = \"chat_sent\"",
-      "description": "A string constant used to identify the event that signals a user message has been sent to the system.",
+      "description": "A string constant used to identify the event triggered when a user message is successfully sent to the system.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -112,7 +112,7 @@
       "name": "EVENT_COMMAND_STARTED",
       "parent": "Chat",
       "signature": "EVENT_COMMAND_STARTED = \"command_started\"",
-      "description": "A string constant used to identify the event that signals a command execution has begun.",
+      "description": "A string constant used to identify the event triggered when a recognized command begins execution.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -126,7 +126,7 @@
       "name": "EVENT_OUTPUT_REQUESTED",
       "parent": "Chat",
       "signature": "EVENT_OUTPUT_REQUESTED = \"output_requested\"",
-      "description": "A string constant used to identify the event that requests output from the system.",
+      "description": "A string constant used to identify the event triggered when the system requests output.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -140,7 +140,7 @@
       "name": "EVENT_MESSAGES_UPDATED",
       "parent": "Chat",
       "signature": "EVENT_MESSAGES_UPDATED = \"messages_updated\"",
-      "description": "A string constant used to identify the event that signals the chat message history has been updated.",
+      "description": "A string constant used to identify the event triggered when the chat message history is updated.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -154,7 +154,7 @@
       "name": "EVENT_AGENT_RUN_REQUESTED",
       "parent": "Chat",
       "signature": "EVENT_AGENT_RUN_REQUESTED = \"agent_run_requested\"",
-      "description": "A string constant used to identify the event that requests an agent task to be run.",
+      "description": "A string constant used to identify the event triggered when the user input is processed as a task in agent mode.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -168,16 +168,16 @@
       "name": "Chat.__init__",
       "parent": "Chat",
       "signature": "def __init__(self, commands: Optional[list[str]] = None, agents: Optional[list[str]] = None):",
-      "description": "Initializes the Chat session, setting up state variables, prompt session, and completer based on provided command and agent lists.",
+      "description": "Initializes the Chat session, setting up internal state variables, event listeners, and the prompt session. It configures completion mechanisms using provided command and agent lists.",
       "params": {
         "commands": "Optional list of predefined commands for prefix completion.",
         "agents": "Optional list of agent names for prefix completion."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "initializes PromptSession, sets up internal state variables like self.terminate, self.messages, and self.pending_files",
+      "side_effects": "initializes PromptSession, sets up key bindings, populates internal state variables.",
       "calls": [
-        "self.trigger"
+        "PrefixCompleter.__init__"
       ],
       "docstring_drift": ""
     },
@@ -187,7 +187,7 @@
       "name": "Chat.update_suggestions",
       "parent": "Chat",
       "signature": "def update_suggestions(self, commands: Optional[list[str]] = None, agents: Optional[list[str]] = None):",
-      "description": "Dynamically updates the internal lists of available commands and agents used by the completer.",
+      "description": "Dynamically updates the lists of available commands and agents used by the completer.",
       "params": {
         "commands": "Optional list of commands to update.",
         "agents": "Optional list of agents to update."
@@ -208,7 +208,7 @@
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "modifies self.multiline_mode state",
+      "side_effects": "mutates self.multiline_mode",
       "calls": [],
       "docstring_drift": ""
     },
@@ -218,9 +218,9 @@
       "name": "Chat._get_prompt_text",
       "parent": "Chat",
       "signature": "def _get_prompt_text(self):",
-      "description": "Generates the text displayed in the prompt, incorporating indicators for pending file attachments, agent mode activation, or multiline mode.",
+      "description": "Generates the text displayed in the prompt area. It formats the prompt differently based on whether agent mode or multiline mode is active, and includes a status indicator for pending files.",
       "params": {},
-      "returns": "ANSI formatted string containing the prompt text",
+      "returns": "ANSI formatted string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -232,9 +232,9 @@
       "name": "Chat._get_bottom_toolbar",
       "parent": "Chat",
       "signature": "def _get_bottom_toolbar(self):",
-      "description": "Generates the text displayed in the bottom toolbar, indicating the current operational state of the chat session (e.g., processing, command in progress, multiline mode).",
+      "description": "Generates the status bar content displayed at the bottom of the prompt interface. The displayed message changes based on whether the system is waiting for a response, running a command, or if multiline mode is active.",
       "params": {},
-      "returns": "ANSI formatted string containing the toolbar status",
+      "returns": "ANSI formatted string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -246,13 +246,13 @@
       "name": "Chat._add_message",
       "parent": "Chat",
       "signature": "def _add_message(self, message_dict: dict):",
-      "description": "Adds a message dictionary to the chat history, ensuring that the message size does not exceed the configured maximum chat log limit.",
+      "description": "Adds a new message dictionary to the chat history, ensuring the history size does not exceed the configured maximum log length by performing FIFO eviction if necessary.",
       "params": {
-        "message_dict": "The message dictionary to be added to the history."
+        "message_dict": "The message dictionary to be added."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.messages by appending the new message and potentially removing the oldest message",
+      "side_effects": "mutates self.messages",
       "calls": [],
       "docstring_drift": ""
     },
@@ -262,11 +262,11 @@
       "name": "Chat._reset_chat",
       "parent": "Chat",
       "signature": "def _reset_chat(self):",
-      "description": "Resets the chat session state by clearing the message history, pending file attachments, and the top bar content.",
+      "description": "Resets the entire chat session state by clearing the message history, pending files, and the top bar content.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.messages, self.pending_files, and self.top_bar_content",
+      "side_effects": "mutates self.messages, self.pending_files, self.top_bar_content",
       "calls": [],
       "docstring_drift": ""
     },
@@ -276,13 +276,13 @@
       "name": "Chat._check_messages_size",
       "parent": "Chat",
       "signature": "def _check_messages_size(self, max_messages):",
-      "description": "Checks the current number of messages against the maximum allowed size and discards the oldest message if the limit is exceeded.",
+      "description": "Checks the current length of the message history against a maximum allowed size and removes the oldest message if the limit is exceeded.",
       "params": {
-        "max_messages": "The maximum number of messages allowed in the chat log."
+        "max_messages": "The maximum number of messages allowed in the log."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.messages by popping the first element if size exceeds limit",
+      "side_effects": "mutates self.messages",
       "calls": [],
       "docstring_drift": ""
     },
@@ -292,13 +292,13 @@
       "name": "Chat.loop",
       "parent": "Chat",
       "signature": "def loop(self):",
-      "description": "Runs the main chat loop, continuously calling process_loop_frame() until the internal termination flag is set to True.",
+      "description": "Enters the main chat loop, continuously calling process_loop_frame() until the internal termination flag is set to True.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "self.process_loop_frame"
+        "Chat.process_loop_frame"
       ],
       "docstring_drift": ""
     },
@@ -308,21 +308,20 @@
       "name": "Chat.process_loop_frame",
       "parent": "Chat",
       "signature": "def process_loop_frame(self):",
-      "description": "Executes one frame of the chat loop: prompts the user, handles input (file attachment, command execution, or standard chat), and processes the resulting action.",
+      "description": "Executes a single frame of the chat loop. It prompts the user for input, handles file attachments (starting with '@'), executes commands (starting with '/'), or sends the message to the chat system, potentially triggering agent mode.",
       "params": {},
       "returns": "",
       "raises": [
         "KeyboardInterrupt when the user presses Ctrl+C",
         "EOFError when the input stream ends"
       ],
-      "side_effects": "reads user input from the prompt session, potentially triggers events (EVENT_AGENT_RUN_REQUESTED, EVENT_CHAT_SENT), and modifies self.pending_files",
+      "side_effects": "mutates self.agent_mode_active, self.pending_files, self.running_command, self.waiting_for_response",
       "calls": [
-        "self.prompt_session.prompt",
-        "self._get_prompt_text",
-        "self._get_bottom_toolbar",
-        "self._handle_file_attachment",
-        "self.run_command",
-        "self.trigger"
+        "Chat.prompt_session.prompt",
+        "Chat._handle_file_attachment",
+        "Chat.run_command",
+        "Chat.send_chat",
+        "Chat.trigger"
       ],
       "docstring_drift": ""
     },
@@ -332,13 +331,13 @@
       "name": "Chat._handle_file_attachment",
       "parent": "Chat",
       "signature": "def _handle_file_attachment(self, input_text: str):",
-      "description": "Processes input starting with '@' by attempting to read the specified file path. If successful, it stores the file's content in self.pending_files for later submission.",
+      "description": "Processes user input starting with '@' to stage a file attachment. It reads the specified file content and stores it in the pending_files dictionary for inclusion in the next message.",
       "params": {
-        "input_text": "The input string starting with '@'."
+        "input_text": "The user input string starting with '@'."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "reads file content from disk, mutates self.pending_files",
+      "side_effects": "reads file content from disk",
       "calls": [
         "func.out"
       ],
@@ -350,15 +349,16 @@
       "name": "Chat.send_chat",
       "parent": "Chat",
       "signature": "def send_chat(self, message_content: str):",
-      "description": "Submits the user's message content, including any pending files, to the system. It sets the waiting state, logs the user message, and triggers the chat sent event.",
+      "description": "Sends the finalized user message to the chat system. It sets the waiting state, logs the user message, and triggers the EVENT_CHAT_SENT event.",
       "params": {
-        "message_content": "The final content of the message, including file context."
+        "message_content": "The final content of the message, potentially including attached file context."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.waiting_for_response, self.messages, and self.pending_files",
+      "side_effects": "mutates self.waiting_for_response, self.messages",
       "calls": [
-        "self._add_message",
+        "BaseModel.create_message",
+        "func.out",
         "self.trigger"
       ],
       "docstring_drift": ""
@@ -369,13 +369,13 @@
       "name": "Chat.output_requested",
       "parent": "Chat",
       "signature": "def output_requested(self, message):",
-      "description": "Handles the event signaling that output is requested, by triggering the EVENT_OUTPUT_REQUESTED event.",
+      "description": "Handles the EVENT_OUTPUT_REQUESTED event by triggering the corresponding event.",
       "params": {
-        "message": "The message content requesting output."
+        "message": "The message associated with the output request."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "triggers an event",
+      "side_effects": "",
       "calls": [
         "self.trigger"
       ],
@@ -387,13 +387,13 @@
       "name": "Chat.start_command",
       "parent": "Chat",
       "signature": "def start_command(self, message):",
-      "description": "Triggers the EVENT_COMMAND_STARTED event when a command message is received, allowing listeners to intercept and process it.",
+      "description": "Triggers the EVENT_COMMAND_STARTED event, signaling that a command has been initiated for external listeners to handle.",
       "params": {
-        "message": "The command message received from the user."
+        "message": "The message containing the command."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "triggers an event",
+      "side_effects": "",
       "calls": [
         "self.trigger"
       ],
@@ -405,16 +405,17 @@
       "name": "Chat.run_command",
       "parent": "Chat",
       "signature": "def run_command(self, message):",
-      "description": "Executes predefined commands based on the input message. It handles '/clear' to reset state, '/agent' to activate agent mode, or delegates to listeners if available.",
+      "description": "Parses the input message to execute specific commands. It handles '/clear' by resetting the chat, '/agent' by activating agent mode, or delegates to listeners if EVENT_COMMAND_STARTED is registered.",
       "params": {
-        "message": "The command message string."
+        "message": "The input string potentially containing a command."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.running_command, self.agent_mode_active, and self.messages",
+      "side_effects": "mutates self.running_command, self.agent_mode_active",
       "calls": [
-        "self._reset_chat",
-        "self.start_command"
+        "Chat._reset_chat",
+        "Chat.start_command",
+        "func.out"
       ],
       "docstring_drift": ""
     },
@@ -424,7 +425,7 @@
       "name": "Chat.terminate_chat",
       "parent": "Chat",
       "signature": "def terminate_chat(self):",
-      "description": "Sets the internal termination flag to True, signaling the main loop to stop execution and prints a termination message.",
+      "description": "Sets the internal termination flag to True, signaling the main loop to stop execution and outputs a termination message.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -440,7 +441,7 @@
       "name": "Chat.terminate_command",
       "parent": "Chat",
       "signature": "def terminate_command(self):",
-      "description": "Resets the running command flag to False, allowing the chat loop to resume normal input processing after a command execution.",
+      "description": "Resets the running command flag to False, allowing the chat loop to proceed after a command execution finishes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -454,13 +455,13 @@
       "name": "Chat.chat_finished",
       "parent": "Chat",
       "signature": "def chat_finished(self):",
-      "description": "Marks the chat as finished by setting the waiting flag to False and logging the assistant's final response based on the current message.",
+      "description": "Finalizes the chat interaction by setting the waiting state to False and logging the final assistant response into the message history.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.waiting_for_response, self.messages, and self.current_message",
+      "side_effects": "mutates self.waiting_for_response, self.messages, self.current_message",
       "calls": [
-        "self._add_message"
+        "BaseModel.create_message"
       ],
       "docstring_drift": ""
     },
@@ -470,7 +471,7 @@
       "name": "Chat.save_chat_history",
       "parent": "Chat",
       "signature": "def save_chat_history(self, chat_log_folder=None):",
-      "description": "Saves the current chat history to a specified folder; currently, this method does nothing.",
+      "description": "Placeholder method intended to save the current chat history to a specified folder.",
       "params": {
         "chat_log_folder": "Optional folder path where the chat log should be saved."
       },

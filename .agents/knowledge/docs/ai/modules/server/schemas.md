@@ -1,54 +1,57 @@
-# ChatMessage (`src/ai/modules/server/schemas.py`)
+# ChatMessage, ChatCompletionRequest, LoadModelRequest, UpdateSessionRequest, Prompt, PromptData, PromptUpdateRequest, PromptCreateRequest (`src/ai/modules/server/schemas.py`)
 
-This file defines the Pydantic data structures used for serializing and validating chat messages, chat completion requests, and prompt management operations within the server module.
+This file defines the Pydantic data models used for structuring requests and responses related to chat interactions, model loading, and prompt management within the server API.
 
 ## Look here to
-- validate image data URLs and size limits for messages
-- define the structure for a request to generate a chat completion
-- determine the structure needed to update an existing chat session
-- find the schema for loading a specific AI model
+- validate the maximum number of images allowed in a user message
+- determine the structure needed for a chat completion request payload
+- find the schema for updating an existing chat session title or content
+- check the constraints on sampling parameters like `temperature` or `top_p` in a request
+- see the required structure for loading a specific model via API
+- understand the data format for storing and updating prompt files
 
 ## Not here
-- The actual logic for processing a chat completion request (handled by other modules).
-- The implementation details of how session storage is managed (referenced by `session_folder`).
-- The API endpoints themselves (these schemas define the payload for those endpoints).
+- The actual logic for processing a chat completion request (handled elsewhere).
+- The implementation details of how session storage is managed (e.g., file I/O).
+- The definition of the AI model itself (e.g., its capabilities or weights).
 
 ## How it works
-### Validating a ChatMessage
-1. A `ChatMessage` is instantiated with `role`, `content`, and optional `images`.
-2. The `@field_validator("images")` runs:
-    a. If `images` is empty, it returns `None`.
-    b. It checks if `len(images)` exceeds `MAX_IMAGES_PER_MESSAGE` (4).
-    c. It iterates through images, ensuring each matches the `_IMAGE_DATA_URL` regex pattern.
-    d. It calculates image size based on base64 length and checks against `MAX_IMAGE_BYTES` (10MB).
-    e. If all checks pass, the list is returned.
+### ChatMessage validation flow
+1. A `ChatMessage` instance is created.
+2. If `images` are provided, the `@field_validator("images")` runs:
+    a. It checks if the list is empty (returns `None` if so).
+    b. It verifies `len(images)` does not exceed `MAX_IMAGES_PER_MESSAGE` (4).
+    c. It iterates through images, ensuring each matches the `_IMAGE_DATA_URL` regex.
+    d. It calculates the byte size of the base64 data and raises an error if it exceeds `MAX_IMAGE_BYTES` (10MB).
+3. If validation passes, the list is returned.
 
-### Defining a ChatCompletionRequest
-1. A `ChatCompletionRequest` is instantiated, requiring `messages`.
-2. Optional fields like `model`, `system_prompt`, `stream`, and sampling parameters (`temperature`, `top_p`, etc.) are set.
-3. If `on_busy` is set, it must be one of "wait", "fail", or "force".
+### ChatCompletionRequest structure
+1. A `ChatCompletionRequest` is instantiated, requiring `messages` (a list of `ChatMessage`).
+2. Optional fields like `model`, `system_prompt`, `stream`, and sampling parameters are populated according to their defined types and constraints (e.g., `temperature` must be between 0.0 and 2.0).
+3. The `on_busy` field dictates the server's behavior if the requested model is currently in use ("wait", "fail", or "force").
 
-### Loading a Model
+### LoadModelRequest flow
 1. A `LoadModelRequest` is created, specifying the target `model` string.
-2. The `on_busy` status is set to "wait" by default if not provided.
+2. The `on_busy` parameter defaults to `"wait"` if not explicitly provided.
 
-### Updating a Session
-1. An `UpdateSessionRequest` is created, optionally setting `session_title` or providing `session_content` (which can be a dict or a bare message list).
+### Prompt creation flow
+1. A `PromptCreateRequest` is instantiated with a `prompt_path` and initial `content`.
+2. This structure is used to initiate the saving of a new prompt file.
 
 ## Changing it
-### Adjusting Image Size Limits
-1. Modify `MAX_IMAGE_BYTES` constant at the top of the file.
-2. If the validation logic needs to change (e.g., different calculation), modify the `_check_images` method within `ChatMessage`.
+### Increasing the maximum number of images per message
+1. Modify the constant `MAX_IMAGES_PER_MESSAGE` at the top of the file.
+2. Update the corresponding error message within the `_check_images` validator in `ChatMessage`.
 
-### Changing Allowed Model Loading Behavior
-1. Modify the default value for `on_busy` in `LoadModelRequest` if the default behavior needs to change from "wait".
-2. Update the `Literal` type definition in `LoadModelRequest` if new states are required.
+### Changing the allowed image formats
+1. Modify the regex pattern in `_IMAGE_DATA_URL` to include new image extensions.
+2. Update the error message in `_check_images` to reflect the new allowed formats.
 
 ## Contracts & pitfalls
-- Image data URLs must strictly match the regex pattern defined by `_IMAGE_DATA_URL`.
-- The size calculation for images relies on the assumption that the base64 string length corresponds directly to the byte size after decoding (multiplied by 3/4).
-- `ChatCompletionRequest` sampling parameters (`temperature`, `top_p`, etc.) override any values set in `model_config_data`.
-- The `on_busy` field in `LoadModelRequest` must only contain values from the defined `Literal` set.
+- The `ChatMessage` validator assumes that the base64 data length calculation `(len(image) - image.index(",") - 1) * 3 // 4` accurately reflects the original byte size for the limit check.
+- `ChatCompletionRequest` sampling parameters (`temperature`, `top_p`, `top_k`, `max_tokens`) override any values set in `model_config_data`.
+- The `on_busy` literal in `ChatCompletionRequest` and `LoadModelRequest` must strictly match `"wait"`, `"fail"`, or `"force"`.
+- The `images` field in `ChatMessage` is only guaranteed to reach the model if it is the *last* user message.
 
 ## Configuration
 No configuration.

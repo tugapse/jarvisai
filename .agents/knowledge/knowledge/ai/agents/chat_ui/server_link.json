@@ -3,10 +3,10 @@
     "name": "server_link",
     "source_path": "/ai/agents/chat_ui/server_link.py",
     "doc_path": "/ai/agents/chat_ui/server_link.json",
-    "type": "script"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This component manages the resilient, bidirectional communication link between an active AI agent session and a remote JARVIS server. It handles session registration, event pushing (batched via background threads), and long-polling for incoming commands from the server. The design prioritizes local continuity, allowing the chat to proceed even if the server connection is temporarily lost, automatically attempting reconnection upon failure."
+    "semantic_summary": "This module manages the persistent, bidirectional communication link between an AI agent chat session and a remote JARVIS server instance. It handles session registration, pushing batched events to the server, and polling the server's inbox for incoming commands. It is responsible for maintaining connection state, managing retries upon disconnection, and ensuring thread-safe event emission."
   },
   "graph_edges": [
     {
@@ -31,14 +31,8 @@
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "AGENT_SHARE_SESSION"
-    ],
-    "external_dependencies": [
-      "queue",
-      "threading",
-      "time"
-    ],
+    "environment_variables": [],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

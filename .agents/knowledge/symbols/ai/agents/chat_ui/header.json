@@ -2,251 +2,25 @@
   "source_path": "/ai/agents/chat_ui/header.py",
   "symbols": [
     {
-      "id": "/ai/agents/chat_ui/header.py#IDLE",
-      "label": "Constant",
-      "name": "IDLE",
-      "parent": "",
-      "signature": "IDLE = \"idle\"",
-      "description": "A string constant representing the 'idle' state of the header.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#BUSY",
-      "label": "Constant",
-      "name": "BUSY",
-      "parent": "",
-      "signature": "BUSY = \"busy\"",
-      "description": "A string constant representing the 'busy' state of the header.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#PERMISSION",
-      "label": "Constant",
-      "name": "PERMISSION",
-      "parent": "",
-      "signature": "PERMISSION = \"permission\"",
-      "description": "A string constant representing the 'permission' state of the header.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#DONE",
-      "label": "Constant",
-      "name": "DONE",
-      "parent": "",
-      "signature": "DONE = \"done\"",
-      "description": "A string constant representing the 'done' state of the header.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#ERROR",
-      "label": "Constant",
-      "name": "ERROR",
-      "parent": "",
-      "signature": "ERROR = \"error\"",
-      "description": "A string constant representing the 'error' state of the header.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#FULL_HEIGHT",
-      "label": "Constant",
-      "name": "FULL_HEIGHT",
-      "parent": "",
-      "signature": "FULL_HEIGHT = 8",
-      "description": "Defines the number of rows required for the full header display.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#COMPACT_HEIGHT",
-      "label": "Constant",
-      "name": "COMPACT_HEIGHT",
-      "parent": "",
-      "signature": "COMPACT_HEIGHT = 1",
-      "description": "Defines the number of rows for the compact header display.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#MIN_ROWS_FOR_FULL",
-      "label": "Constant",
-      "name": "MIN_ROWS_FOR_FULL",
-      "parent": "",
-      "signature": "MIN_ROWS_FOR_FULL = 20",
-      "description": "Sets the minimum terminal row count required to render the full header layout.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#ROBOT_MIN_INNER",
-      "label": "Constant",
-      "name": "ROBOT_MIN_INNER",
-      "parent": "",
-      "signature": "ROBOT_MIN_INNER = 56",
-      "description": "Defines the minimum inner width required for the robot art to be displayed.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#TYPE_SPEED",
-      "label": "Constant",
-      "name": "TYPE_SPEED",
-      "parent": "",
-      "signature": "TYPE_SPEED = 45",
-      "description": "Controls the speed of the typewriter effect in characters per second.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#DONE_SECONDS",
-      "label": "Constant",
-      "name": "DONE_SECONDS",
-      "parent": "",
-      "signature": "DONE_SECONDS = 8",
-      "description": "Specifies how long the end-of-turn message remains visible.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#TIP_SECONDS",
-      "label": "Constant",
-      "name": "TIP_SECONDS",
-      "parent": "",
-      "signature": "TIP_SECONDS = 9",
-      "description": "Determines the interval between cycling through tips when the header is idle.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#GREETING_SECONDS",
-      "label": "Constant",
-      "name": "GREETING_SECONDS",
-      "parent": "",
-      "signature": "GREETING_SECONDS = 12",
-      "description": "Sets the duration for displaying the initial greeting message.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#ROBOT",
-      "label": "Constant",
-      "name": "ROBOT",
-      "parent": "",
-      "signature": "ROBOT = [\"    {a}    \", \" ╭──┴──╮ \", \" │{eyes}│ \", \" │{mouth}│ \", \" ╰─┬─┬─╯ \", \"╭──┴─┴──╮\"]",
-      "description": "A list of strings defining the structure of the robot art, using placeholders for dynamic elements.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#ROBOT_WIDTH",
-      "label": "Constant",
-      "name": "ROBOT_WIDTH",
-      "parent": "",
-      "signature": "ROBOT_WIDTH = 9",
-      "description": "Defines the fixed width of the robot art structure.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#GREETINGS",
-      "label": "Constant",
-      "name": "GREETINGS",
-      "parent": "",
-      "signature": "GREETINGS = [\"What are we working on?\", \"Ready when you are.\", \"What shall we build today?\", \"Tell me what you need.\"]",
-      "description": "A list of potential greeting messages used when the header initializes.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#TIPS",
-      "label": "Constant",
-      "name": "TIPS",
-      "parent": "",
-      "signature": "TIPS = [\"Tip: @path attaches a file to your message.\", \"Tip: /help lists the commands.\", \"Tip: ctrl+j (or alt+enter) adds a new line.\", \"Tip: esc interrupts me while I work.\", \"Tip: /compact squeezes the context when it gets full.\", \"Tip: /resume picks up an earlier session.\", \"Tip: pgup/pgdn or the mouse wheel scroll the conversation.\", \"Tip: /model switches the model without leaving.\"]",
-      "description": "A list of helpful tips displayed in the header when the system is idle.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/agents/chat_ui/header.py#HeaderStatus",
+      "id": "ai/agents/chat_ui/header.py#HeaderStatus",
       "label": "Class",
       "name": "HeaderStatus",
       "parent": "",
-      "signature": "class HeaderStatus:",
-      "description": "A data structure that holds a snapshot of the application's current state, which the header uses to determine its display.",
-      "params": {},
+      "signature": "@dataclass class HeaderStatus:",
+      "description": "A data structure that holds a snapshot of the application state that the header component reacts to during rendering.",
+      "params": {
+        "busy": "boolean indicating if the agent is currently busy",
+        "phase": "string describing the current operational phase",
+        "task": "string describing the current task",
+        "agent": "string identifying the agent",
+        "permission_tool": "optional string of the tool requiring permission",
+        "loading": "optional string of the model currently being loaded",
+        "compacting": "boolean indicating if context is being consolidated",
+        "turn_reason": "optional string describing how the last turn ended",
+        "turn_ended": "float representing the monotonic time the last turn ended",
+        "turn_elapsed": "float representing the time elapsed during the last turn",
+        "turn_steps": "integer count of steps taken in the last turn"
+      },
       "returns": "",
       "raises": [],
       "side_effects": "",
@@ -254,88 +28,83 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#greeting_for",
+      "id": "ai/agents/chat_ui/header.py#greeting_for",
       "label": "Function",
       "name": "greeting_for",
       "parent": "",
       "signature": "def greeting_for(hour: int) -> str:",
-      "description": "Returns a context-appropriate greeting string based on the provided hour of the day.",
+      "description": "Returns a time-appropriate greeting string based on the provided hour of the day.",
       "params": {
-        "hour": "The hour of the day (0-23)"
+        "hour": "integer representing the current hour (0-23)"
       },
-      "returns": "a greeting string",
+      "returns": "a string containing the appropriate greeting",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#robot_face",
+      "id": "ai/agents/chat_ui/header.py#robot_face",
       "label": "Function",
       "name": "robot_face",
       "parent": "",
       "signature": "def robot_face(mood: str, t: float) -> Tuple[str, str, str, str]:",
-      "description": "Calculates the visual components (antenna, eyes, mouth, color) of the robot face based on its current mood and elapsed time.",
+      "description": "Calculates the visual components (antenna, eyes, mouth, and color) of the robot face based on its current mood and the elapsed time.",
       "params": {
-        "mood": "The current state mood (e.g., BUSY, DONE)",
-        "t": "The time elapsed in seconds for animation calculation"
+        "mood": "string representing the current operational mood (e.g., BUSY, PERMISSION)",
+        "t": "float representing the time in seconds for animation calculation"
       },
       "returns": "a tuple containing (antenna, eyes, mouth, color)",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "TerminalUI.PRIMARY",
-        "TerminalUI.WARN",
-        "RED",
-        "CYAN"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#robot_rows",
+      "id": "ai/agents/chat_ui/header.py#robot_rows",
       "label": "Function",
       "name": "robot_rows",
       "parent": "",
       "signature": "def robot_rows(mood: str, t: float) -> List[str]:",
-      "description": "Generates the list of strings representing the robot art for the full header, incorporating dynamic elements based on mood and time.",
+      "description": "Generates a list of strings representing the robot's visual art across multiple rows, incorporating the calculated face components and color coding.",
       "params": {
-        "mood": "The current state mood",
-        "t": "The time elapsed in seconds for animation calculation"
+        "mood": "string representing the current operational mood",
+        "t": "float representing the time in seconds for animation calculation"
       },
-      "returns": "a list of strings representing the robot art lines",
+      "returns": "a list of strings representing the robot art",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "robot_face"
+        "ai/agents/chat_ui/header.py.robot_face"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#mini_face",
+      "id": "ai/agents/chat_ui/header.py#mini_face",
       "label": "Function",
       "name": "mini_face",
       "parent": "",
       "signature": "def mini_face(mood: str, t: float) -> str:",
-      "description": "Generates a compact, three-cell representation of the robot face suitable for the compact header view.",
+      "description": "Generates a compact, single-line representation of the robot face suitable for the compact header view.",
       "params": {
-        "mood": "The current state mood",
-        "t": "The time elapsed in seconds for animation calculation"
+        "mood": "string representing the current operational mood",
+        "t": "float representing the time in seconds for animation calculation"
       },
-      "returns": "a string representing the compact robot face",
+      "returns": "a string representing the mini robot face",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "robot_face"
+        "ai/agents/chat_ui/header.py.robot_face"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header",
+      "id": "ai/agents/chat_ui/header.py#Header",
       "label": "Class",
       "name": "Header",
       "parent": "",
       "signature": "class Header:",
-      "description": "Manages the visual state and timing for the persistent chat header, tracking state changes like typing, mood, and idle cycles.",
+      "description": "Manages the timing state of the header, tracking variables like the start time and managing the sequence of greetings and tips for dynamic display.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -344,164 +113,157 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header.__init__",
+      "id": "ai/agents/chat_ui/header.py#Header.__init__",
       "label": "Constructor",
       "name": "Header.__init__",
       "parent": "Header",
       "signature": "def __init__(self, title: str, clock: Callable[[], float] = time.monotonic, now: Callable[[], datetime] = datetime.now, seed: Optional[int] = None):",
-      "description": "Initializes the header state by capturing the starting time, generating a greeting, and setting up the list of tips.",
+      "description": "Initializes the Header instance by setting the title, capturing the start time, and generating a randomized initial greeting and shuffling the available tips.",
       "params": {
-        "title": "The title to display in the header",
-        "clock": "A callable function to retrieve the current time (defaulting to time.monotonic)",
-        "now": "A callable function to get the current datetime (defaulting to datetime.now)",
-        "seed": "An optional integer seed for the random number generator"
+        "title": "string title for the header",
+        "clock": "callable function to retrieve the current monotonic time, defaults to time.monotonic",
+        "now": "callable function to retrieve the current datetime, defaults to datetime.now",
+        "seed": "optional integer seed for random number generation"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Initializes internal state variables like self.started, self.greeting, and self.tips.",
-      "calls": [
-        "greeting_for",
-        "random.Random.choice"
-      ],
+      "side_effects": "initializes internal state variables like self.started, self.greeting, and self.tips",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header.mood_and_message",
+      "id": "ai/agents/chat_ui/header.py#Header.mood_and_message",
       "label": "Method",
       "name": "Header.mood_and_message",
       "parent": "Header",
       "signature": "def mood_and_message(self, status: HeaderStatus, t: Optional[float] = None) -> Tuple[str, str]:",
-      "description": "Determines the current mood and message to display by checking the provided HeaderStatus snapshot against various conditions, such as loading, busy status, or idle timers.",
+      "description": "Determines the current operational mood and the corresponding message to display based on the provided HeaderStatus snapshot and current time.",
       "params": {
-        "status": "The HeaderStatus snapshot to evaluate",
-        "t": "An optional time value to use for calculations"
+        "status": "HeaderStatus snapshot containing current state information",
+        "t": "optional float representing the current time, defaults to self.clock()"
       },
-      "returns": "a tuple containing the mood (str) and the message (str)",
+      "returns": "a tuple containing the mood string and the message string",
       "raises": [],
-      "side_effects": "Updates self._was_idle and self._idle_since if the state transitions from not idle to idle.",
+      "side_effects": "updates self._was_idle and self._idle_since if the agent transitions from idle",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header._typed",
+      "id": "ai/agents/chat_ui/header.py#Header._typed",
       "label": "Method",
       "name": "Header._typed",
       "parent": "Header",
       "signature": "def _typed(self, text: str, t: float) -> str:",
-      "description": "Simulates the typewriter effect on a given text string, updating the internal state if the text content changes.",
+      "description": "Calculates the portion of the provided text that should appear as if it is currently being typed out, resetting the typing progress if the input text changes.",
       "params": {
-        "text": "The full message text",
-        "t": "The current time"
+        "text": "the full message text",
+        "t": "the current time in seconds"
       },
-      "returns": "the portion of the text that has been typed out so far",
+      "returns": "the partially typed string",
       "raises": [],
-      "side_effects": "Updates self._text and self._since if the input text differs from the current internal text.",
+      "side_effects": "updates self._text and self._since if the input text differs from the stored text",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header.height",
+      "id": "ai/agents/chat_ui/header.py#Header.height",
       "label": "Method",
       "name": "Header.height",
       "parent": "Header",
       "signature": "def height(self, rows: int) -> int:",
-      "description": "Determines whether the header should render in full or compact mode based on the provided terminal row count.",
+      "description": "Determines whether the header should render in full or compact mode based on the total number of rows available in the terminal.",
       "params": {
-        "rows": "The number of rows available in the terminal"
+        "rows": "integer representing the total number of rows in the terminal"
       },
-      "returns": "FULL_HEIGHT if rows meets MIN_ROWS_FOR_FULL, otherwise COMPACT_HEIGHT",
+      "returns": "an integer representing the required header height (FULL_HEIGHT or COMPACT_HEIGHT)",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header.render",
+      "id": "ai/agents/chat_ui/header.py#Header.render",
       "label": "Method",
       "name": "Header.render",
       "parent": "Header",
       "signature": "def render(self, width: int, rows: int, info: Sequence[Tuple[str, str]], status: HeaderStatus, animate: bool = True) -> str:",
-      "description": "Generates the complete string representation of the header for the given terminal dimensions and status, handling both animated and static rendering modes.",
+      "description": "Renders the complete header string for the given terminal dimensions and status. It first determines the mood and message, then decides between full or compact rendering based on terminal height.",
       "params": {
-        "width": "The width of the terminal",
-        "rows": "The height of the terminal",
-        "info": "A sequence of (label, value) tuples for metadata",
-        "status": "The current HeaderStatus snapshot",
-        "animate": "Boolean flag to determine if the typing animation should run"
+        "width": "integer width of the terminal",
+        "rows": "integer height of the terminal",
+        "info": "sequence of (label, value) tuples for status display",
+        "status": "HeaderStatus snapshot",
+        "animate": "boolean flag to determine if the typing animation should be active"
       },
-      "returns": "the fully formatted header string",
+      "returns": "a string containing the fully rendered header",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "Header.mood_and_message",
-        "Header._typed",
-        "Header.height",
-        "Header._compact",
-        "Header._full"
+        "ai/agents/chat_ui/header.py.mood_and_message",
+        "ai/agents/chat_ui/header.py._typed",
+        "ai/agents/chat_ui/header.py.height",
+        "ai/agents/chat_ui/header.py._compact",
+        "ai/agents/chat_ui/header.py._full"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header._title",
+      "id": "ai/agents/chat_ui/header.py#Header._title",
       "label": "Method",
       "name": "Header._title",
       "parent": "Header",
       "signature": "def _title(self) -> str:",
-      "description": "Constructs the formatted title string for the header, including the stylized name 'JARVIS' and the provided title.",
+      "description": "Constructs the primary title string for the header, including the fixed 'JARVIS' branding and the user-provided title.",
       "params": {},
-      "returns": "the formatted title string",
+      "returns": "a string containing the formatted title",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header._full",
+      "id": "ai/agents/chat_ui/header.py#Header._full",
       "label": "Method",
       "name": "Header._full",
       "parent": "Header",
       "signature": "def _full(self, width: int, info, mood: str, typed: str, t: float) -> str:",
-      "description": "Renders the header in its full-height mode, constructing bordered lines for the title, metadata, and robot art.",
+      "description": "Renders the header in its full-height mode, constructing a bordered box that includes status lines derived from 'info' and the full robot art.",
       "params": {
-        "width": "The width of the terminal",
-        "info": "Sequence of (label, value) tuples for metadata",
-        "mood": "The current state mood",
-        "typed": "The currently typed message",
-        "t": "The current time for animation"
+        "width": "integer width of the terminal",
+        "info": "sequence of (label, value) tuples",
+        "mood": "string representing the current mood",
+        "typed": "the currently typed message string",
+        "t": "the current time in seconds"
       },
-      "returns": "the full header string",
+      "returns": "a string representing the full header layout",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "robot_rows",
-        "TerminalUI.PRIMARY",
-        "TerminalUI.WARN",
-        "CARD_BORDER",
-        "_truncate",
-        "visible_len"
+        "ai/agents/chat_ui/header.py.robot_rows",
+        "ai/agents/chat_ui/renderer.py._truncate"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/header.py#Header._compact",
+      "id": "ai/agents/chat_ui/header.py#Header._compact",
       "label": "Method",
       "name": "Header._compact",
       "parent": "Header",
       "signature": "def _compact(self, width: int, info, mood: str, typed: str, t: float) -> str:",
-      "description": "Renders the header in its compact mode, displaying the title, a summary of metadata, and the robot face alongside the typed message.",
+      "description": "Renders the header in a compact, single-line format, displaying a summary of the first three status values alongside the mini robot face.",
       "params": {
-        "width": "The width of the terminal",
-        "info": "Sequence of (label, value) tuples for metadata",
-        "mood": "The current state mood",
-        "typed": "The currently typed message",
-        "t": "The current time for animation"
+        "width": "integer width of the terminal",
+        "info": "sequence of (label, value) tuples",
+        "mood": "string representing the current mood",
+        "typed": "the currently typed message string",
+        "t": "the current time in seconds"
       },
-      "returns": "the compact header string",
+      "returns": "a string representing the compact header layout",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "mini_face",
-        "_truncate"
+        "ai/agents/chat_ui/header.py.mini_face",
+        "ai/agents/chat_ui/renderer.py._truncate"
       ],
       "docstring_drift": ""
     }

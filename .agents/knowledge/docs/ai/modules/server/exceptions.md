@@ -1,27 +1,38 @@
 # Exceptions Module (`ai/modules/server/exceptions.py`)
 
-This file defines the custom exception hierarchy used throughout the server module for handling session management and model loading failures.
+This file defines the custom exception hierarchy used throughout the server module for handling session and model-related errors.
 
 ## Look here to
-- Define a new specific error when a session file is corrupted during reading.
-- Introduce a new error type for when a model configuration file is malformed.
-- Change the base exception for session handling to inherit from a different parent class.
-- Handle a specific IO failure during session access by raising a different error.
+- Define a new specific error when a session operation fails in a particular way.
+- Implement error handling logic for when a requested model configuration is missing.
+- Catch specific session file access issues like path traversal attempts.
+- Create a new type of error for when a model swap is blocked.
 
 ## Not here
-- Logic for session file creation or reading: Handled by session management logic.
-- Model loading implementation details: Handled by the model engine components.
+- Session file creation or reading logic: Handled elsewhere.
+- Model loading or engine execution: Handled elsewhere.
 
 ## How it works
-Definitions only: no runtime flow. This file defines several custom exception classes, including `SessionError` (base for session issues) and `ModelError` (base for model issues), and specific subclasses like `SessionNotFoundError` and `ModelLoadError`.
+Definitions only: no runtime flow. This file defines several exception classes inheriting from `Exception` or `SessionError` to categorize failures.
+
+### Session Errors
+The `SessionError` hierarchy defines:
+1. `SessionNotFoundError`: Raised when a session file is absent.
+2. `InvalidPathError`: Raised when a path operation attempts to leave the root session directory.
+3. `SessionAccessError`: Raised for general I/O issues during session handling.
+
+### Model Errors
+The `ModelError` hierarchy defines:
+1. `ModelNotFoundError`: Raised when a requested model lacks a configuration file.
+2. `ModelLoadError`: Raised when a model config exists but the loading process fails.
+3. `ModelBusyError`: Raised when a model swap is rejected because the current model is active.
 
 ## Changing it
 No extension points: change the code directly.
 
 ## Contracts & pitfalls
-- `SessionNotFoundError` must be raised when a session file is absent.
-- `InvalidPathError` must be raised if a path operation attempts to escape the root session directory.
-- `ModelBusyError` is raised specifically when a model swap is refused due to active usage.
+- Any code catching `SessionError` must be prepared to handle `SessionNotFoundError`, `InvalidPathError`, and `SessionAccessError` specifically if granular recovery is needed.
+- `ModelLoadError` implies the configuration file was present, meaning the failure is in the loading mechanism, not the file discovery.
 
 ## Configuration
 No configuration.

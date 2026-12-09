@@ -3,25 +3,25 @@
     "name": "ProcessManager",
     "source_path": "/ai/services/process_manager.py",
     "doc_path": "/ai/services/process_manager.json",
-    "type": "class"
+    "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component manages the lifecycle and state persistence for running JARVIS instances by utilizing PID files and file locking mechanisms across different operating systems. It provides methods to check process liveness, start new instances by acquiring exclusive locks, and list all active instances by checking for stale PID files. State is serialized into a fixed format defined by FIELDS and persisted atomically to the associated PID file."
+    "semantic_summary": "This component manages the lifecycle and state persistence of running JARVIS instances by interacting with PID files. It provides methods to list active instances, start new ones by acquiring exclusive file locks, and atomically save state changes. It relies on DirectoryManager for path resolution and uses OS-specific mechanisms for process liveness checks and file locking."
   },
   "graph_edges": [
     {
       "source": "/ai/services/process_manager.py",
-      "target": "/ai/services/directory_manager.py",
-      "relation": "depends_on"
-    },
-    {
-      "source": "/ai/services/process_manager.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/services/directory_manager.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/process_manager.py",
-      "target": "/ai/__init__.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/process_manager.py",
+      "target": "/ai/__init__.json",
       "relation": "imports"
     }
   ],

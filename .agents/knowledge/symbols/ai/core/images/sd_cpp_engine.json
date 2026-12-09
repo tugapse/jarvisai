@@ -1,0 +1,265 @@
+{
+  "source_path": "/ai/core/images/sd_cpp_engine.py",
+  "symbols": [
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#ImageEngineError",
+      "label": "Class",
+      "name": "ImageEngineError",
+      "parent": "",
+      "signature": "class ImageEngineError(RuntimeError):",
+      "description": "Custom exception raised when the worker fails to load or generate, intended to provide user-facing error messages.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#_src_root",
+      "label": "Function",
+      "name": "_src_root",
+      "parent": "",
+      "signature": "def _src_root() -> str:",
+      "description": "Determines the root directory containing the 'ai' package, allowing the child worker process to correctly import the same codebase.",
+      "params": {},
+      "returns": "the absolute path to the 'ai' package root directory",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine",
+      "label": "Class",
+      "name": "SdCppImageEngine",
+      "parent": "",
+      "signature": "class SdCppImageEngine: ",
+      "description": "Manages the lifecycle of an external worker process responsible for running Stable Diffusion generation tasks. It handles model loading, job submission, and resource cleanup, ensuring only one operation runs at a time.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.QUIT_TIMEOUT",
+      "label": "Constant",
+      "name": "QUIT_TIMEOUT",
+      "parent": "SdCppImageEngine",
+      "signature": "QUIT_TIMEOUT = 10.0",
+      "description": "Defines the maximum time, in seconds, the worker process is allowed to exit gracefully during an unload operation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.__init__",
+      "label": "Constructor",
+      "name": "SdCppImageEngine.__init__",
+      "parent": "SdCppImageEngine",
+      "signature": "def __init__(self, key: str, config: ImageModelConfig, popen: Optional[Callable] = None):",
+      "description": "Initializes the engine by storing the unique key, the model configuration, and setting up the process spawning mechanism. It initializes internal state variables like the lock and stderr buffer.",
+      "params": {
+        "key": "A unique identifier for the engine instance.",
+        "config": "The configuration object for the image model."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.alive",
+      "label": "Property",
+      "name": "SdCppImageEngine.alive",
+      "parent": "SdCppImageEngine",
+      "signature": "def alive(self) -> bool:",
+      "description": "Checks if the worker process is currently running and has not terminated.",
+      "params": {},
+      "returns": "True if the process is running, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._start",
+      "label": "Method",
+      "name": "SdCppImageEngine._start",
+      "parent": "SdCppImageEngine",
+      "signature": "def _start(self) -> None:",
+      "description": "Starts the external worker process. It determines the correct Python executable, sets up the PYTHONPATH environment variable, and spawns the worker using subprocess.Popen. It then starts a daemon thread to asynchronously drain the worker's standard error output.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "ImageEngineError when running in a frozen build without setting WORKER_PYTHON_ENV"
+      ],
+      "side_effects": "spawns a new subprocess, modifies the process's environment variables, starts a new thread.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._drain_stderr",
+      "label": "Method",
+      "name": "SdCppImageEngine._drain_stderr",
+      "parent": "SdCppImageEngine",
+      "signature": "def _drain_stderr(self) -> None:",
+      "description": "Continuously reads lines from the worker process's standard error stream. For every non-empty line received, it appends the line to the internal stderr buffer and logs it using func.debug.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the internal _stderr_tail buffer, calls func.debug.",
+      "calls": [
+        "func.debug"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._send",
+      "label": "Method",
+      "name": "SdCppImageEngine._send",
+      "parent": "SdCppImageEngine",
+      "signature": "def _send(self, request: dict) -> None:",
+      "description": "Sends a command or data payload to the worker process via its standard input. It serializes the request dictionary to JSON, appends a newline, and flushes the input stream. It raises ImageEngineError if the worker process is not running.",
+      "params": {
+        "request": "The dictionary payload to send to the worker."
+      },
+      "returns": "",
+      "raises": [
+        "ImageEngineError when the worker process is not running"
+      ],
+      "side_effects": "writes to the worker process's stdin.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._read_until",
+      "label": "Method",
+      "name": "SdCppImageEngine._read_until",
+      "parent": "SdCppImageEngine",
+      "signature": "def _read_until(self, final: str, on_progress: Optional[ProgressFn]) -> dict:",
+      "description": "Reads data line-by-line from the worker's standard output until a specific 'final' event string is encountered. It attempts to parse each line as JSON; if it's not JSON, it logs it as debug. If the event is 'error', it raises ImageEngineError. If 'on_progress' is provided, it calls the progress function for every event received.",
+      "params": {
+        "final": "The string value of the 'event' field that signals completion.",
+        "on_progress": "An optional callable function to receive progress updates."
+      },
+      "returns": "The dictionary payload corresponding to the 'final' event.",
+      "raises": [
+        "ImageEngineError when the worker stops unexpectedly or emits an error event"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._tail",
+      "label": "Method",
+      "name": "SdCppImageEngine._tail",
+      "parent": "SdCppImageEngine",
+      "signature": "def _tail(self) -> str:",
+      "description": "Retrieves the last few lines from the internal standard error buffer. It returns a formatted string containing the tail output if the buffer is not empty, otherwise returns an empty string.",
+      "params": {},
+      "returns": "A string containing the recent stderr output, or an empty string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.load",
+      "label": "Method",
+      "name": "SdCppImageEngine.load",
+      "parent": "SdCppImageEngine",
+      "signature": "def load(self, on_progress: Optional[ProgressFn] = None) -> float:",
+      "description": "Initiates the worker process and instructs it to load the model. It acquires a lock to ensure mutual exclusion. If the model is already loaded, it returns the previously recorded load time. Otherwise, it starts the worker, sends the load command, waits for the 'ready' event, and records the load time returned by the worker.",
+      "params": {
+        "on_progress": "An optional callable function to receive progress updates during loading."
+      },
+      "returns": "The time, in seconds, taken for the model to load.",
+      "raises": [
+        "ImageEngineError if the worker fails during startup or loading"
+      ],
+      "side_effects": "spawns the worker if not running, sends commands to the worker, updates self.load_s.",
+      "calls": [
+        "SdCppImageEngine._start",
+        "SdCppImageEngine._send",
+        "SdCppImageEngine._read_until"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.generate",
+      "label": "Method",
+      "name": "SdCppImageEngine.generate",
+      "parent": "SdCppImageEngine",
+      "signature": "def generate(self, job: dict, on_progress: Optional[ProgressFn] = None) -> dict:",
+      "description": "Executes a single image generation job on the loaded worker. It acquires a lock, verifies the model is alive, sends the job payload to the worker, and blocks until the 'images' event is received, processing progress along the way.",
+      "params": {
+        "job": "The job payload dictionary containing generation parameters.",
+        "on_progress": "An optional callable function to receive progress updates during generation."
+      },
+      "returns": "The dictionary payload received from the worker upon job completion.",
+      "raises": [
+        "ImageEngineError if the model is not loaded or the worker fails"
+      ],
+      "side_effects": "sends job data to the worker's stdin.",
+      "calls": [
+        "SdCppImageEngine._send",
+        "SdCppImageEngine._read_until"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.cancel",
+      "label": "Method",
+      "name": "SdCppImageEngine.cancel",
+      "parent": "SdCppImageEngine",
+      "signature": "def cancel(self) -> None:",
+      "description": "Immediately terminates the running worker process by calling _kill(). This forcefully stops any ongoing job without attempting a graceful shutdown, requiring the model to be reloaded later.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "terminates the worker process.",
+      "calls": [
+        "SdCppImageEngine._kill"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine.unload",
+      "label": "Method",
+      "name": "SdCppImageEngine.unload",
+      "parent": "SdCppImageEngine",
+      "signature": "def unload(self) -> None:",
+      "description": "Attempts a graceful shutdown of the worker process by sending a 'quit' command to its stdin and waiting up to QUIT_TIMEOUT seconds. If this graceful attempt fails or times out, it ensures the process is forcefully terminated via _kill() to free GPU memory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "sends a quit command to the worker, waits for process exit, calls _kill().",
+      "calls": [
+        "SdCppImageEngine._kill"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sd_cpp_engine.py#SdCppImageEngine._kill",
+      "label": "Method",
+      "name": "SdCppImageEngine._kill",
+      "parent": "SdCppImageEngine",
+      "signature": "def _kill(self) -> None:",
+      "description": "Forcefully terminates the worker process if it is still running. It resets the internal state variables, including setting self._process to None, and waits for the process to terminate.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "kills the subprocess, resets internal state.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the package initializer for 'ai/extras', acting as a central aggregation point for various AI-related functionalities. It imports and exposes public members from submodules such as console, output_printer, think_parser, thinking_log_manager, and handler_manager. Its primary role is to simplify access to these disparate AI components under the main package namespace."
+    "semantic_summary": "This module serves as the primary aggregation point for the AI extras package, consolidating access to various AI operational utilities. It exposes functionalities for console interaction, output formatting, thought parsing, and logging management. It specifically imports and makes available the HandlerManager for managing system handlers."
   },
   "graph_edges": [
     {

@@ -7,7 +7,7 @@
       "name": "HuggingFaceModel",
       "parent": "",
       "signature": "class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseModel):",
-      "description": "Service that integrates Hugging Face models as an LLM, handling loading, quantization (AWQ & BNB), and streaming. It defaults to Google TurboQuant for KV Cache compression if the environment supports it.",
+      "description": "Service that integrates Hugging Face models for LLM functionality, managing loading, quantization (AWQ & BNB), and streaming responses. It defaults to Google TurboQuant for KV Cache compression if the environment supports it.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "HuggingFaceModel.__init__",
       "parent": "HuggingFaceModel",
       "signature": "def __init__(self, model_name: str, system_prompt=\"\", quantization_bits: int = 0, use_turboquant: bool = True, model_params=None, **kargs):",
-      "description": "Initializes the HuggingFaceModel instance by setting up configurations and attempting to load the LLM parameters. It checks for TurboQuant availability and raises a RuntimeError upon specific loading failures like GatedRepoError or RepositoryNotFoundError.",
+      "description": "Initializes the HuggingFaceModel instance by setting up internal state, including checking for TurboQuant availability. It attempts to load model parameters, raising a RuntimeError if gated or repository errors occur, or logging a critical error for other failures.",
       "params": {
         "model_name": "The name of the model to load from Hugging Face Hub.",
         "system_prompt": "The system prompt to be used with the model.",
@@ -32,16 +32,17 @@
       },
       "returns": "",
       "raises": [
-        "RuntimeError when GatedRepoError occurs during loading.",
-        "RuntimeError when RepositoryNotFoundError occurs during loading.",
-        "RuntimeError when requests.exceptions.HTTPError occurs during loading.",
-        "Exception when any other error occurs during model initialization."
+        "RuntimeError when model loading fails due to GatedRepoError (access denied or not authenticated).",
+        "RuntimeError when model loading fails due to RepositoryNotFoundError (model not found on Hugging Face Hub).",
+        "RuntimeError when model loading fails due to requests.exceptions.HTTPError (network/disk/proxy issues).",
+        "RuntimeError when any other exception occurs during model loading."
       ],
-      "side_effects": "Sets environment variables globally; attempts to load model and tokenizer from Hugging Face Hub; sets instance attributes like self.model and self.tokenizer.",
+      "side_effects": "Sets internal state variables like self.tokenizer, self.model, self.quantization_bits, and checks for TurboQuant availability in the environment.",
       "calls": [
         "func.debug",
         "super().__init__",
-        "self._load_llm_params"
+        "func.log",
+        "func.error"
       ],
       "docstring_drift": ""
     },
@@ -50,20 +51,21 @@
       "label": "Method",
       "name": "HuggingFaceModel.chat",
       "parent": "HuggingFaceModel",
-      "signature": "def chat(self, messages: list, images: list[str] = [], stream: bool = True, options: object = {})",
-      "description": "Generates a response from the LLM based on the provided messages. If streaming is enabled, it yields tokens as they are generated, handling tool calling detection via sentinel tokens. If not streaming, it returns the full response after parsing for tool actions.",
+      "signature": "def chat(self, messages: list, images: list[str] = [], stream: bool = True, options: object = {}):",
+      "description": "Generates a response from the LLM based on the provided messages. If streaming is enabled, it yields tokens as they are generated, handling tool calling detection via sentinel tokens. If not streaming, it returns the full response after checking for manual tool tags.",
       "params": {
         "messages": "A list of message dictionaries representing the conversation history.",
         "images": "A list of image paths to include in the prompt (currently unused in core logic).",
         "stream": "If True, the response is streamed token by token.",
         "options": "A dictionary containing generation parameters (e.g., temperature, max_new_tokens)."
       },
-      "returns": "The generated content (token string or structured action dict) as it is produced, yielded iteratively.",
+      "returns": "The generated content (token string or structured action dict) as it is produced, or an LLMAPIError if generation fails.",
       "raises": [
-        "LLMAPIError when model generation fails during synchronous path.",
-        "LLMAPIError when an error is received from the generation thread after streaming."
+        "LLMAPIError when model generation fails due to a CUDA/Runtime error in synchronous mode.",
+        "LLMAPIError when an unexpected error occurs during model generation in synchronous mode.",
+        "LLMAPIError when an error is retrieved from the generation thread's error queue during streaming."
       ],
-      "side_effects": "Clears stop event and error queue; prepares input tensors on the correct device; starts a background thread for streaming if stream=True; mutates internal state via self.trigger.",
+      "side_effects": "Mutates internal state by setting self.stop_generation_event, and starts/joins a threading.Thread for streaming generation.",
       "calls": [
         "self.check_system_prompt",
         "self._prepare_input",
@@ -80,91 +82,109 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/llms/huggingface_model.py#_load_llm_params",
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel._load_llm_params",
       "label": "Method",
       "name": "HuggingFaceModel._load_llm_params",
       "parent": "HuggingFaceModel",
-      "signature": "def _load_llm_params(self) -> None:",
-      "description": "Loads the necessary parameters for the LLM from the Hugging Face Hub. This method is responsible for initializing self.model and self.tokenizer, and it is expected to raise specific exceptions if loading fails.",
+      "signature": "def _load_llm_params(self):",
+      "description": "Loads the necessary model parameters from the Hugging Face Hub. This method is wrapped in try/except blocks in __init__ to catch specific loading errors like GatedRepoError or RepositoryNotFoundError, which result in a RuntimeError being raised.",
       "params": {},
       "returns": "",
       "raises": [
-        "GatedRepoError when access is denied.",
-        "RepositoryNotFoundError when the model name is incorrect.",
-        "requests.exceptions.HTTPError when network issues prevent download."
+        "GatedRepoError",
+        "RepositoryNotFoundError",
+        "requests.exceptions.HTTPError",
+        "Exception"
       ],
-      "side_effects": "Loads model and tokenizer into self.model and self.tokenizer.",
+      "side_effects": "Loads the model and tokenizer into self.model and self.tokenizer if successful.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/llms/huggingface_model.py#_generate_in_thread",
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel._prepare_input",
+      "label": "Method",
+      "name": "HuggingFaceModel._prepare_input",
+      "parent": "HuggingFaceModel",
+      "signature": "def _prepare_input(self, processed_messages: list) -> dict:",
+      "description": "Prepares the input data structure required by the LLM, converting processed messages into token IDs and ensuring the data is ready for device placement.",
+      "params": {
+        "processed_messages": "The list of messages after system prompt checking."
+      },
+      "returns": "A dictionary containing input tensors, including 'input_ids'.",
+      "raises": [],
+      "side_effects": "Prepares input tensors.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel._extract_generation_params",
+      "label": "Method",
+      "name": "HuggingFaceModel._extract_generation_params",
+      "parent": "HuggingFaceModel",
+      "signature": "def _extract_generation_params(self, options: object) -> tuple:",
+      "description": "Extracts specific generation parameters like max_new_tokens, do_sample, top_k, top_p, temperature, and eos_id from the provided options object.",
+      "params": {
+        "options": "The options object containing generation parameters."
+      },
+      "returns": "A tuple containing the extracted generation parameters.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel._generate_in_thread",
       "label": "Method",
       "name": "HuggingFaceModel._generate_in_thread",
       "parent": "HuggingFaceModel",
-      "signature": "def _generate_in_thread(self, model: torch.nn.Module, tokenizer: PreTrainedTokenizer, generation_kwargs: dict, error_queue: queue.Queue, streamer: TextIteratorStreamer, stop_event: threading.Event) -> None:",
-      "description": "Runs the actual model inference in a separate thread using TextIteratorStreamer for token-by-token generation. It processes the generation arguments and pushes any errors encountered into the provided error queue.",
+      "signature": "def _generate_in_thread(self, model: torch.nn.Module, tokenizer: PreTrainedTokenizer, generation_kwargs: dict, error_queue: queue.Queue, streamer: TextIteratorStreamer, stop_event: threading.Event):",
+      "description": "Executes the LLM generation process in a separate thread using TextIteratorStreamer. It streams tokens and handles potential errors by placing them in the error_queue.",
       "params": {
-        "model": "The loaded torch model.",
-        "tokenizer": "The loaded tokenizer.",
-        "generation_kwargs": "Dictionary containing generation parameters.",
-        "error_queue": "A queue to report errors back to the main thread.",
+        "model": "The loaded Hugging Face model.",
+        "tokenizer": "The loaded Hugging Face tokenizer.",
+        "generation_kwargs": "Dictionary containing generation configuration.",
+        "error_queue": "A queue to report errors from the thread.",
         "streamer": "The TextIteratorStreamer instance.",
         "stop_event": "The event used to signal thread termination."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the shared state via the error_queue if an exception occurs during generation.",
+      "side_effects": "Performs inference on the model and writes errors to the error_queue.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/llms/huggingface_model.py#handle_sentinel",
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel.handle_sentinel",
       "label": "Method",
       "name": "HuggingFaceModel.handle_sentinel",
       "parent": "HuggingFaceModel",
-      "signature": "def handle_sentinel(self, new_token: str, is_intercepting: bool, sentinel_buffer: str) -> tuple[str | dict, str, bool, bool]:",
-      "description": "Processes an incoming token from the streamer to check for sentinel markers indicating potential function calls. It returns the output, updated buffer, interception status, and whether generation should stop.",
+      "signature": "def handle_sentinel(self, new_token, is_intercepting, sentinel_buffer):",
+      "description": "Processes a new token to check for sentinel markers indicating tool calls or stream termination. It returns the output, updated buffer, interception status, and a stop signal.",
       "params": {
         "new_token": "The token received from the streamer.",
         "is_intercepting": "Boolean indicating if interception is currently active.",
-        "sentinel_buffer": "The accumulated text buffer during interception."
+        "sentinel_buffer": "The accumulated buffer of sentinel tokens."
       },
-      "returns": "A tuple containing the output (token or action dict), the updated sentinel buffer, the current interception status, and a stop flag.",
+      "returns": "A tuple containing the output, updated sentinel buffer, interception status, and stop signal.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/llms/huggingface_model.py#_prepare_input",
+      "id": "ai/core/llms/huggingface_model.py#HuggingFaceModel.trigger",
       "label": "Method",
-      "name": "HuggingFaceModel._prepare_input",
+      "name": "HuggingFaceModel.trigger",
       "parent": "HuggingFaceModel",
-      "signature": "def _prepare_input(self, messages: list) -> dict[str, torch.Tensor]:",
-      "description": "Converts the list of message dictionaries into tokenized input tensors suitable for the model. It handles the conversion of messages into input IDs.",
+      "signature": "def trigger(self, event: str, data: any = None):",
+      "description": "Triggers a specific event within the system, such as 'tool_detected' or 'STREAMING_FINISHED_EVENT', passing associated data.",
       "params": {
-        "messages": "The list of processed message dictionaries."
+        "event": "The name of the event to trigger.",
+        "data": "Optional data associated with the event."
       },
-      "returns": "A dictionary mapping input keys to their corresponding torch.Tensor objects.",
+      "returns": "",
       "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "ai/core/llms/huggingface_model.py#_extract_generation_params",
-      "label": "Method",
-      "name": "HuggingFaceModel._extract_generation_params",
-      "parent": "HuggingFaceModel",
-      "signature": "def _extract_generation_params(self, options: dict) -> tuple[int, bool, int, int, float, int]:",
-      "description": "Extracts specific generation parameters like max_new_tokens, sampling flags, and token IDs from the provided options dictionary.",
-      "params": {
-        "options": "The dictionary containing generation parameters."
-      },
-      "returns": "A tuple containing max_tokens, sample flag, top_k, top_p, temperature, and eos_id.",
-      "raises": [],
-      "side_effects": "",
+      "side_effects": "Triggers an event via the Events mechanism.",
       "calls": [],
       "docstring_drift": ""
     }

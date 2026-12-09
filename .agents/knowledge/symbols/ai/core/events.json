@@ -2,12 +2,12 @@
   "source_path": "/ai/core/events.py",
   "symbols": [
     {
-      "id": "ai/core/events.py#Events",
+      "id": "src/ai/core/events.py#Events",
       "label": "Class",
       "name": "Events",
       "parent": "",
       "signature": "class Events:",
-      "description": "Service that manages the system's event lifecycle, allowing components to register listeners and trigger named events across the AI system. It maintains state regarding system termination and command execution status.",
+      "description": "Service that manages the system's event lifecycle, allowing components to register listeners and trigger notifications across the AI system. It maintains state regarding system termination and command execution status.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events.__init__",
+      "id": "src/ai/core/events.py#Events.__init__",
       "label": "Constructor",
       "name": "Events.__init__",
       "parent": "Events",
       "signature": "def __init__(self):",
-      "description": "Initializes the Events class by setting internal flags for termination and command status to False, and initializes the dictionary to hold registered events.",
+      "description": "Initializes the Events class by setting the termination flag to False, the running command flag to False, and initializing the event dictionary.",
       "params": {},
       "returns": "None",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events._register_event",
+      "id": "src/ai/core/events.py#Events._register_event",
       "label": "Method",
       "name": "Events._register_event",
       "parent": "Events",
       "signature": "def _register_event(self, event_name: str):",
-      "description": "Registers an event name in the system's event dictionary. If the event name does not already exist as a key, it initializes an empty list for that event.",
+      "description": "Registers a new event name within the system's event dictionary if it does not already exist. This ensures the event name is present before listeners are added.",
       "params": {
         "event_name": "The name of the event to be registered"
       },
@@ -46,12 +46,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events._unregister_event",
+      "id": "src/ai/core/events.py#Events._unregister_event",
       "label": "Method",
       "name": "Events._unregister_event",
       "parent": "Events",
       "signature": "def _unregister_event(self, event_name: str):",
-      "description": "Unregisters an event from the system by deleting its entry from the internal events dictionary if it exists.",
+      "description": "Removes an event name entirely from the system's event dictionary if it is present. This cleans up event definitions.",
       "params": {
         "event_name": "The name of the event to be unregistered"
       },
@@ -62,12 +62,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events.trigger",
+      "id": "src/ai/core/events.py#Events.trigger",
       "label": "Method",
       "name": "Events.trigger",
       "parent": "Events",
       "signature": "def trigger(self, event_name: str, data=None):",
-      "description": "Triggers a named event across the system. It checks if the event name is registered; if so, it iterates over all associated listeners and calls each one, passing the provided data.",
+      "description": "Triggers a specified event by iterating over all registered listeners for that event name and executing them synchronously. If the event name is not registered, no action is taken.",
       "params": {
         "event_name": "The name of the event to be triggered",
         "data": "Optional data to be passed to listeners for this event"
@@ -79,12 +79,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events.add_event",
+      "id": "src/ai/core/events.py#Events.add_event",
       "label": "Method",
       "name": "Events.add_event",
       "parent": "Events",
       "signature": "def add_event(self, event_name: str, listener):",
-      "description": "Subscribes a callable listener function to a specific event. It first ensures the event name is registered, then appends the provided listener function to the event's list of listeners.",
+      "description": "Associates a callable function (listener) with a specific event name. It first ensures the event name is registered before appending the listener to the corresponding list.",
       "params": {
         "event_name": "The name of the event to which the listener should be added",
         "listener": "A function that will be called when the event is triggered"
@@ -98,12 +98,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/events.py#Events.remove_event",
+      "id": "src/ai/core/events.py#Events.remove_event",
       "label": "Method",
       "name": "Events.remove_event",
       "parent": "Events",
       "signature": "def remove_event(self, event_name: str, listener):",
-      "description": "Removes a specific listener function from an event stream. It only removes the listener if both the event name exists and the exact listener object is present in the event's listener list.",
+      "description": "Removes a specific listener function from the list associated with a given event name, provided both the event and the listener exist.",
       "params": {
         "event_name": "The name of the event from which the listener should be removed",
         "listener": "A function that was previously added to this event"

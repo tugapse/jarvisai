@@ -6,7 +6,7 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This module provides the ServerControl class, which acts as a client interface for interacting with a local JARVIS server instance via its API. It handles locating the correct server, managing authentication using local tokens, and executing core operations like checking health, loading, and unloading models. The component enforces strict server selection logic, raising errors if zero or multiple servers are active without explicit targeting."
+    "semantic_summary": "This component provides a client interface for interacting with a local JARVIS server instance via HTTP requests. It handles server discovery, authentication using local tokens, and executing core operations like loading and unloading models. It abstracts the complexities of network communication, error handling, and server selection logic into a cohesive service layer."
   },
   "graph_edges": [
     {
@@ -20,6 +20,6 @@
     "external_dependencies": [
       "httpx"
     ],
-    "has_side_effects": false
+    "has_side_effects": true
   }
 }

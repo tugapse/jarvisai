@@ -1,0 +1,476 @@
+{
+  "source_path": "/ai/modules/server/relay_fallback.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/relay_fallback.py#_notifier",
+      "label": "Variable",
+      "name": "_notifier",
+      "parent": "",
+      "signature": "_notifier: contextvars.ContextVar = contextvars.ContextVar(\"relay_fallback_notifier\", default=None)",
+      "description": "A ContextVar used to hold the callback function that listens for local fallback notifications within the current execution context.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#fallback_notices",
+      "label": "Function",
+      "name": "fallback_notices",
+      "parent": "",
+      "signature": "def fallback_notices(callback: Callable[[Dict[str, Any]], None]):",
+      "description": "Context manager that sets a callback function as the active notifier for relay fallback events within its scope, ensuring the notifier is reset upon exiting the block.",
+      "params": {
+        "callback": "The function to be called when a local fallback occurs, accepting a dictionary notice."
+      },
+      "returns": "A context manager object",
+      "raises": [],
+      "side_effects": "Sets and resets the global _notifier ContextVar.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#set_fallback_notifier",
+      "label": "Function",
+      "name": "set_fallback_notifier",
+      "parent": "",
+      "signature": "def set_fallback_notifier(callback: Optional[Callable[[Dict[str, Any]], None]]) -> None:",
+      "description": "Sets the notifier callback for the current thread's context, allowing subsequent calls to notify listeners.",
+      "params": {
+        "callback": "The function to be called when a local fallback occurs."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Sets the global _notifier ContextVar for the current thread.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#notify_fallback",
+      "label": "Function",
+      "name": "notify_fallback",
+      "parent": "",
+      "signature": "def notify_fallback(notice: Dict[str, Any], log_unheard: bool = False) -> None:",
+      "description": "Informs the currently set listener (if one exists) that a call was answered locally. If no listener is set and log_unheard is True, it prints a warning.",
+      "params": {
+        "notice": "A dictionary containing details of the local fallback event.",
+        "log_unheard": "If True, prints a warning message if no listener is active."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Calls the registered callback or prints to standard output if no callback is present.",
+      "calls": [
+        "ai.functions.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#notice_text",
+      "label": "Function",
+      "name": "notice_text",
+      "parent": "",
+      "signature": "def notice_text(notice: Dict[str, Any]) -> str:",
+      "description": "Constructs a user-friendly string describing a local fallback event, indicating which machine was unreachable and which local model answered.",
+      "params": {
+        "notice": "A dictionary containing details of the local fallback event."
+      },
+      "returns": "A formatted string describing the fallback.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#estimate_tokens",
+      "label": "Function",
+      "name": "estimate_tokens",
+      "parent": "",
+      "signature": "def estimate_tokens(messages: List[Dict[str, Any]]) -> int:",
+      "description": "Estimates the token count of a list of messages by summing the length of string content, defaulting to 1000 if content is not a string.",
+      "params": {
+        "messages": "A list of message dictionaries."
+      },
+      "returns": "An integer representing the estimated token count.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#fit_messages",
+      "label": "Function",
+      "name": "fit_messages",
+      "parent": "",
+      "signature": "def fit_messages(messages: List[Dict[str, Any]], budget: int, count: Callable[[List[Dict[str, Any]]], int] = estimate_tokens):",
+      "description": "Reduces a list of messages to fit within a specified token budget. It prioritizes keeping system messages and the last message, dropping older messages first. If the last message still exceeds the budget, its content is truncated proportionally.",
+      "params": {
+        "messages": "The original list of messages.",
+        "budget": "The maximum allowed token count.",
+        "count": "A callable function used to count tokens (defaults to estimate_tokens)."
+      },
+      "returns": "A tuple containing the filtered list of messages and the count of dropped messages.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#FallbackError",
+      "label": "Class",
+      "name": "FallbackError",
+      "parent": "",
+      "signature": "class FallbackError(ValueError):",
+      "description": "Raised when a configuration setting for relay fallback cannot be applied, such as referencing an unknown or non-loadable model.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#connect_failure",
+      "label": "Function",
+      "name": "connect_failure",
+      "parent": "",
+      "signature": "def connect_failure(exc: BaseException) -> bool:",
+      "description": "Determines if an exception indicates that the server could not be reached at all. It iteratively checks the exception and its causes for connection errors or HTTP status codes in the DOWN_STATUS set.",
+      "params": {
+        "exc": "The exception object encountered during the connection attempt."
+      },
+      "returns": "True if the exception indicates a complete connection failure, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#parse_bool",
+      "label": "Function",
+      "name": "parse_bool",
+      "parent": "",
+      "signature": "def parse_bool(value: Any) -> bool:",
+      "description": "Converts various input values into a boolean. It returns the value if it is already a boolean, otherwise, it checks if the string representation (case-insensitive) matches '1', 'true', 'on', 'yes', or 'enabled'.",
+      "params": {
+        "value": "The input value to be parsed."
+      },
+      "returns": "The boolean representation of the input value.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback",
+      "label": "Class",
+      "name": "RelayFallback",
+      "parent": "",
+      "signature": "class RelayFallback:",
+      "description": "Manages the logic for using a local fallback model when the primary Brain Server is unreachable. It handles configuration, server health probing, local model loading, and automatic resource unloading based on idle time.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Manages internal state including a lock, loads/unloads models, and starts a background thread for idle cleanup.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.__init__",
+      "label": "Constructor",
+      "name": "RelayFallback.__init__",
+      "parent": "RelayFallback",
+      "signature": "def __init__(self, config, relay_url: str, list_configs: Optional[Callable[[], List[dict]]] = None, load_model: Optional[Callable[[str], Any]] = None, probe: Optional[Callable[[], Optional[str]]] = None, clock: Callable[[], float] = time.monotonic, model: Optional[str] = None):",
+      "description": "Initializes the fallback mechanism by setting up configuration references, default functions for listing configs, loading models, and probing the relay server. It initializes internal state variables like the lock and sets up thread management for idle unloading.",
+      "params": {
+        "config": "The configuration object containing settings.",
+        "relay_url": "The URL of the Brain Server.",
+        "list_configs": "Optional callable to list local model configurations; defaults to the internal default.",
+        "load_model": "Optional callable to load a local model by key; defaults to the internal default.",
+        "probe": "Optional callable to check server health; defaults to the internal default probe.",
+        "clock": "A callable function to get the current time (defaults to time.monotonic).",
+        "model": "A fixed local model name, overriding dynamic configuration."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.enabled",
+      "label": "Property",
+      "name": "RelayFallback.enabled",
+      "parent": "RelayFallback",
+      "signature": "@property\ndef enabled(self) -> bool:",
+      "description": "Checks if the relay fallback mechanism is active. It returns True immediately if a fixed model is set, otherwise, it checks the value of RELAY_FALLBACK_ENABLED in the configuration.",
+      "params": {},
+      "returns": "A boolean indicating if fallback is enabled.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.model",
+      "label": "Property",
+      "name": "RelayFallback.model",
+      "parent": "RelayFallback",
+      "signature": "@property\ndef model(self) -> str:",
+      "description": "Retrieves the configured fallback model name. It returns the fixed model if one was explicitly set during initialization, otherwise, it reads the value from RELAY_FALLBACK_MODEL in the configuration.",
+      "params": {},
+      "returns": "The name (key) of the configured fallback model.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.local_models",
+      "label": "Method",
+      "name": "RelayFallback.local_models",
+      "parent": "RelayFallback",
+      "signature": "def local_models(self) -> List[str]:",
+      "description": "Lists all local model configurations that the fallback mechanism is capable of loading. It filters out any models explicitly marked as 'jarvis' by checking the configuration data returned by the configured list_configs.",
+      "params": {},
+      "returns": "A list of keys corresponding to loadable local model configurations.",
+      "raises": [],
+      "side_effects": "Calls self._list_configs() and logs an error if listing configs fails.",
+      "calls": [
+        "RelayFallback._list_configs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.configure",
+      "label": "Method",
+      "name": "RelayFallback.configure",
+      "parent": "RelayFallback",
+      "signature": "def configure(self, enabled: Optional[bool] = None, model: Optional[str] = None) -> Dict[str, Any]:",
+      "description": "Modifies the fallback settings by updating the configuration object and persisting changes to config.json. If the fallback is disabled or the model changes, it ensures the currently loaded local model is unloaded. It raises FallbackError if enabling without a model or if the specified model key is invalid.",
+      "params": {
+        "enabled": "Optional boolean to set the fallback enabled state.",
+        "model": "Optional string specifying a new local model key."
+      },
+      "returns": "A dictionary representing the current status of the fallback.",
+      "raises": [
+        "FallbackError when the specified model is not a loadable local config, or when enabling without a model."
+      ],
+      "side_effects": "Mutates self.config, updates config.json, and calls self.unload() if necessary.",
+      "calls": [
+        "RelayFallback.local_models",
+        "self.config.update_file"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.status",
+      "label": "Method",
+      "name": "RelayFallback.status",
+      "parent": "RelayFallback",
+      "signature": "def status(self) -> Dict[str, Any]:",
+      "description": "Returns a dictionary summarizing the current state of the relay fallback, including the relay URL, enabled status, configured model, list of available models, and usage statistics.",
+      "params": {},
+      "returns": "A dictionary containing the current status.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.relay_down",
+      "label": "Method",
+      "name": "RelayFallback.relay_down",
+      "parent": "RelayFallback",
+      "signature": "def relay_down(self) -> Optional[str]:",
+      "description": "Checks if the Brain Server is currently unreachable. It executes the configured probe; if the fallback is disabled or no model is set, it returns None immediately. If the probe fails, it returns a string describing the failure, or None if the server is up.",
+      "params": {},
+      "returns": "A string describing the failure if the server is down, or None if the server is up or fallback is disabled.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "RelayFallback._probe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.local_model",
+      "label": "Method",
+      "name": "RelayFallback.local_model",
+      "parent": "RelayFallback",
+      "signature": "def local_model(self):",
+      "description": "Retrieves the local fallback model for use. It first checks if a model is already loaded and matches the required model key; if so, it updates the last used timestamp and returns the existing model. Otherwise, it unloads any existing model, loads the required model using the configured loader, updates tracking variables, and starts the idle unloader thread.",
+      "params": {},
+      "returns": "The loaded local model object.",
+      "raises": [],
+      "side_effects": "Mutates self.llm, self.loaded_key, self._last_used, and starts the idle unloader thread.",
+      "calls": [
+        "self.unload",
+        "self._load_model",
+        "self._start_idle_unloader"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.record",
+      "label": "Method",
+      "name": "RelayFallback.record",
+      "parent": "RelayFallback",
+      "signature": "def record(self, reason: str) -> None:",
+      "description": "Records that a call was answered locally. It increments the call count, updates the last used timestamp, and records the event details in self.last, logging a warning message about the unreachable server.",
+      "params": {
+        "reason": "A string describing why the server was unreachable."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates self.calls, self._last_used, and self.last, and calls ai.functions.out.",
+      "calls": [
+        "ai.functions.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.touch",
+      "label": "Method",
+      "name": "RelayFallback.touch",
+      "parent": "RelayFallback",
+      "signature": "def touch(self) -> None:",
+      "description": "Updates the last used timestamp of the local model to the current time, signaling recent activity.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates self._last_used.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.unload",
+      "label": "Method",
+      "name": "RelayFallback.unload",
+      "parent": "RelayFallback",
+      "signature": "def unload(self) -> Optional[str]:",
+      "description": "Unloads the currently loaded local model, releasing its resources. It clears the internal model and key references and attempts to call the unload method on the model object, logging any exceptions encountered during unloading.",
+      "params": {},
+      "returns": "The key of the unloaded model, or None if no model was loaded.",
+      "raises": [],
+      "side_effects": "Mutates self.llm and self.loaded_key, and calls the unload method on the model object.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.idle_unload_seconds",
+      "label": "Method",
+      "name": "RelayFallback.idle_unload_seconds",
+      "parent": "RelayFallback",
+      "signature": "def idle_unload_seconds(self) -> float:",
+      "description": "Calculates the required idle time in seconds for unloading. It attempts to read the value from ProgramSetting.SERVER_IDLE_UNLOAD_MINUTES in the config; if parsing fails or the value is missing, it defaults to IDLE_UNLOAD_DEFAULT_MINUTES (10 minutes).",
+      "params": {},
+      "returns": "The calculated idle timeout in seconds.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.unload_if_idle",
+      "label": "Method",
+      "name": "RelayFallback.unload_if_idle",
+      "parent": "RelayFallback",
+      "signature": "def unload_if_idle(self, idle_seconds: Optional[float] = None) -> Optional[str]:",
+      "description": "Checks if the loaded model should be unloaded due to inactivity. It determines the time limit (either from configuration or provided), checks if the model is currently running a generation slot, and if the time since the last use exceeds the limit, it calls self.unload().",
+      "params": {
+        "idle_seconds": "Optional float specifying the idle time limit."
+      },
+      "returns": "The key of the unloaded model, or None if no unloading occurs.",
+      "raises": [],
+      "side_effects": "Calls self.unload() if the idle condition is met.",
+      "calls": [
+        "RelayFallback.unload",
+        "getattr"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback._start_idle_unloader",
+      "label": "Method",
+      "name": "RelayFallback._start_idle_unloader",
+      "parent": "RelayFallback",
+      "signature": "def _start_idle_unloader(self) -> None:",
+      "description": "Starts a daemon thread dedicated to periodically checking if the loaded model is idle and should be unloaded. It first checks if a thread is already running; if so, it does nothing. It then starts a loop that waits for IDLE_CHECK_SECONDS before calling unload_if_idle().",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Starts or restarts the background daemon thread.",
+      "calls": [
+        "self.unload_if_idle"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback.stop",
+      "label": "Method",
+      "name": "RelayFallback.stop",
+      "parent": "RelayFallback",
+      "signature": "def stop(self) -> None:",
+      "description": "Stops the background idle unloading thread and unloads the currently active local model, ensuring clean resource release upon application shutdown.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Sets the idle stop event and calls self.unload().",
+      "calls": [
+        "self.unload"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback._default_probe",
+      "label": "Method",
+      "name": "RelayFallback._default_probe",
+      "parent": "RelayFallback",
+      "signature": "def _default_probe(self) -> Optional[str]:",
+      "description": "Performs the default health check against the Brain Server's /api/health endpoint using httpx. It returns a string detailing the failure if a connection error or timeout occurs. If the server responds with a status code in DOWN_STATUS, it returns a string indicating that status code; otherwise, it returns None.",
+      "params": {},
+      "returns": "A string describing the failure, or None if the server is reachable or if the connection was successful but the status code was not in DOWN_STATUS.",
+      "raises": [],
+      "side_effects": "Performs an HTTP GET request to the relay URL.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback._default_list_configs",
+      "label": "Method",
+      "name": "RelayFallback._default_list_configs",
+      "parent": "RelayFallback",
+      "signature": "def _default_list_configs(self) -> List[dict]:",
+      "description": "Lists all available local model configurations by iterating through files discovered by ModelOrchestrator. It attempts to load the configuration for each file using EngineManager and includes the key and a boolean indicating if the model type is not 'jarvis' or empty.",
+      "params": {},
+      "returns": "A list of dictionaries, each representing a local model configuration.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.services.model_orchestrator.ModelOrchestrator.list_config_files",
+        "ai.services.engine_manager.EngineManager.load_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/relay_fallback.py#RelayFallback._default_load_model",
+      "label": "Method",
+      "name": "RelayFallback._default_load_model",
+      "parent": "RelayFallback",
+      "signature": "def _default_load_model(self, key: str):",
+      "description": "Loads a specific local model identified by its key. It initializes a ModelOrchestrator with the current configuration and uses it to load the model, ensuring errors are raised and GPU fallback is enabled. It then sets the model's intercept_tools attribute to False.",
+      "params": {
+        "key": "The key identifying the local model to load."
+      },
+      "returns": "The loaded LLM object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.services.model_orchestrator.ModelOrchestrator.load"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

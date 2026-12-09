@@ -1,0 +1,42 @@
+{
+  "component": {
+    "name": "ps",
+    "source_path": "/ai/cli/ps.py",
+    "doc_path": "/ai/cli/ps.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script implements the command-line interface for listing all active JARVIS instances, which can be invoked via 'ai ps'. It orchestrates instance discovery by querying the DirectoryManager and ProcessManager to gather process data. The component handles output formatting, supporting both a human-readable, aligned table or a raw JSON dump based on command-line arguments. It relies on OS-specific calls like reading /proc/cwd for accurate process location."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/ps.py",
+      "target": "/ai/cli/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/ps.py",
+      "target": "/ai/color.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/ps.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/ps.py",
+      "target": "/ai/services/process_manager.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "shutil",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This utility module provides core logic for managing Brain Server URLs when the system operates in relay mode. It contains functions to normalize URL strings, ensuring proper formatting by prepending schemes if necessary. Crucially, it implements self-relay detection, which prevents infinite request loops by comparing the target URL's host and port against the local server's configuration and known network interfaces."
+    "semantic_summary": "This module provides utility functions essential for managing the Brain Server URL when the application operates in relay mode. It contains logic to normalize incoming relay URLs by ensuring they have a scheme and stripping extraneous characters. Furthermore, it implements a critical function, `is_self_relay`, which checks if the configured relay URL points back to the local machine, preventing infinite request loops during server operation."
   },
   "graph_edges": [
     {
@@ -21,6 +21,6 @@
       "socket",
       "urllib.parse"
     ],
-    "has_side_effects": true
+    "has_side_effects": false
   }
 }

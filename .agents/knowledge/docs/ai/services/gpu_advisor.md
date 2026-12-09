@@ -1,57 +1,54 @@
 # GpuAdvisor (`src/ai/services/gpu_advisor.py`)
 
-This file manages the resolution of `GpuMemoryError` by inspecting GPU usage and offering strategies to load a model, such as using a remote server or loading it partially on the GPU.
+This file manages GPU memory exhaustion by diagnosing which processes are using GPU resources and offering strategies to load a model, such as offloading layers or using a remote server.
 
 ## Look here to
-- How do I check which processes are currently using GPU memory?
-- What are the options presented when a model fails to load due to `GpuMemoryError`?
-- How can I force the system to use a running JARVIS server instead of loading locally?
-- Where is the logic to estimate the maximum number of GPU layers that can fit?
-- How is the decision made when running without an interactive terminal?
+- How do I check the current state of NVIDIA or AMD GPU memory usage?
+- Where is the logic to determine the maximum number of GPU layers that can fit?
+- How can I force the system to use a remote JARVIS server instead of loading locally?
+- What are the options presented to the user when a `GpuMemoryError` occurs?
+- How is the system configured to decide between local loading and server usage when non-interactive?
 
 ## Not here
-- The definition of `GpuMemoryError` itself: found in [ai/core/llms/load_errors.md](/ai/core/llms/load_errors.md).
-- The specific implementation of model loading: handled by the `loader` callable, often pointing to [ai/services/engine_manager.py](/ai/services/engine_manager.md).
-- The process registry listing: provided by [ai/services/process_manager.py](/ai/services/process_manager.md).
+- The specific implementation of model loading: handled by the loader passed to `GpuAdvisor` (defaulting to `ai/services/engine_manager.py`).
+- The definition of GPU memory errors: found in `ai/core/llms/load_errors.py`.
+- The process registry listing: managed by `ai/services/process_manager.py`.
 
 ## How it works
 ### Initializing GpuAdvisor
-1. `GpuAdvisor.__init__` sets up the advisor using provided or default callables for GPU snapshotting (`nvidia_snapshot`), instance listing (`_registry_instances`), and configuration lookup (`_find_config`).
-2. The `resolve` method is the entry point, first calling `self.snapshot()` to get the current GPU state.
-3. It then calls `self._describe()` to output a summary of GPU holders and available servers.
-4. `self._choices()` generates a list of possible actions based on the snapshot and servers.
-5. If `self.interactive` is False, it automatically selects a choice (prioritizing an existing matching server, otherwise defaulting to partial load) and calls `self._run()`.
-6. If interactive, it prompts the user via `self.ask()` to select an option, and then calls `self._run()` with the selected choice.
+1. `GpuAdvisor.__init__` is called, setting up dependencies like `loader` (defaulting to `ai/services/engine_manager.py.EngineManager.load_model_instance`), `snapshot` (defaulting to `gpu_snapshot`), and `instances` (defaulting to `_registry_instances`).
+2. `_registry_instances` calls `ai/services/directory_manager.py.DirectoryManager` to get the PID directory and then uses `ai/services/process_manager.py.ProcessManager.list_instances` to populate the list of running JARVIS instances.
 
-### Loading Partially on GPU
-1. `load_partial` calls `_upper_bound` to determine the maximum possible GPU layers based on free memory.
-2. `_upper_bound` calculates a theoretical maximum layer count, constrained by the model's layer count and available free memory.
-3. `_partial` performs a binary search between 0 and the calculated `top` layers, calling `_try_layers` for each midpoint.
-4. `_try_layers` attempts to load the model with the specified layers using `self.loader`. If it fails with `GpuMemoryError`, it records the failure and returns `None`.
-5. The binary search refines the best fit, eventually returning the best-fitting loaded model or raising the initial error if even CPU-only fails.
+### Determining GPU State
+1. `gpu_snapshot` calls `nvidia_snapshot` (for NVIDIA) or `amd_snapshot` (for AMD, Windows only) to get a `GpuSnapshot`.
+2. `nvidia_snapshot` executes `nvidia-smi` to query free/total memory and processes using the first NVIDIA GPU.
+3. `amd_snapshot` (if on Windows) calls `ai/services/amd_gpu.py.amd_gpu.adapters()` to find the largest AMD GPU and then uses `ai/services/amd_gpu.py.amd_gpu.processes()` to list holders.
 
-### Using a Remote Server
-1. `_choices` iterates through available servers found via `self.instances()`.
-2. If a server matches the model key via `self._same_model`, a "Use the running server: it already has this model" choice is created.
-3. For all servers, choices are created to either use the server as-is or ask it to switch to the current model, potentially with `on_busy` set to "wait" or "force".
-4. `_via_server` constructs a client configuration using `ai.services.local_server.client_config` and loads the model via `self.loader`.
+### Resolving Memory Error
+1. `resolve` is called with a `GpuMemoryError`.
+2. `_describe` is called to print a summary of GPU usage, listing processes and available servers.
+3. `_choices` generates a list of `Choice` objects: options to use a server, or to attempt partial loading via `_partial`.
+4. If `interactive` is False, `resolve` automatically selects a choice based on `auto_server` and executes it via `_run`.
+5. If `interactive` is True, the user is prompted via `self.ask` to select an option, which is then executed via `_run`.
+6. `_partial` calculates the upper bound using `_upper_bound` (which reads model metadata via `llama_cpp` if available) and then performs a binary search using `_try_layers` to find the maximum number of layers that fit, finally returning the best loaded model.
 
 ## Changing it
-### Changing the default GPU snapshot mechanism
-1. Modify the `snapshot` argument in `GpuAdvisor.__init__` to pass a custom callable.
-2. Ensure the custom callable returns a `GpuSnapshot` or `None` to match the expected interface.
-3. If the custom snapshot relies on external state, ensure that state is managed correctly across calls to `resolve`.
+### Adjusting GPU Snapshot Sources
+1. Modify `gpu_snapshot` to prioritize a different GPU type or add logic for other hardware.
+2. Update `nvidia_snapshot` if the `nvidia-smi` command arguments or expected output format change.
+3. Update `amd_snapshot` if the logic for selecting the "biggest AMD GPU" needs refinement.
 
-### Adjusting the partial load memory calculation
-1. Modify the `PARTIAL_HEADROOM` class attribute in `GpuAdvisor`.
-2. Update the logic within `_upper_bound` if the relationship between free memory and layer capacity needs refinement beyond the current calculation.
+### Changing Partial Load Strategy
+1. Modify `GpuAdvisor.PARTIAL_HEADROOM` to change the memory allocation strategy for layers.
+2. Adjust `_upper_bound` to change how layer count is estimated from model metadata or free memory.
+3. Modify `_try_layers` to change the configuration passed to the `loader` when setting `n_gpu_layers`.
 
 ## Contracts & pitfalls
-- The `_try_layers` method relies on `self.loader` raising `GpuMemoryError` specifically when a load fails due to insufficient VRAM for the specified layers.
-- The binary search in `_partial` requires that if a load succeeds for `N` layers, it must also succeed for any number of layers less than `N`.
-- `_unload` must be called correctly after a successful partial load attempt if a larger attempt is needed, to free memory before the next test.
-- The `_registry_instances` relies on `ai.services.directory_manager.DirectoryManager` and `ai.services.process_manager.ProcessManager` to correctly list running JARVIS instances.
-- `_same_model` relies on `ai.services.local_server.same_model` to correctly compare model keys and configurations.
+- The `GpuAdvisor` relies on external system commands (`nvidia-smi`) succeeding; failure results in `None` snapshots.
+- `_block_count` relies on `llama_cpp` being available and the GGUF metadata structure being present.
+- The binary search in `_partial` assumes that if a load fails for `N` layers, it will also fail for `N+1` layers.
+- `_unload` attempts to call an `unload` method on the loaded LLM; if this fails, it logs a debug message but continues.
+- The `_same_model` check relies on `ai/services/local_server.py.same_model` correctly comparing model keys.
 
 ## Configuration
 No configuration.

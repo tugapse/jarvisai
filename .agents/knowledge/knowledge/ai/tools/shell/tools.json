@@ -1,0 +1,35 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/shell/tools.py",
+    "doc_path": "/ai/tools/shell/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the `execute_command` tool, designed to run shell commands in a non-interactive manner within the project environment. It handles command execution, path resolution, and timeout management, ensuring that commands do not hang waiting for user input. It utilizes a specific non-interactive environment configuration to force tools like pagers and editors to operate silently."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/shell/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "PAGER",
+      "GIT_PAGER",
+      "GIT_TERMINAL_PROMPT",
+      "GIT_EDITOR",
+      "DEBIAN_FRONTEND",
+      "PIP_NO_INPUT",
+      "CI",
+      "LC_MESSAGES",
+      "LANG"
+    ],
+    "external_dependencies": [
+      "subprocess"
+    ],
+    "has_side_effects": true
+  }
+}

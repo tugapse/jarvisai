@@ -1,34 +1,62 @@
-## 1. Overview & Purpose
-| Component | Source File |
-| :--- | :--- |
-| **main** | [ai/main.py](/ai/main.py) |
+# ai/main.py (`ai/main.py`)
 
-This component serves as the primary entry point and orchestrator for the entire JARVIS system. Its core responsibility is to bootstrap the application, manage the lifecycle of its various sub-systems, and handle command-line interactions. It initializes necessary services like `DirectoryManager` and `ProcessManager`, loads configuration, and manages the main execution loop, whether it be an interactive chat session, a background service, or a maintenance task.
+This file serves as the primary entry point for the JARVIS system, handling argument parsing, dependency checks, configuration loading, and orchestrating the main execution loop or maintenance tasks.
 
-Architecturally, `main` acts as the root controller. It coordinates high-level operations by calling initialization routines on components like [ai/config.md] for settings, [ai/services/directory_manager.md] for file system interaction, and [ai/program.md] to manage the core operational logic. It also sets up signal handlers to ensure graceful shutdown across all running processes.
+## Look here to
+- how to determine the project version from `pyproject.toml`
+- what modules are required for the system to run (dependency check)
+- how to initiate the system in server mode versus chat mode
+- where to find the main execution flow for the chat interface
+- how to handle graceful shutdown signals (SIGINT/SIGTERM)
 
-## 2. Public API & Interfaces
-| Entity | Type | Description |
-| :--- | :--- | :--- |
-| `get_project_version()` | Function | Reads and returns the project version string from `pyproject.toml`, with fallback logic. |
-| `check_dependencies()` | Function | Performs a diagnostic check to ensure all required external Python modules are installed, exiting if any are missing. |
-| `hack_warnings()` | Function | Configures the runtime environment by setting specific environment variables and filtering warnings from third-party libraries. |
-| `load_args()` | Function | Parses command-line arguments using `argparse`, providing a descriptive help message based on the current version. |
-| `_instance_mode()` | Function | Determines the operational mode of the running instance (e.g., "chat", "server", "agent") based on parsed arguments. |
-| `signal_exit_code()` | Function | Calculates the appropriate exit code upon receiving a system signal, distinguishing between interrupted and normal server shutdowns. |
-| `run()` | Function | The main execution loop that orchestrates dependency checks, configuration loading, and delegates control to the appropriate operational path. |
+## Not here
+- The specific logic for managing file system operations: see [ai/services/directory_manager.md](/ai/services/directory_manager.md).
+- The logic for managing background processes: see [ai/services/process_manager.md](/ai/services/process_manager.md).
+- The definition of configuration settings: see [ai/config.md](/ai/config.md).
+- The command-line argument parsing implementation: see [ai/cli_args.md](/ai/cli_args.md).
 
-## 3. Implementation Details & Side Effects
-- **Core Logic:** The `run` function executes a sequence: argument parsing $\rightarrow$ dependency validation $\rightarrow$ warning suppression $\rightarrow$ configuration loading $\rightarrow$ initialization of `Program` and managers $\rightarrow$ mode detection $\rightarrow$ execution path selection (maintenance, server, or interactive run). Signal handlers are registered to intercept `SIGINT` and `SIGTERM` for controlled termination.
-- **Side Effects:** Interacts with the filesystem (reading `pyproject.toml`), modifies global state (via `os.environ` and `logging` configuration), and controls process termination (`sys.exit`).
-- **Error Handling:** Catches general exceptions in `run()`, printing detailed tracebacks only if the `debug_console` flag is set; otherwise, it prints a generic error message and exits with code 1.
+## How it works
+### Initial Setup and Versioning
+1. `get_project_version()` reads `pyproject.toml` to set `__version__`.
+2. `check_dependencies()` verifies required modules (`colorama`, `prompt_toolkit`, `requests`) and exits if any are missing.
+3. `hack_warnings()` sets environment variables and configures logging to suppress third-party noise.
+4. `load_args()` parses command line arguments using `ai.cli.parse_args`.
+5. `ProgramConfig.load(args=args)` loads the system configuration based on parsed arguments.
+6. `Program()` and `prog.load_config(args=args)` initialize the core program object.
 
-## 4. Dependencies & Configuration
-**Environment & Configuration:**
-- `TQDM_DISABLE` — Used to suppress progress bar noise from the `tqdm` library.
-- `BITSANDBYTES_NOWELCOME` — Used to suppress welcome messages from the `bitsandbytes` library.
-- `TRANSFORMERS_VERBOSITY` — Controls the verbosity level for the Hugging Face Transformers library.
+### Maintenance/Service Mode Flow
+1. If `args.build_knowledge` is set, `ai.cli.knowledge_view.busy.start` is called to show preparation status.
+2. If `args.service_run` is set, `ai.system_service.runner.prepare` is called.
+3. `ProcessManager.set_state` is configured based on `_instance_mode(args, maintenance_keys)`.
+4. `ProcessManager.start()` is called, leading to the execution of maintenance tasks via `cli_args_processor.parse_args`.
+5. If `is_server` is true, `prog.modules.load_all()` is called, and the system reports being online.
+6. The process exits with code 0.
 
-**Module Dependencies:**
-- **Standard/External:** `os`, `sys`, `importlib.util`, `argparse`, `warnings`, `logging`, `traceback`, `time`, `signal`, `gc`, `re`, `pathlib`.
-- **Internal:** [ai/services/directory_manager.md], [ai/services/process_manager.md], [ai/config.md], [ai/entities/model_enums.md], [ai/functions.md], [ai/color.md], [ai/cli/knowledge_view.md], [ai/cli_args.md], [ai/program.md], [ai/system_service/runner.md].
+### Standard Chat/Agent Flow
+1. `ProcessManager.set_state` is configured based on `_instance_mode(args, maintenance_keys)`.
+2. `ProcessManager.start()` is called.
+3. Logging flags (`func.LOCK_LOG`, `func.LOCK_DEBUG`) are set based on `args.print_log` and `args.debug_console`.
+4. If maintenance keys are not present, `prog.init_config(args=args)` and `prog.init_program()` are called.
+5. `ProcessManager.set_state("activity", "ready")` is set.
+6. `cli_args_processor.parse_args` is called, which leads to `prog.run()`.
+7. Upon completion or error, `prog.shutdown()` and `process_manager.shutdown()` are called in the `finally` block.
+
+## Changing it
+### Modifying Startup Behavior for Knowledge Building
+1. Modify the condition checking for `args.build_knowledge` within `run()` to trigger different setup routines.
+2. Update the call to `ai.cli.knowledge_view.busy.start` if a different preparation message is required.
+3. Ensure `ProcessManager.set_state` correctly reflects the "knowledge" mode if the logic is altered.
+
+### Altering Signal Handling for Shutdown
+1. Modify the `shutdown_handler` function to change the exit code logic, specifically the condition for `serving`.
+2. Update the call to `signal.signal(signal.SIGINT, shutdown_handler)` if different signals need to be trapped.
+3. Verify that `prog.shutdown()` is called correctly in the `finally` block for non-server processes.
+
+## Contracts & pitfalls
+- The system relies on `ai.config.ProgramConfig.load(args=args)` being called before any other component relies on loaded settings.
+- Signal handlers (`shutdown_handler`) must correctly determine if the process is a server (`serving=True`) to return exit code 0 instead of `128 + signal_number`.
+- The `ProcessManager.set_state` relies on the `maintenance_keys` list to correctly classify the running instance mode.
+- If an exception occurs outside of `SystemExit` or `KeyboardInterrupt`, the system defaults to exiting with code 1, unless `args.debug_console` is true, in which case a full traceback is printed.
+
+## Configuration
+No configuration.

@@ -1,0 +1,61 @@
+{
+  "source_path": "/ai/tools/search/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/search/__init__.py#CATEGORY",
+      "label": "Constant",
+      "name": "CATEGORY",
+      "parent": "",
+      "signature": "CATEGORY = \"search\"",
+      "description": "Defines the category identifier for search tools, which is used for grouping and identification within the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/search/__init__.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"Find files and text across the whole project, or lines inside one file.\"",
+      "description": "Provides a human-readable summary of the functionality offered by the search tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/search/__init__.py#ORDER",
+      "label": "Constant",
+      "name": "ORDER",
+      "parent": "",
+      "signature": "ORDER = 20",
+      "description": "Specifies the execution order of search tools relative to other tool categories, where a lower number typically indicates earlier execution.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/search/__init__.py#TOOLS",
+      "label": "Constant",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [smart_search, grep_file]",
+      "description": "Aggregates the specific search functions available, listing them in the order they should be considered by the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

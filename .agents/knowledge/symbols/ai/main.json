@@ -2,26 +2,26 @@
   "source_path": "/ai/main.py",
   "symbols": [
     {
-      "id": "src/ai/main.py#get_project_version",
+      "id": "ai/main.py#get_project_version",
       "label": "Function",
       "name": "get_project_version",
       "parent": "",
       "signature": "def get_project_version() -> str:",
-      "description": "Reads the project version from the pyproject.toml file, attempting to locate it relative to the current execution context or within a bundled environment. It extracts the version string using regex, falling back to '0.0.0-dev' if the file or the version key is missing.",
+      "description": "Reads the project version from the pyproject.toml file by navigating up from the current file's directory. It extracts the version string using regex, providing fallback identifiers if the file or version key is missing.",
       "params": {},
       "returns": "The project version string or a fallback identifier.",
       "raises": [],
-      "side_effects": "Reads the pyproject.toml file from disk or bundle path.",
+      "side_effects": "Reads the pyproject.toml file from disk.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#__version__",
+      "id": "ai/main.py#__version__",
       "label": "Variable",
       "name": "__version__",
       "parent": "",
       "signature": "__version__ = get_project_version()",
-      "description": "Stores the determined project version string, calculated by calling get_project_version().",
+      "description": "Stores the determined version string of the project, obtained by calling get_project_version().",
       "params": {},
       "returns": "",
       "raises": [],
@@ -32,12 +32,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#__logo",
+      "id": "ai/main.py#__logo",
       "label": "Variable",
       "name": "__logo",
       "parent": "",
       "signature": "__logo = func.get_logo_asci()",
-      "description": "Stores the ASCII logo string obtained by calling func.get_logo_asci().",
+      "description": "Stores the ASCII logo string retrieved from the functions module.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -48,44 +48,40 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#check_dependencies",
+      "id": "ai/main.py#check_dependencies",
       "label": "Function",
       "name": "check_dependencies",
       "parent": "",
       "signature": "def check_dependencies():",
-      "description": "Performs a diagnostic boot check to ensure required external Python modules are available. It checks for 'colorama', 'prompt_toolkit', and 'requests'; if any are missing, it prints an error message and terminates the program with exit code 1.",
+      "description": "Performs a diagnostic boot check by verifying the presence of core required Python modules (colorama, prompt_toolkit, requests). If any module is missing, it prints an error and terminates the program.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Prints to console; calls sys.exit(1) if dependencies are missing.",
-      "calls": [
-        "importlib.util.find_spec"
-      ],
+      "side_effects": "Exits the program if dependencies are missing.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#hack_warnings",
+      "id": "ai/main.py#hack_warnings",
       "label": "Function",
       "name": "hack_warnings",
       "parent": "",
       "signature": "def hack_warnings():",
-      "description": "Configures the runtime environment to suppress noise from third-party libraries. It sets environment variables TQDM_DISABLE, BITSANDBYTES_NOWELCOME, and TRANSFORMERS_VERBOSITY, and configures logging filters for 'huggingface_hub' and 'torch.utils._pytree'.",
+      "description": "Suppresses library-specific noise and warnings during runtime by setting environment variables and configuring logging filters. It specifically targets noise from huggingface_hub and torch.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Modifies os.environ; configures logging levels and adds a custom logging filter.",
-      "calls": [
-        "_TorchPytreeEnumNoise"
-      ],
+      "side_effects": "Modifies environment variables and logging configurations.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#_TorchPytreeEnumNoise",
+      "id": "ai/main.py#_TorchPytreeEnumNoise",
       "label": "Class",
       "name": "_TorchPytreeEnumNoise",
       "parent": "",
       "signature": "class _TorchPytreeEnumNoise(logging.Filter):",
-      "description": "A logging filter designed to suppress a specific deprecation warning related to 'register_constant()' occurring within torch's pytree logging mechanism.",
+      "description": "A logging filter designed to suppress a specific deprecation warning from PyTorch related to 'register_constant()' on Enum subclasses.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -94,99 +90,114 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#_TorchPytreeEnumNoise.filter",
+      "id": "ai/main.py#filter",
       "label": "Method",
       "name": "_TorchPytreeEnumNoise.filter",
       "parent": "_TorchPytreeEnumNoise",
       "signature": "def filter(self, record: logging.LogRecord) -> bool:",
-      "description": "Filters log records, returning False if the message contains 'register_constant()', thereby dropping the specified warning.",
+      "description": "Determines whether a log record should be passed through the filter. It returns False if the message contains 'register_constant()'.",
       "params": {
         "record": "The logging record object"
       },
-      "returns": "True if the record should be processed, False otherwise.",
+      "returns": "Boolean indicating if the record should be kept.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#load_args",
+      "id": "ai/main.py#load_args",
       "label": "Function",
       "name": "load_args",
       "parent": "",
       "signature": "def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:",
-      "description": "Parses command-line arguments using argparse, generating a descriptive help message that includes the current project version and usage instructions. It returns both the ArgumentParser object and the resulting Namespace object.",
+      "description": "Parses command line arguments using ai.cli.parse_args, displaying a detailed usage message including the project version and available modes (chat, one-shot, agent, server). It checks for '-h' or '--help' flags to display the logo.",
       "params": {},
-      "returns": "A tuple containing the ArgumentParser and the parsed Namespace.",
+      "returns": "A tuple containing the ArgumentParser object and the parsed Namespace object.",
       "raises": [],
-      "side_effects": "Prints the logo if '-h' or '--help' is present; relies on ai.cli.parse_args for actual parsing.",
+      "side_effects": "Prints the logo if help is requested.",
       "calls": [
         "func.out"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#_instance_mode",
+      "id": "ai/main.py#_instance_mode",
       "label": "Function",
       "name": "_instance_mode",
       "parent": "",
       "signature": "def _instance_mode(args, maintenance_keys) -> str:",
-      "description": "Determines the operational mode of the running instance by checking specific attributes on the parsed arguments. It prioritizes 'server', then checks for any maintenance keys, then checks for 'agent' or 'resume'/'pipeline', defaulting to 'chat'.",
+      "description": "Determines the operational mode of the current instance based on the provided arguments. It checks sequentially for 'server', 'knowledge' build flags, maintenance keys, 'agent' flags, and defaults to 'chat'.",
       "params": {
-        "args": "The parsed command-line arguments Namespace",
-        "maintenance_keys": "A list of argument keys that indicate maintenance mode"
+        "args": "The parsed arguments namespace",
+        "maintenance_keys": "A list of keys indicating maintenance operations"
       },
-      "returns": "A string representing the instance mode ('server', 'maintenance', 'agent', or 'chat').",
+      "returns": "A string representing the instance mode ('server', 'knowledge', 'maintenance', 'agent', or 'chat').",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#signal_exit_code",
+      "id": "ai/main.py#_instance_command",
+      "label": "Function",
+      "name": "_instance_command",
+      "parent": "",
+      "signature": "def _instance_command(argv) -> str:",
+      "description": "Constructs a string representing the command line invocation of the instance by joining 'ai' with the provided command-line arguments.",
+      "params": {
+        "argv": "The list of command-line arguments passed to the script"
+      },
+      "returns": "A string representing the full command line.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/main.py#signal_exit_code",
       "label": "Function",
       "name": "signal_exit_code",
       "parent": "",
       "signature": "def signal_exit_code(signum: int, serving: bool = False) -> int:",
-      "description": "Calculates the appropriate system exit code based on the received signal number and whether the process is running as a server. It returns 0 if serving (normal stop), or 128 + signal number if not serving (interrupted).",
+      "description": "Calculates the appropriate exit code following a graceful shutdown. It returns 0 if the process is identified as a server, otherwise, it returns 128 plus the signal number, adhering to shell conventions for interrupted processes.",
       "params": {
         "signum": "The signal number received",
-        "serving": "Boolean indicating if the process is running as a server (default False)"
+        "serving": "Boolean indicating if the process is running as a server"
       },
-      "returns": "The calculated integer exit code.",
+      "returns": "The calculated exit code.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/main.py#run",
+      "id": "ai/main.py#run",
       "label": "Function",
       "name": "run",
       "parent": "",
       "signature": "def run():",
-      "description": "Executes the main orchestration sequence for the JARVIS system. It parses arguments, performs dependency and warning checks, loads configuration, initializes the Program and managers, sets up signal handlers for graceful shutdown, and then delegates control based on the determined operational mode (maintenance, server, or interactive chat/agent).",
+      "description": "Executes the main logic of the JARVIS system. It first loads arguments and handles special startup modes (knowledge build or service run). It then checks dependencies, suppresses warnings, loads configuration, initializes the Program object, and sets up signal handlers for graceful shutdown. Finally, it initializes managers, sets instance states, and enters either the maintenance/server mode or the standard chat/agent execution flow.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Interacts with filesystem (via config loading); modifies global state (logging, environment); controls process termination via sys.exit; registers signal handlers.",
+      "side_effects": "Modifies global state via ProcessManager; interacts with the console via func.log/func.out; exits the process upon completion or error.",
       "calls": [
         "load_args",
         "check_dependencies",
         "hack_warnings",
+        "func.get_logo_asci",
         "ProgramConfig.load",
         "Program.load_config",
-        "DirectoryManager",
         "ProcessManager.set_state",
         "ProcessManager.start",
         "func.log",
         "prog.shutdown",
         "gc.collect",
         "signal_exit_code",
-        "cli_args_processor.parse_args",
         "prog.init_config",
         "prog.init_program",
-        "prog.run"
+        "cli_args_processor.parse_args"
       ],
       "docstring_drift": ""
     }

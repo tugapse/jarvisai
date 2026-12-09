@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component, LLMParamsConfigurator, serves as a configuration utility responsible for standardizing and translating common LLM generation parameters across different model ecosystems. It maintains a registry of available properties and uses predefined maps to convert generic user inputs into the specific parameter names required by targets like Hugging Face or GGUF loaders. Its primary role is parameter translation and validation, ensuring compatibility before LLM inference begins."
+    "semantic_summary": "This component, LLMParamsConfigurator, serves as a configuration utility responsible for standardizing and transforming generic LLM generation parameters into formats specific to different model ecosystems. It maintains a registry of common parameters and maps them to library-specific names, such as those used by Hugging Face or GGUF loaders. Its primary function is to validate user inputs against known properties and ensure compatibility before passing them to downstream model execution logic."
   },
   "graph_edges": [
     {

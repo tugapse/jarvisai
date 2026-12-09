@@ -2,7 +2,7 @@
   "source_path": "/ai/modules/voice/speech_bridge.py",
   "symbols": [
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge",
       "label": "Class",
       "name": "SpeechBridge",
       "parent": "",
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge.__init__",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge.__init__",
       "label": "Constructor",
       "name": "SpeechBridge.__init__",
       "parent": "SpeechBridge",
       "signature": "def __init__(self, voice_module: Any, debug: bool = False):",
-      "description": "Initializes the SpeechBridge by setting up its internal state and references. It stores the provided voice module, sets the debug flag, and initializes buffers and regex patterns.",
+      "description": "Initializes the SpeechBridge by setting up internal state variables and storing the provided voice processing module. It initializes the buffer, sets the code block state to false, and populates a list of default announcements.",
       "params": {
         "voice_module": "An object conforming to the voice processing interface.",
         "debug": "If True, prints processed text chunks to the console for debugging (default False)."
@@ -33,12 +33,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge.feed",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge.feed",
       "label": "Method",
       "name": "SpeechBridge.feed",
       "parent": "SpeechBridge",
       "signature": "def feed(self, text: str):",
-      "description": "Feeds a chunk of text into the bridge for processing. It checks for code block delimiters (\"```\"), toggling the internal state accordingly. If code blocks are detected, it sends a random announcement upon entry. Otherwise, it processes the text chunk if not currently in a code block.",
+      "description": "Feeds a chunk of text into the bridge for processing. It checks for code block delimiters (```) to toggle the internal state. If no delimiters are found and the bridge is not in a code block, it processes the text chunk; otherwise, it handles the state change and sends a code block entry announcement.",
       "params": {
         "text": "The string chunk received from the source."
       },
@@ -46,17 +46,18 @@
       "raises": [],
       "side_effects": "",
       "calls": [
-        "SpeechBridge._send_to_voice"
+        "SpeechBridge._send_to_voice",
+        "SpeechBridge._process_text_chunk"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge._replace_path_for_voice",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge._replace_path_for_voice",
       "label": "Method",
       "name": "SpeechBridge._replace_path_for_voice",
       "parent": "SpeechBridge",
       "signature": "def _replace_path_for_voice(self, match):",
-      "description": "Transforms file paths found within text into a more natural phrasing suitable for voice synthesis. It specifically replaces internal path separators ('/') with spaces.",
+      "description": "Transforms file paths found in text into a more natural phrasing suitable for voice synthesis. It takes a regex match object and replaces internal slashes with spaces, prepending a comma.",
       "params": {
         "match": "The regex match object containing the path content."
       },
@@ -67,18 +68,18 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge._process_text_chunk",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge._process_text_chunk",
       "label": "Method",
       "name": "SpeechBridge._process_text_chunk",
       "parent": "SpeechBridge",
       "signature": "def _process_text_chunk(self, text: str):",
-      "description": "Cleans, transforms, and buffers a chunk of text before sending it to the voice module. It strips markdown headers and list markers, transforms file paths using _replace_path_for_voice, appends the result to the internal buffer, and then uses the sentence regex to find boundaries, sending complete sentence chunks to the voice module.",
+      "description": "Cleans, transforms, and buffers a chunk of text before sending it to the voice module. It strips markdown headers, bold/italic markers, and list markers. It then substitutes file paths using _replace_path_for_voice, appends the result to the buffer, and splits the buffer into sentence chunks based on the sentence regex, sending each complete chunk to the voice module.",
       "params": {
         "text": "The text chunk to be processed."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.buffer",
+      "side_effects": "",
       "calls": [
         "SpeechBridge._replace_path_for_voice",
         "SpeechBridge._send_to_voice"
@@ -86,53 +87,53 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge.flush",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge.flush",
       "label": "Method",
       "name": "SpeechBridge.flush",
       "parent": "SpeechBridge",
       "signature": "def flush(self):",
-      "description": "Sends any remaining text stored in the buffer to the voice module and subsequently clears the buffer. This method only sends text if the buffer contains content and the bridge is not currently inside a code block.",
+      "description": "Sends any remaining text stored in the internal buffer to the voice module if the buffer is not empty and the bridge is not currently inside a code block. After sending, it clears the buffer.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.buffer",
+      "side_effects": "",
       "calls": [
         "SpeechBridge._send_to_voice"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge._send_to_voice",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge._send_to_voice",
       "label": "Method",
       "name": "SpeechBridge._send_to_voice",
       "parent": "SpeechBridge",
       "signature": "def _send_to_voice(self, text: str):",
-      "description": "Cleans the provided text chunk by removing backticks and then passes the resulting string to the voice module's process_token method. If the debug flag is set, it logs the text using func.out.",
+      "description": "Cleans the provided text chunk by removing backticks and then passes the resulting string to the voice module's process_token method. If debugging is enabled, it logs the cleaned text using func.out.",
       "params": {
         "text": "The sentence or text chunk to be spoken."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "calls func.out if self.debug is True",
+      "side_effects": "",
       "calls": [
         "func.out",
-        "self.voice.process_token"
+        "SpeechBridge.voice.process_token"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/voice/speech_bridge.py#SpeechBridge.abort",
+      "id": "ai/modules/voice/speech_bridge.py#SpeechBridge.abort",
       "label": "Method",
       "name": "SpeechBridge.abort",
       "parent": "SpeechBridge",
       "signature": "def abort(self):",
-      "description": "Stops any ongoing speech synthesis by calling the abort method on the voice module and resets the internal state, clearing the buffer and setting the code block state to False.",
+      "description": "Stops any ongoing speech synthesis by calling the abort method on the injected voice module. It also resets the internal buffer and sets the code block state to false.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "mutates self.buffer, mutates self.in_code_block, calls self.voice.abort",
+      "side_effects": "",
       "calls": [
-        "self.voice.abort"
+        "SpeechBridge.voice.abort"
       ],
       "docstring_drift": ""
     }

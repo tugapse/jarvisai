@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the centralized definition point for custom exception hierarchies used across the server module. It establishes base classes like SessionError and ModelError, along with specific subclasses such as SessionNotFoundError and ModelLoadError. Its primary role is to provide structured error signaling for session management and model loading failures within the application architecture."
+    "semantic_summary": "This module defines a comprehensive hierarchy of custom exceptions for the server component, segregating errors into SessionError and ModelError families. It provides specific error types such as SessionNotFoundError for missing files, InvalidPathError for security boundary violations, and ModelBusyError for resource contention during model swaps. Its primary role is to establish a standardized, granular error contract for robust server-side operation."
   },
   "graph_edges": [
     {

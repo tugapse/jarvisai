@@ -1,0 +1,360 @@
+{
+  "source_path": "/ai/core/images/sprites.py",
+  "symbols": [
+    {
+      "id": "ai/core/images/sprites.py#SheetLayout",
+      "label": "Class",
+      "name": "SheetLayout",
+      "parent": "",
+      "signature": "class SheetLayout:",
+      "description": "Data structure defining the grid layout and animation sequence of frames within a sprite sheet. It holds the total number of rows and columns, along with tags defining animation ranges and a mapping from frame index to name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#WALK4",
+      "label": "Constant",
+      "name": "WALK4",
+      "parent": "",
+      "signature": "WALK4 = SheetLayout(rows=4, cols=4, tags=[...])",
+      "description": "A predefined SheetLayout instance representing the 4-walk LoRA's grid structure, defining specific animation tags for walking in various directions.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#SINGLE",
+      "label": "Constant",
+      "name": "SINGLE",
+      "parent": "",
+      "signature": "SINGLE = SheetLayout(rows=1, cols=1, tags=[...])",
+      "description": "A predefined SheetLayout instance representing a single-frame layout, typically used for idle or single-pose sprites.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#pixelate",
+      "label": "Function",
+      "name": "pixelate",
+      "parent": "",
+      "signature": "def pixelate(image: Image.Image, block: int, iterations: int = 4) -> Image.Image:",
+      "description": "Performs k-centroid downscaling on an image, where each block becomes a single pixel representing the mean color of two dominant clusters. It preserves the alpha channel for RGBA images.",
+      "params": {
+        "image": "The input image to be downscaled",
+        "block": "The size of the block (e.g., 4x4) used for downscaling",
+        "iterations": "The number of iterations for the centroid calculation, defaults to 4"
+      },
+      "returns": "The downscaled image in RGBA format",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#_background_color",
+      "label": "Function",
+      "name": "_background_color",
+      "parent": "",
+      "signature": "def _background_color(pixels: np.ndarray) -> np.ndarray:",
+      "description": "Determines the most common color present on the border pixels of an RGB(A) array. It coarsely bins the colors and returns the mean of the pixels matching the most common bin.",
+      "params": {
+        "pixels": "The numpy array representing the image pixels"
+      },
+      "returns": "A numpy array representing the average background color",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#remove_background",
+      "label": "Function",
+      "name": "remove_background",
+      "parent": "",
+      "signature": "def remove_background(image: Image.Image, tolerance: float = 48.0) -> Image.Image:",
+      "description": "Makes the background of an image transparent by performing a flood fill starting from all border pixels. It propagates transparency to any pixel within the specified RGB distance tolerance of the border's dominant color.",
+      "params": {
+        "image": "The input image",
+        "tolerance": "The maximum RGB distance allowed for a pixel to be considered background, defaults to 48.0"
+      },
+      "returns": "The image with the background set to transparent",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#reduce_palette",
+      "label": "Function",
+      "name": "reduce_palette",
+      "parent": "",
+      "signature": "def reduce_palette(image: Image.Image, colors: int) -> Image.Image:",
+      "description": "Limits the number of colors used in the opaque pixels of an image to a specified maximum count. Transparency information is preserved during this process.",
+      "params": {
+        "image": "The input image",
+        "colors": "The maximum number of colors to retain"
+      },
+      "returns": "The image with a reduced color palette",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#frames_of",
+      "label": "Function",
+      "name": "frames_of",
+      "parent": "",
+      "signature": "def frames_of(image: Image.Image, layout: SheetLayout) -> List[Image.Image]:",
+      "description": "Divides a single sprite sheet image into individual frames based on the dimensions specified by the provided SheetLayout.",
+      "params": {
+        "image": "The complete sprite sheet image",
+        "layout": "The SheetLayout defining the grid structure"
+      },
+      "returns": "A list of individual frame images",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#aseprite_json",
+      "label": "Function",
+      "name": "aseprite_json",
+      "parent": "",
+      "signature": "def aseprite_json(image_name: str, size: Tuple[int, int], layout: SheetLayout, duration_ms: int = 150) -> dict:",
+      "description": "Generates a JSON structure compatible with Aseprite, detailing the coordinates and dimensions of each frame within a sprite sheet, along with animation tag metadata.",
+      "params": {
+        "image_name": "The name of the image file",
+        "size": "A tuple containing the total width and height of the sprite sheet",
+        "layout": "The SheetLayout defining frame positions and animation tags",
+        "duration_ms": "The duration in milliseconds for each frame, defaults to 150"
+      },
+      "returns": "A dictionary conforming to the Aseprite JSON format",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#make_sheet",
+      "label": "Function",
+      "name": "make_sheet",
+      "parent": "",
+      "signature": "def make_sheet(raw: Image.Image, layout: SheetLayout, block: int, colors: int = 24, tolerance: float = 48.0) -> Image.Image:",
+      "description": "Transforms raw diffusion model output into a final, pixel-perfect RGBA sprite sheet. It first pixelates the raw image, then extracts and cleans individual frames by removing backgrounds, assembles them onto a canvas according to the layout, and finally reduces the color palette.",
+      "params": {
+        "raw": "The raw diffusion output image",
+        "layout": "The SheetLayout defining the frame grid",
+        "block": "The block size for k-centroid downscaling",
+        "colors": "The maximum number of colors to use in the final sheet, defaults to 24",
+        "tolerance": "The tolerance used during background removal, defaults to 48.0"
+      },
+      "returns": "The final, processed sprite sheet image",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "pixelate",
+        "frames_of",
+        "remove_background",
+        "reduce_palette"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#upscale",
+      "label": "Function",
+      "name": "upscale",
+      "parent": "",
+      "signature": "def upscale(image: Image.Image, factor: int) -> Image.Image:",
+      "description": "Enlarges an image using nearest-neighbor resampling, which is suitable for preview generation to maintain sharp pixel art characteristics.",
+      "params": {
+        "image": "The image to be enlarged",
+        "factor": "The scaling factor"
+      },
+      "returns": "The enlarged image",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#count_colors",
+      "label": "Function",
+      "name": "count_colors",
+      "parent": "",
+      "signature": "def count_colors(image: Image.Image) -> int:",
+      "description": "Calculates the total number of unique opaque colors present in an image by analyzing its RGBA data.",
+      "params": {
+        "image": "The image to analyze"
+      },
+      "returns": "The count of unique opaque colors",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#cut_out",
+      "label": "Function",
+      "name": "cut_out",
+      "parent": "",
+      "signature": "def cut_out(image: Image.Image, tolerance: float = 40.0) -> Optional[Image.Image]:",
+      "description": "Isolates the character from an image by first removing the background and then cropping the resulting image to the bounding box of the remaining opaque pixels. Returns None if no opaque pixels remain.",
+      "params": {
+        "image": "The input image frame",
+        "tolerance": "The tolerance used for background removal, defaults to 40.0"
+      },
+      "returns": "The cropped image of the character, or None if the image is entirely background",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "remove_background"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#_to_art",
+      "label": "Function",
+      "name": "_to_art",
+      "parent": "",
+      "signature": "def _to_art(image: Image.Image, scale: float) -> Image.Image:",
+      "description": "Converts a high-resolution image frame into an art-pixel representation. It first performs k-centroid downscaling based on the inverse of the scale factor, and then resizes the resulting small image to the target art size using nearest-neighbor interpolation.",
+      "params": {
+        "image": "The input image frame",
+        "scale": "The target scaling factor"
+      },
+      "returns": "The scaled and pixelated art image",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "pixelate"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#_anchor_x",
+      "label": "Function",
+      "name": "_anchor_x",
+      "parent": "",
+      "signature": "def _anchor_x(frame: Image.Image) -> int:",
+      "description": "Calculates the horizontal anchor point for a frame, which is determined by finding the mean column index of the pixels within the lower 40% of the frame's alpha channel. This ensures consistent centering based on the character's legs.",
+      "params": {
+        "frame": "The image frame to anchor"
+      },
+      "returns": "The calculated horizontal anchor coordinate",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#assemble_table",
+      "label": "Function",
+      "name": "assemble_table",
+      "parent": "",
+      "signature": "def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, height: int = 100, colors: int = 32, tolerance: float = 40.0, ground: int = 4) -> Tuple[Image.Image, SheetLayout]:",
+      "description": "Assembles a complete character sprite table from a dictionary of actions, where each action contains a list of frames. It processes each frame by cutting it out, scaling it to a target height (based on the median height of the first action's frames), and positioning it on a grid, ensuring feet rest on a common ground line. It returns the final sprite sheet and its corresponding SheetLayout.",
+      "params": {
+        "actions": "A dictionary mapping action names to lists of input frames",
+        "cell": "The size of the cell in pixels",
+        "height": "The target height for standing poses in art pixels",
+        "colors": "The maximum number of colors to use in the final sheet",
+        "tolerance": "The tolerance used for background removal",
+        "ground": "The vertical offset (in pixels) where character feet should rest from the cell bottom"
+      },
+      "returns": "A tuple containing the final sprite sheet image and its SheetLayout",
+      "raises": [
+        "ValueError when no character is found in the generated frames (all background)"
+      ],
+      "side_effects": "",
+      "calls": [
+        "cut_out",
+        "_to_art",
+        "_anchor_x",
+        "reduce_palette"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#mirror_rows",
+      "label": "Function",
+      "name": "mirror_rows",
+      "parent": "",
+      "signature": "def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = \"_left\") -> Tuple[Image.Image, SheetLayout]:",
+      "description": "Creates an expanded sprite sheet by appending a horizontally flipped copy of every existing row below the original sheet. This allows for mirrored animations, and updates the SheetLayout tags accordingly.",
+      "params": {
+        "sheet": "The original sprite sheet image",
+        "layout": "The SheetLayout of the original sheet",
+        "suffix": "The suffix to append to the new animation tags, defaults to '_left'"
+      },
+      "returns": "A tuple containing the new, doubled sprite sheet and the updated SheetLayout",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#preview_gif",
+      "label": "Function",
+      "name": "preview_gif",
+      "parent": "",
+      "signature": "def preview_gif(sheet: Image.Image, layout: SheetLayout, path: str, scale: int = 2, duration_ms: int = 150, background=(40, 44, 52, 255)) -> None:",
+      "description": "Generates an animated GIF preview from a completed sprite sheet and its layout. It iterates through the animation tags, creating a canvas for each time step, pasting the corresponding frame from the sheet, upscaling it, and saving the sequence to the specified path.",
+      "params": {
+        "sheet": "The final sprite sheet image",
+        "layout": "The SheetLayout defining animation sequences",
+        "path": "The file path where the GIF should be saved",
+        "scale": "The scaling factor for the preview, defaults to 2",
+        "duration_ms": "The duration of each frame in the GIF, defaults to 150",
+        "background": "The background color for the GIF canvas, defaults to (40, 44, 52, 255)"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Writes a GIF file to the specified path",
+      "calls": [
+        "upscale"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#ACTIONS",
+      "label": "Variable",
+      "name": "ACTIONS",
+      "parent": "",
+      "signature": "ACTIONS: Dict[str, List[str]] = { ... }",
+      "description": "A dictionary defining predefined character actions. The keys are action names (e.g., 'idle', 'walk'), and the values are lists of descriptive prompts used to generate the corresponding frames.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/sprites.py#DEFAULT_TABLE_ACTIONS",
+      "label": "Variable",
+      "name": "DEFAULT_TABLE_ACTIONS",
+      "parent": "",
+      "signature": "DEFAULT_TABLE_ACTIONS = (\"idle\", \"run\", \"attack\", \"jump\")",
+      "description": "A tuple containing the default set of action names that should be included when assembling a character sprite table.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

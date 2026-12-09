@@ -1,23 +1,23 @@
 {
   "component": {
-    "name": "commands.py",
+    "name": "commands",
     "source_path": "/ai/agents/chat_ui/commands.py",
     "doc_path": "/ai/agents/chat_ui/commands.json",
-    "type": "script"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This component defines the core slash commands for the agent chat UI, acting as the primary command dispatcher. It handles user interactions such as session management (/resume), model switching (/model), memory operations (/memory), and pipeline navigation (/pipeline). It integrates with various sub-modules to manage state, rendering, and external configuration settings for the chat application.",
-    "semantic_summary": "This component defines the core slash commands for the agent chat UI, acting as the primary command dispatcher. It handles user interactions such as session management (/resume), model switching (/model), memory operations (/memory), and pipeline navigation (/pipeline). It integrates with various sub-modules to manage state, rendering, and external configuration settings for the chat application."
+    "semantic_summary": "This module defines the core command structure and handlers for the agent chat UI, providing user interaction points like session management, model switching, and pipeline navigation. It orchestrates UI state changes by calling methods on the AgentChatApp instance. It manages command discovery, including loading dynamic shortcuts from external pipeline JSON files via DirectoryManager. The component heavily relies on internal services for memory access and configuration.",
+    "semantic_summary": "This module defines the core command structure and handlers for the agent chat UI, providing user interaction points like session management, model switching, and pipeline navigation. It orchestrates UI state changes by calling methods on the AgentChatApp instance. It manages command discovery, including loading dynamic shortcuts from external pipeline JSON files via DirectoryManager. The component heavily relies on internal services for memory access and configuration."
   },
   "graph_edges": [
     {
       "source": "/ai/agents/chat_ui/commands.py",
-      "target": "/ai/agents/chat_ui/app.json",
+      "target": "/ai/agents/chat_ui/renderer.json",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/chat_ui/commands.py",
-      "target": "/ai/agents/chat_ui/renderer.json",
+      "target": "/ai/agents/chat_ui/app.json",
       "relation": "imports"
     },
     {

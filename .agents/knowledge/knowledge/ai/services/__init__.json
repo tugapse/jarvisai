@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the package initializer for the 'services' directory within the AI stack. Its primary role is structural, defining the directory as an importable Python package. It contains no executable logic or runtime flow, acting purely as a namespace definition point for service discovery within the system architecture."
+    "semantic_summary": "This module serves purely as a package initializer for the 'services' directory within the application structure. Its primary role is to define the directory as an importable Python package, enabling other parts of the system to access service components. It contains no executable logic, runtime flow, or configuration definitions, acting solely as a structural marker for module discovery."
   },
   "graph_edges": [
     {

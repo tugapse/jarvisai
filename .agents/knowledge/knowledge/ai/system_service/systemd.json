@@ -6,26 +6,29 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the ServiceBackend interface to manage a JARVIS service specifically as a systemd user service on Linux. It handles the full lifecycle, including rendering the unit file, installing/uninstalling the service, and querying its status via systemctl. It interacts heavily with systemd utilities to ensure the service runs correctly under the user's session, including enabling linger for boot-time startup."
+    "semantic_summary": "This component implements the ServiceBackend interface to manage a Jarvis service as a user-level systemd service on Linux. It handles the rendering of the service unit file, installation, enabling, and status checking via systemctl and loginctl. It is responsible for ensuring the service starts correctly, including enabling user session lingering for boot-time startup."
   },
   "graph_edges": [
     {
       "source": "/ai/system_service/systemd.py",
-      "target": "/ai/system_service/base.py",
+      "target": "/ai/system_service/base.json",
       "relation": "imports"
     },
     {
       "source": "/ai/system_service/systemd.py",
-      "target": "/ai/system_service/launcher.py",
+      "target": "/ai/system_service/launcher.json",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [
-      "XDG_CONFIG_HOME"
+      "XDG_CONFIG_HOME",
+      "RUNTIME_ENV"
     ],
     "external_dependencies": [
-      "subprocess"
+      "subprocess",
+      "pathlib",
+      "getpass"
     ],
     "has_side_effects": true
   }

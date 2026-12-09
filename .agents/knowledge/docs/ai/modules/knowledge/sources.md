@@ -1,49 +1,46 @@
 # Knowledge Sources (`src/ai/modules/knowledge/sources.py`)
 
-This file is responsible for defining the structure of knowledge sources and providing logic to parse and merge source entries from various configurations into a unified list of `SourceSpec` objects.
+This file is responsible for defining the structure of knowledge sources and providing logic to parse and merge source entries from various configuration points into a canonical list of `SourceSpec` objects.
 
 ## Look here to
-- how to parse a single configuration entry (string or dict) into a `SourceSpec`
-- how to merge multiple lists of source entries from different origins (config, CLI, etc.)
-- what the `SourceSpec` structure requires for an entry to be valid
-- how to determine the list of source IDs an agent is permitted to access (`agent_allowed_sources`)
+- How to convert a raw configuration entry (string or dict) into a `SourceSpec`?
+- Where are relative paths resolved against the project root?
+- How are duplicate source paths handled when merging multiple configuration groups?
+- How to determine the list of source IDs an agent is permitted to use?
+- What is the default behavior for an unknown `kind` in a source entry?
 
 ## Not here
-- The definition of source kinds (`auto`, `knowledge`, `docs`, `symbols`): defined as a tuple constant (`SOURCE_KINDS`).
-- The specific configuration keys used in `config.json` or the pipeline JSON: these are external inputs to `resolve_sources`.
-- The implementation details of the `ingest_knowledge` tool or server API: these are external data feeds.
+- The definition of the `working_directory` function: found in [ai/tools/base.md](/ai/tools/base.md).
+- The logging mechanism used for warnings: relies on `ai.functions.log`.
+- The structure of the pipeline JSON or CLI arguments that feed into `resolve_sources`.
 
 ## How it works
-### Resolving Merged Sources
-1. `resolve_sources` iterates through provided `groups` of source entries.
-2. For each `entry` in a `group`, `parse_source_entry` is called to convert it into a `SourceSpec`.
-3. If `spec` is invalid or its `path` is already in `seen_paths`, the entry is skipped.
-4. If the `spec.id` is already in `seen_ids`, a unique, suffixed ID is generated (e.g., `id-2`).
-5. The unique `spec` is added to the output list `out`, and its path and ID are recorded in `seen_paths` and `seen_ids`.
+### Merging all sources
+1. `resolve_sources` iterates through provided `groups` (which can be single entries or iterables).
+2. For each `entry` in a group, `parse_source_entry` is called to create a `SourceSpec`.
+3. If `parse_source_entry` returns a valid `spec`, it is checked against `seen_paths` and `seen_ids`.
+4. If the path is new, the ID is checked against `seen_ids`; if a collision occurs, the ID is suffixed (e.g., `id-2`) until a unique ID is found.
+5. The unique `spec` is added to the output list `out`.
 
-### Determining Agent Visibility
+### Determining agent allowed sources
 1. `agent_allowed_sources` checks if `agent_config` is provided.
 2. If provided, it retrieves the value associated with the "knowledge" key.
-3. If the value is a string, it is converted to a list containing that string.
-4. The resulting list of allowed source IDs is returned, or `None` if no knowledge configuration is present.
+3. If "knowledge" is present, it is converted to a list of strings and returned; otherwise, `None` is returned.
 
 ## Changing it
-### Modifying Path Resolution Behavior
-1. Change logic within `parse_source_entry` to alter how relative paths are resolved against `base_dir`.
-2. Update the logic handling paths starting with `@ROOT` in `parse_source_entry`.
-3. Ensure any changes to path handling are tested against the expected behavior of `os.path.normpath` and `os.path.abspath`.
+### Modifying path resolution logic
+1. Update `parse_source_entry` to change how paths starting with "@ROOT" are processed.
+2. Ensure any changes to path handling are tested against the expected behavior of `os.path.normpath` and `os.path.abspath`.
 
-### Changing Source ID Generation Logic
-1. Modify the ID collision resolution loop within `resolve_sources`.
-2. Adjust the suffixing logic (e.g., changing from `n=2` to another starting value).
-3. Ensure that the `SourceSpec` constructor is used correctly when a new ID is generated.
+### Changing ID collision resolution
+1. Modify the loop within `resolve_sources` to alter how duplicate IDs are suffixed (e.g., changing the suffix format from `-2` to something else).
+2. Verify that the logic correctly updates the `SourceSpec` object when a suffix is applied.
 
 ## Contracts & pitfalls
-- Paths in `SourceSpec` must be absolute after `parse_source_entry` completes, resolving against `base_dir` or `os.getcwd()`.
-- Duplicated paths are rejected; the first encountered entry for that path is kept.
-- Duplicated IDs are resolved by appending a numerical suffix (`-2`, `-3`, etc.) to the original ID.
-- `parse_source_entry` defaults to "auto" kind if the provided kind is unrecognized, logging a warning via `ai.functions.log`.
-- `agent_allowed_sources` returns `None` if the agent configuration lacks a "knowledge" key, meaning the agent sees all sources defined in the pipeline.
+- Paths starting with "@ROOT" are resolved relative to the project root, which is implicitly handled by the logic in `parse_source_entry`.
+- Duplicated paths are ignored; the first one encountered in the sequence of groups is kept.
+- Duplicated IDs for different paths will receive a numerical suffix (e.g., `id-2`).
+- The `kind` field defaults to "auto" if not specified in a dictionary entry.
 
 ## Configuration
 No configuration.

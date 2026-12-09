@@ -2,28 +2,32 @@
   "source_path": "/ai/modules/knowledge/multi.py",
   "symbols": [
     {
-      "id": "/ai/modules/knowledge/multi.py#project_labels",
+      "id": "ai/modules/knowledge/multi.py#project_labels",
       "label": "Function",
       "name": "project_labels",
       "parent": "",
       "signature": "def project_labels(projects: Iterable[str]) -> Dict[str, str]:",
-      "description": "Generates a short, unique label for each project path. If multiple projects share the same folder name, it uses the project slug from the registry to ensure uniqueness.",
+      "description": "Generates a short, unique label for each project path. It uses the folder name as the label unless two or more projects share the same folder name, in which case it uses the registry slug to ensure uniqueness.",
       "params": {
-        "projects": "An iterable collection of project paths"
+        "projects": "An iterable of project path strings"
       },
       "returns": "A dictionary mapping project paths to their unique labels",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "os.path.normpath",
+        "os.path.basename",
+        "project_slug"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge",
       "label": "Class",
       "name": "MultiProjectKnowledge",
       "parent": "",
       "signature": "class MultiProjectKnowledge:",
-      "description": "Provides a read-only view over the knowledge aggregated from multiple distinct projects. It implements the interface required by the orchestrator and ContextEnricher for querying across the entire repository structure.",
+      "description": "Provides a read-only view over the knowledge aggregated from multiple distinct projects. It acts as a unified interface for querying across the entire repository structure.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -32,14 +36,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.__init__",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.__init__",
       "label": "Constructor",
       "name": "MultiProjectKnowledge.__init__",
       "parent": "MultiProjectKnowledge",
       "signature": "def __init__(self, stores: Optional[Dict[str, Tuple[str, KnowledgeStore]]] = None):",
-      "description": "Initializes the MultiProjectKnowledge instance by storing the provided collection of project stores. It also initializes its internal tools.",
+      "description": "Initializes the MultiProjectKnowledge instance by setting up the internal dictionary of knowledge stores. It also initializes its associated tools.",
       "params": {
-        "stores": "A dictionary mapping project labels to a tuple containing the project path and its KnowledgeStore instance"
+        "stores": "A dictionary mapping labels to a tuple containing the project path and its KnowledgeStore instance"
       },
       "returns": "",
       "raises": [],
@@ -48,23 +52,23 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.from_registry",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.from_registry",
       "label": "Method",
       "name": "MultiProjectKnowledge.from_registry",
       "parent": "MultiProjectKnowledge",
       "signature": "def from_registry(cls, registry: Optional[KnowledgeRegistry] = None, db_path: Optional[str] = None, use_vectors: bool = False) -> \"MultiProjectKnowledge\":",
-      "description": "Loads the knowledge base by retrieving all registered projects from the provided KnowledgeRegistry. It iterates through projects, instantiates a KnowledgeStore for each, adds all registered sources, and collects stores into a new MultiProjectKnowledge instance.",
+      "description": "Loads the knowledge base by iterating over all registered projects in the provided registry. For each project, it instantiates a KnowledgeStore, adds all specified sources, and collects the resulting stores into a unified MultiProjectKnowledge instance.",
       "params": {
-        "registry": "The KnowledgeRegistry instance to load projects from, defaults to a new instance",
-        "db_path": "The database path to use for all KnowledgeStores",
+        "registry": "The KnowledgeRegistry instance to use, defaults to a new instance",
+        "db_path": "The database path to use for knowledge stores",
         "use_vectors": "A boolean indicating whether vector embeddings should be used"
       },
       "returns": "A new MultiProjectKnowledge instance containing the loaded stores",
       "raises": [],
-      "side_effects": "Logs warnings or errors if sources cannot be loaded due to missing files or other exceptions",
+      "side_effects": "Logs warnings for missing sources and errors for loading failures; creates KnowledgeStore instances",
       "calls": [
         "KnowledgeRegistry.projects",
-        "project_labels",
+        "KnowledgeRegistry.sources",
         "KnowledgeStore.__init__",
         "KnowledgeStore.add_source",
         "func.log",
@@ -73,14 +77,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.projects",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.projects",
       "label": "Method",
       "name": "MultiProjectKnowledge.projects",
       "parent": "MultiProjectKnowledge",
       "signature": "def projects(self) -> List[Dict[str, Any]]:",
-      "description": "Returns a list, one entry per project, detailing its label, path, and statistics such as component count, document count, and symbol count.",
+      "description": "Returns a list, one entry per project, detailing its label, path, and statistics about its loaded components and documentation.",
       "params": {},
-      "returns": "A list of dictionaries, each summarizing a project's knowledge state",
+      "returns": "A list of dictionaries, each summarizing a project",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -89,32 +93,32 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.resolve_project",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.resolve_project",
       "label": "Method",
       "name": "MultiProjectKnowledge.resolve_project",
       "parent": "MultiProjectKnowledge",
       "signature": "def resolve_project(self, name: Optional[str]) -> Optional[str]:",
-      "description": "Resolves a given name (which can be a label, folder name, or path) to the corresponding project label. The matching is case-insensitive and checks against stored labels and project paths.",
+      "description": "Determines the unique label associated with a given project name, path, or folder name. It performs a case-insensitive match against stored labels, paths, and base folder names.",
       "params": {
         "name": "The name or path to resolve"
       },
-      "returns": "The project label if a match is found, otherwise None",
+      "returns": "The corresponding project label, or None if no match is found",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge._selected",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge._selected",
       "label": "Method",
       "name": "MultiProjectKnowledge._selected",
       "parent": "MultiProjectKnowledge",
       "signature": "def _selected(self, project: Optional[str]) -> List[Tuple[str, str, KnowledgeStore]]:",
-      "description": "Determines which stores to query based on an optional project filter. If a project is specified, it resolves the label and returns only the corresponding store; otherwise, it returns all stores.",
+      "description": "Selects the relevant knowledge stores to query based on an optional project identifier. If a project is specified, it resolves the label and returns only the corresponding store; otherwise, it returns all stores.",
       "params": {
-        "project": "Optional project label or name to filter results by"
+        "project": "The project name or label to filter by, or None for all projects"
       },
-      "returns": "A list of tuples, each containing the project label, path, and KnowledgeStore instance",
+      "returns": "A list of tuples, each containing the label, path, and KnowledgeStore for the selected projects",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -123,31 +127,32 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.file_path",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.file_path",
       "label": "Method",
       "name": "MultiProjectKnowledge.file_path",
       "parent": "MultiProjectKnowledge",
       "signature": "def file_path(root: str, path: str) -> Optional[str]:",
-      "description": "Calculates the absolute file path corresponding to a knowledge path within a given project root. It uses project_path to find the relative location and constructs the absolute path using the root.",
+      "description": "Calculates the absolute file system path corresponding to a knowledge path within a given project root. It relies on project_path to resolve the relative path.",
       "params": {
         "root": "The root directory of the project",
-        "path": "The knowledge path"
+        "path": "The knowledge path to resolve"
       },
       "returns": "The absolute file path, or None if the path cannot be found",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "project_path"
+        "project_path",
+        "os.path.join"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.has_sources",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.has_sources",
       "label": "Method",
       "name": "MultiProjectKnowledge.has_sources",
       "parent": "MultiProjectKnowledge",
       "signature": "def has_sources(self) -> bool:",
-      "description": "Checks if the MultiProjectKnowledge instance contains any loaded stores, indicating that knowledge has been loaded.",
+      "description": "Checks if the MultiProjectKnowledge instance has loaded any knowledge stores, indicating that sources have been successfully loaded.",
       "params": {},
       "returns": "True if there are any loaded stores, False otherwise",
       "raises": [],
@@ -156,14 +161,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.stats",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.stats",
       "label": "Method",
       "name": "MultiProjectKnowledge.stats",
       "parent": "MultiProjectKnowledge",
       "signature": "def stats(self) -> Dict[str, Any]:",
       "description": "Aggregates statistics across all loaded projects, returning the total number of projects and the sum of components across all stores.",
       "params": {},
-      "returns": "A dictionary containing total project count and aggregated component count",
+      "returns": "A dictionary containing total project count and summed component count",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -172,14 +177,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.list_sources",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.list_sources",
       "label": "Method",
       "name": "MultiProjectKnowledge.list_sources",
       "parent": "MultiProjectKnowledge",
       "signature": "def list_sources(self) -> List[Dict[str, Any]]:",
-      "description": "Collects and returns a list of all sources from all registered projects, augmenting each source entry with its corresponding project label.",
+      "description": "Collects and returns a list of all sources from every loaded project. Each entry is enriched with the project's label.",
       "params": {},
-      "returns": "A list of dictionaries, each representing a source from a specific project",
+      "returns": "A list of dictionaries, where each dictionary represents a source from a project",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -188,19 +193,19 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.search",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.search",
       "label": "Method",
       "name": "MultiProjectKnowledge.search",
       "parent": "MultiProjectKnowledge",
       "signature": "def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None, project: Optional[str] = None) -> List[Dict[str, Any]]:",
-      "description": "Searches across all selected projects for the given query. It collects hits from each project, augments them with project label and absolute file path, sorts them by score, and returns the top results up to top_k.",
+      "description": "Searches for knowledge across one or more selected projects. It executes the search on each relevant store, merges the results, and returns the top results sorted by score.",
       "params": {
         "query": "The search string",
         "top_k": "The maximum number of results to return, defaults to 5",
-        "sources": "Optional iterable of source identifiers to search within",
-        "project": "Optional project label to restrict the search scope"
+        "sources": "An iterable of specific source identifiers to search",
+        "project": "An optional project name or label to restrict the search to"
       },
-      "returns": "A list of dictionaries containing the top search results",
+      "returns": "A list of dictionaries containing the top search hits, enriched with project label and absolute file path",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -211,17 +216,17 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge._first",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge._first",
       "label": "Method",
       "name": "MultiProjectKnowledge._first",
       "parent": "MultiProjectKnowledge",
       "signature": "def _first(self, project: Optional[str], fn: Callable[[KnowledgeStore], Any]) -> Tuple[Optional[str], Optional[str], Any, List[str]]:",
-      "description": "Finds the first project where the provided function returns a non-null result. It returns the details of that first successful result, along with a list of labels of all other projects that also returned a result.",
+      "description": "Finds the first project where a provided function returns a non-null result. It also tracks all other projects that returned a result, returning the details of the first match along with the list of 'also in' labels.",
       "params": {
-        "project": "Optional project label to filter the search",
+        "project": "The project to prioritize for the search",
         "fn": "A callable function that accepts a KnowledgeStore and returns a result"
       },
-      "returns": "A tuple containing the label, root path, result, and a list of other labels that also returned a result",
+      "returns": "A tuple containing the label, root path, the result from the first match, and a list of labels that also matched",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -230,31 +235,31 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.split_path",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.split_path",
       "label": "Method",
       "name": "MultiProjectKnowledge.split_path",
       "parent": "MultiProjectKnowledge",
       "signature": "def split_path(path: str) -> Tuple[Optional[str], str]:",
-      "description": "Parses a path string to determine if it is prefixed by a project identifier (e.g., 'project:src/x.py'). It returns the identified prefix (if any) and the remaining relative path.",
+      "description": "Parses a path string to determine if it contains a project prefix (e.g., 'project:src/x.py'). If a valid, non-absolute prefix is found, it splits the path into the prefix identifier and the remaining relative path.",
       "params": {
         "path": "The path string to analyze"
       },
-      "returns": "A tuple containing the project prefix (or None) and the relative path",
+      "returns": "A tuple containing the identified prefix (or None) and the remaining path string",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge._locate",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge._locate",
       "label": "Method",
       "name": "MultiProjectKnowledge._locate",
       "parent": "MultiProjectKnowledge",
       "signature": "def _locate(self, path: str, project: Optional[str], fn: Callable[[KnowledgeStore, str], Any]):",
-      "description": "Locates a resource by first splitting the path to check for a project prefix. If a prefix is found, it resolves the project label and then uses _first to execute the provided function against the relevant stores.",
+      "description": "Locates the appropriate project context for a given path by first attempting to split the path into a prefix. If a prefix is found and resolvable, it sets the project context before calling the provided function on the selected store(s).",
       "params": {
         "path": "The path to locate",
-        "project": "Optional project filter",
+        "project": "The project context to use, or None",
         "fn": "A callable function that accepts a KnowledgeStore and the relative path"
       },
       "returns": "",
@@ -268,20 +273,20 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.neighbors",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.neighbors",
       "label": "Method",
       "name": "MultiProjectKnowledge.neighbors",
       "parent": "MultiProjectKnowledge",
       "signature": "def neighbors(self, path: str, direction: str = \"both\", relation: Optional[str] = None, sources: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Optional[Dict[str, Any]]:",
-      "description": "Navigates the dependency graph for a given path across projects. It uses _locate to find the relevant store(s) and then calls the underlying store's neighbors method, returning the result augmented with project label and any 'also_in' list.",
+      "description": "Navigates the dependency graph for a given path across projects. It uses _locate to find the correct project context and then calls the neighbors method on the relevant store, returning the result enriched with project context.",
       "params": {
-        "path": "The path to query",
-        "direction": "The direction of the relationship ('in', 'out', or 'both'), defaults to 'both'",
-        "relation": "Optional relationship type",
-        "sources": "Optional iterable of source identifiers",
-        "project": "Optional project label to restrict the search"
+        "path": "The path to analyze",
+        "direction": "The direction of traversal ('in', 'out', or 'both'), defaults to 'both'",
+        "relation": "The specific dependency relation to check for",
+        "sources": "An iterable of specific source identifiers",
+        "project": "An optional project name or label to restrict the search"
       },
-      "returns": "A dictionary containing the neighbor information, or None if no result is found",
+      "returns": "A dictionary containing the neighbor information, or None if the path is not found in the knowledge base",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -291,38 +296,39 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.get_component",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.get_component",
       "label": "Method",
       "name": "MultiProjectKnowledge.get_component",
       "parent": "MultiProjectKnowledge",
       "signature": "def get_component(self, path: str, sources: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Optional[Dict[str, Any]]:",
-      "description": "Retrieves the knowledge card for a specific source file across projects. It uses _locate to find the relevant store and calls the store's get_component method, returning the result augmented with project label and 'also_in' information.",
+      "description": "Retrieves the knowledge card for a specific source file across projects. It uses _locate to establish the correct project context before calling the component retrieval method on the relevant store.",
       "params": {
-        "path": "The path to the file",
-        "sources": "Optional iterable of source identifiers",
-        "project": "Optional project label to restrict the search"
+        "path": "The path to the component",
+        "sources": "An iterable of specific source identifiers",
+        "project": "An optional project name or label to restrict the search"
       },
-      "returns": "A dictionary representing the component card, or None if the file is not in the knowledge base",
+      "returns": "A dictionary containing the component card, or None if the path is not found",
       "raises": [],
       "side_effects": "",
       "calls": [
         "MultiProjectKnowledge._locate",
-        "KnowledgeStore.get_component"
+        "KnowledgeStore.get_component",
+        "MultiProjectKnowledge.file_path"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.read_doc",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.read_doc",
       "label": "Method",
       "name": "MultiProjectKnowledge.read_doc",
       "parent": "MultiProjectKnowledge",
       "signature": "def read_doc(self, path: str, section: Optional[str] = None, sources: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Optional[Dict[str, Any]]:",
-      "description": "Reads the documentation for a specified file, optionally retrieving a specific section. It uses _locate to find the relevant store and calls the store's read_doc method, returning the result augmented with project label and 'also_in' information.",
+      "description": "Reads the documentation associated with a file across projects. It uses _locate to find the correct project context and then calls the read_doc method on the relevant store.",
       "params": {
         "path": "The path to the file",
-        "section": "Optional part of a section heading to read",
-        "sources": "Optional iterable of source identifiers",
-        "project": "Optional project label to restrict the search"
+        "section": "An optional section heading to read",
+        "sources": "An iterable of specific source identifiers",
+        "project": "An optional project name or label to restrict the search"
       },
       "returns": "A dictionary containing the documentation, or None if no documentation is found",
       "raises": [],
@@ -334,19 +340,19 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.find_symbol",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.find_symbol",
       "label": "Method",
       "name": "MultiProjectKnowledge.find_symbol",
       "parent": "MultiProjectKnowledge",
       "signature": "def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10, project: Optional[str] = None) -> List[Dict[str, Any]]:",
-      "description": "Searches across selected projects to find all occurrences of a given symbol name. It aggregates results from all matching stores, augmenting each match with project label and file path, and returns up to twice the requested limit.",
+      "description": "Searches across all selected projects to find definitions of a given symbol name. It aggregates results from all matching stores and returns them, limited by a factor of the requested limit.",
       "params": {
         "name": "The name of the symbol to find",
-        "sources": "Optional iterable of source identifiers",
-        "limit": "The maximum number of results per project (default 10)",
-        "project": "Optional project label to restrict the search"
+        "sources": "An iterable of specific source identifiers",
+        "limit": "The maximum number of results per store, defaults to 10",
+        "project": "An optional project name or label to restrict the search"
       },
-      "returns": "A list of dictionaries, each representing a found symbol, limited by 2 * limit",
+      "returns": "A list of dictionaries, each representing a found symbol, limited to 2 * top_k",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -357,61 +363,61 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.resolve_key",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.resolve_key",
       "label": "Method",
       "name": "MultiProjectKnowledge.resolve_key",
       "parent": "MultiProjectKnowledge",
       "signature": "def resolve_key(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[str]:",
-      "description": "Resolves a knowledge key path. In this read-only mode, this method is hardcoded to return None, effectively acting as a no-op.",
+      "description": "Resolves a knowledge key, but currently acts as a no-op and does not implement any staleness resolution logic.",
       "params": {
-        "path": "The key path to resolve",
-        "sources": "Optional iterable of source identifiers"
+        "path": "The path key to resolve",
+        "sources": "An iterable of specific source identifiers"
       },
-      "returns": "None, as this mode does not support key resolution",
+      "returns": "None",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.is_stale",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.is_stale",
       "label": "Method",
       "name": "MultiProjectKnowledge.is_stale",
       "parent": "MultiProjectKnowledge",
       "signature": "def is_stale(self, key: str) -> bool:",
-      "description": "Checks if a given key is stale. In this read-only mode, this method is hardcoded to always return False.",
+      "description": "Checks the staleness status of a given key, which currently always returns False.",
       "params": {
-        "key": "The key to check for staleness"
+        "key": "The key to check"
       },
-      "returns": "False, as the knowledge is considered not stale in this mode",
+      "returns": "False",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.mark_stale",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.mark_stale",
       "label": "Method",
       "name": "MultiProjectKnowledge.mark_stale",
       "parent": "MultiProjectKnowledge",
       "signature": "def mark_stale(self, path: str) -> bool:",
-      "description": "Marks a specific path as stale. In this read-only mode, this method is hardcoded to always return False.",
+      "description": "Marks a specific path as stale, but currently always returns False.",
       "params": {
         "path": "The path to mark as stale"
       },
-      "returns": "False, as the knowledge is considered not stale in this mode",
+      "returns": "False",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiProjectKnowledge.stale_keys",
+      "id": "ai/modules/knowledge/multi.py#MultiProjectKnowledge.stale_keys",
       "label": "Method",
       "name": "MultiProjectKnowledge.stale_keys",
       "parent": "MultiProjectKnowledge",
       "signature": "def stale_keys(self) -> List[str]:",
-      "description": "Returns a list of keys that are marked as stale. In this read-only mode, this method is hardcoded to return an empty list.",
+      "description": "Returns a list of keys that are currently marked as stale, which currently returns an empty list.",
       "params": {},
       "returns": "An empty list of strings",
       "raises": [],
@@ -420,12 +426,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools",
       "label": "Class",
       "name": "MultiKnowledgeTools",
-      "parent": "ai.modules.knowledge.tools.KnowledgeTools",
+      "parent": "ai.tools.knowledge.tools.KnowledgeTools",
       "signature": "class MultiKnowledgeTools(KnowledgeTools):",
-      "description": "Represents the knowledge tools interface for the knowledge agent, aggregating capabilities across all registered projects. It inherits from KnowledgeTools and overrides methods to provide a unified, multi-project view.",
+      "description": "Represents the knowledge tools interface for the knowledge agent, aggregating functionality across all registered projects. It inherits from KnowledgeTools and replaces the per-project category in the tool registry.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -434,14 +440,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.__init__",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.__init__",
       "label": "Constructor",
       "name": "MultiKnowledgeTools.__init__",
       "parent": "MultiKnowledgeTools",
       "signature": "def __init__(self, knowledge: MultiProjectKnowledge):",
-      "description": "Initializes the MultiKnowledgeTools instance by storing a reference to the MultiProjectKnowledge object, which serves as the knowledge base (kb).",
+      "description": "Initializes the MultiKnowledgeTools instance by storing a reference to the MultiProjectKnowledge object, which it uses to access all knowledge functionalities.",
       "params": {
-        "knowledge": "The MultiProjectKnowledge instance"
+        "knowledge": "The MultiProjectKnowledge instance containing the aggregated knowledge"
       },
       "returns": "",
       "raises": [],
@@ -450,40 +456,40 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_category_tools",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_category_tools",
       "label": "Method",
       "name": "MultiKnowledgeTools.get_category_tools",
       "parent": "MultiKnowledgeTools",
       "signature": "def get_category_tools(self) -> List[Callable]:",
-      "description": "Returns a list of all callable tools categorized under knowledge, which are derived from the aggregated knowledge base.",
+      "description": "Returns a list of all callable functions that constitute the knowledge category tools available through this instance.",
       "params": {},
-      "returns": "A list of callable functions representing knowledge tools",
+      "returns": "A list of callable functions",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_tools",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_tools",
       "label": "Method",
       "name": "MultiKnowledgeTools.get_tools",
       "parent": "MultiKnowledgeTools",
       "signature": "def get_tools(self) -> Dict[str, Callable]:",
-      "description": "Returns a dictionary mapping tool names (like 'list_projects' or 'search_knowledge') to their corresponding callable methods within this class.",
+      "description": "Returns a dictionary mapping tool names to their corresponding callable methods, providing a unified interface for the agent.",
       "params": {},
-      "returns": "A dictionary mapping tool names to their functions",
+      "returns": "A dictionary mapping tool names to functions",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_build_tools",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_build_tools",
       "label": "Method",
       "name": "MultiKnowledgeTools.get_build_tools",
       "parent": "MultiKnowledgeTools",
       "signature": "def get_build_tools(self) -> Dict[str, Callable]:",
-      "description": "Returns an empty dictionary, indicating that this multi-project knowledge tool set has no build-time specific tools.",
+      "description": "Returns an empty dictionary, indicating that this tool set does not provide any build-related tools.",
       "params": {},
       "returns": "An empty dictionary",
       "raises": [],
@@ -492,14 +498,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.set_scope",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.set_scope",
       "label": "Method",
       "name": "MultiKnowledgeTools.set_scope",
       "parent": "MultiKnowledgeTools",
       "signature": "def set_scope(self, sources: Optional[List[str]]) -> None:",
-      "description": "Sets the operational scope for the tools by providing a list of sources. This method currently does nothing (a no-op).",
+      "description": "Sets the operational scope for the tools by accepting a list of sources, but currently performs no action.",
       "params": {
-        "sources": "Optional list of source identifiers"
+        "sources": "A list of source identifiers to scope the tools to"
       },
       "returns": "None",
       "raises": [],
@@ -508,14 +514,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.set_llm",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.set_llm",
       "label": "Method",
       "name": "MultiKnowledgeTools.set_llm",
       "parent": "MultiKnowledgeTools",
       "signature": "def set_llm(self, llm: Any) -> None:",
-      "description": "Sets the Large Language Model instance used by the tools. This method currently does nothing (a no-op).",
+      "description": "Sets the language model instance used by the tools, but currently performs no action.",
       "params": {
-        "llm": "The LLM object"
+        "llm": "The language model object"
       },
       "returns": "None",
       "raises": [],
@@ -524,14 +530,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools._unknown",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools._unknown",
       "label": "Method",
       "name": "MultiKnowledgeTools._unknown",
       "parent": "MultiKnowledgeTools",
       "signature": "def _unknown(self, project: Any) -> Optional[Dict[str, Any]]:",
-      "description": "Checks if a given project name is known by the knowledge base. If the project is unknown, it returns a failure status including a list of all known projects.",
+      "description": "Checks if a given project name is known within the knowledge base. If the project is unknown, it returns a failure status including all known project labels.",
       "params": {
-        "project": "The project name to check"
+        "project": "The project name or identifier to check"
       },
       "returns": "A dictionary indicating failure with known projects, or None if the project is known",
       "raises": [],
@@ -543,13 +549,15 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.list_projects",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.list_projects",
       "label": "Method",
       "name": "MultiKnowledgeTools.list_projects",
       "parent": "MultiKnowledgeTools",
       "signature": "def list_projects(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Lists all projects whose knowledge is available for querying. It returns a success status containing a list of project summaries obtained from MultiProjectKnowledge.projects().",
-      "params": {},
+      "description": "Lists all projects whose knowledge is available for querying. It returns a success status containing a list of project summaries.",
+      "params": {
+        "kwargs": "Keyword arguments passed to the tool"
+      },
       "returns": "A dictionary containing the status and a list of project summaries",
       "raises": [],
       "side_effects": "",
@@ -559,20 +567,18 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.search_knowledge",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.search_knowledge",
       "label": "Method",
       "name": "MultiKnowledgeTools.search_knowledge",
       "parent": "MultiKnowledgeTools",
       "signature": "def search_knowledge(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Searches the combined knowledge of all projects based on a query string. It validates the query and project scope, then calls MultiProjectKnowledge.search(), formatting the results into a structured output.",
+      "description": "Searches the aggregated knowledge across all projects based on a query string. It first validates the query and project scope, then calls the knowledge base search, formatting the results into a structured response.",
       "params": {
-        "query": "The search term (can be passed as 'search')",
-        "project": "Optional project name to scope the search",
-        "top_k": "The maximum number of results to return, defaults to 6"
+        "kwargs": "Keyword arguments including 'query', 'project', and 'top_k'"
       },
-      "returns": "A dictionary containing the status, and either an empty results list or the list of search results",
+      "returns": "A dictionary containing the status, and either a list of search results or an error message",
       "raises": [],
-      "side_effects": "Calls func.error if the underlying search fails",
+      "side_effects": "",
       "calls": [
         "MultiKnowledgeTools._unknown",
         "MultiProjectKnowledge.search",
@@ -581,15 +587,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_component",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.get_component",
       "label": "Method",
       "name": "MultiKnowledgeTools.get_component",
       "parent": "MultiKnowledgeTools",
       "signature": "def get_component(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Retrieves the detailed knowledge card for a specific file path. It validates the path and project scope, then calls MultiProjectKnowledge.get_component(), returning the card or a failure status.",
+      "description": "Retrieves the detailed knowledge card for a specific file path. It validates the path and project scope before calling the knowledge base's get_component method.",
       "params": {
-        "path": "The path to the component (can be 'project:path' or plain path)",
-        "project": "Optional project name to scope the request"
+        "kwargs": "Keyword arguments including 'path', 'file', or 'component', and 'project'"
       },
       "returns": "A dictionary containing the success status and the component card, or a failure status",
       "raises": [],
@@ -601,17 +606,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.knowledge_neighbors",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.knowledge_neighbors",
       "label": "Method",
       "name": "MultiKnowledgeTools.knowledge_neighbors",
       "parent": "MultiKnowledgeTools",
       "signature": "def knowledge_neighbors(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Navigates the dependency graph for a specified file. It validates the path and project scope, then calls MultiProjectKnowledge.neighbors(), returning the dependency information or a failure status.",
+      "description": "Navigates the dependency graph for a specified file. It validates the path and project scope before calling the knowledge base's neighbors method, returning the result enriched with project context.",
       "params": {
-        "path": "The path to query",
-        "direction": "The direction of the dependency ('in', 'out', or 'both')",
-        "relation": "Optional relationship type",
-        "project": "Optional project name to scope the request"
+        "kwargs": "Keyword arguments including 'path', 'file', 'direction', 'relation', and 'project'"
       },
       "returns": "A dictionary containing the success status and the neighbor information, or a failure status",
       "raises": [],
@@ -623,15 +625,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.find_symbol",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.find_symbol",
       "label": "Method",
       "name": "MultiKnowledgeTools.find_symbol",
       "parent": "MultiKnowledgeTools",
       "signature": "def find_symbol(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Searches across all projects for a given symbol name. It validates the name and project scope, then calls MultiProjectKnowledge.find_symbol(), returning the matches or a failure status.",
+      "description": "Finds all definitions matching a given symbol name across all projects. It validates the name and project scope before calling the knowledge base's find_symbol method.",
       "params": {
-        "name": "The symbol name to search for (can be passed as 'symbol' or 'query')",
-        "project": "Optional project name to scope the search"
+        "kwargs": "Keyword arguments including 'name', 'symbol', 'query', and 'project'"
       },
       "returns": "A dictionary containing the status and a list of matching symbols, or a failure status",
       "raises": [],
@@ -643,16 +644,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/knowledge/multi.py#MultiKnowledgeTools.read_doc",
+      "id": "ai/modules/knowledge/multi.py#MultiKnowledgeTools.read_doc",
       "label": "Method",
       "name": "MultiKnowledgeTools.read_doc",
       "parent": "MultiKnowledgeTools",
       "signature": "def read_doc(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Reads the documentation for a specific file path. It validates the path and project scope, then calls MultiProjectKnowledge.read_doc(), returning the documentation or a failure status.",
+      "description": "Reads the documentation for a specified file path. It validates the path and project scope before calling the knowledge base's read_doc method.",
       "params": {
-        "path": "The path to the file (can be 'project:path' or plain path)",
-        "section": "Optional part of a section heading to read",
-        "project": "Optional project name to scope the request"
+        "kwargs": "Keyword arguments including 'path', 'file', 'section', and 'project'"
       },
       "returns": "A dictionary containing the success status and the documentation, or a failure status",
       "raises": [],

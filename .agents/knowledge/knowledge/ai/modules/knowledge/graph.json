@@ -6,12 +6,12 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements an in-memory, directed, labeled knowledge graph structure designed for efficient relationship querying. It manages nodes with arbitrary attributes and stores edges using dual adjacency lists (in/out) for O(degree) lookups. Core functionalities include adding nodes and relations, performing Breadth-First Search (BFS) pathfinding up to a specified depth, and generating a Graphviz DOT representation of the current state."
+    "semantic_summary": "This component implements an in-memory, directed knowledge graph structure designed to store labeled nodes and edges. It provides methods for adding nodes and relations, ensuring data integrity by preventing duplicate edges. Core functionality includes pathfinding via Breadth-First Search (BFS) and generating a Graphviz DOT representation of the current graph state."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/knowledge/graph.py",
-      "target": "/__init__.json",
+      "target": "/ai/modules/knowledge/graph.json",
       "relation": "imports"
     }
   ],

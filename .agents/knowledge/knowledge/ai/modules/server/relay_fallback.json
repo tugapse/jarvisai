@@ -1,0 +1,40 @@
+{
+  "component": {
+    "name": "relay_fallback",
+    "source_path": "/ai/modules/server/relay_fallback.py",
+    "doc_path": "/ai/modules/server/relay_fallback.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements a fallback mechanism to use a local model when the primary Brain Server is unreachable. It manages server reachability checks via health probes and handles the lifecycle of the local model, including loading on demand and unloading after a configurable idle period. It integrates configuration settings to control activation and model selection, ensuring robust operation even during network outages."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/relay_fallback.py",
+      "target": "/ai/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/relay_fallback.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/relay_fallback.py",
+      "target": "/ai/services/model_orchestrator.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/relay_fallback.py",
+      "target": "/ai/services/engine_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -2,12 +2,26 @@
   "source_path": "/ai/modules/vector_memory/vector_memory_module.py",
   "symbols": [
     {
+      "id": "ai/modules/vector_memory/vector_memory_module.py#MAX_CACHED_INSTANCES",
+      "label": "Constant",
+      "name": "MAX_CACHED_INSTANCES",
+      "parent": "",
+      "signature": "MAX_CACHED_INSTANCES = 32",
+      "description": "Defines the maximum number of (scope, session) pairs that the module will keep cached. When this limit is exceeded, the oldest cached instance is dropped.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
       "id": "ai/modules/vector_memory/vector_memory_module.py#VectorMemoryModule",
       "label": "Class",
       "name": "VectorMemoryModule",
-      "parent": "",
+      "parent": "BaseModule",
       "signature": "class VectorMemoryModule(BaseModule):",
-      "description": "Module wrapper that manages the lifecycle of the VectorMemory system. It allows the memory instance to be initialized and re-targeted based on session context when the module registry calls initialize.",
+      "description": "A wrapper module for the VectorMemory system, designed to be managed by a ModuleRegistry. It handles caching instances based on scope and session ID to ensure controlled, session-specific memory access.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,14 +35,14 @@
       "name": "VectorMemoryModule.__init__",
       "parent": "VectorMemoryModule",
       "signature": "def __init__(self, db_path: str, **kwargs):",
-      "description": "Initializes the module wrapper by setting the database path and storing any additional keyword arguments. It also initializes a threading lock for thread safety.",
+      "description": "Initializes the module wrapper, setting up the path to the persistent database and storing any additional configuration arguments. The actual VectorMemory instance is not created until initialize() is called.",
       "params": {
         "db_path": "Path to the persistent database directory.",
         "kwargs": "Additional arguments for VectorMemory (weights, llm_importance, etc.)."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Initializes internal state variables like _lock and _instances.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -38,17 +52,17 @@
       "name": "VectorMemoryModule.initialize",
       "parent": "VectorMemoryModule",
       "signature": "def initialize(self, session_id: str, llm: Optional[BaseModel], scope_key: Optional[str] = None):",
-      "description": "Initializes or re-targets the underlying VectorMemory instance. If an instance exists with the same scope key, it updates the session ID and LLM reference instead of recreating it. If no matching instance exists, it attempts to create a new VectorMemory instance using the provided configuration.",
+      "description": "Initializes or re-targets the underlying VectorMemory instance based on the provided session and scope keys. It first checks the cache; if a match is found, it updates the LLM if necessary and returns the cached instance. If not cached, it creates a new VectorMemory instance, stores it, and manages cache eviction.",
       "params": {
         "session_id": "The unique ID for the current session.",
         "llm": "The LLM instance used for reflection.",
-        "scope_key": "Key naming the memory collection (see resolve_ltm_scope)."
+        "scope_key": "Key naming the memory collection (defaults to session_id if None)."
       },
-      "returns": "",
+      "returns": "the initialized VectorMemory instance, or None if initialization fails",
       "raises": [
-        "Exception when VectorMemory fails to start"
+        "Exception when VectorMemory could not start"
       ],
-      "side_effects": "Mutates self._instance and self._is_initialized; acquires and releases self._lock.",
+      "side_effects": "Acquires and releases self._lock; modifies self._instance and self._is_initialized; updates self._instances cache.",
       "calls": [
         "func.log",
         "func.error",
@@ -62,9 +76,9 @@
       "name": "VectorMemoryModule.get_instance",
       "parent": "VectorMemoryModule",
       "signature": "def get_instance(self) -> Optional[VectorMemory]:",
-      "description": "Returns the active VectorMemory instance if it has been successfully initialized; otherwise, it returns None.",
+      "description": "Returns the currently active VectorMemory instance if the module has been successfully initialized. Returns None if the module has not yet been initialized.",
       "params": {},
-      "returns": "The initialized VectorMemory instance or None.",
+      "returns": "the initialized VectorMemory instance or None",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -76,11 +90,11 @@
       "name": "VectorMemoryModule.shutdown",
       "parent": "VectorMemoryModule",
       "signature": "def shutdown(self):",
-      "description": "Performs cleanup operations for the vector memory module by explicitly setting the instance and initialization flag to None.",
+      "description": "Cleans up the module's state by clearing all cached VectorMemory instances and resetting the active instance and initialization status.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates self._instance and self._is_initialized.",
+      "side_effects": "Clears self._instances, sets self._instance to None, and sets self._is_initialized to False.",
       "calls": [
         "func.log"
       ],

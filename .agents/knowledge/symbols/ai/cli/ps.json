@@ -1,0 +1,324 @@
+{
+  "source_path": "/ai/cli/ps.py",
+  "symbols": [
+    {
+      "id": "/ai/cli/ps.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"ps\"",
+      "description": "The name used for the command-line interface subcommand.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"List the JARVIS instances running on this machine\"",
+      "description": "A brief description of the command-line interface subcommand.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Every running JARVIS (chat, agent, knowledge build, server) registers itself with its\\nfolder, model and what it is doing right now. This lists them.\\n\\n  ai ps                            table of the running instances\\n  ai ps --json                     the same as JSON, every field\\n  ai sessions running              same as ai ps\\n\"\"\"",
+      "description": "A detailed description explaining that the command lists all running JARVIS instances, which register their folder, model, and current activity.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"list_running\": False, \"ps_json\": False}",
+      "description": "A dictionary containing default values for command-line arguments, including whether to list running instances and whether to output in JSON format.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {}",
+      "description": "An empty dictionary intended for storing legacy command options.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#COLUMNS",
+      "label": "Constant",
+      "name": "COLUMNS",
+      "parent": "",
+      "signature": "COLUMNS = (\"PID\", \"MODE\", \"FOLDER\", \"UP\", \"MODEL\", \"ACTIVITY\")",
+      "description": "A tuple defining the column headers for the instance table, specifying the order of data presentation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#add_json_option",
+      "label": "Function",
+      "name": "add_json_option",
+      "parent": "",
+      "signature": "def add_json_option(parser) -> None:",
+      "description": "Adds the --json argument to the command parser, which instructs the CLI to output the instance list in JSON format.",
+      "params": {
+        "parser": "The argument parser object"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the 'ps' command with the main CLI subparsers, setting up the necessary arguments and defaults.",
+      "params": {
+        "subparsers": "The subparsers object",
+        "parent": "The parent object"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "A placeholder function intended to handle legacy command options, currently does nothing.",
+      "params": {
+        "parser": "The argument parser object"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#_home",
+      "label": "Function",
+      "name": "_home",
+      "parent": "",
+      "signature": "def _home(path: str) -> str:",
+      "description": "Normalizes a given file path by replacing the user's home directory path with the tilde symbol ('~').",
+      "params": {
+        "path": "The path string to normalize"
+      },
+      "returns": "The normalized path string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#format_uptime",
+      "label": "Function",
+      "name": "format_uptime",
+      "parent": "",
+      "signature": "def format_uptime(started: str, now: Optional[datetime] = None) -> str:",
+      "description": "Calculates the duration since a given start timestamp string and formats it into a human-readable string (e.g., '5m', '2d4h'). It returns '?' if the input string cannot be parsed.",
+      "params": {
+        "started": "The start time string in '%Y-%m-%d %H:%M:%S' format",
+        "now": "The current time, defaults to datetime.now()"
+      },
+      "returns": "A formatted duration string or '?'",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#_truncate",
+      "label": "Function",
+      "name": "_truncate",
+      "parent": "",
+      "signature": "def _truncate(text: str, width: int) -> str:",
+      "description": "Truncates a string to a specified width, appending '…' if the original string exceeds the limit.",
+      "params": {
+        "text": "The string to truncate",
+        "width": "The maximum allowed width"
+      },
+      "returns": "The truncated string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#_truncate_left",
+      "label": "Function",
+      "name": "_truncate_left",
+      "parent": "",
+      "signature": "def _truncate_left(text: str, width: int) -> str:",
+      "description": "Truncates a string from the left side, ensuring the end of the string is preserved by prepending '…'.",
+      "params": {
+        "text": "The string to truncate",
+        "width": "The maximum allowed width"
+      },
+      "returns": "The truncated string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#activity_text",
+      "label": "Function",
+      "name": "activity_text",
+      "parent": "",
+      "signature": "def activity_text(inst: Dict[str, str]) -> str:",
+      "description": "Determines the text for the ACTIVITY cell based on the instance's state. If the instance is waiting and not a server, it prefixes the activity with 'waiting for {waiting}'.",
+      "params": {
+        "inst": "A dictionary representing a JARVIS instance"
+      },
+      "returns": "The formatted activity string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#rows",
+      "label": "Function",
+      "name": "rows",
+      "parent": "",
+      "signature": "def rows(instances: List[Dict[str, str]], now: Optional[datetime] = None) -> List[List[str]]:",
+      "description": "Generates a list of lists, where each inner list represents a row for an instance, containing the data fields in the order defined by COLUMNS.",
+      "params": {
+        "instances": "A list of instance dictionaries",
+        "now": "The current time, defaults to None"
+      },
+      "returns": "A list of rows, where each row is a list of strings",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_home",
+        "format_uptime",
+        "activity_text"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#render_table",
+      "label": "Function",
+      "name": "render_table",
+      "parent": "",
+      "signature": "def render_table(instances: List[Dict[str, str]], width: int = 120, color: bool = True, now: Optional[datetime] = None) -> str:",
+      "description": "Constructs a formatted, aligned string table from a list of running instances. It calculates necessary column widths, formats the header, and then iterates through instances to create data rows and optional detail lines.",
+      "params": {
+        "instances": "A list of instance dictionaries",
+        "width": "The maximum width of the terminal output (default 120)",
+        "color": "Boolean indicating whether color codes should be used (default True)",
+        "now": "The current time, defaults to None"
+      },
+      "returns": "The fully formatted table string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "rows",
+        "_home",
+        "format_uptime",
+        "_truncate",
+        "_truncate_left"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#running_instances",
+      "label": "Function",
+      "name": "running_instances",
+      "parent": "",
+      "signature": "def running_instances(exclude_pid: Optional[int] = None) -> List[Dict[str, str]]:",
+      "description": "Retrieves a list of all currently running JARVIS instances. It first obtains the list of instances via ProcessManager and DirectoryManager, then filters out the current process's PID. For instances lacking a 'cwd', it attempts to read the actual path from the Linux /proc filesystem.",
+      "params": {
+        "exclude_pid": "Optional PID to exclude from the results"
+      },
+      "returns": "A list of dictionaries, where each dictionary represents a running instance",
+      "raises": [],
+      "side_effects": "Reads process information from the OS filesystem (/proc)",
+      "calls": [
+        "DirectoryManager.get_pid_directory",
+        "ProcessManager.list_instances",
+        "os.readlink"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#list_running",
+      "label": "Function",
+      "name": "list_running",
+      "parent": "",
+      "signature": "def list_running(prog, args, directory_manager) -> None:",
+      "description": "Executes the main logic for the 'ai ps' command. It checks if listing is requested, retrieves all running instances (excluding itself), and either prints the list as a formatted table or as a JSON dump based on arguments.",
+      "params": {
+        "prog": "The program object",
+        "args": "The parsed command-line arguments",
+        "directory_manager": "The directory manager instance"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Writes output to sys.stdout and exits the process",
+      "calls": [
+        "running_instances",
+        "json.dumps",
+        "shutil.get_terminal_size",
+        "render_table"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/ps.py#MAINTENANCE",
+      "label": "Constant",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (list_running,)",
+      "description": "A tuple containing functions that are considered maintenance hooks or entry points for the CLI.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

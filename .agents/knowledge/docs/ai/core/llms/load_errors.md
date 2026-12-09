@@ -1,29 +1,29 @@
 # Load Errors (`ai/core/llms/load_errors.py`)
 
-This file defines custom exceptions specifically for errors encountered while loading a local model, ensuring these errors are independent of engine-specific imports.
+This file defines custom exceptions specifically for errors encountered during the loading of local models, ensuring these errors are independent of the main engine imports.
 
 ## Look here to
-- Define a specific error when a model exceeds available GPU memory.
-- Create a custom exception type for GPU memory allocation failures during model loading.
-- Capture diagnostic information like `model_path` and `log_tail` when a load fails.
+- Define a new specific error type for model loading failures.
+- Capture details like `model_path` or `n_gpu_layers` when a model fails to load.
+- Determine the specific exception raised when GPU memory allocation fails during model loading.
 
 ## Not here
-- Model loading logic: This file only defines the error structure, not the loading process itself.
-- Engine-specific logging or GPU management: The errors are designed to be free of engine imports.
+- The logic for GPU memory allocation itself (this is an error wrapper).
+- The implementation details of the model loading process.
 
 ## How it works
 ### Defining GpuMemoryError
 1. An instance of `GpuMemoryError` is created, inheriting from `RuntimeError`.
-2. The constructor accepts a message, and optionally captures `model_path`, `n_gpu_layers`, and `log_tail` for detailed failure reporting.
+2. The constructor accepts a message, and optionally captures `model_path`, `n_gpu_layers`, and `log_tail` for diagnostic context.
 
 ## Changing it
-### Modifying GpuMemoryError attributes
-1. Update the `__init__` signature in `GpuMemoryError` to include new diagnostic fields.
-2. Update any calling code that instantiates `GpuMemoryError` to provide the new required or optional arguments.
+### Adding a new model loading error
+1. Define a new class inheriting from `RuntimeError` in this file.
+2. Implement the constructor to capture relevant context specific to the new error type.
 
 ## Contracts & pitfalls
-- `GpuMemoryError` must be raised by code that has already interacted with the engine's GPU allocation mechanism.
-- The attributes (`model_path`, `n_gpu_layers`, `log_tail`) are expected to be populated by the caller when the failure occurs.
+- `GpuMemoryError` assumes that `model_path`, `n_gpu_layers`, and `log_tail` are strings or `None` when instantiated.
+- The error is designed to be raised by the model loading mechanism, which must provide the necessary diagnostic context upon failure.
 
 ## Configuration
 No configuration.

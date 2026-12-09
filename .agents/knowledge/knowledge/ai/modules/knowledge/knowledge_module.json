@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "KnowledgeModule",
+    "name": "knowledge_module.py",
     "source_path": "/ai/modules/knowledge/knowledge_module.py",
     "doc_path": "/ai/modules/knowledge/knowledge_module.json",
-    "type": "class"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as a high-level wrapper for the KnowledgeStore, orchestrating the loading, registration, and lifecycle management of various knowledge sources. It initializes the service by coordinating the store, registry, and configuration. It provides methods to load sources from configuration or ensure project-specific sources are loaded, handling file errors gracefully without halting execution."
+    "semantic_summary": "This module acts as a high-level wrapper for the KnowledgeStore, orchestrating the loading, registration, and isolation of various knowledge sources. It manages the initialization flow, ensuring the KnowledgeStore and KnowledgeService are correctly linked upon first use. It provides methods to load sources from configuration or runtime feeds, and to ensure project-specific sources are available for an agent context."
   },
   "graph_edges": [
     {
@@ -26,23 +26,20 @@
     },
     {
       "source": "/ai/modules/knowledge/knowledge_module.py",
-      "target": "/ai/modules/knowledge/builder.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/knowledge/knowledge_module.py",
       "target": "/ai/modules/base_module.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/knowledge/knowledge_module.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/modules/knowledge/builder.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [],
+    "external_dependencies": [
+      "threading"
+    ],
     "has_side_effects": true
   }
 }

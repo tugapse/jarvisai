@@ -1,0 +1,294 @@
+{
+  "source_path": "/ai/tools/filesystem/tools.py",
+  "symbols": [
+    {
+      "id": "ai/tools/filesystem/tools.py#_ESCAPES",
+      "label": "Variable",
+      "name": "_ESCAPES",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary mapping JSON-style escape characters ('n', 't', 'r', '\"', ''') to their actual character representations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_unescape_text",
+      "label": "Function",
+      "name": "_unescape_text",
+      "parent": "",
+      "signature": "def _unescape_text(text: str) -> str:",
+      "description": "Replaces JSON-style escape sequences (like \\n, \\t) within a string with their corresponding actual characters using regex substitution.",
+      "params": {
+        "text": "The string potentially containing JSON-style escapes."
+      },
+      "returns": "The string with escapes resolved.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_looks_escaped",
+      "label": "Function",
+      "name": "_looks_escaped",
+      "parent": "",
+      "signature": "def _looks_escaped(text: Optional[str]) -> bool:",
+      "description": "Determines if a given text string appears to have been encoded using JSON-style escapes rather than containing actual line breaks. It checks for the presence of '\\n' sequences and attempts to parse the text as JSON to rule out valid minified JSON.",
+      "params": {
+        "text": "The string to check for JSON-style escapes."
+      },
+      "returns": "True if the text appears escaped, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_fix_escapes",
+      "label": "Function",
+      "name": "_fix_escapes",
+      "parent": "",
+      "signature": "def _fix_escapes(text: Optional[str]) -> Tuple[Optional[str], bool]:",
+      "description": "Undoes JSON-style escapes in the input text if the text is determined to be escaped using _looks_escaped. It returns the unescaped text and a boolean indicating if changes were made.",
+      "params": {
+        "text": "The text content to process."
+      },
+      "returns": "A tuple containing the potentially unescaped string and a boolean indicating if escaping was fixed.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_syntax_warning",
+      "label": "Function",
+      "name": "_syntax_warning",
+      "parent": "",
+      "signature": "def _syntax_warning(path: str, content: str) -> Optional[str]:",
+      "description": "Checks if the content of a file, specifically if it has a .py or .json extension, is syntactically valid. It uses ast.parse for Python files and json.loads for JSON files, returning an error message if parsing fails.",
+      "params": {
+        "path": "The file path being checked.",
+        "content": "The content of the file."
+      },
+      "returns": "A string describing the syntax error, or None if the content is valid or the extension is not checked.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_duplicate_warning",
+      "label": "Function",
+      "name": "_duplicate_warning",
+      "parent": "",
+      "signature": "def _duplicate_warning(search: str, replace: str, after: str) -> Optional[str]:",
+      "description": "Warns if the lines immediately following the patched block repeat lines that were introduced by the replacement text. This suggests the original search text might have only captured the start of a larger block.",
+      "params": {
+        "search": "The original text block that was searched for.",
+        "replace": "The replacement text block.",
+        "after": "The text content immediately following the replaced block."
+      },
+      "returns": "A warning string if duplication is detected, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_indent",
+      "label": "Function",
+      "name": "_indent",
+      "parent": "",
+      "signature": "def _indent(line: str) -> int:",
+      "description": "Calculates the indentation level of a given line by counting the leading spaces and tabs.",
+      "params": {
+        "line": "The line of text."
+      },
+      "returns": "The integer representing the indentation level.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_shift",
+      "label": "Function",
+      "name": "_shift",
+      "parent": "",
+      "signature": "def _shift(line: str, delta: int) -> str:",
+      "description": "Adjusts the leading whitespace of a line based on a given delta. If delta is positive, it prepends spaces; if negative, it trims leading whitespace up to the indentation level of the line.",
+      "params": {
+        "line": "The line of text.",
+        "delta": "The amount to shift the indentation by."
+      },
+      "returns": "The line with adjusted leading whitespace.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_match_ignoring_indent",
+      "label": "Function",
+      "name": "_match_ignoring_indent",
+      "parent": "",
+      "signature": "def _match_ignoring_indent(content: str, search: str, replace: str) -> Optional[Tuple[str, str]]:",
+      "description": "Attempts to find a match for the search block within the content while ignoring leading whitespace differences. If a single match is found, it calculates indentation deltas between the search and content blocks to adjust the replacement text accordingly, returning the matched block and the adjusted replacement.",
+      "params": {
+        "content": "The full file content string.",
+        "search": "The text block to search for.",
+        "replace": "The replacement text block."
+      },
+      "returns": "A tuple containing the matched block and the adjusted replacement string, or None if the search block is not found exactly once.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#_write_result",
+      "label": "Function",
+      "name": "_write_result",
+      "parent": "",
+      "signature": "def _write_result(full_path: str, content: str, result: Dict[str, Any], notes) -> Dict[str, Any]:",
+      "description": "Finalizes the result dictionary after writing a file. It checks the written content for syntax errors using _syntax_warning and aggregates any provided notes.",
+      "params": {
+        "full_path": "The absolute path of the file that was written.",
+        "content": "The final content written to the file.",
+        "result": "The base result dictionary containing status and path.",
+        "notes": "A list of notes regarding the write operation."
+      },
+      "returns": "The updated result dictionary, including warnings or notes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_syntax_warning"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#read_dir",
+      "label": "Method",
+      "name": "read_dir",
+      "parent": "",
+      "signature": "def read_dir(**kwargs) -> Dict[str, Any]:",
+      "description": "Lists the files and folders within specified directories, allowing control over the recursion depth. It recursively traverses the directory structure, marking deeper subdirectories as hidden if the depth limit is reached, and returns a status indicating success or failure.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'paths' (list of directories) and 'depth' (integer)."
+      },
+      "returns": "A dictionary containing the status ('SUCCESS' or 'FAILED') and either the results structure or an error summary.",
+      "raises": [],
+      "side_effects": "Reads directory contents from the filesystem.",
+      "calls": [
+        "_resolve_path",
+        "_sanitize_output_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#read_file",
+      "label": "Method",
+      "name": "read_file",
+      "parent": "",
+      "signature": "def read_file(**kwargs) -> Dict[str, Any]:",
+      "description": "Reads the entire content of specified files or reads a specific line range from them. It resolves paths, reads content, and if line ranges are specified, it returns a separate dictionary detailing the line ranges for continuation.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'path' (list of files) and optional 'start_line' and 'end_line' (integers)."
+      },
+      "returns": "A dictionary containing the status ('SUCCESS' or 'FAILED'), the file contents, and optionally a 'line_ranges' dictionary.",
+      "raises": [],
+      "side_effects": "Reads file contents from the filesystem.",
+      "calls": [
+        "_resolve_path",
+        "_sanitize_output_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#write_file",
+      "label": "Method",
+      "name": "write_file",
+      "parent": "",
+      "signature": "def write_file(**kwargs) -> Dict[str, Any]:",
+      "description": "Creates a new file or completely overwrites an existing file with the provided content. It ensures the necessary directory structure exists and performs checks to prevent overwriting non-empty files with empty content.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'path' (destination path) and 'content' (the full string content)."
+      },
+      "returns": "A dictionary indicating success or failure, which may include a 'warning' if the written file is syntactically invalid.",
+      "raises": [],
+      "side_effects": "Writes content to the filesystem, creates directories, and mutates global state via file system operations.",
+      "calls": [
+        "_resolve_path",
+        "_fix_escapes",
+        "_sanitize_output_path",
+        "_write_result"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#patch_file",
+      "label": "Method",
+      "name": "patch_file",
+      "parent": "",
+      "signature": "def patch_file(**kwargs) -> Dict[str, Any]:",
+      "description": "Replaces exactly one block of text within an existing file while preserving all surrounding content. It handles indentation differences by attempting a tolerant match and warns if the replacement text causes duplication immediately following the patch.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'path' (target file), 'search' (exact text to find), and 'replace' (new text)."
+      },
+      "returns": "A dictionary indicating success or failure, which may include a 'warning' if duplication is detected or a 'warning' if syntax is broken.",
+      "raises": [],
+      "side_effects": "Reads and writes to the filesystem, potentially modifying the file content.",
+      "calls": [
+        "_resolve_path",
+        "_looks_escaped",
+        "_unescape_text",
+        "_fix_escapes",
+        "_match_ignoring_indent",
+        "_duplicate_warning",
+        "_write_result"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#read_files",
+      "label": "Method",
+      "name": "read_files",
+      "parent": "",
+      "signature": "def read_files(**kwargs) -> Dict[str, Any]:",
+      "description": "Reads the content of multiple files in a single operation, which is preferred over calling read_file iteratively. It delegates the actual reading process to read_file.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'paths' (list of files) or 'path' (single file)."
+      },
+      "returns": "A dictionary containing the status and the file contents, or an error summary.",
+      "raises": [],
+      "side_effects": "Reads file contents from the filesystem.",
+      "calls": [
+        "read_file"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/filesystem/tools.py#delete_file",
+      "label": "Method",
+      "name": "delete_file",
+      "parent": "",
+      "signature": "def delete_file(**kwargs) -> Dict[str, Any]:",
+      "description": "Removes a specified file or an empty directory from the project. It prevents deletion of the project root and explicitly fails if a directory is not empty.",
+      "params": {
+        "kwargs": "Keyword arguments containing 'path' or 'filepath' specifying the target."
+      },
+      "returns": "A dictionary indicating success with the deleted path, or failure with a reason.",
+      "raises": [],
+      "side_effects": "Modifies the filesystem by removing files or empty directories.",
+      "calls": [
+        "_resolve_path",
+        "get_project_root"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

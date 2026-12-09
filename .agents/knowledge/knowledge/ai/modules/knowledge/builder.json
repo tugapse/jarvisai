@@ -6,255 +6,12 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the core orchestration engine for generating project knowledge artifacts, including documentation, component knowledge, and symbol references. It processes source code files iteratively, using configuration derived from a registry to determine build scope. It manages state, handles LLM interactions with retry logic, and performs output validation and filesystem exports.",
-    "semantic_summary": "This component serves as the core orchestration engine for generating project knowledge artifacts, including documentation, component knowledge, and symbol references. It processes source code files iteratively, using configuration derived from a registry to determine build scope. It manages state, handles LLM interactions with retry logic, and performs output validation and filesystem exports."
+    "semantic_summary": "This component, KnowledgeBuilder, is the core orchestration engine for generating project knowledge, including documentation, component JSON, and symbol references. It manages the entire build lifecycle: scanning source files, determining file status (ok, missing, outdated), planning the build run, and executing LLM calls for content generation. It handles state persistence via .state.json, output pruning, and integrates with configuration settings to control file inclusion and output paths."
   },
-  "graph_nodes": [
-    {
-      "id": "/ai/modules/knowledge/builder.py#parse_kinds",
-      "label": "Function",
-      "name": "parse_kinds",
-      "signature": "def parse_kinds(value: Any) -> Optional[List[str]]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#resolve_build_config",
-      "label": "Function",
-      "name": "resolve_build_config",
-      "signature": "def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = None, config: Any = None, source_root: Optional[str] = None, extensions: Optional[Iterable[str]] = None, output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None, export_dir: Optional[str] = None) -> BuildConfig:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#export_outputs",
-      "label": "Function",
-      "name": "export_outputs",
-      "signature": "def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#KnowledgeBuilder",
-      "label": "Class",
-      "name": "KnowledgeBuilder",
-      "signature": "class KnowledgeBuilder:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#KnowledgeService",
-      "label": "Class",
-      "name": "KnowledgeService",
-      "signature": "class KnowledgeService:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_norm_exts",
-      "label": "Function",
-      "name": "_norm_exts",
-      "signature": "def _norm_exts(exts: Iterable[str]) -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_resolve_exts",
-      "label": "Function",
-      "name": "_resolve_exts",
-      "signature": "def _resolve_exts(value: Any) -> Optional[List[str]]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_root_dir",
-      "label": "Function",
-      "name": "_root_dir",
-      "signature": "def _root_dir() -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#default_llm_call",
-      "label": "Function",
-      "name": "default_llm_call",
-      "signature": "def default_llm_call(llm: Any) -> LLMCall:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_context_limit",
-      "label": "Function",
-      "name": "_context_limit",
-      "signature": "def _context_limit(llm: Any) -> Optional[int]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#clean_output",
-      "label": "Function",
-      "name": "clean_output",
-      "signature": "def clean_output(kind: str, text: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_repair_json",
-      "label": "Function",
-      "name": "_repair_json",
-      "signature": "def _repair_json(text: str, untrimmed: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#pin_source_path",
-      "label": "Function",
-      "name": "pin_source_path",
-      "signature": "def pin_source_path(kind: str, text: str, rel: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_schema_error",
-      "label": "Function",
-      "name": "_schema_error",
-      "signature": "def _schema_error(e: Exception) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#validate_output",
-      "label": "Function",
-      "name": "validate_output",
-      "signature": "def validate_output(kind: str, text: str) -> Optional[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_sha",
-      "label": "Function",
-      "name": "_sha",
-      "signature": "def _sha(path: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_IgnoredPaths",
-      "label": "Class",
-      "name": "_IgnoredPaths",
-      "signature": "class _IgnoredPaths(set):"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#scan",
-      "label": "Method",
-      "name": "scan",
-      "signature": "def scan(self) -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_wanted",
-      "label": "Method",
-      "name": "_wanted",
-      "signature": "def _wanted(self, path: str) -> bool:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_git_ignored",
-      "label": "Method",
-      "name": "_git_ignored",
-      "signature": "def _git_ignored(root: str) -> set:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_mark_name_clashes",
-      "label": "Method",
-      "name": "_mark_name_clashes",
-      "signature": "def _mark_name_clashes(self, files: List[str]) -> None:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#to_rel",
-      "label": "Method",
-      "name": "to_rel",
-      "signature": "def to_rel(self, path: str) -> Optional[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_state",
-      "label": "Method",
-      "name": "_state",
-      "signature": "def _state(self, kind: str) -> Dict[str, Any]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_save_state",
-      "label": "Method",
-      "name": "_save_state",
-      "signature": "def _save_state(self, kind: str) -> None:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#file_status",
-      "label": "Method",
-      "name": "file_status",
-      "signature": "def file_status(self, kind: str, rel: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#git_changed",
-      "label": "Method",
-      "name": "git_changed",
-      "signature": "def git_changed(self, target: str = \"master\") -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#plan",
-      "label": "Method",
-      "name": "plan",
-      "signature": "def plan(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, diff_target: str = \"master\") -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#status",
-      "label": "Method",
-      "name": "status",
-      "signature": "def status(self, limit: int = 20) -> Dict[str, Any]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#manifest",
-      "label": "Method",
-      "name": "manifest",
-      "signature": "def manifest(self, kind: str, files: List[str]) -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#related_files",
-      "label": "Method",
-      "name": "related_files",
-      "signature": "def related_files(rel: str, source: str, files: List[str]) -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_read_text",
-      "label": "Method",
-      "name": "_read_text",
-      "signature": "def _read_text(self, path: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_template",
-      "label": "Method",
-      "name": "_template",
-      "signature": "def _template(self, name: str) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_system_prompt",
-      "label": "Method",
-      "name": "_system_prompt",
-      "signature": "def _system_prompt(self) -> str:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#build_messages",
-      "label": "Method",
-      "name": "build_messages",
-      "signature": "def build_messages(self, kind: str, rel: str, files: List[str]) -> Tuple[List[Dict[str, str]], str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#build_file",
-      "label": "Method",
-      "name": "build_file",
-      "signature": "def build_file(self, kind: str, rel: str, files: Optional[List[str]] = None) -> Optional[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_limit",
-      "label": "Method",
-      "name": "_limit",
-      "signature": "def _limit(queue: List[str], max_files: Optional[int]) -> int:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#_kinds_for",
-      "label": "Method",
-      "name": "_kinds_for",
-      "signature": "def _kinds_for(self, rel: str, mode: str, explicit: bool, force: bool) -> List[str]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#preview",
-      "label": "Method",
-      "name": "preview",
-      "signature": "def preview(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, diff_target: str = \"master\", force: bool = False) -> Dict[str, Any]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#run",
-      "label": "Method",
-      "name": "run",
-      "signature": "def run(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, diff_target: str = \"master\", force: bool = False) -> Dict[str, Any]:"
-    },
-    {
-      "id": "/ai/modules/knowledge/builder.py#KnowledgeService",
-      "label": "Class",
-      "name": "KnowledgeService",
-      "signature": "class KnowledgeService:"
-    }
-  ],
   "graph_edges": [
     {
       "source": "/ai/modules/knowledge/builder.py",
-      "target": "/ai/modules/knowledge/registry.py",
+      "target": "/ai/modules/knowledge/schema.py",
       "relation": "imports"
     },
     {
@@ -264,12 +21,22 @@
     },
     {
       "source": "/ai/modules/knowledge/builder.py",
-      "target": "/ai/modules/knowledge/schema.py",
+      "target": "/ai/modules/knowledge/registry.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/knowledge/builder.py",
       "target": "/ai/modules/knowledge/sources.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/builder.py",
+      "target": "/ai/core/llms/base_llm.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/builder.py",
+      "target": "/ai/functions.py",
       "relation": "imports"
     },
     {
@@ -284,30 +51,13 @@
     },
     {
       "source": "/ai/modules/knowledge/builder.py",
-      "target": "/ai/core/llms/base_llm.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/knowledge/builder.py",
       "target": "/ai/tools/tool_registry.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [
-      "filecmp",
-      "hashlib",
-      "json",
-      "os",
-      "re",
-      "shutil",
-      "subprocess",
-      "threading",
-      "time",
-      "dataclasses",
-      "typing"
-    ],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/search/tools.py",
+    "doc_path": "/ai/tools/search/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides two primary utility functions, `smart_search` and `grep_file`, designed for pattern matching within a codebase. `smart_search` performs recursive searching across directories, utilizing external `grep` or a Python fallback to find files and content matching a pattern. `grep_file` offers targeted searching within a single specified file, providing context lines around matches. Both tools rely on path resolution and exclusion logic to operate correctly within the project structure."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/search/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "shutil",
+      "subprocess"
+    ],
+    "has_side_effects": true
+  }
+}

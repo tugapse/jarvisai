@@ -7,12 +7,12 @@
       "name": "_try_lock",
       "parent": "",
       "signature": "def _try_lock(handle, exclusive: bool) -> bool:",
-      "description": "Attempts to acquire a non-blocking file lock on the provided file handle. Returns True if the lock is successfully acquired, or False if the lock is already held by another process.",
+      "description": "Attempts to acquire a non-blocking flock on an open file handle. Returns True if the lock is successfully taken, or False if the lock is already held.",
       "params": {
-        "handle": "The open file handle to lock",
+        "handle": "The open file handle",
         "exclusive": "If True, attempts to acquire an exclusive lock; otherwise, attempts a shared lock."
       },
-      "returns": "True if the lock was taken, False otherwise.",
+      "returns": "True if the lock was acquired, False otherwise.",
       "raises": [],
       "side_effects": "Modifies the state of the file handle by attempting to acquire a lock.",
       "calls": [],
@@ -24,9 +24,9 @@
       "name": "_unlock",
       "parent": "",
       "signature": "def _unlock(handle) -> None:",
-      "description": "Releases any existing lock held on the provided file handle, provided the fcntl module is available.",
+      "description": "Releases any held flock on the provided file handle, provided the fcntl module is available.",
       "params": {
-        "handle": "The open file handle whose lock should be released."
+        "handle": "The open file handle"
       },
       "returns": "",
       "raises": [],
@@ -40,13 +40,13 @@
       "name": "_windows_process_running",
       "parent": "",
       "signature": "def _windows_process_running(pid: int) -> bool:",
-      "description": "Checks the liveness of a process on Windows by querying its exit code via kernel32 functions. It returns True if the process is still active or if access is denied (Error 5), treating denial as running.",
+      "description": "Checks if a process with the given PID is currently running on Windows by interacting with kernel32 functions. It returns True if the process is active or if access is denied (indicating existence).",
       "params": {
-        "pid": "The Process ID to check."
+        "pid": "The Process ID to check"
       },
-      "returns": "True if the process appears to be running or inaccessible, False otherwise.",
+      "returns": "True if the process is running or inaccessible, False otherwise.",
       "raises": [],
-      "side_effects": "Interacts with the operating system kernel to query process status.",
+      "side_effects": "Interacts with the operating system kernel via ctypes to query process status.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -56,7 +56,7 @@
       "name": "_INSTALL_PATH",
       "parent": "",
       "signature": "_INSTALL_PATH = str(Path(__file__).resolve().parents[3]):",
-      "description": "Stores the absolute path to the project root directory, determined relative to the location of this module.",
+      "description": "Stores the absolute path to the project root directory, determined relative to the current module's location.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -70,11 +70,11 @@
       "name": "ProcessManager",
       "parent": "",
       "signature": "class ProcessManager:",
-      "description": "Manages the lifecycle and state persistence of running JARVIS instances using PID files and file locking. It maintains a registry of active instances and provides methods to check status, start new instances, and save state.",
+      "description": "Manages the lifecycle and state persistence of running JARVIS instances by creating and reading PID files. It maintains a registry of active processes and handles state serialization.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Reads and writes PID files to disk; modifies internal state tracking.",
+      "side_effects": "Reads and writes PID files on disk; modifies the global _state and _instance.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -83,8 +83,8 @@
       "label": "Constant",
       "name": "FIELDS",
       "parent": "ProcessManager",
-      "signature": "FIELDS = (\"pid\", \"mode\", \"install\", \"started\", \"model\", \"activity\", \"endpoint\"):",
-      "description": "A tuple defining the strict, required order of fields used when serializing and deserializing the process state stored in the PID file.",
+      "signature": "FIELDS = (\"pid\", \"mode\", \"install\", \"cwd\", \"command\", \"started\", \"model\", \"session\", \"activity\", \"waiting\", \"endpoint\")",
+      "description": "A tuple defining the exact set of status fields that must be present in the PID file state.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -97,8 +97,8 @@
       "label": "Constant",
       "name": "MAX_VALUE_LENGTH",
       "parent": "ProcessManager",
-      "signature": "MAX_VALUE_LENGTH = 200:",
-      "description": "Defines the maximum allowed character length for any single value field when it is serialized into the PID file.",
+      "signature": "MAX_VALUE_LENGTH = 200",
+      "description": "Defines the maximum allowed length for any value stored in the PID file.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -111,12 +111,12 @@
       "label": "Variable",
       "name": "_state",
       "parent": "ProcessManager",
-      "signature": "_state: Dict[str, str] = {}:",
-      "description": "A dictionary storing the current state of the process manager, accessible across static methods.",
+      "signature": "_state: Dict[str, str] = {}",
+      "description": "A dictionary holding the current state of all managed processes.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the internal state dictionary.",
+      "side_effects": "Mutates the global state of the ProcessManager.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -125,12 +125,12 @@
       "label": "Variable",
       "name": "_instance",
       "parent": "ProcessManager",
-      "signature": "_instance = None:",
-      "description": "Holds a reference to the currently active ProcessManager instance that holds the lock and manages state persistence.",
+      "signature": "_instance = None",
+      "description": "A reference to the currently active ProcessManager instance that holds the lock.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the reference to the active instance.",
+      "side_effects": "Tracks which instance is currently managing the lock.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -140,11 +140,11 @@
       "name": "ProcessManager.is_process_running",
       "parent": "ProcessManager",
       "signature": "def is_process_running(pid):",
-      "description": "Checks if a process with the given PID is currently active. On Windows, it uses a specific API call; on Unix-like systems, it attempts to send signal 0 to check existence and permissions.",
+      "description": "Checks if a process with the given PID is currently running. On Windows, it uses _windows_process_running; on Unix, it uses os.kill(pid, 0). It treats permission errors as the process existing.",
       "params": {
-        "pid": "The Process ID to check."
+        "pid": "The Process ID to check"
       },
-      "returns": "True if the process is running or if permissions prevent checking; False otherwise.",
+      "returns": "True if the process is running, False otherwise.",
       "raises": [],
       "side_effects": "Performs OS-level checks (os.kill or _windows_process_running).",
       "calls": [],
@@ -156,7 +156,7 @@
       "name": "ProcessManager.get_current_process_id",
       "parent": "ProcessManager",
       "signature": "def get_current_process_id():",
-      "description": "Retrieves the operating system's Process ID for the current running process.",
+      "description": "Retrieves the Process ID of the process executing this code.",
       "params": {},
       "returns": "The current process ID (int).",
       "raises": [],
@@ -170,11 +170,11 @@
       "name": "ProcessManager._clean_value",
       "parent": "ProcessManager",
       "signature": "def _clean_value(value) -> str:",
-      "description": "Collapses a provided value into a string, ensuring it contains only single spaces between words and truncates it if it exceeds MAX_VALUE_LENGTH, appending '...'.",
+      "description": "Collapses any input value into a single string line, truncating it if it exceeds MAX_VALUE_LENGTH, and appending '…' if truncated.",
       "params": {
-        "value": "The value to be cleaned and bounded."
+        "value": "The value to be cleaned and bounded"
       },
-      "returns": "The bounded string representation of the input value.",
+      "returns": "The cleaned and bounded string representation of the value.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -186,9 +186,9 @@
       "name": "ProcessManager.serialize",
       "parent": "ProcessManager",
       "signature": "def serialize(state: Dict[str, str]) -> str:",
-      "description": "Renders a dictionary representing the process state into a multi-line string format. The lines are aligned based on the length of the longest field name and must follow the order defined in ProcessManager.FIELDS.",
+      "description": "Renders a state dictionary into a multi-line string format where each entry is formatted as 'key: value', respecting the order defined in FIELDS.",
       "params": {
-        "state": "The dictionary containing the state key-value pairs."
+        "state": "The dictionary containing process state data"
       },
       "returns": "A string containing the serialized state, ending with a newline.",
       "raises": [],
@@ -202,11 +202,11 @@
       "name": "ProcessManager.parse",
       "parent": "ProcessManager",
       "signature": "def parse(text: str) -> Dict[str, str]:",
-      "description": "Parses a string formatted as 'key: value' lines into a dictionary. It splits each line only on the first colon encountered, allowing values to contain subsequent colons.",
+      "description": "Parses a string containing 'key: value' lines into a dictionary. It splits only on the first colon encountered to allow colons within the value.",
       "params": {
-        "text": "The raw string content read from the PID file."
+        "text": "The raw string content read from the PID file"
       },
-      "returns": "A dictionary mapping field names to their corresponding string values.",
+      "returns": "A dictionary mapping field names to their corresponding values.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -218,20 +218,37 @@
       "name": "ProcessManager.set_state",
       "parent": "ProcessManager",
       "signature": "def set_state(key, value):",
-      "description": "Updates a specific status field in the internal state dictionary. If the process instance holds the PID lock, it triggers a save operation to persist the change to the PID file.",
+      "description": "Updates a specific status field in the internal state dictionary. If the current instance holds the PID lock, it automatically triggers a save operation to persist the change to the PID file.",
       "params": {
-        "key": "One of ProcessManager.FIELDS, identifying the state field to update.",
-        "value": "The new value for the field, which is first cleaned and truncated."
+        "key": "One of ProcessManager.FIELDS, identifying the field to update",
+        "value": "The new value for the field, which is cleaned and bounded before storage"
       },
       "returns": "",
       "raises": [
-        "ValueError when the provided key is not present in ProcessManager.FIELDS"
+        "ValueError when the provided key is not in ProcessManager.FIELDS"
       ],
-      "side_effects": "Mutates ProcessManager._state; calls ProcessManager.save() if the instance is registered and locked.",
+      "side_effects": "Mutates ProcessManager._state; calls ProcessManager.save() if the instance holds the lock.",
       "calls": [
         "ProcessManager._clean_value",
         "ProcessManager.save"
       ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/process_manager.py#ProcessManager.get_state",
+      "label": "Method",
+      "name": "ProcessManager.get_state",
+      "parent": "ProcessManager",
+      "signature": "def get_state(key, default: str = \"\"):",
+      "description": "Retrieves the value associated with a specific status field from the current process's internal state, returning a provided default if the key is not set.",
+      "params": {
+        "key": "The status field name",
+        "default": "The value to return if the key is not found (default is \"\")"
+      },
+      "returns": "The stored string value for the given key, or the default value.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -240,11 +257,11 @@
       "name": "ProcessManager.save",
       "parent": "ProcessManager",
       "signature": "def save():",
-      "description": "Writes the current state held in ProcessManager._state to the PID file associated with the active instance. This delegates the actual writing to the instance's write method.",
+      "description": "Writes the current internal state to the PID file associated with the active instance. This operation is delegated to the instance's write method to ensure atomic file updates.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Writes to the PID file via the active instance's write method.",
+      "side_effects": "Writes the serialized state to the PID file if an instance is active.",
       "calls": [
         "ProcessManager.serialize",
         "ProcessManager._instance.write"
@@ -257,13 +274,13 @@
       "name": "ProcessManager.list_instances",
       "parent": "ProcessManager",
       "signature": "def list_instances(pid_directory: str) -> List[Dict[str, str]]:",
-      "description": "Scans a specified directory for PID files. For each file, it attempts to acquire a shared lock; if successful, it checks if the process is running. Stale files (lock acquired, process dead) are removed, and live instances are parsed and returned.",
+      "description": "Iterates through all files in the specified PID directory to determine the status of running JARVIS instances. It attempts to acquire a non-exclusive lock; if the lock is acquired and the process is dead, the file is removed; otherwise, the state is parsed and added to the list.",
       "params": {
-        "pid_directory": "The directory path containing the <pid>.pid files."
+        "pid_directory": "The directory path containing the PID files"
       },
-      "returns": "A list of dictionaries, where each dictionary represents the state of a live instance, sorted by PID.",
+      "returns": "A list of dictionaries, where each dictionary represents a live instance's state, sorted by PID.",
       "raises": [],
-      "side_effects": "Reads files from the directory; removes stale PID files using os.remove().",
+      "side_effects": "Reads files from the disk; may delete stale PID files.",
       "calls": [
         "_try_lock",
         "ProcessManager.is_process_running",
@@ -278,13 +295,13 @@
       "name": "ProcessManager.__init__",
       "parent": "ProcessManager",
       "signature": "def __init__(self, directory_manager: DirectoryManager):",
-      "description": "Initializes a ProcessManager instance, setting up its dependencies and identifying its own process ID. It registers itself as the current active instance.",
+      "description": "Initializes a new ProcessManager instance, setting up references to the DirectoryManager and initializing instance-specific state variables like PID and file handles.",
       "params": {
-        "directory_manager": "The DirectoryManager instance responsible for file system operations."
+        "directory_manager": "The DirectoryManager instance responsible for file system operations"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Sets self.process_id, self.pid_file, and registers self as the global ProcessManager._instance.",
+      "side_effects": "Sets up instance attributes, including process_id and initializing lock_handle to None.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -294,15 +311,15 @@
       "name": "ProcessManager.write",
       "parent": "ProcessManager",
       "signature": "def write(self, content):",
-      "description": "Writes the provided serialized content to the PID file associated with this instance's lock handle. It ensures data integrity by seeking to the start, truncating, writing, flushing, and syncing the file to disk.",
+      "description": "Writes the provided serialized content to the instance's associated PID file handle. It ensures atomicity by seeking to the start, truncating, writing, flushing, and calling os.fsync.",
       "params": {
-        "content": "The serialized string content to be written to the PID file."
+        "content": "The serialized content string to be written"
       },
       "returns": "",
       "raises": [
         "RuntimeError when the process lock handle is not active"
       ],
-      "side_effects": "Mutates the content of the associated PID file on disk.",
+      "side_effects": "Mutates the file system by overwriting the PID file content.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -312,18 +329,18 @@
       "name": "ProcessManager.start",
       "parent": "ProcessManager",
       "signature": "def start(self):",
-      "description": "Registers the instance by creating its PID file path and attempting to acquire an exclusive lock. If successful, it updates the internal state with PID, install path, and start time, then writes this initial state to the file.",
+      "description": "Registers the instance by constructing the full PID file path, opening it, and attempting to acquire an exclusive lock. If successful, it updates the global state and writes the initial status to the file.",
       "params": {},
       "returns": "",
       "raises": [
-        "RuntimeError if the exclusive lock cannot be acquired, indicating the process is already running"
+        "RuntimeError when the PID file is already locked"
       ],
-      "side_effects": "Creates the PID file directory if necessary; opens and locks the PID file; updates ProcessManager._state; writes to disk.",
+      "side_effects": "Creates necessary directories; opens and locks the PID file; updates ProcessManager._state and ProcessManager._instance.",
       "calls": [
-        "self.directory_manager.get_pid_directory",
+        "DirectoryManager.get_pid_directory",
         "_try_lock",
-        "ProcessManager.serialize",
-        "self.write"
+        "os.makedirs",
+        "ProcessManager.serialize"
       ],
       "docstring_drift": ""
     },
@@ -333,15 +350,29 @@
       "name": "ProcessManager.shutdown",
       "parent": "ProcessManager",
       "signature": "def shutdown(self):",
-      "description": "Gracefully terminates the instance by first removing its PID file from the filesystem and then releasing the associated file lock.",
+      "description": "Gracefully shuts down the instance by releasing the lock and removing the PID file. The order of operations differs between Unix (file removed first) and Windows (handle closed first) to manage visibility during shutdown.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Removes the PID file from disk; releases the lock on the file handle.",
+      "side_effects": "Releases the lock on the file handle and deletes the PID file from the filesystem.",
       "calls": [
         "_unlock",
-        "os.remove"
+        "self._remove_pid_file"
       ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/process_manager.py#ProcessManager._remove_pid_file",
+      "label": "Method",
+      "name": "ProcessManager._remove_pid_file",
+      "parent": "ProcessManager",
+      "signature": "def _remove_pid_file(self):",
+      "description": "Deletes this instance's PID file. This method is designed to never raise exceptions, as it is called during shutdown, ensuring cleanup proceeds even if the file is missing or locked by another process.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Removes the PID file from the filesystem.",
+      "calls": [],
       "docstring_drift": ""
     }
   ]

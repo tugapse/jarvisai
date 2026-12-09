@@ -1,51 +1,52 @@
-# Direct Execution Handler (`ai/direct.py`)
+# Direct Execution Handler (`src/ai/direct.py`)
 
-This file is responsible for executing a single, direct query against a specified Language Model (LLM), managing output streaming, logging, and UI interaction.
+This file manages the execution of a single, direct query against a specified Language Model, handling streaming, output logging, and UI interaction.
 
 ## Look here to
-- How do I execute a single LLM request while streaming the output to the console?
-- Where should I modify the logic for sanitizing tokens before they are displayed or logged?
-- How can I ensure the LLM output is saved to a specific file path during execution?
-- What controls the display of the thinking animation during the LLM call?
-- How do I pass image paths along with the user input to the LLM?
+- How to execute a single LLM request with streaming enabled?
+- Where is the logic for sanitizing tokens before they are displayed or logged?
+- How to configure writing the LLM output to a specific file path?
+- What controls the display of the thinking animation during processing?
+- How to pass a list of messages instead of a single string prompt?
 
 ## Not here
-- Defining the structure or interface of the LLM itself: handled by [ai/core/llms/base_llm.md].
-- Managing the overall application configuration loading: handled by [ai/config.md].
-- The specific logic for tool execution or registry lookup: handled by [ai/tools/tool_registry.md].
-- The UI components like the printer or handler: managed via [ai/services/ui_orchestrator.md].
+- The definition of the LLM interface: see [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
+- The structure of chat roles: see [ai/chat/chat.md](/ai/chat/chat.md).
+- The UI components like the printer or handler: see [ai/services/ui_orchestrator.md](/ai/services/ui_orchestrator.md).
 
 ## How it works
-### Direct LLM Query Flow
-1. `ask` is called, initializing timing and loading `ProgramConfig` and `UIOrchestrator`.
+### Direct Query Execution Flow
+1. `ask` is called, retrieving the current configuration via `ProgramConfig.get_current()` or `ProgramConfig.load()`.
 2. `UIOrchestrator` is initialized, and the `ThinkingAnimationHandler` is configured based on `hide_think_anim`.
-3. `input_message` is converted into a list of `ChatRoles` messages if it is a string.
+3. The `input_message` is converted to a list of `ChatRoles` messages if it is a string.
 4. If `write_to_file` is true, the target directory is created, and the output file is cleared using `func.write_to_file`.
-5. `llm.chat` is called with the messages (and images if provided), returning a stream or a full response.
-6. The response is iterated token by token. For each raw token:
-    a. The token is sanitized using `_sanitize_token` and converted to text via `ToolRegistry.as_text`.
-    b. If `on_token` is provided, the callback is executed.
-    c. `handler.process_token_chain` determines display status and content.
-    d. If `print_output` is true, the content is printed via `printer.process_and_print`.
-    e. If file writing is enabled, the content is appended to the output file.
-7. After iteration, `printer.flush_buffers()` is called, and execution time statistics are logged.
+5. `llm.chat` is called, which returns either a full response (if `stream=False`) or an iterable of tokens (if `stream=True`).
+6. The response is iterated over; for each `raw_token`, it is sanitized using `_sanitize_token` and converted to text via `ToolRegistry.as_text`.
+7. The `on_token` callback is executed if provided.
+8. `handler.process_token_chain` determines if the token should be displayed (`display_to_user`).
+9. If display is true, the content is printed via `printer.process_and_print` (if `print_output` is true) and appended to the file (if `write_to_file` is true).
+10. Buffers are flushed, and execution time metrics are logged in the `finally` block.
+
+### Full Response Execution Flow (Non-streaming)
+1. The flow follows steps 1-4 above.
+2. `llm.chat` is called with `stream=False`, resulting in a single output object.
+3. This single output object is wrapped into a list of tokens.
+4. The loop processes this single token as described in the streaming flow (steps 6-10).
 
 ## Changing it
 ### Modifying Token Sanitization Rules
-1. Locate the `_sanitize_token` function in `ai/direct.py`.
-2. Adjust the regular expression or the `unicodedata.normalize` call to change character handling.
-3. Verify that changes do not break compatibility with `ToolRegistry.as_text` output.
+1. Modify the regular expression or Unicode normalization method within `_sanitize_token` to alter character filtering.
+2. Ensure that any downstream consumers relying on the token format are aware of the change.
 
 ### Changing File Writing Behavior
-1. Modify the conditional block checking `write_to_file` and `output_filename` within `ask`.
-2. If changing append mode, update the call to `func.write_to_file` to use a different `func.FILE_MODE_APPEND` constant.
-3. Ensure the `finally` block correctly handles timing regardless of file I/O success.
+1. Adjust the logic within `ask` where `func.write_to_file` is called to change the file mode or append behavior.
+2. Verify that `func.FILE_MODE_APPEND` is correctly used if appending is desired.
 
 ## Contracts & pitfalls
-- The `input_message` must be either a `str` or a `List[Dict[str, str]]` for correct message construction.
-- The `llm.chat` method must return an iterable sequence of tokens/actions when `stream=True`.
-- The `on_token` callback must handle potential exceptions internally, as failure there is logged but does not halt the main LLM loop.
-- The `ToolRegistry.as_text` function is assumed to correctly convert tool action dictionaries into displayable text.
+- The `llm.chat` method must return either a string/dict (for non-streaming) or an iterable of tokens/actions (for streaming).
+- The `_sanitize_token` function assumes that non-ASCII characters (accents, emoji) should be preserved, while control characters are removed.
+- The `on_token` callback must handle exceptions internally, as failure there only logs a debug message and does not halt the main process.
+- The execution time logging relies on `func.format_execution_time` correctly interpreting `start_time` and `first_token_time`.
 
 ## Configuration
 No configuration.

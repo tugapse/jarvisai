@@ -1,0 +1,161 @@
+{
+  "source_path": "/ai/modules/server/routers/brain.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/routers/brain.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/brain\")",
+      "description": "An APIRouter instance configured with the prefix \"/api/v1/brain\" to group related endpoints for the brain router.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#machine_status",
+      "label": "Function",
+      "name": "machine_status",
+      "parent": "",
+      "signature": "def machine_status(hub: Any) -> Dict[str, Any]:",
+      "description": "Calculates and returns a summary dictionary detailing the status of the inference machine. It checks if a model is loaded, determines slot usage, counts running instances by mode, and gathers GPU information.",
+      "params": {
+        "hub": "The hub object containing machine state information"
+      },
+      "returns": "A dictionary containing host, activity, model ID, loaded status, GPU count, and instance counts.",
+      "raises": [],
+      "side_effects": "Calls external functions to retrieve running instance modes and local GPU counts.",
+      "calls": [
+        "ai.cli.ps.running_instances",
+        "ai.services.gpu_advisor.local_gpus",
+        "ai.services.process_manager.ProcessManager.get_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#brain_status",
+      "label": "Method",
+      "name": "brain_status",
+      "parent": "router",
+      "signature": "async def brain_status(request: Request):",
+      "description": "Returns the summary status of the inference machine. If a relay URL is present in the brain_hub, it asynchronously queries the remote Brain Server; otherwise, it calls machine_status directly on the hub.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A dictionary containing the relay URL, the brain status (or None), and any error message.",
+      "raises": [],
+      "side_effects": "Performs asynchronous network calls to the remote Brain Server if relay mode is active.",
+      "calls": [
+        "asyncio.to_thread",
+        "machine_status",
+        "hub._relay_get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#FallbackUpdate",
+      "label": "Type",
+      "name": "FallbackUpdate",
+      "parent": "",
+      "signature": "class FallbackUpdate(BaseModel):",
+      "description": "Defines the structure for updating the local fallback model configuration. It allows specifying whether the fallback should be enabled and which model should be used.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#_fallback",
+      "label": "Function",
+      "name": "_fallback",
+      "parent": "",
+      "signature": "def _fallback(request: Request):",
+      "description": "Retrieves the fallback object from the brain_hub stored in the application state. It raises a 409 error if the server is not operating in relay mode, as the fallback mechanism is only relevant in relay mode.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The fallback object associated with the hub.",
+      "raises": [
+        "HTTPException when the server is not in relay mode"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#fallback_status",
+      "label": "Method",
+      "name": "fallback_status",
+      "parent": "router",
+      "signature": "async def fallback_status(request: Request):",
+      "description": "Checks the status of the local fallback model. This endpoint requires device authentication and verifies that the server is in relay mode before calling the fallback's status method asynchronously.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "The status returned by the fallback object.",
+      "raises": [
+        "HTTPException when not in relay mode"
+      ],
+      "side_effects": "",
+      "calls": [
+        "asyncio.to_thread",
+        "_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#fallback_update",
+      "label": "Method",
+      "name": "fallback_update",
+      "parent": "router",
+      "signature": "async def fallback_update(payload: FallbackUpdate, request: Request, device: dict = Depends(require_device)):",
+      "description": "Updates the local fallback model configuration by enabling/disabling it or setting a new model. It verifies relay mode, calls the fallback's configure method asynchronously, and audits the configuration change via the authentication service if available.",
+      "params": {
+        "payload": "The FallbackUpdate object containing configuration changes",
+        "request": "The incoming FastAPI Request object",
+        "device": "The authenticated device information"
+      },
+      "returns": "The result dictionary from the fallback configuration.",
+      "raises": [
+        "HTTPException when FallbackError occurs"
+      ],
+      "side_effects": "Mutates the state of the fallback model configuration and calls the auth service to audit the change.",
+      "calls": [
+        "asyncio.to_thread",
+        "fallback.configure",
+        "auth.audit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/brain.py#brain_unload",
+      "label": "Method",
+      "name": "brain_unload",
+      "parent": "router",
+      "signature": "async def brain_unload(request: Request, device: dict = Depends(require_device)):",
+      "description": "Unloads the inference model from the machine, either locally or remotely. If in relay mode, it calls a remote unload function; otherwise, it checks if the model is busy and calls the hub's unload_brain method asynchronously.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "device": "The authenticated device information"
+      },
+      "returns": "A dictionary confirming the status of the unload operation, including the model key and the host.",
+      "raises": [
+        "HTTPException when no model hub is present",
+        "HTTPException when the model is in use (409 Conflict)"
+      ],
+      "side_effects": "Unloads the model from the local machine or sends a remote unload request; audits the operation via the auth service.",
+      "calls": [
+        "asyncio.to_thread",
+        "_relay",
+        "hub.unload_brain",
+        "auth.audit"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

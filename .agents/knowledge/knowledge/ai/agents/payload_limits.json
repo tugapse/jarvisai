@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component is responsible for enforcing strict size constraints on data passed into agent payloads to prevent context overflow in smaller language models. It contains logic to cap general serialized results or specifically truncate file contents within a result dictionary. When truncation occurs, it generates detailed notes instructing the caller on how to retrieve the remaining data, either via a preview or line-based range requests."
+    "semantic_summary": "This component enforces strict character limits on data passed into agent payloads to prevent context overflow. It contains logic to serialize results to JSON or string, and conditionally truncates large tool results. If the result is a dictionary containing file content, it uses a line-based truncation helper to generate a retrieval note. Otherwise, it returns a preview and a generic note instructing the user on how to retrieve the full data via specific agent commands."
   },
   "graph_edges": [
     {

@@ -1,61 +1,66 @@
-# AgentRuns (`ai/modules/server/services/agent_runs.py`)
+# AgentRuns (`src/ai/modules/server/services/agent_runs.py`)
 
-This file manages the lifecycle of individual agent execution sessions driven by a web client, handling state, I/O, and resource control within the server environment.
+This file manages the lifecycle, state, and execution of individual agent runs driven by a web client interface, handling session persistence, permission gating, and task execution.
 
 ## Look here to
-- How to start a new agent run, specifying a prompt, pipeline, or task?
-- Where is the state of a currently running agent session stored and accessed?
-- How to implement or modify the permission flow for tools requiring user approval?
-- What are the constraints on the working directory for an agent run?
-- How to list available pipelines or tasks for starting a new run?
-- How to handle the server's model being busy during a new run request?
+- How to start a new agent run, including specifying a task or prompt.
+- Where to find the list of available pipelines and their configurations.
+- How to resolve or create a working directory (`cwd`) for a run, respecting filesystem boundaries.
+- How to process a user permission decision (yes/no/always) for a tool execution.
+- How to list currently active or recently finished agent runs.
+- How to compact an existing session instead of starting a new turn.
 
 ## Not here
-- The definition of an individual agent or tool logic: found in [ai/agents/agent.md](/ai/agents/agent.md).
-- The core logic for reading pipeline definitions: found in [ai/services/directory_manager.py](/ai/services/directory_manager.md).
-- The mechanism for managing saved sessions: found in [ai/agents/session_manager.md](/ai/agents/session_manager.md).
-- The definition of agent events and I/O interfaces: found in [ai/agents/agent_io.md](/ai/agents/agent_io.md).
+- The definition of individual agent tools or their logic ([ai/tools/__init__.md](/ai/tools/__init__.md)).
+- The core logic for LLM interaction or model loading ([ai/modules/server/brain_hub.md](/ai/modules/server/brain_hub.md)).
+- The structure of a single agent event or token ([ai/agents/agent_io.py](/ai/agents/agent_io.md)).
+- The mechanism for saving and loading conversation transcripts ([ai/agents/session_manager.py](/ai/agents/session_manager.md)).
 
 ## How it works
-### Starting a New Agent Run
-1. `AgentRunService.start()` is called with input parameters (prompt, pipeline, task, etc.).
-2. Input validation occurs, checking for existing sessions and ensuring the pipeline exists via `list_pipelines()`.
-3. The service acquires a lock (`self._lock`) and checks if `self.busy` is true or if knowledge building is active.
-4. If a model is specified, `brain_hub.get_brain()` is called under the hub lock, applying `on_busy` logic (defaulting to `ON_BUSY_WAIT`).
-5. If a model is loaded, `self.brain_hub.agent_running` is set to `True`.
-6. `_build_run()` creates an `AgentRun` instance, sets up the `WebAgentIO` interface, and initializes the orchestrator using `build_orchestrator`.
-7. The `AgentRun` is assigned to `self.current`.
-8. A new daemon thread is started, executing `_run(run, text, workdir)`.
+### Starting a Run
+1. Call `AgentRunService.start()` with parameters (prompt, task, model, etc.).
+2. The service validates inputs, checks for existing sessions, and acquires the global lock (`self._lock`).
+3. If a model is specified, it attempts to load/claim it via `self.brain_hub.get_brain()`, respecting `on_busy` policies.
+4. If successful, it calls `_build_run()` to create an `AgentRun` instance, setting up its orchestrator using `WebAgentIO`.
+5. The run is added to `self.runs`.
+6. A new daemon thread is started, executing either `_run` (for a turn) or `_compact` (for session compaction).
 
-### Agent Run Execution Flow
-1. The `_run` method changes the current working directory (`os.chdir`) to the run's `workdir` and sets `tool_base.PROJECT_ROOT` to this directory.
-2. `run.orchestrator.run_loop(user_prompt=text, session_id=run.session_id)` executes the agent logic.
-3. If successful, `run.put({"type": "done", ...})` is called to log completion.
-4. If an exception occurs, the error is logged via `func.error()`, and `run.put({"type": "error", ...})` followed by a "done" log is issued.
-5. In the `finally` block, the working directory is restored, `run.orchestrator.close()` is called, `self.brain_hub.agent_running` is set to `False`, and the run is marked as finished (`run.finished.set()`, `run.put(None)`).
+### Running a Turn (`_run`)
+1. `_run` sets up the fallback reporter via `set_fallback_notifier(_fallback_reporter(run))`.
+2. It enters the `project_root(workdir)` context, ensuring file operations are scoped to the run's directory.
+3. `run.orchestrator.run_loop(user_prompt=text, session_id=run.session_id)` executes the agent logic.
+4. Upon completion, the run logs a `"done"` event with the reason/message.
+5. The `finally` block ensures `run.orchestrator.close()` is called, and the run is marked as finished, triggering cleanup in `AgentRunService`.
+
+### Compacting a Session (`_compact`)
+1. `_compact` sets up the fallback reporter.
+2. It enters the `project_root(workdir)` context.
+3. `run.orchestrator.compact_session(run.session_id)` is called to consolidate context and memory.
+4. The run logs a `"message"` event detailing the compaction report, followed by a `"done"` event with reason `"compacted"`.
+5. The `finally` block handles closing the orchestrator and marking the run as finished.
 
 ## Changing it
-### Modifying the Working Directory Constraints
-1. Update `AgentRunService.workspace_root()` to change the default location if `ProgramSetting.SERVER_AGENT_WORKDIR` is not set.
-2. Modify `AgentRunService.refused_reason()` to adjust which system folders or paths are disallowed for a run's CWD.
-3. Update `AgentRunService.resolve_cwd()` if the logic for handling relative paths needs adjustment.
+### Modifying Run Limits
+1. Change the `DEFAULT_MAX_RUNS` constant or modify the logic within `AgentRunService.max_runs()` to use a different default.
+2. Update the `SERVER_AGENT_MAX_RUNS` setting in `ai/config.md` if you want to control it via configuration.
 
-### Changing Permission Timeout Behavior
+### Changing Permission Timeout
 1. Modify the `PERMISSION_TIMEOUT` constant at the top of the file.
-2. Adjust the timeout value passed to `waiter["event"].wait(PERMISSION_TIMEOUT)` within `WebAgentIO.request_permission()`.
+2. This affects how long `WebAgentIO.request_permission` waits for an external decision.
 
-### Altering Default TOTP Tools
-1. Change the list provided in `DEFAULT_TOTP_TOOLS`.
-2. If the logic for checking TOTP tools needs to change, modify `AgentRunService.totp_tools()`.
+### Altering Run Retention Policy
+1. Adjust `RETAIN_FINISHED_SECONDS` or `RETAIN_FINISHED_RUNS` constants.
+2. This changes the behavior of `AgentRunService._prune()`, which cleans up old runs.
 
 ## Contracts & pitfalls
-- The `AgentRun` log (`self.events`) is strictly append-only; closing a stream does not stop the run, only a `cancel()` call does.
-- Tools gated by TOTP will wait up to `PERMISSION_TIMEOUT` seconds; failure to respond results in denial.
-- `AgentRunService.start()` replaces the previous run (`self.current = run`), meaning the log of the last run is kept until the next run starts.
-- The execution environment (`_run`) modifies `tool_base.PROJECT_ROOT` and `os.chdir()`; this must be correctly reverted in the `finally` block to prevent side effects on other server operations.
-- `AgentRunService.resolve_cwd()` enforces strict boundaries: relative paths must stay within the workspace, and absolute paths must not be system or server data folders.
+- The `AgentRun` log is append-only; closing a stream does not stop the run; only a `cancel()` call does.
+- Tools gated by TOTP rely on `self.totp.verify(totp)` succeeding; failure results in a 401 error, keeping the request open.
+- `WebAgentIO.request_permission` blocks for `PERMISSION_TIMEOUT` seconds; if no answer is received, it logs a timeout denial.
+- `AgentRunService.start()` requires that if `session_id` is provided, no other active run can share that session ID.
+- File operations within a run are strictly scoped to the run's working directory via `project_root(workdir)` to prevent cross-run contamination.
 
 ## Configuration
-SERVER_AGENT_WORKDIR: Controls the default folder for runs. Default is `<system>/workspace`.
-SERVER_TOTP_ENABLED: Boolean flag controlling if TOTP checks are active for certain tools. Default is False.
-SERVER_TOTP_TOOLS: List of tools that require TOTP approval. Default is `["execute_command", "delete_file"]`.
+SERVER_AGENT_MAX_RUNS: Controls the maximum number of concurrent agent runs. Default is 2.
+SERVER_TOTP_ENABLED: Boolean flag controlling whether TOTP approval is required for certain tools. Default is False.
+SERVER_TOTP_TOOLS: List of tool names that require TOTP approval when `SERVER_TOTP_ENABLED` is true. Default is ["execute_command", "delete_file"].
+SERVER_AGENT_WORKDIR: Specifies the default root folder for agent runs. If unset, it defaults to a system location.

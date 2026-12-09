@@ -6,14 +6,9 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This utility module provides the foundational structure for the entire command-line interface, managing shared argument parsing logic. It defines common options like message, model selection, and context file loading, ensuring consistency across all sub-commands. It utilizes a custom help formatter and enforces argument suppression to maintain predictable default value handling during parsing."
+    "semantic_summary": "This module provides the foundational structure for the application's command-line interface (CLI). It defines shared arguments, such as message, model selection, and file context, which are common across various sub-commands. It utilizes a custom help formatter, JarvisHelpFormatter, to ensure consistent and aligned CLI output. The component manages the creation of parent parsers and methods for registering specific sub-commands and nested actions within the overall CLI structure."
   },
   "graph_edges": [
-    {
-      "source": "/ai/cli/base.py",
-      "target": "/ai/cli/base.json",
-      "relation": "imports"
-    },
     {
       "source": "/ai/cli/base.py",
       "target": "/ai/color.json",

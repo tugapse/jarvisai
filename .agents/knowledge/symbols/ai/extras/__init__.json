@@ -7,7 +7,7 @@
       "name": "HandlerManager",
       "parent": "",
       "signature": "class HandlerManager:",
-      "description": "Manages handlers for AI operations. It is exposed directly by this package initialization file.",
+      "description": "Manages handlers for AI operations, exposed by importing from the handler_manager submodule.",
       "params": {},
       "returns": "",
       "raises": [],

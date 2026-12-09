@@ -7,7 +7,7 @@
       "name": "GpuMemoryError",
       "parent": "",
       "signature": "class GpuMemoryError(RuntimeError):",
-      "description": "Exception that signals the model could not fit within the available GPU memory, indicating a failure in the engine's GPU allocation process. It stores diagnostic information about the failure, such as the model path and relevant log lines.",
+      "description": "Represents an error where the model could not fit into the available GPU memory, indicating a failure in the engine's GPU allocation process. It stores diagnostic context related to the failed load attempt.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,19 +21,17 @@
       "name": "GpuMemoryError.__init__",
       "parent": "GpuMemoryError",
       "signature": "def __init__(self, message: str, model_path: str = \"\", n_gpu_layers: Optional[int] = None, log_tail: str = \"\"):",
-      "description": "Initializes the GpuMemoryError instance, setting the base error message and capturing optional diagnostic details like the model path, requested GPU layers, and the engine's last log lines.",
+      "description": "Initializes a GpuMemoryError instance, setting the primary error message and capturing optional diagnostic context such as the model path, requested GPU layers, and recent log lines.",
       "params": {
-        "message": "The primary error message describing the failure.",
-        "model_path": "The file path of the model that failed to load, defaults to an empty string.",
-        "n_gpu_layers": "The number of GPU layers requested for offloading, defaults to None.",
-        "log_tail": "The tail end of the engine's logs for diagnostic purposes, defaults to an empty string."
+        "message": "The primary error message describing the failure",
+        "model_path": "The model file that failed to load (default: \"\")",
+        "n_gpu_layers": "The layer offload requested (default: None)",
+        "log_tail": "The engine's last log lines for diagnostics (default: \"\")"
       },
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "RuntimeError.__init__"
-      ],
+      "calls": [],
       "docstring_drift": ""
     }
   ]

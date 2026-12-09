@@ -21,7 +21,7 @@
       "name": "HEARTBEAT_SECONDS",
       "parent": "",
       "signature": "HEARTBEAT_SECONDS = 5",
-      "description": "Defines the interval in seconds after which an idle SSE stream will send a heartbeat ping to keep proxies connected.",
+      "description": "Defines the interval in seconds at which a ping message is sent during SSE streaming to keep proxies open.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "AgentRunRequest",
       "parent": "",
       "signature": "class AgentRunRequest(BaseModel):",
-      "description": "Defines the payload structure required to initiate a new agent run via the API.",
+      "description": "Data model used to initiate an agent run, containing parameters like prompt, pipeline, task, and execution context.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "PermissionAnswer",
       "parent": "",
       "signature": "class PermissionAnswer(BaseModel):",
-      "description": "Defines the structure for responding to a permission request during an agent run, including the decision and optional TOTP code.",
+      "description": "Data model used to respond to permission requests from an agent run, specifying the decision and optional TOTP code.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -67,7 +67,7 @@
       "params": {
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "An instance of AgentRunService",
+      "returns": "The AgentRunService instance",
       "raises": [
         "HTTPException (503) if Agent API is not configured in app state"
       ],
@@ -81,15 +81,15 @@
       "name": "_audit",
       "parent": "",
       "signature": "def _audit(request: Request, event: str, **data) -> None:",
-      "description": "Logs an event related to agent activity by accessing the authentication and device information from the request state and calling the audit method on the auth object.",
+      "description": "Logs an event related to the API request by calling the audit method on the application's authentication state.",
       "params": {
         "request": "The incoming FastAPI Request object",
         "event": "The name of the event being audited",
-        "data": "Arbitrary keyword arguments containing event details"
+        "data": "Arbitrary keyword arguments containing audit data"
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "mutates global/shared state via auth object",
+      "side_effects": "Mutates the global/shared state via the request's auth object",
       "calls": [],
       "docstring_drift": ""
     },
@@ -99,13 +99,13 @@
       "name": "_call",
       "parent": "",
       "signature": "def _call(fn, *args, **kwargs):",
-      "description": "Executes a provided function, catching AgentApiError and re-raising it as an HTTPException with the appropriate status code and detail.",
+      "description": "Executes a provided function, catching AgentApiError and re-raising it as an HTTPException with the appropriate status code.",
       "params": {
         "fn": "The function to execute",
         "args": "Positional arguments for the function",
         "kwargs": "Keyword arguments for the function"
       },
-      "returns": "The return value of the executed function",
+      "returns": "The result of the function call",
       "raises": [
         "HTTPException if the called function raises AgentApiError"
       ],
@@ -137,7 +137,7 @@
       "name": "PipelineContent",
       "parent": "",
       "signature": "class PipelineContent(BaseModel):",
-      "description": "Defines the structure for pipeline content, which holds arbitrary content data.",
+      "description": "Data model representing the content of a pipeline, which is stored as a generic Any type.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -151,7 +151,7 @@
       "name": "PipelineCreate",
       "parent": "",
       "signature": "class PipelineCreate(BaseModel):",
-      "description": "Defines the structure for creating a new pipeline, requiring a name and content.",
+      "description": "Data model used to create a new pipeline, requiring a name and its content.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -165,12 +165,12 @@
       "name": "_pipeline_call",
       "parent": "",
       "signature": "def _pipeline_call(fn, *args):",
-      "description": "Executes a function related to pipeline operations, catching PipelineError and re-raising it as an HTTPException.",
+      "description": "Executes a pipeline-related function, catching PipelineError and re-raising it as an HTTPException.",
       "params": {
         "fn": "The pipeline function to execute",
         "args": "Positional arguments for the function"
       },
-      "returns": "The return value of the executed function",
+      "returns": "The result of the function call",
       "raises": [
         "HTTPException if the called function raises PipelineError"
       ],
@@ -184,7 +184,7 @@
       "name": "_tools",
       "parent": "",
       "signature": "def _tools(request: Request) -> list:",
-      "description": "Gathers the list of available tools by combining tools from the service's modules, tools provided by the orchestrator, and tools provided by the service's TOTP mechanism.",
+      "description": "Retrieves a list of all available tools by combining tools from the agent service modules, the orchestrator, and the service's TOTP tools.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
@@ -222,7 +222,7 @@
       "name": "pipeline",
       "parent": "router",
       "signature": "async def pipeline(name: str, request: Request):",
-      "description": "Reads and returns the content of a specific pipeline file identified by its name, after ensuring the agent service is initialized.",
+      "description": "Reads and returns the content of a specific pipeline file identified by its name.",
       "params": {
         "name": "The name of the pipeline",
         "request": "The incoming FastAPI Request object"
@@ -231,7 +231,7 @@
       "raises": [],
       "side_effects": "",
       "calls": [
-        "AgentRunService.read"
+        "pipelines.read"
       ],
       "docstring_drift": ""
     },
@@ -241,18 +241,18 @@
       "name": "save_pipeline",
       "parent": "router",
       "signature": "async def save_pipeline(name: str, payload: PipelineContent, request: Request):",
-      "description": "Validates and overwrites an existing pipeline in its source folder, using a list of known tools to validate the content.",
+      "description": "Validates and overwrites an existing pipeline file. It first gathers all known tools to validate the content and then saves the pipeline, logging the source.",
       "params": {
         "name": "The name of the pipeline to save",
-        "payload": "The content of the pipeline to save",
+        "payload": "The content payload of the pipeline",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "The result dictionary from the save operation",
+      "returns": "The result of the save operation",
       "raises": [],
       "side_effects": "",
       "calls": [
         "_tools",
-        "AgentRunService.save"
+        "pipelines.save"
       ],
       "docstring_drift": ""
     },
@@ -262,17 +262,17 @@
       "name": "create_pipeline",
       "parent": "router",
       "signature": "async def create_pipeline(payload: PipelineCreate, request: Request):",
-      "description": "Validates and creates a new pipeline in the user folder, returning a 409 error if a pipeline with the same name already exists.",
+      "description": "Validates and creates a new pipeline in the user's folder, ensuring the name does not already exist; it logs the creation.",
       "params": {
-        "payload": "The data defining the new pipeline",
+        "payload": "The data containing the new pipeline's name and content",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "The result dictionary from the creation operation",
+      "returns": "The result of the creation operation",
       "raises": [],
       "side_effects": "",
       "calls": [
         "_tools",
-        "AgentRunService.create"
+        "pipelines.create"
       ],
       "docstring_drift": ""
     },
@@ -282,18 +282,19 @@
       "name": "delete_pipeline",
       "parent": "router",
       "signature": "async def delete_pipeline(name: str, request: Request):",
-      "description": "Deletes a specified pipeline, but prevents deletion if the pipeline is currently in use by an active agent run.",
+      "description": "Deletes a specified pipeline, but only if no active agent run is currently using it; it logs the deletion.",
       "params": {
         "name": "The name of the pipeline to delete",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "The result dictionary from the delete operation",
+      "returns": "The result of the deletion operation",
       "raises": [
-        "HTTPException (409) if the pipeline is currently in use"
+        "HTTPException (409) if the pipeline is in use by a running agent"
       ],
       "side_effects": "",
       "calls": [
-        "AgentRunService.delete"
+        "AgentRunService.uses_pipeline",
+        "pipelines.delete"
       ],
       "docstring_drift": ""
     },
@@ -303,7 +304,7 @@
       "name": "tasks",
       "parent": "router",
       "signature": "async def tasks(request: Request):",
-      "description": "Lists all available task templates located in the user task folder by calling the service's list_tasks method.",
+      "description": "Lists all available task templates stored in the user task folder.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
@@ -321,12 +322,12 @@
       "name": "task",
       "parent": "router",
       "signature": "async def task(name: str, request: Request):",
-      "description": "Retrieves the details of a specific task template identified by its name, returning both the name and its content.",
+      "description": "Retrieves the name and content of a specific task template identified by its name.",
       "params": {
         "name": "The name of the task",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "A dictionary containing the task name and content",
+      "returns": "A dictionary containing the task's name and content",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -340,10 +341,10 @@
       "name": "sessions",
       "parent": "router",
       "signature": "async def sessions(request: Request, cwd: Optional[str] = None):",
-      "description": "Lists saved sessions of agent runs within a specified working directory, ordered from newest to oldest.",
+      "description": "Lists all saved sessions, optionally filtered by a specified working directory (cwd), returning them newest first.",
       "params": {
         "request": "The incoming FastAPI Request object",
-        "cwd": "The working directory relative to the workspace"
+        "cwd": "Optional working directory path"
       },
       "returns": "A list of saved session summaries",
       "raises": [],
@@ -359,11 +360,11 @@
       "name": "session",
       "parent": "router",
       "signature": "async def session(session_id: str, request: Request, cwd: Optional[str] = None):",
-      "description": "Retrieves the full conversation transcript for a specific saved session ID, optionally scoped to a working directory.",
+      "description": "Retrieves the full conversation transcript for a specific saved session, optionally scoped by a working directory.",
       "params": {
         "session_id": "The ID of the session to retrieve",
         "request": "The incoming FastAPI Request object",
-        "cwd": "The working directory relative to the workspace"
+        "cwd": "Optional working directory path"
       },
       "returns": "The session transcript data",
       "raises": [],
@@ -379,7 +380,7 @@
       "name": "MkdirRequest",
       "parent": "",
       "signature": "class MkdirRequest(BaseModel):",
-      "description": "Defines the structure for requesting the creation of a directory, specifying the target path.",
+      "description": "Data model used to request the creation of a directory.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -393,11 +394,11 @@
       "name": "workspace",
       "parent": "router",
       "signature": "async def workspace(request: Request):",
-      "description": "Returns comprehensive information about the agent's workspace, including default locations, recent session paths, and root directories.",
+      "description": "Returns information about the agent's workspace, including default, home, recent folders, root, and default working directory.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "A dictionary containing workspace information",
+      "returns": "Workspace information dictionary",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -411,11 +412,11 @@
       "name": "fs_list",
       "parent": "router",
       "signature": "async def fs_list(request: Request, path: str, hidden: bool = False):",
-      "description": "Lists the contents of a specified folder within the file system, respecting whether hidden files should be included.",
+      "description": "Lists the contents of a specified folder within the file system, respecting hidden file flags.",
       "params": {
         "request": "The incoming FastAPI Request object",
-        "path": "The path of the folder to list",
-        "hidden": "Boolean flag to include hidden entries"
+        "path": "The path to list",
+        "hidden": "Flag to include hidden files"
       },
       "returns": "A list of directory entries",
       "raises": [],
@@ -431,14 +432,14 @@
       "name": "fs_mkdir",
       "parent": "router",
       "signature": "async def fs_mkdir(payload: MkdirRequest, request: Request):",
-      "description": "Creates a new absolute folder, automatically creating any necessary parent directories along the path.",
+      "description": "Creates an absolute folder, including any necessary parent directories, and logs the creation event.",
       "params": {
         "payload": "The request containing the path to create",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A dictionary containing the path of the created folder",
       "raises": [],
-      "side_effects": "modifies the file system",
+      "side_effects": "Creates directories on the file system",
       "calls": [
         "AgentRunService.make_folder"
       ],
@@ -450,12 +451,12 @@
       "name": "workspace_list",
       "parent": "router",
       "signature": "async def workspace_list(request: Request, path: str = \"\"):",
-      "description": "Lists all folders and files located under a specified path relative to the workspace root.",
+      "description": "Lists all folders and files located under a specified path within the workspace, presenting folders first.",
       "params": {
         "request": "The incoming FastAPI Request object",
         "path": "The path relative to the workspace root"
       },
-      "returns": "A list of directory entries",
+      "returns": "A list of workspace entries",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -469,14 +470,14 @@
       "name": "workspace_mkdir",
       "parent": "router",
       "signature": "async def workspace_mkdir(payload: MkdirRequest, request: Request):",
-      "description": "Creates a new folder inside the workspace, automatically creating any missing parent directories.",
+      "description": "Creates a new folder inside the workspace, including any missing parent directories, and logs the creation event.",
       "params": {
         "payload": "The request containing the path to create",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A dictionary containing the path of the created folder",
       "raises": [],
-      "side_effects": "modifies the file system",
+      "side_effects": "Creates directories in the workspace",
       "calls": [
         "AgentRunService.make_workspace_dir"
       ],
@@ -488,17 +489,19 @@
       "name": "start_run",
       "parent": "router",
       "signature": "async def start_run(payload: AgentRunRequest, request: Request):",
-      "description": "Initiates a new agent run, executing it in a separate thread and returning a StreamingResponse that streams events via Server-Sent Events (SSE) until completion or cancellation.",
+      "description": "Initiates a new agent run, streaming its events as Server-Sent Events (SSE) until completion. The run can be reattached later using its ID.",
       "params": {
-        "payload": "The request containing run parameters (prompt, pipeline, etc.)",
+        "payload": "The request containing run parameters",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A StreamingResponse object",
       "raises": [],
-      "side_effects": "starts a background agent run process",
+      "side_effects": "Starts a background agent run process and streams events",
       "calls": [
-        "AgentRunService.start",
-        "_stream"
+        "_service",
+        "_call",
+        "_stream",
+        "AgentRunService.start"
       ],
       "docstring_drift": ""
     },
@@ -508,18 +511,20 @@
       "name": "run_events",
       "parent": "router",
       "signature": "async def run_events(run_id: str, request: Request, after: int = 0):",
-      "description": "Replays the events of a specific agent run, starting from a sequence number greater than 'after', and streams subsequent events until the run concludes.",
+      "description": "Replays past events for a specific run, starting from the sequence number immediately following 'after', and streams subsequent events until the run concludes.",
       "params": {
-        "run_id": "The ID of the run whose events are to be replayed",
+        "run_id": "The ID of the run whose events are requested",
         "request": "The incoming FastAPI Request object",
-        "after": "The sequence number after which events should start being streamed (default 0)"
+        "after": "The sequence number to start streaming from (default 0)"
       },
       "returns": "A StreamingResponse object",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "AgentRunService.get",
-        "_stream"
+        "_service",
+        "_call",
+        "_stream",
+        "AgentRunService.get"
       ],
       "docstring_drift": ""
     },
@@ -529,10 +534,10 @@
       "name": "_stream",
       "parent": "",
       "signature": "async def _stream(run, after: int):",
-      "description": "Generates Server-Sent Events (SSE) for a given run, yielding events from the specified sequence number onwards, and periodically sending a ping to maintain connection liveness.",
+      "description": "Generates Server-Sent Events (SSE) for a run's log, yielding events and sending periodic pings to maintain connection liveness.",
       "params": {
         "run": "The run object whose events are being streamed",
-        "after": "The starting sequence number for event retrieval"
+        "after": "The sequence number from which to start streaming"
       },
       "returns": "An asynchronous generator yielding SSE formatted strings",
       "raises": [],
@@ -544,12 +549,30 @@
       "docstring_drift": ""
     },
     {
+      "id": "/ai/modules/server/routers/agent.py#list_runs",
+      "label": "Method",
+      "name": "list_runs",
+      "parent": "router",
+      "signature": "async def list_runs(request: Request):",
+      "description": "Retrieves a list of all agent runs, including those currently active and recently finished, ordered newest first.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "A list of run summaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "AgentRunService.list_runs"
+      ],
+      "docstring_drift": ""
+    },
+    {
       "id": "/ai/modules/server/routers/agent.py#current_run",
       "label": "Method",
       "name": "current_run",
       "parent": "router",
       "signature": "async def current_run(request: Request):",
-      "description": "Returns the status of the currently active agent run, or the details of the last run if none is active.",
+      "description": "Returns the status of the currently active agent run, or the details of the last run if none is active, allowing clients to reattach or cancel.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
@@ -567,18 +590,19 @@
       "name": "permission",
       "parent": "router",
       "signature": "async def permission(run_id: str, payload: PermissionAnswer, request: Request):",
-      "description": "Allows a client to answer a permission request associated with a specific run, handling potential authentication failures by logging them.",
+      "description": "Processes a permission answer for a specific run, updating the run's state. If the answer requires TOTP, it handles rate limiting failures via the authentication service.",
       "params": {
         "run_id": "The ID of the run requiring permission",
-        "payload": "The answer containing the decision and optional TOTP",
+        "payload": "The permission answer data",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A status confirmation dictionary",
       "raises": [
-        "HTTPException if the service fails to process the answer"
+        "HTTPException if the agent service raises an error"
       ],
-      "side_effects": "mutates the state of the agent run by recording the permission decision",
+      "side_effects": "Mutates the run state and potentially the authentication state",
       "calls": [
+        "_service",
         "AgentRunService.answer_permission",
         "auth.fail"
       ],
@@ -590,15 +614,16 @@
       "name": "cancel",
       "parent": "router",
       "signature": "async def cancel(run_id: str, request: Request):",
-      "description": "Sends a signal to stop the agent run at the next safe point, and logs the cancellation event.",
+      "description": "Stops a specified agent run at the next safe point, causing the associated stream to terminate with a 'cancelled' event.",
       "params": {
         "run_id": "The ID of the run to cancel",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A status confirmation dictionary",
       "raises": [],
-      "side_effects": "signals the running agent process to stop",
+      "side_effects": "Mutates the run state to cancel it",
       "calls": [
+        "_service",
         "AgentRunService.cancel"
       ],
       "docstring_drift": ""
@@ -609,7 +634,7 @@
       "name": "AttachRequest",
       "parent": "",
       "signature": "class AttachRequest(BaseModel):",
-      "description": "Defines the payload for a CLI client to attach to a running agent session.",
+      "description": "Data model used by the local CLI to initiate the attachment of a running agent session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -623,7 +648,7 @@
       "name": "AttachUpdate",
       "parent": "",
       "signature": "class AttachUpdate(BaseModel):",
-      "description": "Defines the payload used by a CLI client to update parameters of an attached session, such as switching models or pipelines.",
+      "description": "Data model used by the local CLI to update parameters of an already attached session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -637,7 +662,7 @@
       "name": "AttachEvents",
       "parent": "",
       "signature": "class AttachEvents(BaseModel):",
-      "description": "Defines the payload for a CLI client to push a batch of events to the server.",
+      "description": "Data model used by the local CLI to send a batch of events to an attached session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -651,7 +676,7 @@
       "name": "AttachMessage",
       "parent": "",
       "signature": "class AttachMessage(BaseModel):",
-      "description": "Defines the payload for a CLI client to send a text message to the attached session.",
+      "description": "Data model used by the local CLI to send a single text message to an attached session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -669,7 +694,7 @@
       "params": {
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "An instance of AttachedSessionHub",
+      "returns": "The AttachedSessionHub instance",
       "raises": [
         "HTTPException (503) if attached sessions are not configured"
       ],
@@ -683,11 +708,11 @@
       "name": "_cli_hub",
       "parent": "",
       "signature": "def _cli_hub(request: Request) -> AttachedSessionHub:",
-      "description": "Retrieves the AttachedSessionHub instance, but strictly enforces that the caller must originate from the local CLI device ID.",
+      "description": "Retrieves the AttachedSessionHub instance, but strictly enforces that the caller must be the local CLI device by checking the device ID.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "An instance of AttachedSessionHub",
+      "returns": "The AttachedSessionHub instance",
       "raises": [
         "HTTPException (403) if the caller is not the local CLI device"
       ],
@@ -701,14 +726,14 @@
       "name": "attach",
       "parent": "router",
       "signature": "async def attach(payload: AttachRequest, request: Request):",
-      "description": "Allows a CLI client to register and attach to a running agent session, returning a unique attachment ID.",
+      "description": "Allows the local CLI to attach to a running agent session, registering it with the hub and logging the attachment.",
       "params": {
         "payload": "The request containing session details for attachment",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "A dictionary containing the new attach_id",
+      "returns": "A dictionary containing the new attachment ID",
       "raises": [],
-      "side_effects": "registers the session in the attached session hub",
+      "side_effects": "Registers a new session attachment in the hub",
       "calls": [
         "_cli_hub",
         "AttachedSessionHub.register"
@@ -721,15 +746,15 @@
       "name": "attach_update",
       "parent": "router",
       "signature": "async def attach_update(attach_id: str, payload: AttachUpdate, request: Request):",
-      "description": "Updates parameters of an already attached session, such as changing its pipeline or model, based on the provided attachment ID.",
+      "description": "Updates parameters of an attached session, such as switching the pipeline or model, based on the CLI's request.",
       "params": {
         "attach_id": "The ID of the attached session",
-        "payload": "The update payload containing new parameters",
+        "payload": "The update data containing new parameters",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "The updated session information",
       "raises": [],
-      "side_effects": "mutates the state of the attached session",
+      "side_effects": "Mutates the state of the attached session",
       "calls": [
         "_cli_hub",
         "AttachedSessionHub.update"
@@ -742,15 +767,15 @@
       "name": "attach_events",
       "parent": "router",
       "signature": "async def attach_events(attach_id: str, payload: AttachEvents, request: Request):",
-      "description": "Allows a CLI client to push a batch of events to the server for an attached session, returning the sequence number of the last received event.",
+      "description": "Appends a batch of events to an attached session, which also serves as a heartbeat mechanism, returning the sequence number of the last processed event.",
       "params": {
         "attach_id": "The ID of the attached session",
         "payload": "The batch of events to push",
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "A dictionary containing the last_seq",
+      "returns": "A dictionary containing the last sequence number",
       "raises": [],
-      "side_effects": "mutates the state of the attached session by appending events",
+      "side_effects": "Mutates the state of the attached session by adding events",
       "calls": [
         "_cli_hub",
         "AttachedSessionHub.push"
@@ -763,11 +788,11 @@
       "name": "attach_inbox",
       "parent": "router",
       "signature": "async def attach_inbox(attach_id: str, request: Request, wait: float = 25):",
-      "description": "Long-polls for incoming commands directed to the attached session from the web interface, waiting up to the specified time.",
+      "description": "Long-polls for commands from the web interface directed to the CLI session, waiting up to 'wait' seconds for an event.",
       "params": {
         "attach_id": "The ID of the attached session",
         "request": "The incoming FastAPI Request object",
-        "wait": "The maximum time in seconds to wait for a command"
+        "wait": "The maximum time to wait for an inbox message (default 25.0)"
       },
       "returns": "A list of incoming commands",
       "raises": [],
@@ -784,14 +809,14 @@
       "name": "detach",
       "parent": "router",
       "signature": "async def detach(attach_id: str, request: Request):",
-      "description": "Closes and removes the attachment session identified by the attachment ID.",
+      "description": "Closes and detaches a session from the CLI, signaling the end of the attachment.",
       "params": {
-        "attach_id": "The ID of the session to detach",
+        "attach_id": "The ID of the attached session",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A status confirmation dictionary",
       "raises": [],
-      "side_effects": "removes the session from the attached session hub",
+      "side_effects": "Removes the session attachment from the hub",
       "calls": [
         "_cli_hub",
         "AttachedSessionHub.detach"
@@ -804,11 +829,11 @@
       "name": "attached",
       "parent": "router",
       "signature": "async def attached(request: Request):",
-      "description": "Lists all sessions currently attached from this machine's CLI, providing details like status, sequence number, and pending permissions.",
+      "description": "Lists all sessions currently attached from this machine's CLI, providing summary information for each.",
       "params": {
         "request": "The incoming FastAPI Request object"
       },
-      "returns": "A list of currently attached session summaries",
+      "returns": "A list of attached session summaries",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -823,19 +848,22 @@
       "name": "attached_events",
       "parent": "router",
       "signature": "async def attached_events(attach_id: str, request: Request, after: int = 0):",
-      "description": "Replays events for an attached session, starting after a specified sequence number, and streams new events until the CLI detaches.",
+      "description": "Replays past events for an attached session, starting after a given sequence number, and streams new events until the CLI detaches.",
       "params": {
         "attach_id": "The ID of the attached session",
         "request": "The incoming FastAPI Request object",
-        "after": "The sequence number after which events should start being streamed (default 0)"
+        "after": "The sequence number to start streaming from (default 0)"
       },
       "returns": "A StreamingResponse object",
-      "raises": [],
+      "raises": [
+        "HTTPException (404) if the session is not currently attached"
+      ],
       "side_effects": "",
       "calls": [
         "_hub",
-        "AttachedSessionHub.get",
-        "_stream"
+        "_call",
+        "_stream",
+        "AttachedSessionHub.get"
       ],
       "docstring_drift": ""
     },
@@ -845,7 +873,7 @@
       "name": "attached_message",
       "parent": "router",
       "signature": "async def attached_message(attach_id: str, payload: AttachMessage, request: Request):",
-      "description": "Sends a message from the web interface to the CLI session, which is subject to a 409 conflict if the session is currently processing a turn.",
+      "description": "Sends the next message from the web interface to the CLI session, returning a status indicating success, or 409 if the session is busy.",
       "params": {
         "attach_id": "The ID of the attached session",
         "payload": "The message content",
@@ -853,7 +881,7 @@
       },
       "returns": "A status confirmation dictionary",
       "raises": [],
-      "side_effects": "mutates the state of the attached session by sending a message",
+      "side_effects": "Sends a message to the attached session",
       "calls": [
         "_hub",
         "AttachedSessionHub.send_message"
@@ -866,17 +894,17 @@
       "name": "attached_permission",
       "parent": "router",
       "signature": "async def attached_permission(attach_id: str, payload: PermissionAnswer, request: Request):",
-      "description": "Allows a client to answer a permission request for an attached session, applying TOTP rules similar to a standard run.",
+      "description": "Answers a permission request originating from the CLI session, applying TOTP rules similar to a standard run, and logging the action.",
       "params": {
         "attach_id": "The ID of the attached session",
-        "payload": "The permission answer",
+        "payload": "The permission answer data",
         "request": "The incoming FastAPI Request object"
       },
       "returns": "A status confirmation dictionary",
       "raises": [
-        "HTTPException if the service fails to process the answer"
+        "HTTPException if the agent service raises an error"
       ],
-      "side_effects": "mutates the state of the attached session by recording the permission decision",
+      "side_effects": "Mutates the session state and potentially the authentication state",
       "calls": [
         "_hub",
         "AttachedSessionHub.answer_permission",
@@ -897,7 +925,7 @@
       },
       "returns": "A status confirmation dictionary",
       "raises": [],
-      "side_effects": "signals the attached session to stop its current turn",
+      "side_effects": "Mutates the session state to cancel the current turn",
       "calls": [
         "_hub",
         "AttachedSessionHub.cancel"
@@ -914,7 +942,7 @@
       "params": {
         "event": "The event dictionary"
       },
-      "returns": "A string formatted for SSE",
+      "returns": "An SSE formatted string",
       "raises": [],
       "side_effects": "",
       "calls": [],

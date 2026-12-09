@@ -1,57 +1,55 @@
 # ChatService (`src/ai/modules/server/services/chat.py`)
 
-This file orchestrates the entire chat interaction lifecycle, managing session routing, model acquisition via `BrainHub`, message formatting, and executing either streaming or synchronous LLM responses.
+This file orchestrates the entire chat interaction lifecycle, managing session routing, model acquisition, message formatting, and executing the final LLM response either as a stream or synchronously.
 
 ## Look here to
-- How to change the session folder logic when routing requests between web and CLI sessions.
-- Where to modify the logic for resolving system prompts from templates or files.
-- How to implement custom logic when a model is busy during acquisition (`ON_BUSY_WAIT`).
-- Where to adjust the parameters passed to the LLM engine for streaming vs. non-streaming responses.
-- How to handle image decoding from base64 Data URLs before passing them to the LLM.
+- How to change the session folder logic between web and CLI clients in `ChatSessionRouter`?
+- Where to modify the logic for resolving system prompts from templates or files?
+- How to implement custom logic when acquiring a `ModelLease` to handle busy states?
+- What are the steps to change the default behavior when an LLM is not initialized during a request?
+- How to adjust the sampling parameters (`temperature`, `top_p`, `top_k`) passed to the LLM?
 
 ## Not here
-- The definition of the `BrainHub` or its internal state management ([ai/modules/server/brain_hub.md](/ai/modules/server/brain_hub.md)).
-- The structure of the input request object ([ai/modules/server/schemas.md](/ai/modules/server/schemas.md)).
-- The specific implementation of model loading errors ([ai/modules/server/exceptions.md](/ai/modules/server/exceptions.md)).
-- The mechanism for CLI session history migration ([src/ai/modules/server/services/chat.py](/src/ai/modules/server/services/chat.py)).
+- The definition of the request payload structure: defined in [ai/modules/server/schemas.md](/ai/modules/server/schemas.md).
+- The core logic for model acquisition and resource management: handled by [ai/modules/server/brain_hub.md](/ai/modules/server/brain_hub.md).
+- The mechanism for handling fallback notices from the relay: detailed in [ai/modules/server/relay_fallback.md](/ai/modules/server/relay_fallback.md).
 
 ## How it works
 ### Main Chat Completion Flow (Streaming)
-1. `ChatService.chat_completion` receives the request and checks if `BrainHub` is initialized.
-2. `ChatSessionRouter.build_session_path` determines the `session_dir` and `session_file` based on `request.session_folder`.
-3. `ChatSessionRouter.route_memory` directs memory context to the session file via `BrainHub`.
-4. `ChatService._resolve_brain` acquires a `ModelLease` from `BrainHub`, potentially blocking until the model is available.
-5. `ChatService._complete` formats messages using `ChatMessageFormatter` and decodes images if present.
-6. If `request.stream` is True, `ChatResponseHandler.stream_response` is called.
-7. `stream_response` runs the LLM in a worker thread via `asyncio.to_thread`, yielding SSE chunks as they arrive, and saves the final response to history upon completion.
+1. `chat_completion` receives `ChatCompletionRequest`.
+2. `_ensure_no_agent_run` checks for active agents.
+3. `session_router.build_session_path` determines the session directory and file path.
+4. `session_router.route_memory` directs memory context to the session file via `BrainHub`.
+5. `_resolve_brain` acquires a `ModelLease` by calling `brain_hub.acquire`, which blocks if the model is busy (using `ON_BUSY_WAIT`).
+6. `_complete` formats messages using `ChatMessageFormatter` and decodes images via `_decode_images`.
+7. If `request.stream` is True, `response_handler.stream_response` is called.
+8. `stream_response` runs the LLM in a worker thread via `in_context` and yields SSE chunks, saving the final response to history upon completion.
 
 ### Main Chat Completion Flow (Non-Streaming)
-1. `ChatService.chat_completion` proceeds similarly to the streaming flow until the response handler is called.
-2. If `request.stream` is False, `ChatResponseHandler.non_stream_response` is called.
-3. `non_stream_response` calls the LLM synchronously via `self.brain_hub.orchestrator.llm.chat(..., stream=False)`.
-4. The resulting text or action dict is processed, saved to history, and returned as a standard dictionary response.
-
-### Session Path Resolution Flow
-1. `ChatSessionRouter.build_session_path` checks `request.session_folder`. If it matches `CLI_SESSION_FOLDER`, it uses `cli_root_dir`; otherwise, it uses `session_root_dir` and appends the folder.
-2. It creates the necessary directory structure (`os.makedirs(..., exist_ok=True)`).
-3. It determines `target_session_id` from `request.session_id` or `config["ACTIVE_SESSION"]`.
+1. `chat_completion` receives `ChatCompletionRequest`.
+2. Steps 1-5 are identical to the streaming flow (session routing, memory routing, lease acquisition).
+3. If `request.stream` is False, `_complete` calls `response_handler.non_stream_response`.
+4. `non_stream_response` calls the LLM synchronously (`stream=False`), collects the full output, and saves it to history.
+5. The result is returned as a dictionary.
 
 ## Changing it
 ### Modifying Session Folder Logic
-1. Locate `ChatSessionRouter.build_session_path` in `src/ai/modules/server/services/chat.py`.
-2. Adjust the conditional logic that checks `request.session_folder == CLI_SESSION_FOLDER` to alter how `session_dir` is set.
-3. Ensure any downstream code relying on the resulting `session_dir` or `session_file` is updated if the path structure changes.
+1. Modify `ChatSessionRouter.build_session_path` to alter the condition checking `request.session_folder == CLI_SESSION_FOLDER`.
+2. If the logic changes, ensure `cli_session_root` correctly calculates the new CLI path structure.
 
 ### Changing System Prompt Resolution Behavior
-1. Modify `ChatService._resolve_system_prompt` in `src/ai/modules/server/services/chat.py`.
-2. Alter the conditions under which `PromptLoader.load_system_prompt` is called or when the literal prompt text is returned.
-3. If changing the fallback behavior, ensure the expected output format (string or None) is maintained for `ChatService._resolve_brain`.
+1. Modify `ChatService._resolve_system_prompt` to change the fallback behavior if `PromptLoader.load_system_prompt` returns empty content.
+2. If you change how `PromptLoader` is called, ensure the configuration keys passed to it are correct.
+
+### Changing Model Acquisition Wait Behavior
+1. Modify `ChatService._resolve_brain` to change the `on_busy` parameter passed to `self.brain_hub.acquire`.
+2. If you change the wait behavior, you may need to update how `ModelBusyError` is handled in the calling context.
 
 ## Contracts & pitfalls
-- The `ModelLease` obtained from `BrainHub.acquire` MUST be released by the caller (or implicitly by the `with lease:` block) when generation finishes or fails, unless `lease.detached` is set during cancellation.
-- `ChatService._complete` relies on `self.brain_hub.current_model_id` being accurate immediately after `_resolve_brain` returns.
-- `ChatSessionRouter.build_session_path` assumes that if `request.session_folder` is present but not `CLI_SESSION_FOLDER`, it is a valid subdirectory within `session_root_dir`.
-- `ChatService._decode_images` requires the LLM to support vision (`llm.supports_vision`) or it raises a 400 error.
+- The `ModelLease` acquired in `_resolve_brain` MUST be released by the caller (`chat_completion` or `_complete`) upon successful completion or if an exception occurs, unless `lease.detached` is set.
+- `ChatSessionRouter.build_session_path` assumes that if `request.session_folder` is `CLI_SESSION_FOLDER`, the session must be written to the CLI root path, regardless of the `session_root_dir`.
+- `_decode_images` requires the loaded model to support vision (`llm.supports_vision`) or it raises a 400 error.
+- The `_complete` method relies on `self.brain_hub.history` being mutable and accessible to store `model` and `system_prompt` metadata.
 
 ## Configuration
 No configuration.

@@ -1,38 +1,75 @@
-## 1. Overview & Purpose
-| Component | Source File |
-| :--- | :--- |
-| VectorMemory | [ai/modules/vector_memory/vector_memory.py](/ai/modules/vector_memory/vector_memory.py) |
+# VectorMemory (`src/ai/modules/vector_memory/vector_memory.py`)
 
-This component provides the core infrastructure for managing Long-Term Memory (LTM) within the application. Its primary responsibility is to handle the entire lifecycle of knowledge: ingesting raw data, converting it into numerical embeddings, storing these vectors in a persistent database, and retrieving relevant information based on semantic similarity. It also manages complex memory operations like consolidation, where related memories are synthesized into fewer, more durable insights.
+This file manages the entire lifecycle of long-term memory, handling embedding, storage in a vector database, retrieval, and knowledge synthesis (reflection).
 
-VectorMemory acts as the central service layer for memory persistence and retrieval, sitting above the specific database implementations like [ChromaDBProvider](/ai/modules/vector_memory/vector_memory.py). It orchestrates interactions between embedding providers (like [SentenceTransformerEmbeddingProvider](/ai/modules/vector_memory/vector_memory.py)), language model providers ([LLMProvider](/ai/modules/vector_memory/vector_memory.py)), and the underlying vector store. This allows the application to maintain a dynamic, evolving knowledge base that informs agent behavior.
+## Look here to
+- How do I change the weighting applied to recency, importance, or relevance during memory search?
+- Where do I configure the path for the persistent ChromaDB storage?
+- How can I force the system to use a specific LLM for memory rating instead of the default settings?
+- What is the flow for consolidating groups of similar memories using the LLM?
+- How do I implement a custom embedding provider (e.g., for a different model)?
+- Where is the logic to determine if a memory has expired based on its kind?
 
-## 2. Public API & Interfaces
-| Entity | Type | Description |
-| :--- | :--- | :--- |
-| `short_id` | Function | Generates a short, user-friendly ID prefix for a given memory ID. |
-| `resolve_memory_path` | Function | Converts a path string (which may use `@ROOT`) into an absolute, normalized file system path. |
-| `file_fingerprint` | Function | Calculates a short SHA1 hash fingerprint of a file's content, or a size/mtime string for large files. |
-| `fingerprint_files` | Function | Generates fingerprints for a list of file paths, respecting a maximum tracking limit. |
-| `changed_files` | Function | Compares stored file fingerprints against current file system states to identify changes or deletions. |
-| `memory_date` | Function | Formats a Unix timestamp into a 'YYYY-MM-DD' string. |
-| `EmbeddingProvider` | Class | Abstract base class defining the interface for generating vector embeddings. |
-| `LanguageModelProvider` | Class | Abstract base class defining the interface for LLM-based tasks like rating and synthesis. |
-| `VectorDBProvider` | Class | Abstract base class defining the interface for vector database operations (upsert, query). |
-| `SentenceTransformerEmbeddingProvider` | Class | Implements `EmbeddingProvider` using sentence-transformers for text encoding. |
-| `LLMProvider` | Class | Implements `LanguageModelProvider` by wrapping a [BaseModel](/ai/core/llms/base_llm.md) to perform reasoning tasks. |
-| `ChromaDBProvider` | Class | Implements `VectorDBProvider` using ChromaDB for persistent vector storage. |
-| `VectorMemory` | Class | Manages the entire LTM lifecycle, including embedding, storage, retrieval, and consolidation. |
+## Not here
+- The specific implementation details of the underlying LLM calls are in [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
+- The logic for resolving paths like "@ROOT" is in [ai/tools/base.md](/ai/tools/base.md).
+- The definition of memory kinds and default importance scores are constants within this file.
 
-## 3. Implementation Details & Side Effects
-- **Core Logic:** The `VectorMemory` class manages memory state through several interconnected processes: `add_memory` handles initial ingestion by embedding content and storing metadata; `remember` handles updates by comparing new content against existing memories using similarity checks and LLM judgment; `search` ranks memories using a weighted formula combining relevance (vector similarity), importance (LLM rating or default), and recency (time decay); and `consolidate` groups similar memories and uses the LLM to rewrite them into minimal, durable statements.
-- **Side Effects:** The component interacts heavily with the filesystem (via `file_fingerprint`, `changed_files`, and `ChromaDBProvider`'s persistence), the network (via `LLMProvider`'s calls to the LLM), and external state (mutating the ChromaDB).
-- **Error Handling:** Errors during LLM execution are caught in `LLMProvider._execute_llm_call`, logging the failure and returning an empty string. Database operations in `VectorMemory` methods often wrap calls in `try...except` blocks to ensure the system remains operational even if a specific DB call fails.
+## How it works
+### Adding a new memory
+1. Call `add_memory` with content, source, and type.
+2. Determine importance using `_importance`, which checks for `llm_importance` flag.
+3. If no vector is provided, `self.embedder.embed(content)` is called to generate the vector.
+4. A unique `memory_id` is generated via SHA256.
+5. A record dictionary is built, including status, timestamps, and file fingerprints if `files` are provided.
+6. `self.db.upsert` stores the ID, vector, and metadata in ChromaDB.
+7. `self.new_memories` counter is incremented.
 
-## 4. Dependencies & Configuration
-**Environment & Configuration:**
-- No environment variables or external configurations required.
+### Remembering/Updating a memory
+1. Call `remember` with content and potential `replaces` IDs.
+2. Check if the exact content already exists; if so, `_touch` is called, and no new memory is stored.
+3. Search for similar active candidates using `_similar_active` based on the new content's vector.
+4. Relations are determined via `_relations` (LLM or similarity threshold).
+5. If a 'same' match is found and no explicit replacements exist, the existing memory is touched.
+6. If updates are found, the new memory is added via `add_memory`.
+7. The `supersede` method is called to mark old/updated memories as `STATUS_SUPERSEDED`.
 
-**Module Dependencies:**
-- **Standard/External:** `os`, `time`, `re`, `json`, `hashlib`, `importlib.util`, `sys`, `threading`, `pathlib`, `typing`, `abc`, `numpy` (used internally by `VectorMemory.conflict_groups`), `chromadb` (used internally by `ChromaDBProvider`).
-- **Internal:** [ai.functions](/ai/functions.md), [ai.chat.chat](/ai/chat/chat.md), [ai.core.hf_cache](/ai/core/hf_cache.md), [ai.core.llms.base_llm](/ai/core/llms/base_llm.md), [ai.modules.vector_memory.memory_tools](/ai/modules/vector_memory/memory_tools.md), [ai.direct](/ai/direct.md), [ai.tools.base](/ai/tools/base.md).
+### Searching for relevant memories
+1. The query string is embedded using `self.embedder.embed(query)` to get `query_vector`.
+2. `self.db.query` retrieves candidates from ChromaDB, potentially filtered by `types`.
+3. Each result is processed: relevance is checked against `min_relevance`.
+4. Status checks are performed: `include_superseded` and `skip_stale` logic applies.
+5. Recency and Importance scores are calculated using `_calculate_recency_score` and the stored importance.
+6. A final `final_score` is computed as a weighted sum of recency, importance, and relevance, penalized by `STALE_PENALTY` if files changed.
+7. Results are sorted by `final_score` and returned, with `last_accessed_at` updated if `touch` is true.
+
+### Knowledge Synthesis (Reflection)
+1. `trigger_reflection` retrieves recent memories using `retrieve_memories` (defaulting to `lookback_k`).
+2. If enough memories are retrieved, `self.llm.summarize_and_reflect` synthesizes insights.
+3. Each insight is stored using `remember` with `kind="reflection"` and `may_supersede=False`.
+
+## Changing it
+### Adjusting Memory Retrieval Weights
+1. Modify `self.recency_weight`, `self.importance_weight`, or `self.relevance_weight` in the `VectorMemory.__init__` call.
+2. If using the default weights, modify the constants in `VectorMemory.__init__`.
+
+### Changing Default Memory Importance
+1. Modify the `DEFAULT_IMPORTANCE` dictionary at the top of the file to change the baseline importance for memory kinds like "fact" or "decision".
+
+### Modifying Memory Expiration Logic
+1. Adjust the `DEFAULT_EXPIRE_DAYS` dictionary to change the default lifespan (in days) for specific memory types like "chat_turn".
+2. If custom expiration is needed, pass a dictionary to `VectorMemory.__init__` for `expire_days`.
+
+### Altering Consolidation Similarity Thresholds
+1. Change `CONFLICT_MIN` to adjust the similarity threshold required for grouping memories during consolidation.
+2. Change `MAX_GROUP` to limit the maximum number of memories considered in a single consolidation group.
+
+## Contracts & pitfalls
+- **Durable Kinds:** Memories of kinds in `DURABLE_KINDS` ("decision", "user_preference", "fact") are only superseded, never deleted, even if they are replaced.
+- **Supersedence:** When `remember` is called, if the new content is similar to an existing memory, the existing memory is marked `STATUS_SUPERSEDED` by the new memory's ID.
+- **LLM Dependency:** `consolidate` and `remember` rely heavily on the LLM being available and returning parsable output; failure results in skipping the operation or using fallback logic.
+- **Staleness:** If a memory's associated files change, it will be flagged as stale, potentially affecting its ranking in `search` if `skip_stale=True`.
+- **ID Resolution:** `resolve_ids` relies on prefixes (`m-`) or exact matches; ambiguous references will be treated as unknown.
+
+## Configuration
+No configuration.

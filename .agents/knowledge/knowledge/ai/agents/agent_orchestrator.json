@@ -6,8 +6,7 @@
     "type": "controller"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the central orchestrator for multi-agent execution pipelines, managing the entire lifecycle from initiation to completion. It handles complex state persistence across turns using session managers, dynamically routes control between specialized agents based on LLM responses, and enforces context limits via a ContextSentinel. It integrates knowledge retrieval and long-term memory reflection to ensure coherent, evolving conversations.",
-    "semantic_summary": "This component serves as the central orchestrator for multi-agent execution pipelines, managing the entire lifecycle from initiation to completion. It handles complex state persistence across turns using session managers, dynamically routes control between specialized agents based on LLM responses, and enforces context limits via a ContextSentinel. It integrates knowledge retrieval and long-term memory reflection to ensure coherent, evolving conversations."
+    "semantic_summary": "This component serves as the central orchestrator for multi-agent execution, managing the entire lifecycle from initiation to completion. It handles state persistence via session management, routes control between agents based on LLM responses, and manages context flow using context sentinels. Its core responsibility is to coordinate tool usage, enforce authorization via a gatekeeper, and integrate knowledge retrieval from both short-term and long-term memory systems."
   },
   "graph_edges": [
     {
@@ -67,7 +66,27 @@
     },
     {
       "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/core/events.py",
+      "target": "/ai/agents/approval_scope.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_orchestrator.py",
+      "target": "/ai/tools/tool_registry.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_orchestrator.py",
+      "target": "/ai/tools/mcp/bridge.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_orchestrator.py",
+      "target": "/ai/tools/mcp/admin.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_orchestrator.py",
+      "target": "/ai/tools/mcp/config.py",
       "relation": "imports"
     },
     {
@@ -82,47 +101,22 @@
     },
     {
       "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/modules/knowledge/sources.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
       "target": "/ai/services/process_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/tools/mcp_bridge.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/tools/mcp_admin_tools.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/tools/tool_registry.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/agents/response_format.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/agents/approval_scope.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/agent_orchestrator.py",
-      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "target": "/ai/modules/knowledge/sources.py",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/agent_orchestrator.py",
       "target": "/ai/modules/vector_memory/multi_scope.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/agent_orchestrator.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
       "relation": "imports"
     },
     {
@@ -133,7 +127,13 @@
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [],
+    "external_dependencies": [
+      "re",
+      "copy",
+      "threading",
+      "dataclasses",
+      "typing"
+    ],
     "has_side_effects": true
   }
 }

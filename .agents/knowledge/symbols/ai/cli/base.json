@@ -2,13 +2,57 @@
   "source_path": "/ai/cli/base.py",
   "symbols": [
     {
+      "id": "src/ai/cli/base.py#SUPPRESS",
+      "label": "Variable",
+      "name": "SUPPRESS",
+      "parent": "",
+      "signature": "SUPPRESS = argparse.SUPPRESS",
+      "description": "A constant imported from argparse used to suppress default values for command-line arguments.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#DEFAULTS",
+      "label": "Variable",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = { ... }",
+      "description": "A dictionary holding default values for arguments that the rest of the program reads from the parsed arguments namespace.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
       "id": "src/ai/cli/base.py#JarvisHelpFormatter",
       "label": "Class",
       "name": "JarvisHelpFormatter",
       "parent": "",
       "signature": "class JarvisHelpFormatter(argparse.RawDescriptionHelpFormatter):",
-      "description": "A formatter class that extends argparse.RawDescriptionHelpFormatter to ensure descriptions are aligned and preserves any hand-written text exactly as provided.",
+      "description": "A custom help formatter that extends argparse.RawDescriptionHelpFormatter to ensure descriptions are aligned and preserves hand-written text.",
       "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/cli/base.py#JarvisHelpFormatter.__init__",
+      "label": "Method",
+      "name": "JarvisHelpFormatter.__init__",
+      "parent": "JarvisHelpFormatter",
+      "signature": "def __init__(self, prog):",
+      "description": "Initializes the formatter, setting a fixed width of 110 and a maximum help position of 46.",
+      "params": {
+        "prog": "The program name"
+      },
       "returns": "",
       "raises": [],
       "side_effects": "",
@@ -21,11 +65,11 @@
       "name": "title",
       "parent": "",
       "signature": "def title(text: str) -> str:",
-      "description": "Wraps the input text with cyan color codes to format it for display in the CLI.",
+      "description": "Wraps the input text with cyan color codes to format it for display.",
       "params": {
-        "text": "The string content to be colored."
+        "text": "The string to be colored"
       },
-      "returns": "The input string wrapped in cyan ANSI color codes.",
+      "returns": "the colored string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -37,9 +81,9 @@
       "name": "add_common_options",
       "parent": "",
       "signature": "def add_common_options(parser: argparse.ArgumentParser) -> None:",
-      "description": "Populates the provided parser with groups containing common command-line arguments related to message/model configuration, file context, and output/debugging flags.",
+      "description": "Attaches a set of shared command-line arguments to a given parser, grouping them logically into Message & Model, Files & Context, and Output & Debug sections.",
       "params": {
-        "parser": "The argparse.ArgumentParser instance to populate."
+        "parser": "The argparse.ArgumentParser instance to modify"
       },
       "returns": "None",
       "raises": [],
@@ -53,9 +97,9 @@
       "name": "common_parent",
       "parent": "",
       "signature": "def common_parent() -> argparse.ArgumentParser:",
-      "description": "Creates and configures a base ArgumentParser instance that includes all shared common options, designed to be used as a parent for sub-commands.",
+      "description": "Initializes and configures a base ArgumentParser instance that includes all common options, intended to be used as a parent for sub-commands.",
       "params": {},
-      "returns": "A configured argparse.ArgumentParser instance.",
+      "returns": "an argparse.ArgumentParser instance with common options",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -69,17 +113,16 @@
       "name": "add_command",
       "parent": "",
       "signature": "def add_command(subparsers, name: str, help_text: str, description: str = \"\", parents=None, usage: str = \"%(prog)s [OPTIONS]\", **kwargs) -> argparse.ArgumentParser:",
-      "description": "Registers a new sub-command parser under the main subparsers object, applying the JarvisHelpFormatter and ensuring argument defaults are suppressed.",
+      "description": "Creates and registers a new sub-command parser under the provided subparsers object, applying the JarvisHelpFormatter and suppressing defaults.",
       "params": {
-        "subparsers": "The subparsers object to add the command to.",
-        "name": "The name of the sub-command.",
-        "help_text": "The help text for the sub-command.",
-        "description": "An optional detailed description for the sub-command.",
-        "parents": "A list of parent parsers to inherit options from.",
-        "usage": "The usage string for the command.",
-        "**kwargs": "Additional keyword arguments passed to add_parser."
+        "subparsers": "The subparsers object to add the command to",
+        "name": "The name of the command",
+        "help_text": "The help text for the command",
+        "description": "Optional detailed description of the command",
+        "parents": "A list of parent parsers to inherit options from",
+        "usage": "The usage string for the command"
       },
-      "returns": "The newly created argparse.ArgumentParser for the sub-command.",
+      "returns": "the newly created argparse.ArgumentParser for the command",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -91,13 +134,13 @@
       "name": "add_actions",
       "parent": "",
       "signature": "def add_actions(parser: argparse.ArgumentParser, dest: str, required: bool = True):",
-      "description": "Adds nested sub-parsers (actions) to an existing parser, allowing for command structures like 'ai knowledge build'.",
+      "description": "Adds a nested sub-parser group to an existing parser, allowing for actions like 'ai knowledge build'.",
       "params": {
-        "parser": "The parent argparse.ArgumentParser to which actions will be added.",
-        "dest": "The destination variable name for the action.",
-        "required": "Boolean indicating if an action must be specified (default True)."
+        "parser": "The parser to which actions will be added",
+        "dest": "The destination variable name for the action",
+        "required": "Whether the action must be present (default True)"
       },
-      "returns": "The subparsers object created for actions.",
+      "returns": "None",
       "raises": [],
       "side_effects": "",
       "calls": [],

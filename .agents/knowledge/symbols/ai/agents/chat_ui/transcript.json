@@ -2,12 +2,12 @@
   "source_path": "/ai/agents/chat_ui/transcript.py",
   "symbols": [
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Fragment",
+      "id": "src/ai/agents/chat_ui/transcript.py#Fragment",
       "label": "Type",
       "name": "Fragment",
       "parent": "",
       "signature": "Fragment = Tuple[str, str]",
-      "description": "Represents a segment of formatted text, consisting of a style and the text content.",
+      "description": "Represents a segment of text with its associated style information.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Row",
+      "id": "src/ai/agents/chat_ui/transcript.py#Row",
       "label": "Type",
       "name": "Row",
       "parent": "",
       "signature": "Row = List[Fragment]",
-      "description": "Represents a single displayable row, which is a list of text fragments.",
+      "description": "Represents a single rendered line, composed of multiple text fragments.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#MAX_LINES",
+      "id": "src/ai/agents/chat_ui/transcript.py#MAX_LINES",
       "label": "Constant",
       "name": "MAX_LINES",
       "parent": "",
       "signature": "MAX_LINES = 5000",
-      "description": "Defines the maximum number of lines the transcript can store before older lines are dropped.",
+      "description": "Defines the maximum number of lines that the transcript can store before older lines are dropped.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#WHEEL_ROWS",
+      "id": "src/ai/agents/chat_ui/transcript.py#WHEEL_ROWS",
       "label": "Constant",
       "name": "WHEEL_ROWS",
       "parent": "",
       "signature": "WHEEL_ROWS = 3",
-      "description": "Specifies the number of rows the view scrolls by when the mouse wheel is used.",
+      "description": "Determines the number of rows scrolled when a mouse wheel event is registered.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,29 +58,31 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#wrap_fragments",
+      "id": "src/ai/agents/chat_ui/transcript.py#wrap_fragments",
       "label": "Function",
       "name": "wrap_fragments",
       "parent": "",
-      "signature": "wrap_fragments(fragments: List[Fragment], width: int) -> List[Row]",
-      "description": "Splits a single line composed of text fragments into multiple rows, ensuring no row exceeds the specified character width.",
+      "signature": "def wrap_fragments(fragments: List[Fragment], width: int) -> List[Row]:",
+      "description": "Splits a single line, represented by a list of fragments, into multiple rows based on the specified character width. It skips fragments containing [ZeroWidthEscape].",
       "params": {
-        "fragments": "A list of (style, text) tuples representing the line's content.",
+        "fragments": "A list of text fragments (style, text) representing one line.",
         "width": "The maximum character width allowed for the resulting rows."
       },
-      "returns": "A list of Row objects, where each row is a list of text fragments.",
+      "returns": "A list of rows, where each row is a list of fragments, representing the wrapped line.",
       "raises": [],
       "side_effects": "",
-      "calls": ["get_cwidth"],
+      "calls": [
+        "prompt_toolkit.utils.get_cwidth"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript",
       "label": "Class",
       "name": "Transcript",
       "parent": "",
-      "signature": "class Transcript(BaseClass):",
-      "description": "Manages the state of the conversation transcript, including storing lines, tracking the scroll position, and handling thread-safe appends.",
+      "signature": "class Transcript:",
+      "description": "Manages the state of the conversation transcript, including storing lines, handling wrapping, and tracking the scroll position in a thread-safe manner.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -89,12 +91,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.__init__",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.__init__",
       "label": "Constructor",
       "name": "Transcript.__init__",
       "parent": "Transcript",
       "signature": "def __init__(self, max_lines: int = MAX_LINES):",
-      "description": "Initializes the transcript state, setting the maximum line capacity and initializing internal storage structures.",
+      "description": "Initializes the transcript state, setting the maximum number of lines it can hold, and initializes internal storage for lines, wrapped rows, and thread synchronization.",
       "params": {
         "max_lines": "The maximum number of lines to retain in the transcript, defaulting to MAX_LINES."
       },
@@ -105,23 +107,23 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.append",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.append",
       "label": "Method",
       "name": "Transcript.append",
       "parent": "Transcript",
       "signature": "def append(self, text: str) -> None:",
-      "description": "Adds new committed text to the transcript, splitting it by newlines. If the total line count exceeds the maximum, the oldest lines are removed, and the dropped rows are accounted for.",
+      "description": "Adds new committed output text to the transcript. It splits the text by newlines, appends each line, and enforces the MAX_LINES limit by dropping the oldest lines if overflow occurs.",
       "params": {
-        "text": "The committed output text to append."
+        "text": "The string containing the committed output to be added."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "Mutates self._lines and self._wrapped, potentially updating self._dropped_rows.",
+      "side_effects": "Mutates internal state (_lines, _wrapped, _dropped_rows) and acquires a lock.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.clear",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.clear",
       "label": "Method",
       "name": "Transcript.clear",
       "parent": "Transcript",
@@ -130,139 +132,148 @@
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "Clears self._lines and self._wrapped, and sets self.top to None.",
+      "side_effects": "Mutates internal state (_lines, _wrapped, top).",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.lines",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.lines",
       "label": "Property",
       "name": "Transcript.lines",
       "parent": "Transcript",
-      "signature": "@property\ndef lines(self) -> List[str]:",
-      "description": "Returns a copy of the list containing all currently stored lines in the transcript.",
+      "signature": "def lines(self) -> List[str]:",
+      "description": "Returns a copy of all lines currently stored in the transcript, ensuring thread safety by acquiring a lock.",
       "params": {},
-      "returns": "A list of strings representing all lines.",
+      "returns": "A list of all stored lines.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.rows",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.rows",
       "label": "Method",
       "name": "Transcript.rows",
       "parent": "Transcript",
       "signature": "def rows(self, width: int) -> List[Row]:",
-      "description": "Generates a complete list of all wrapped rows based on the specified width. It caches the wrapping result for each line and adjusts the top scroll position if lines were dropped.",
+      "description": "Generates a flattened list of all rows by wrapping each stored line to the specified width. It caches the wrapping result per line and adjusts the top scroll position if lines were dropped.",
       "params": {
-        "width": "The character width to wrap the text to."
+        "width": "The target character width for wrapping."
       },
-      "returns": "A list of Row objects containing all wrapped fragments.",
+      "returns": "A flattened list of all generated rows.",
       "raises": [],
-      "side_effects": "Mutates self._width and self._wrapped, and resets self._dropped_rows.",
-      "calls": ["wrap_fragments", "to_formatted_text"],
+      "side_effects": "Mutates internal state (_width, _wrapped, _dropped_rows) and acquires a lock.",
+      "calls": [
+        "wrap_fragments",
+        "prompt_toolkit.utils.get_cwidth"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.following",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.following",
       "label": "Property",
       "name": "Transcript.following",
       "parent": "Transcript",
-      "signature": "@property\ndef following(self) -> bool:",
-      "description": "Checks if the view is set to automatically follow new content, which is true when self.top is None.",
+      "signature": "def following() -> bool:",
+      "description": "Checks if the transcript is currently set to follow the latest content (i.e., the scroll position is not fixed).",
       "params": {},
-      "returns": "A boolean indicating if the view is following the end of the content.",
+      "returns": "True if the transcript is following the end, False otherwise.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.scroll",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.scroll",
       "label": "Method",
       "name": "Transcript.scroll",
       "parent": "Transcript",
       "signature": "def scroll(self, delta: int, total_rows: Optional[int] = None) -> None:",
-      "description": "Adjusts the view's top position by a given delta. It calculates the maximum possible top row based on the total available rows and the current view height, ensuring the scroll stays within bounds.",
+      "description": "Moves the view by a specified delta in rows. It calculates the maximum possible scroll range based on the current view height and total rows, ensuring the scroll position respects these boundaries.",
       "params": {
-        "delta": "The number of rows to scroll (negative for up, positive for down).",
-        "total_rows": "The total number of rows available, if known."
+        "delta": "The number of rows to scroll (positive for down, negative for up).",
+        "total_rows": "Optional total number of rows, used if the current row count cannot be determined."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "Mutates self.top.",
-      "calls": [],
+      "side_effects": "Mutates the internal scroll position (self.top).",
+      "calls": [
+        "Transcript.rows"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.page",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.page",
       "label": "Method",
       "name": "Transcript.page",
       "parent": "Transcript",
       "signature": "def page(self, direction: int) -> None:",
       "description": "Scrolls the view by a full page amount, calculated based on the current view height.",
       "params": {
-        "direction": "The direction of the page scroll (positive or negative)."
+        "direction": "The direction of the page scroll (1 for down, -1 for up)."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "Calls self.scroll() to update the top position.",
-      "calls": ["Transcript.scroll"],
+      "side_effects": "Mutates the internal scroll position (self.top).",
+      "calls": [
+        "Transcript.scroll"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.to_start",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.to_start",
       "label": "Method",
       "name": "Transcript.to_start",
       "parent": "Transcript",
       "signature": "def to_start(self) -> None:",
-      "description": "Sets the scroll position to the very beginning of the transcript, unless the view height is zero, in which case it remains unset.",
+      "description": "Sets the transcript view to the very beginning (row 0), provided the view height is greater than zero.",
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "Sets self.top to 0 if height is positive, otherwise sets it to None.",
+      "side_effects": "Mutates the internal scroll position (self.top).",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.to_end",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.to_end",
       "label": "Method",
       "name": "Transcript.to_end",
       "parent": "Transcript",
       "signature": "def to_end(self) -> None:",
-      "description": "Sets the scroll position to automatically follow the end of the content by setting self.top to None.",
+      "description": "Sets the transcript view to automatically follow the latest content.",
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "Sets self.top to None.",
+      "side_effects": "Mutates the internal scroll position (self.top).",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#Transcript.visible",
+      "id": "src/ai/agents/chat_ui/transcript.py#Transcript.visible",
       "label": "Method",
       "name": "Transcript.visible",
       "parent": "Transcript",
       "signature": "def visible(self, width: int, height: int) -> Tuple[List[Row], int]:",
-      "description": "Determines which rows should be drawn for the current view and calculates how many rows exist below the visible area. It updates the internal height state.",
+      "description": "Calculates which rows should be drawn for the current view dimensions and determines how many rows exist below the visible area. It updates the internal height state.",
       "params": {
         "width": "The width of the display area.",
         "height": "The height of the display area."
       },
-      "returns": "A tuple containing the list of visible rows and the count of rows below the view.",
+      "returns": "A tuple containing the slice of rows to draw and the count of rows below the view.",
       "raises": [],
-      "side_effects": "Mutates self.height and self.top.",
-      "calls": ["Transcript.rows"],
+      "side_effects": "Mutates internal state (self.height, self.top).",
+      "calls": [
+        "Transcript.rows"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#TranscriptControl",
+      "id": "src/ai/agents/chat_ui/transcript.py#TranscriptControl",
       "label": "Class",
       "name": "TranscriptControl",
       "parent": "UIControl",
       "signature": "class TranscriptControl(UIControl):",
-      "description": "A UIControl responsible for rendering the Transcript object. It handles user interaction, specifically mouse wheel scrolling, to manipulate the transcript's view.",
+      "description": "A UIControl implementation responsible for rendering the Transcript object and handling user input, specifically mouse wheel scrolling.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -271,14 +282,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#TranscriptControl.__init__",
+      "id": "src/ai/agents/chat_ui/transcript.py#TranscriptControl.__init__",
       "label": "Constructor",
       "name": "TranscriptControl.__init__",
       "parent": "TranscriptControl",
       "signature": "def __init__(self, transcript: Transcript):",
-      "description": "Initializes the control by holding a reference to the Transcript instance it will render.",
+      "description": "Initializes the control by holding a reference to the Transcript object it will manage.",
       "params": {
-        "transcript": "The Transcript instance to control."
+        "transcript": "The Transcript instance to be displayed and controlled."
       },
       "returns": "",
       "raises": [],
@@ -287,50 +298,54 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#TranscriptControl.is_focusable",
+      "id": "src/ai/agents/chat_ui/transcript.py#TranscriptControl.is_focusable",
       "label": "Method",
       "name": "TranscriptControl.is_focusable",
       "parent": "TranscriptControl",
       "signature": "def is_focusable(self) -> bool:",
-      "description": "Checks if this control can receive focus; it explicitly returns False.",
+      "description": "Determines if this control can receive focus, which it explicitly states it cannot.",
       "params": {},
-      "returns": "A boolean indicating focusability.",
+      "returns": "False",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#TranscriptControl.create_content",
+      "id": "src/ai/agents/chat_ui/transcript.py#TranscriptControl.create_content",
       "label": "Method",
       "name": "TranscriptControl.create_content",
       "parent": "TranscriptControl",
       "signature": "def create_content(self, width: int, height: int) -> UIContent:",
-      "description": "Generates the UIContent object for rendering. It calls Transcript.visible to get the rows and then optionally appends a status line indicating how many rows are below the current view.",
+      "description": "Generates the UIContent object for rendering. It calls Transcript.visible to get the rows and checks if there are rows below the view; if so, it appends a status line indicating the count.",
       "params": {
         "width": "The width of the display area.",
         "height": "The height of the display area."
       },
       "returns": "A UIContent object containing the rendered rows.",
       "raises": [],
-      "side_effects": "",
-      "calls": ["Transcript.visible"],
+      "side_effects": "Calls Transcript.visible, which may mutate the transcript state.",
+      "calls": [
+        "Transcript.visible"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/transcript.py#TranscriptControl.mouse_handler",
+      "id": "src/ai/agents/chat_ui/transcript.py#TranscriptControl.mouse_handler",
       "label": "Method",
       "name": "TranscriptControl.mouse_handler",
       "parent": "TranscriptControl",
       "signature": "def mouse_handler(self, mouse_event):",
-      "description": "Intercepts mouse events to handle scrolling. It calls Transcript.scroll with appropriate deltas when SCROLL_UP or SCROLL_DOWN events are detected.",
+      "description": "Handles mouse events, specifically checking for scroll up or scroll down events. If detected, it calls the transcript's scroll method with the appropriate delta.",
       "params": {
-        "mouse_event": "The mouse event object."
+        "mouse_event": "The mouse event object received."
       },
-      "returns": "None or NotImplemented depending on the event type.",
+      "returns": "None or NotImplemented if no scroll event is handled.",
       "raises": [],
-      "side_effects": "Calls Transcript.scroll to change the view position.",
-      "calls": ["Transcript.scroll"],
+      "side_effects": "Mutates the transcript state by calling Transcript.scroll.",
+      "calls": [
+        "Transcript.scroll"
+      ],
       "docstring_drift": ""
     }
   ]

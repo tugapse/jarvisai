@@ -6,7 +6,7 @@
     "type": "controller"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the primary FastAPI router for all agent-related API endpoints, managing the lifecycle of agent runs, pipeline definitions, and CLI session attachments. It handles initiating runs via SSE streaming, replaying past events, and managing interactive sessions between a web client and a local CLI tool. It acts as the interface layer, delegating core execution logic to services like AgentRunService and AttachedSessionHub."
+    "semantic_summary": "This component implements the FastAPI router for managing agent lifecycle endpoints, including starting, streaming, and replaying agent runs. It handles API interactions for agent pipelines, tasks, and attached CLI sessions. It acts as the primary interface layer, delegating core business logic to services like AgentRunService and AttachedSessionHub. It enforces device pairing via dependencies and manages state interactions with the application context."
   },
   "graph_edges": [
     {
@@ -41,9 +41,7 @@
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "LOCAL_DEVICE_ID"
-    ],
+    "environment_variables": [],
     "external_dependencies": [
       "fastapi",
       "pydantic",

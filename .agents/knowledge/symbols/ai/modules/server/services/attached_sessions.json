@@ -7,7 +7,7 @@
       "name": "ATTACH_TTL",
       "parent": "",
       "signature": "ATTACH_TTL = 30",
-      "description": "Defines the time in seconds after which an attached session will automatically expire if no activity is detected.",
+      "description": "Defines the time in seconds after which an attached session expires if no activity (push or inbox poll) is detected.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "MAX_EVENTS",
       "parent": "",
       "signature": "MAX_EVENTS = 5000",
-      "description": "Sets the maximum number of events that will be retained for any single attachment, causing older events to be dropped if exceeded.",
+      "description": "Sets the maximum number of events that can be kept for a single attachment; older events are dropped when this limit is exceeded.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "INBOX_WAIT_MAX",
       "parent": "",
       "signature": "INBOX_WAIT_MAX = 30.0",
-      "description": "Determines the maximum duration for which the inbox polling mechanism will wait for incoming commands.",
+      "description": "Determines the maximum duration for which the inbox long-poll operation will wait for incoming commands.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,7 +63,7 @@
       "name": "DECISIONS",
       "parent": "",
       "signature": "DECISIONS = (\"yes\", \"no\", \"always\")",
-      "description": "A tuple containing the valid string options for permission decisions.",
+      "description": "A tuple containing the valid string values for permission decisions: \"yes\", \"no\", or \"always\".",
       "params": {},
       "returns": "",
       "raises": [],
@@ -77,7 +77,7 @@
       "name": "AttachedSession",
       "parent": "",
       "signature": "class AttachedSession:",
-      "description": "Represents a single CLI session attachment, managing its live event log, pending permissions, and the inbox for remote commands.",
+      "description": "Represents a single interactive CLI session, managing its live event log, pending permission requests, and the command inbox for remote interaction.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -91,18 +91,18 @@
       "name": "AttachedSession.__init__",
       "parent": "AttachedSession",
       "signature": "def __init__(self, session_id: str, cwd: str, pipeline: str, model: Optional[str], pid: Optional[int], clock: Callable[[], float]):",
-      "description": "Initializes a new AttachedSession instance, generating a unique attachment ID and recording the session's start time.",
+      "description": "Initializes a new attached session by generating a unique attach ID, setting session metadata, and recording the start time.",
       "params": {
-        "session_id": "The unique identifier for the CLI session.",
+        "session_id": "The unique identifier for the session.",
         "cwd": "The current working directory of the session.",
         "pipeline": "The pipeline configuration string.",
-        "model": "The model identifier associated with the session.",
-        "pid": "The process ID of the attached CLI process.",
+        "model": "The model identifier.",
+        "pid": "The process ID of the session.",
         "clock": "A callable function used to retrieve the current time."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "generates a unique attach_id",
+      "side_effects": "Initializes internal state variables like events, pending permissions, and the condition lock.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -114,7 +114,7 @@
       "signature": "@property\ndef last_seq(self) -> int:",
       "description": "Returns the sequence number of the most recently recorded event in the session's log.",
       "params": {},
-      "returns": "the highest sequence number in the event log",
+      "returns": "the highest sequence number of an event in the session",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -126,13 +126,13 @@
       "name": "AttachedSession.put",
       "parent": "AttachedSession",
       "signature": "def put(self, event: dict) -> None:",
-      "description": "Appends a new event to the session log, assigning it the next sequence number. It updates the session's busy state based on the event type and tracks pending permissions.",
+      "description": "Appends a new event to the session log, assigning it the next sequence number, and updates the session's busy status or pending permissions based on the event type.",
       "params": {
-        "event": "The event dictionary to be logged, which must contain a 'type' field."
+        "event": "The event dictionary to be recorded."
       },
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "mutates self.events, self.busy, self.pending, and notifies waiting threads.",
+      "side_effects": "Mutates self.events, self.busy, self.pending, and notifies waiting threads.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -142,14 +142,14 @@
       "name": "AttachedSession.events_after",
       "parent": "AttachedSession",
       "signature": "def events_after(self, after: int, timeout: float) -> tuple:",
-      "description": "Retrieves a slice of events whose sequence number is greater than the specified 'after' value, waiting up to 'timeout' seconds if no new events arrive.",
+      "description": "Retrieves events whose sequence number is greater than the specified 'after' value, blocking up to 'timeout' seconds if no new events arrive.",
       "params": {
-        "after": "The sequence number after which events should be retrieved (defaults to 0).",
+        "after": "The sequence number threshold for filtering events.",
         "timeout": "The maximum time to wait for new events."
       },
       "returns": "a tuple containing the list of subsequent events and a boolean indicating if the session is closed.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Blocks execution while waiting for new events or until the timeout is reached.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -159,13 +159,13 @@
       "name": "AttachedSession.send",
       "parent": "AttachedSession",
       "signature": "def send(self, command: dict) -> None:",
-      "description": "Adds a command dictionary to the session's internal inbox, notifying any thread waiting to retrieve commands.",
+      "description": "Adds a command dictionary to the session's inbox, notifying any threads waiting to retrieve commands.",
       "params": {
         "command": "The command dictionary to be sent to the session."
       },
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "mutates self.inbox and notifies waiting threads.",
+      "side_effects": "Mutates self.inbox and notifies waiting threads.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -175,13 +175,13 @@
       "name": "AttachedSession.take",
       "parent": "AttachedSession",
       "signature": "def take(self, wait: float) -> List[dict]:",
-      "description": "Waits for commands in the inbox up to the specified 'wait' time. It returns all available commands and clears the inbox.",
+      "description": "Retrieves all commands currently in the session's inbox, blocking for up to 'wait' seconds if the inbox is empty.",
       "params": {
-        "wait": "The maximum time to wait for commands."
+        "wait": "The maximum time to wait for commands in the inbox."
       },
       "returns": "a list of command dictionaries retrieved from the inbox.",
       "raises": [],
-      "side_effects": "mutates self.inbox.",
+      "side_effects": "Clears the session's inbox.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -193,9 +193,9 @@
       "signature": "def close(self) -> None:",
       "description": "Marks the session as closed and notifies all waiting threads to wake up.",
       "params": {},
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "mutates self.closed and notifies waiting threads.",
+      "side_effects": "Sets the closed flag and notifies waiting threads.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -205,9 +205,9 @@
       "name": "AttachedSession.info",
       "parent": "AttachedSession",
       "signature": "def info(self) -> dict:",
-      "description": "Gathers and returns a comprehensive dictionary containing the current state of the attached session, including IDs, status, and pending permissions.",
+      "description": "Gathers and returns a comprehensive dictionary containing the current state and metadata of the attached session.",
       "params": {},
-      "returns": "a dictionary containing the session's current state information.",
+      "returns": "a dictionary summarizing the session's state.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -219,7 +219,7 @@
       "name": "AttachedSessionHub",
       "parent": "",
       "signature": "class AttachedSessionHub:",
-      "description": "Manages all attached CLI sessions, providing methods to register, query, update, and interact with them from both CLI and web client perspectives.",
+      "description": "Manages the collection of all attached CLI sessions, providing centralized methods for registration, state querying, event pushing, and message handling for web clients.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -233,15 +233,15 @@
       "name": "AttachedSessionHub.__init__",
       "parent": "AttachedSessionHub",
       "signature": "def __init__(self, totp_tools: Callable[[], set] = set, totp=None, clock: Callable[[], float] = time.time):",
-      "description": "Initializes the hub, setting up references to TOTP tools and the clock function, and initializes the internal storage for sessions.",
+      "description": "Initializes the hub by storing the provided TOTP tool getter, the TOTP guard instance, and the clock function, while initializing the internal session registry.",
       "params": {
         "totp_tools": "A callable that returns a set of tools requiring TOTP approval.",
-        "totp": "An instance of TotpGuard used for verifying authenticator codes.",
-        "clock": "A callable function to retrieve the current time (defaults to time.time)."
+        "totp": "The TotpGuard instance used for authentication checks.",
+        "clock": "A callable function to retrieve the current time, defaulting to time.time."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Initializes internal state variables like _sessions and _lock.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -251,11 +251,11 @@
       "name": "AttachedSessionHub._prune",
       "parent": "AttachedSessionHub",
       "signature": "def _prune(self) -> None:",
-      "description": "Removes any attached sessions whose last seen time exceeds the defined ATTACH_TTL, ensuring stale sessions are cleaned up.",
+      "description": "Removes sessions from the hub that have exceeded the ATTACH_TTL based on their last seen timestamp, and closes them gracefully.",
       "params": {},
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "mutates self._sessions and calls close() on expired sessions.",
+      "side_effects": "Mutates self._sessions by removing expired sessions and calls session.close() on them.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -265,15 +265,15 @@
       "name": "AttachedSessionHub.get",
       "parent": "AttachedSessionHub",
       "signature": "def get(self, attach_id: str) -> AttachedSession:",
-      "description": "Retrieves a specific AttachedSession instance by its attachment ID, pruning expired sessions first. Raises an error if the ID is not found.",
+      "description": "Retrieves a specific AttachedSession instance by its attach_id after pruning expired sessions; raises an error if the session is not found.",
       "params": {
         "attach_id": "The unique identifier of the session to retrieve."
       },
-      "returns": "the requested AttachedSession object",
+      "returns": "the AttachedSession object.",
       "raises": [
-        "AgentApiError(404) when the attached session ID is not found."
+        "AgentApiError(404) when the session ID is not found."
       ],
-      "side_effects": "calls _prune()",
+      "side_effects": "Calls self._prune() to clean up expired sessions.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -283,11 +283,11 @@
       "name": "AttachedSessionHub.list",
       "parent": "AttachedSessionHub",
       "signature": "def list(self) -> List[dict]:",
-      "description": "Returns a list of information dictionaries for all currently attached sessions, sorted by the time they were started (most recent first).",
+      "description": "Returns a list of information dictionaries for all currently attached sessions, sorted by the start time in descending order.",
       "params": {},
       "returns": "a list of dictionaries, each describing an attached session.",
       "raises": [],
-      "side_effects": "calls _prune()",
+      "side_effects": "Calls self._prune() to clean up expired sessions.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -297,13 +297,13 @@
       "name": "AttachedSessionHub.is_attached",
       "parent": "AttachedSessionHub",
       "signature": "def is_attached(self, session_id: Optional[str]) -> bool:",
-      "description": "Checks if any attached session matches the provided session ID, after pruning expired sessions.",
+      "description": "Checks if any attached session matches the provided session_id after pruning expired sessions; returns False if no session_id is provided.",
       "params": {
-        "session_id": "The session ID to check against (optional)."
+        "session_id": "The session ID to check against, or None."
       },
       "returns": "True if a matching session is found, False otherwise.",
       "raises": [],
-      "side_effects": "calls _prune()",
+      "side_effects": "Calls self._prune() to clean up expired sessions.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -313,19 +313,19 @@
       "name": "AttachedSessionHub.register",
       "parent": "AttachedSessionHub",
       "signature": "def register(self, session_id: str, cwd: str, pipeline: Optional[str] = None, model: Optional[str] = None, pid: Optional[int] = None) -> AttachedSession:",
-      "description": "Registers a new CLI session attachment. It creates a new AttachedSession instance and stores it internally, provided both session_id and cwd are supplied.",
+      "description": "Registers a new CLI session attachment by creating an AttachedSession instance and storing it in the hub's registry, provided session_id and cwd are supplied.",
       "params": {
-        "session_id": "The unique identifier for the CLI session.",
-        "cwd": "The current working directory of the session.",
+        "session_id": "The unique identifier for the session.",
+        "cwd": "The current working directory.",
         "pipeline": "Optional pipeline configuration string.",
         "model": "Optional model identifier.",
         "pid": "Optional process ID."
       },
-      "returns": "the newly created AttachedSession instance",
+      "returns": "the newly created AttachedSession instance.",
       "raises": [
         "AgentApiError(400) if session_id or cwd is empty."
       ],
-      "side_effects": "mutates self._sessions by adding a new session.",
+      "side_effects": "Creates and stores a new AttachedSession object in self._sessions.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -335,16 +335,16 @@
       "name": "AttachedSessionHub.update",
       "parent": "AttachedSessionHub",
       "signature": "def update(self, attach_id: str, session_id: Optional[str] = None, pipeline: Optional[str] = None, model: Optional[str] = None) -> AttachedSession:",
-      "description": "Updates metadata for an existing attached session, such as session ID, pipeline, or model, and refreshes its last seen timestamp.",
+      "description": "Updates metadata for an existing attached session by refreshing its last seen time and optionally changing its session ID, pipeline, or model.",
       "params": {
         "attach_id": "The unique identifier of the session to update.",
         "session_id": "Optional new session ID.",
-        "pipeline": "Optional new pipeline configuration.",
+        "pipeline": "Optional new pipeline configuration string.",
         "model": "Optional new model identifier."
       },
-      "returns": "the updated AttachedSession instance",
+      "returns": "the updated AttachedSession instance.",
       "raises": [],
-      "side_effects": "mutates the session's state and updates its last_seen time.",
+      "side_effects": "Updates session metadata and calls session.put() if the session_id changes.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -354,16 +354,16 @@
       "name": "AttachedSessionHub.push",
       "parent": "AttachedSessionHub",
       "signature": "def push(self, attach_id: str, events: List[dict]) -> int:",
-      "description": "Appends a batch of events from the CLI to a session, acting as a heartbeat. It checks for TOTP requirements on permission events and returns the final sequence number.",
+      "description": "Processes a batch of events from the CLI, updating the session's last seen time and appending each event to the log; it checks for TOTP requirements for permission events.",
       "params": {
-        "attach_id": "The unique identifier of the session receiving events.",
+        "attach_id": "The unique identifier of the session.",
         "events": "A list of event dictionaries from the CLI."
       },
-      "returns": "the sequence number of the last event processed",
+      "returns": "the sequence number of the last event successfully added to the session.",
       "raises": [
-        "AgentApiError(413) if the batch size exceeds MAX_BATCH."
+        "AgentApiError(413) if the number of events exceeds MAX_BATCH."
       ],
-      "side_effects": "mutates the session's event log and updates its last_seen time.",
+      "side_effects": "Updates session state (busy, pending) and calls session.put() for each valid event.",
       "calls": [
         "AttachedSession.put"
       ],
@@ -375,14 +375,14 @@
       "name": "AttachedSessionHub.take_inbox",
       "parent": "AttachedSessionHub",
       "signature": "def take_inbox(self, attach_id: str, wait: float) -> List[dict]:",
-      "description": "Retrieves commands waiting in the session's inbox from the web client, while also updating the session's last seen time.",
+      "description": "Retrieves commands waiting in the session's inbox, updating the session's last seen time, and blocking up to the specified wait time.",
       "params": {
         "attach_id": "The unique identifier of the session.",
         "wait": "The maximum time to wait for commands."
       },
       "returns": "a list of command dictionaries retrieved from the inbox.",
       "raises": [],
-      "side_effects": "updates the session's last_seen time.",
+      "side_effects": "Updates session last_seen and clears the session's inbox.",
       "calls": [
         "AttachedSession.take"
       ],
@@ -394,14 +394,16 @@
       "name": "AttachedSessionHub.detach",
       "parent": "AttachedSessionHub",
       "signature": "def detach(self, attach_id: str) -> None:",
-      "description": "Removes a session from the hub's tracking and closes its associated session object.",
+      "description": "Removes a session from the hub's active registry and ensures the session is properly closed.",
       "params": {
         "attach_id": "The unique identifier of the session to detach."
       },
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "mutates self._sessions by removing the session and calls close() on it.",
-      "calls": [],
+      "side_effects": "Mutates self._sessions by removing the session and calls session.close().",
+      "calls": [
+        "AttachedSession.close"
+      ],
       "docstring_drift": ""
     },
     {
@@ -410,17 +412,17 @@
       "name": "AttachedSessionHub.send_message",
       "parent": "AttachedSessionHub",
       "signature": "def send_message(self, attach_id: str, text: str) -> None:",
-      "description": "Sends a text message to the CLI session, but only if the session is not currently busy. It temporarily sets the session to busy before sending.",
+      "description": "Sends a text message to a session, but only if the session is not currently busy; it sets the session to busy before sending.",
       "params": {
         "attach_id": "The unique identifier of the session.",
-        "text": "The text content of the message."
+        "text": "The message content to send."
       },
-      "returns": "",
+      "returns": "None",
       "raises": [
         "AgentApiError(400) if the text is empty or whitespace.",
         "AgentApiError(409) if the session is currently busy."
       ],
-      "side_effects": "mutates the session's busy state and calls session.send().",
+      "side_effects": "Mutates session.busy and calls session.send() to queue the message.",
       "calls": [
         "AttachedSession.send"
       ],
@@ -432,20 +434,20 @@
       "name": "AttachedSessionHub.answer_permission",
       "parent": "AttachedSessionHub",
       "signature": "def answer_permission(self, attach_id: str, request_id: str, decision: str, totp: Optional[str] = None) -> str:",
-      "description": "Forwards a permission decision from the web client to the CLI session. If the request requires TOTP and the decision is not 'no', it verifies the provided code against the configured TOTP guard.",
+      "description": "Forwards a permission decision to the CLI, validating the decision against allowed values and performing TOTP verification if required by the pending request.",
       "params": {
         "attach_id": "The unique identifier of the session.",
         "request_id": "The ID of the permission request.",
-        "decision": "The decision ('yes', 'no', or 'always').",
-        "totp": "Optional TOTP string required if the tool needs authenticator code."
+        "decision": "The decision string ('yes', 'no', or 'always').",
+        "totp": "Optional TOTP code for verification."
       },
-      "returns": "the decision string that was sent to the session.",
+      "returns": "the decision string that was ultimately sent to the session.",
       "raises": [
-        "AgentApiError(404) if the permission request ID is not found.",
+        "AgentApiError(404) if the request_id is not found.",
         "AgentApiError(400) if the decision is not one of the allowed values.",
         "AgentApiError(401) if TOTP is required but missing or invalid."
       ],
-      "side_effects": "mutates the session's pending permissions and calls session.send().",
+      "side_effects": "Mutates session.pending by removing the request upon successful answer and calls session.send() to relay the decision.",
       "calls": [
         "AttachedSession.send"
       ],
@@ -457,13 +459,13 @@
       "name": "AttachedSessionHub.cancel",
       "parent": "AttachedSessionHub",
       "signature": "def cancel(self, attach_id: str) -> None:",
-      "description": "Sends a cancellation command to the specified attached session.",
+      "description": "Sends a 'cancel' command to the specified session's inbox, effectively stopping the current turn.",
       "params": {
         "attach_id": "The unique identifier of the session to cancel."
       },
-      "returns": "",
+      "returns": "None",
       "raises": [],
-      "side_effects": "calls session.send()",
+      "side_effects": "Calls session.send() to queue the cancel command.",
       "calls": [
         "AttachedSession.send"
       ],

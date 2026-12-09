@@ -1,447 +1,61 @@
 {
   "component": {
-    "name": "vector_memory.py",
+    "name": "vector_memory",
     "source_path": "/ai/modules/vector_memory/vector_memory.py",
     "doc_path": "/ai/modules/vector_memory/vector_memory.json",
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the core Long-Term Memory (LTM) service, managing the complete lifecycle of knowledge ingestion, storage, and retrieval. It orchestrates embedding generation, vector database persistence, and complex memory operations like consolidation and expiration. It uses abstract providers for LLM interaction and vector storage, allowing for dynamic knowledge base management informed by semantic similarity and recency.",
-    "graph_nodes": [
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#short_id",
-        "label": "Function",
-        "name": "short_id",
-        "signature": "def short_id(memory_id: str) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#resolve_memory_path",
-        "label": "Function",
-        "name": "resolve_memory_path",
-        "signature": "def resolve_memory_path(path: str, root: Optional[str] = None) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#file_fingerprint",
-        "label": "Function",
-        "name": "file_fingerprint",
-        "signature": "def file_fingerprint(path: str) -> Optional[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#fingerprint_files",
-        "label": "Function",
-        "name": "fingerprint_files",
-        "signature": "def fingerprint_files(paths: Iterable[str], root: Optional[str] = None) -> Dict[str, str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#changed_files",
-        "label": "Function",
-        "name": "changed_files",
-        "signature": "def changed_files(files_json: Any, cache: Optional[Dict[str, Optional[str]]] = None) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#memory_date",
-        "label": "Function",
-        "name": "memory_date",
-        "signature": "def memory_date(created_at: Any) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#EmbeddingProvider",
-        "label": "Class",
-        "name": "EmbeddingProvider",
-        "signature": "class EmbeddingProvider(ABC):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#embed",
-        "label": "Method",
-        "name": "embed",
-        "signature": "def embed(self, text: str) -> List[float]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#embed_many",
-        "label": "Method",
-        "name": "embed_many",
-        "signature": "def embed_many(self, texts: List[str]) -> List[List[float]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LanguageModelProvider",
-        "label": "Class",
-        "name": "LanguageModelProvider",
-        "signature": "class LanguageModelProvider(ABC):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#rate_importance",
-        "label": "Method",
-        "name": "rate_importance",
-        "signature": "def rate_importance(self, text: str) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#summarize_and_reflect",
-        "label": "Method",
-        "name": "summarize_and_reflect",
-        "signature": "def summarize_and_reflect(self, memories: List[str]) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#VectorDBProvider",
-        "label": "Class",
-        "name": "VectorDBProvider",
-        "signature": "class VectorDBProvider(ABC):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#upsert",
-        "label": "Method",
-        "name": "upsert",
-        "signature": "def upsert(self, memory_id: str, vector: List[float], metadata: Dict[str, Any])"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#query",
-        "label": "Method",
-        "name": "query",
-        "signature": "def query(self, vector: List[float], top_k: int, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#SentenceTransformerEmbeddingProvider",
-        "label": "Class",
-        "name": "SentenceTransformerEmbeddingProvider",
-        "signature": "class SentenceTransformerEmbeddingProvider(EmbeddingProvider):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#SentenceTransformerEmbeddingProvider.__init__",
-        "label": "Method",
-        "name": "__init__",
-        "signature": "def __init__(self, model_name: str = DEFAULT_EMBEDDING_MODEL)"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#SentenceTransformerEmbeddingProvider.model",
-        "label": "Property",
-        "name": "model",
-        "signature": "def model(self)"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#SentenceTransformerEmbeddingProvider.embed",
-        "label": "Method",
-        "name": "embed",
-        "signature": "def embed(self, text: str) -> List[float]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#SentenceTransformerEmbeddingProvider.embed_many",
-        "label": "Method",
-        "name": "embed_many",
-        "signature": "def embed_many(self, texts: List[str]) -> List[List[float]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider",
-        "label": "Class",
-        "name": "LLMProvider",
-        "signature": "class LLMProvider(LanguageModelProvider):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.__init__",
-        "label": "Method",
-        "name": "__init__",
-        "signature": "def __init__(self, llm: Optional[BaseModel]):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.rate_importance",
-        "label": "Method",
-        "name": "rate_importance",
-        "signature": "def rate_importance(self, text: str) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.summarize_and_reflect",
-        "label": "Method",
-        "name": "summarize_and_reflect",
-        "signature": "def summarize_and_reflect(self, memories: List[str]) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.judge_relations",
-        "label": "Method",
-        "name": "judge_relations",
-        "signature": "def judge_relations(self, new: str, existing: List[str]) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.consolidate_group",
-        "label": "Method",
-        "name": "consolidate_group",
-        "signature": "def consolidate_group(self, entries: List[Dict[str, Any]]) -> List[\"tuple[str, str]\"]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider.send_raw_request",
-        "label": "Method",
-        "name": "send_raw_request",
-        "signature": "def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = \"\") -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#LLMProvider._execute_llm_call",
-        "label": "Method",
-        "name": "_execute_llm_call",
-        "signature": "def _execute_llm_call(self, messages: List[Dict[str, str]]) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider",
-        "label": "Class",
-        "name": "ChromaDBProvider",
-        "signature": "class ChromaDBProvider(VectorDBProvider):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.__init__",
-        "label": "Method",
-        "name": "__init__",
-        "signature": "def __init__(self, path: str, session_id: str = \"default\", collection_name: Optional[str] = None):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.upsert",
-        "label": "Method",
-        "name": "upsert",
-        "signature": "def upsert(self, memory_id: str, vector: List[float], metadata: Dict[str, Any])"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.upsert_many",
-        "label": "Method",
-        "name": "upsert_many",
-        "signature": "def upsert_many(self, ids: List[str], vectors: List[List[float]], metadatas: List[Dict[str, Any]])"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.count",
-        "label": "Method",
-        "name": "count",
-        "signature": "def count(self) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.query",
-        "label": "Method",
-        "name": "query",
-        "signature": "def query(self, vector: List[float], top_k: int, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.get",
-        "label": "Method",
-        "name": "get",
-        "signature": "def get(self, ids: Optional[List[str]] = None, where: Optional[Dict[str, Any]] = None) -> Dict[str, Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.get_vectors",
-        "label": "Method",
-        "name": "get_vectors",
-        "signature": "def get_vectors(self, where: Optional[Dict[str, Any]] = None)"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.update_metadata",
-        "label": "Method",
-        "name": "update_metadata",
-        "signature": "def update_metadata(self, ids: List[str], metadatas: List[Dict[str, Any]])"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#ChromaDBProvider.delete",
-        "label": "Method",
-        "name": "delete",
-        "signature": "def delete(self, ids: Optional[List[str]] = None, where: Optional[Dict[str, Any]] = None)"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#resolve_ltm_scope",
-        "label": "Function",
-        "name": "resolve_ltm_scope",
-        "signature": "def resolve_ltm_scope(scope: Optional[str], session_id: str, workspace: Optional[str] = None) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory",
-        "label": "Class",
-        "name": "VectorMemory",
-        "signature": "class VectorMemory:"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.__init__",
-        "label": "Method",
-        "name": "__init__",
-        "signature": "def __init__(self, session_id: str, llm: BaseModel | None = None, db_path: str = \"./agent_ltm_db\", recency_weight: float = 1.0, importance_weight: float = 1.0, relevance_weight: float = 1.0, scope_key: Optional[str] = None, llm_importance: bool = False, collection_name: Optional[str] = None, expire_days: Optional[Dict[str, Any]] = None):"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_importance",
-        "label": "Method",
-        "name": "_importance",
-        "signature": "def _importance(self, content: str, memory_type: str) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#add_memory",
-        "label": "Method",
-        "name": "add_memory",
-        "signature": "def add_memory(self, content: str, source: str, memory_type: str = \"observation\", metadata: Optional[Dict[str, Any]] = None, vector: Optional[List[float]] = None, files: Optional[Iterable[str]] = None) -> Optional[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#remember",
-        "label": "Method",
-        "name": "remember",
-        "signature": "def remember(self, content: str, kind: str = \"fact\", source: str = \"AGENT\", replaces: Optional[Iterable[str]] = None, metadata: Optional[Dict[str, Any]] = None, may_supersede: bool = True) -> Dict[str, Any]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_similar_active",
-        "label": "Method",
-        "name": "_similar_active",
-        "signature": "def _similar_active(self, vector: List[float], kinds: Iterable[str] = CONSOLIDATE_KINDS, limit: int = 5) -> List[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_relations",
-        "label": "Method",
-        "name": "_relations",
-        "signature": "def _relations(self, content: str, candidates: List[Dict[str, Any]]) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#resolve_ids",
-        "label": "Method",
-        "name": "resolve_ids",
-        "signature": "def resolve_ids(self, refs: Iterable[str]) -> \"tuple[List[str], List[str]]\""
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#supersede",
-        "label": "Method",
-        "name": "supersede",
-        "signature": "def supersede(self, old_ids: Iterable[str], new_id: Optional[str]) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_record",
-        "label": "Method",
-        "name": "_record",
-        "signature": "def _record(self, memory_id: str, meta: Dict[str, Any], now: Optional[float] = None) -> Dict[str, Any]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#list_memories",
-        "label": "Method",
-        "name": "list_memories",
-        "signature": "def list_memories(self, kinds: Optional[Iterable[str]] = None, include_inactive: bool = False, limit: Optional[int] = None) -> List[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#get_memory",
-        "label": "Method",
-        "name": "get_memory",
-        "signature": "def get_memory(self, ref: str) -> Optional[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#forget",
-        "label": "Method",
-        "name": "forget",
-        "signature": "def forget(self, refs: Iterable[str], delete: bool = False) -> \"tuple[List[str], List[str]]\""
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#restore",
-        "label": "Method",
-        "name": "restore",
-        "signature": "def restore(self, refs: Iterable[str]) -> \"tuple[List[str], List[str]]\""
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#conflict_groups",
-        "label": "Method",
-        "name": "conflict_groups",
-        "signature": "def conflict_groups(self, kinds: Iterable[str] = CONSOLIDATE_KINDS, min_similarity: float = CONFLICT_MIN, max_group: int = MAX_GROUP) -> List[List[Dict[str, Any]]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#consolidate",
-        "label": "Method",
-        "name": "consolidate",
-        "signature": "def consolidate(self, max_groups: int = 10, dry_run: bool = False) -> Dict[str, Any]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_norm",
-        "label": "Method",
-        "name": "_norm",
-        "signature": "def _norm(text: str) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_main_kind",
-        "label": "Method",
-        "name": "_main_kind",
-        "signature": "def _main_kind(group: List[Dict[str, Any]]) -> str"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_expired",
-        "label": "Method",
-        "name": "_expired",
-        "signature": "def _expired(self, meta: Dict[str, Any], now: Optional[float] = None) -> bool"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#expire_old",
-        "label": "Method",
-        "name": "expire_old",
-        "signature": "def expire_old(self) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_touch",
-        "label": "Method",
-        "name": "_touch",
-        "signature": "def _touch(self, ids: List[str]) -> None"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_type_filter",
-        "label": "Method",
-        "name": "_type_filter",
-        "signature": "def _type_filter(types: Optional[Iterable[str]]) -> Optional[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#search",
-        "label": "Method",
-        "name": "search",
-        "signature": "def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0, touch: bool = True, include_superseded: bool = False, skip_stale: bool = False) -> List[Dict[str, Any]]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#retrieve_memories",
-        "label": "Method",
-        "name": "retrieve_memories",
-        "signature": "def retrieve_memories(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0) -> List[str]"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#trigger_reflection",
-        "label": "Method",
-        "name": "trigger_reflection",
-        "signature": "def trigger_reflection(self, lookback_k: int = 30) -> int"
-      },
-      {
-        "id": "/ai/modules/vector_memory/vector_memory.py#_calculate_recency_score",
-        "label": "Method",
-        "name": "_calculate_recency_score",
-        "signature": "def _calculate_recency_score(last_accessed_at: float, decay_factor: float = 0.99) -> float"
-      }
-    ],
+    "semantic_summary": "This component serves as the core Long-Term Memory (LTM) service, managing the entire lifecycle of knowledge storage, retrieval, and synthesis. It handles embedding content using configured providers, persisting vectors in a ChromaDB instance, and calculating a composite score based on relevance, importance, and recency. It also orchestrates knowledge synthesis (reflection) by querying recent memories and using an LLM to distill actionable insights.",
     "graph_edges": [
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/functions.json",
+        "target": "/ai/modules/vector_memory/vector_memory.json",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/chat/chat.json",
+        "target": "/ai/modules/vector_memory/vector_memory.json",
+        "relation": "depends_on"
+      },
+      {
+        "source": "/ai/modules/vector_memory/vector_memory.py",
+        "target": "/ai/functions.py",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/core/hf_cache.json",
+        "target": "/ai/chat/chat.py",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/core/llms/base_llm.json",
+        "target": "/ai/core/hf_cache.py",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/modules/vector_memory/memory_tools.json",
+        "target": "/ai/core/llms/base_llm.py",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/direct.json",
+        "target": "/ai/tools/memory/tools.py",
         "relation": "imports"
       },
       {
         "source": "/ai/modules/vector_memory/vector_memory.py",
-        "target": "/ai/tools/base.json",
+        "target": "/ai/tools/base.py",
         "relation": "imports"
       }
     ],
     "metadata": {
       "environment_variables": [],
       "external_dependencies": [
-        "numpy",
+        "sentence_transformers",
+        "httpx",
         "chromadb",
-        "sentence_transformers"
+        "numpy"
       ],
       "has_side_effects": true
     }

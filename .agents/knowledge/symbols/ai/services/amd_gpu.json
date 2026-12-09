@@ -1,0 +1,195 @@
+{
+  "source_path": "/ai/services/amd_gpu.py",
+  "symbols": [
+    {
+      "id": "/ai/services/amd_gpu.py#AMD_VENDOR_ID",
+      "label": "Constant",
+      "name": "AMD_VENDOR_ID",
+      "parent": "",
+      "signature": "AMD_VENDOR_ID = 0x1002",
+      "description": "Defines the vendor ID for AMD GPUs (0x1002) used for filtering hardware adapters.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#DRM_ROOT",
+      "label": "Constant",
+      "name": "DRM_ROOT",
+      "parent": "",
+      "signature": "DRM_ROOT = \"/sys/class/drm\"",
+      "description": "Specifies the root directory in the Linux sysfs filesystem where DRM card directories are located.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_MB",
+      "label": "Constant",
+      "name": "_MB",
+      "parent": "",
+      "signature": "_MB = 1024 * 1024",
+      "description": "A constant representing the conversion factor from bytes to megabytes (1024*1024).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#adapters",
+      "label": "Function",
+      "name": "adapters",
+      "parent": "",
+      "signature": "def adapters() -> List[dict]:",
+      "description": "Determines and returns a list of all detected AMD GPU adapters. It checks the system platform to dispatch to either Windows or Linux specific adapter discovery functions, returning an empty list if an exception occurs.",
+      "params": {},
+      "returns": "A list of dictionaries, where each dictionary describes an AMD GPU adapter, or an empty list if detection fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_windows_adapters",
+        "_linux_adapters"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#processes",
+      "label": "Function",
+      "name": "processes",
+      "parent": "",
+      "signature": "def processes(adapter: dict) -> List[Tuple[int, str, int]]:",
+      "description": "Retrieves the list of processes currently using a specific AMD GPU adapter on Windows. It filters the results to include only processes associated with the adapter's LUID, returning an empty list if the platform is not Windows or if the LUID is missing.",
+      "params": {
+        "adapter": "A dictionary containing adapter details, expected to include 'luid'."
+      },
+      "returns": "A list of tuples, where each tuple contains (PID, process name, dedicated memory in MB), or an empty list.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_pdh_read",
+        "_process_name"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_windows_adapters",
+      "label": "Function",
+      "name": "_windows_adapters",
+      "parent": "",
+      "signature": "def _windows_adapters() -> List[dict]:",
+      "description": "Discovers AMD GPU adapters on Windows by first calling _dxgi_adapters to get all hardware adapters, then filtering them by AMD_VENDOR_ID. It subsequently reads dedicated memory usage for these adapters using _pdh_read and aggregates the results.",
+      "params": {},
+      "returns": "A list of dictionaries, each representing an AMD GPU adapter with its name, total and used memory in MB, and LUID.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_dxgi_adapters",
+        "_pdh_read"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_dxgi_adapters",
+      "label": "Function",
+      "name": "_dxgi_adapters",
+      "parent": "",
+      "signature": "def _dxgi_adapters() -> List[dict]:",
+      "description": "Enumerates all hardware adapters exposed by the DXGI factory on Windows. It uses COM interfaces to iterate through adapters, extracts description, vendor ID, dedicated memory, and constructs a unique LUID string for each non-software adapter.",
+      "params": {},
+      "returns": "A list of dictionaries, each containing the adapter's name, vendor ID, dedicated memory in bytes, and LUID.",
+      "raises": [],
+      "side_effects": "Interacts with the Windows DXGI COM library to enumerate hardware adapters.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_pdh_read",
+      "label": "Function",
+      "name": "_pdh_read",
+      "parent": "",
+      "signature": "def _pdh_read(path: str) -> dict:",
+      "description": "Reads performance counter data from Windows using the PDH API. It opens a query, adds the specified English counter path, collects data, and retrieves formatted counter values, returning a dictionary mapping instance names to their large value.",
+      "params": {
+        "path": "The English path of the performance counter to read."
+      },
+      "returns": "A dictionary where keys are instance names and values are the counter's large value.",
+      "raises": [],
+      "side_effects": "Interacts with the Windows Performance Data Helper (PDH) API.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_process_name",
+      "label": "Function",
+      "name": "_process_name",
+      "parent": "",
+      "signature": "def _process_name(pid: int) -> str:",
+      "description": "Retrieves the executable name for a given Process ID (PID) on Windows. It attempts to open the process with limited information and queries its full image name, falling back to returning the PID string if the operation fails.",
+      "params": {
+        "pid": "The process ID."
+      },
+      "returns": "The executable name of the process, or the string 'pid {pid}' if the name cannot be retrieved.",
+      "raises": [],
+      "side_effects": "Interacts with the Windows kernel32 API to query process information.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_read",
+      "label": "Function",
+      "name": "_read",
+      "parent": "",
+      "signature": "def _read(path: str) -> Optional[str]:",
+      "description": "Reads the entire content of a file located at the given path, stripping any leading or trailing whitespace. It returns None if an OSError occurs during file reading.",
+      "params": {
+        "path": "The file path to read."
+      },
+      "returns": "The content of the file as a string, or None if the file cannot be read.",
+      "raises": [],
+      "side_effects": "Reads from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_number",
+      "label": "Function",
+      "name": "_number",
+      "parent": "",
+      "signature": "def _number(text: Optional[str]) -> Optional[int]:",
+      "description": "Safely converts an optional string input into an integer. It returns None if the input text is None or if the conversion raises a ValueError.",
+      "params": {
+        "text": "The string to convert to an integer."
+      },
+      "returns": "The integer representation of the string, or None if conversion fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/services/amd_gpu.py#_linux_adapters",
+      "label": "Function",
+      "name": "_linux_adapters",
+      "parent": "",
+      "signature": "def _linux_adapters() -> List[dict]:",
+      "description": "Discovers AMD GPU adapters on Linux by iterating through directories matching 'card[0-9]*' under DRM_ROOT. For each directory, it verifies the vendor ID by reading the 'vendor' file from the device path. It then reads total and used VRAM from sysfs files and attempts to read temperature from hwmon directories, returning a list of adapter dictionaries.",
+      "params": {},
+      "returns": "A list of dictionaries, each describing an AMD GPU adapter found on the Linux system.",
+      "raises": [],
+      "side_effects": "Reads multiple files from the Linux sysfs filesystem.",
+      "calls": [
+        "_read",
+        "_number"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

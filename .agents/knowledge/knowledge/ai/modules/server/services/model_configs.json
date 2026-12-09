@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "model_configs",
+    "source_path": "/ai/modules/server/services/model_configs.py",
+    "doc_path": "/ai/modules/server/services/model_configs.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service module manages the complete lifecycle of model configuration files, handling reading, validation, saving, creation, and deletion. It enforces a strict hierarchy where user-defined configurations always override system defaults. The component relies on path resolution logic to locate files in user or system directories, ensuring atomic writes and key validation against path traversal attacks."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/services/model_configs.py",
+      "target": "/ai/services/model_orchestrator.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "re",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

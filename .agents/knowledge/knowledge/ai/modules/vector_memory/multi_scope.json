@@ -6,14 +6,10 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as a central orchestrator for accessing long-term memory across multiple distinct projects and a global scope. It manages the initialization and loading of various ChromaDB collections, mapping them to specific project labels or a 'global' scope. Its primary function is to provide a unified search interface, allowing queries to span all known memory scopes, which are then merged and scored before returning the top results."
+    "semantic_summary": "This module provides a unified, read-mostly interface to manage long-term memory across multiple distinct project scopes and a global scope. It orchestrates memory retrieval by querying all relevant underlying VectorMemory instances, allowing for project-specific or global searches. It handles the dynamic opening and writing to specific memory collections based on project labels derived from a knowledge registry and session manager.",
+    "semantic_summary": "This module provides a unified, read-mostly interface to manage long-term memory across multiple distinct project scopes and a global scope. It orchestrates memory retrieval by querying all relevant underlying VectorMemory instances, allowing for project-specific or global searches. It handles the dynamic opening and writing to specific memory collections based on project labels derived from a knowledge registry and session manager."
   },
   "graph_edges": [
-    {
-      "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/modules/vector_memory/memory_tools.py",
-      "relation": "imports"
-    },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
       "target": "/ai/modules/vector_memory/vector_memory.py",
@@ -21,27 +17,32 @@
     },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/modules/knowledge/registry.py",
+      "target": "/ai/tools/memory/tools.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/agents/session_manager.py",
+      "target": "/ai/modules/knowledge/registry.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/agents/session_manager.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/modules/knowledge/multi.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/vector_memory/multi_scope.py",
-      "target": "/ai/tools/base.py",
+      "target": "/ai/modules/knowledge/multi.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/vector_memory/multi_scope.py",
+      "target": "/ai/tools/base.json",
       "relation": "imports"
     }
   ],

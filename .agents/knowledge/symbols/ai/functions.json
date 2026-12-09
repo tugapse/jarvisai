@@ -7,7 +7,7 @@
       "name": "get_system_info_prompt_concise",
       "parent": "",
       "signature": "def get_system_info_prompt_concise() -> dict:",
-      "description": "Gathers and formats essential system information into a highly concise dictionary for LLM token efficiency. It captures the current time and constructs a string detailing the operating system details.",
+      "description": "Gathers and formats essential system information into a highly concise dictionary for LLM token efficiency. It captures the current time and details about the operating system.",
       "params": {},
       "returns": "A dictionary containing 'time' and 'os' system information.",
       "raises": [],
@@ -21,13 +21,13 @@
       "name": "set_console_title",
       "parent": "",
       "signature": "def set_console_title(title):",
-      "description": "Sets the console title based on the operating system. It uses the 'title' command on Windows or ANSI escape codes on other systems.",
+      "description": "Sets the console title to the specified string, using OS-specific commands for Windows or ANSI escape sequences for other systems.",
       "params": {
         "title": "The new title for the console."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "modifies the console title",
+      "side_effects": "Mutates the console title.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -37,11 +37,11 @@
       "name": "clear_console",
       "parent": "",
       "signature": "def clear_console():",
-      "description": "Clears the console screen by executing the appropriate system command ('clear' or 'cls') based on the platform.",
+      "description": "Clears the console output by executing the appropriate system command ('clear' or 'cls') based on the operating system.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "clears the console output",
+      "side_effects": "Clears the terminal screen.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -51,11 +51,11 @@
       "name": "beep_console",
       "parent": "",
       "signature": "def beep_console():",
-      "description": "Emits a console beep sound to draw attention to the user.",
+      "description": "Sends a bell character to the console to generate an audible beep.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "produces a console beep",
+      "side_effects": "Produces an audible beep.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -65,19 +65,17 @@
       "name": "get_files",
       "parent": "",
       "signature": "def get_files(directory, extension=None) -> list[ContextFile]:",
-      "description": "Searches a specified directory and its subdirectories recursively to find files matching an optional extension. If the directory does not exist, it logs an error and terminates the process.",
+      "description": "Searches a given directory and its subdirectories recursively for files matching an optional extension. It exits the program if the base directory does not exist.",
       "params": {
         "directory": "The directory to search for files.",
         "extension": "The file extension to filter by (e.g., \".txt\", \"py\")."
       },
-      "returns": "A list of ContextFile objects representing the found files.",
+      "returns": "A list of ContextFile objects for the found files.",
       "raises": [
-        "sys.exit(1) if the directory does not exist"
+        "sys.exit(1) if base_path does not exist"
       ],
-      "side_effects": "reads the file system",
-      "calls": [
-        "ContextFile"
-      ],
+      "side_effects": "Reads the file system to find files.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -86,16 +84,16 @@
       "name": "read_file",
       "parent": "",
       "signature": "def read_file(filename):",
-      "description": "Reads the entire content of a specified file, returning it as a string. It exits the application if the file is not found or if any reading error occurs.",
+      "description": "Reads the entire content of a specified file into a string. It exits the program if the file does not exist or if an error occurs during reading.",
       "params": {
         "filename": "The name of the file to read."
       },
       "returns": "The contents of the specified file as a string.",
       "raises": [
-        "sys.exit(1) if the file does not exist",
+        "sys.exit(1) if file does not exist",
         "sys.exit(1) if an exception occurs during reading"
       ],
-      "side_effects": "reads the file system",
+      "side_effects": "Reads data from the file system.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -105,17 +103,17 @@
       "name": "resolve_path_and_get_content",
       "parent": "",
       "signature": "def resolve_path_and_get_content(input_value: str, base_folder_setting: ProgramSetting, default_ext: str = \".md\") -> str:",
-      "description": "Resolves an input string to file content by checking two locations: first, a user-specific directory defined by a configuration setting, and second, the input string itself as a direct path. It returns the content or an empty string if neither location yields a file.",
+      "description": "Resolves an input string to either a file path or its content based on a strict hierarchy. It first checks the user-specific directory, then checks if the input is a direct file path, returning an empty string if neither is found.",
       "params": {
         "input_value": "The value from the command-line argument.",
         "base_folder_setting": "The config key for the user-specific directory.",
         "default_ext": "The default extension to append if none is present (default is \".md\")."
       },
-      "returns": "The content of the file or an empty string if not found.",
+      "returns": "The content of the file, or an empty string if resolution fails.",
       "raises": [],
-      "side_effects": "reads the file system",
+      "side_effects": "Reads data from the file system.",
       "calls": [
-        "ProgramConfig.get_current"
+        "ProgramConfig.get_current().get"
       ],
       "docstring_drift": ""
     },
@@ -125,7 +123,7 @@
       "name": "write_to_file",
       "parent": "",
       "signature": "def write_to_file(filename, content, filemode=FILE_MODE_CREATE, silent=False):",
-      "description": "Writes the provided content to a file, ensuring that the necessary parent directories exist beforehand. It exits if a write error occurs unless the 'silent' flag is set to True.",
+      "description": "Writes the provided content to a file, ensuring that the necessary parent directories exist first. It exits the program upon any write error unless the silent flag is set.",
       "params": {
         "filename": "The name of the file to write.",
         "content": "The content to be written to the file.",
@@ -134,9 +132,9 @@
       },
       "returns": "",
       "raises": [
-        "sys.exit(1) if a write exception occurs and silent is False"
+        "sys.exit(1) if an exception occurs during writing and silent is False"
       ],
-      "side_effects": "writes to the file system",
+      "side_effects": "Mutates the file system by creating/writing files.",
       "calls": [
         "ensure_directory_exists"
       ],
@@ -148,12 +146,12 @@
       "name": "format_execution_time",
       "parent": "",
       "signature": "def format_execution_time(start_time, end_time):",
-      "description": "Calculates the duration between two datetime objects and formats it into a standardized HH:MM:SS string. It returns 'N/A' if either input time is None.",
+      "description": "Calculates the time difference between two datetime objects and formats the result into a standard HH:MM:SS string.",
       "params": {
         "start_time": "The starting timestamp.",
         "end_time": "The ending timestamp."
       },
-      "returns": "The formatted time string (HH:MM:SS) or \"N/A\".",
+      "returns": "The formatted time string (HH:MM:SS) or \"N/A\" if inputs are missing.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -165,13 +163,13 @@
       "name": "get_root_directory",
       "parent": "",
       "signature": "def get_root_directory() -> str:",
-      "description": "Retrieves the configured root directory path from the current configuration instance. If the configuration is not loaded or the specific setting is missing, it falls back to a default path constructed using the user's home directory.",
+      "description": "Retrieves the configured root directory from ProgramConfig. If the configuration is not loaded or the specific setting is missing, it falls back to the user's home directory under an 'Ai' folder.",
       "params": {},
       "returns": "The absolute path to the root directory.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "ProgramConfig.get_current"
+        "ProgramConfig.get_current().get"
       ],
       "docstring_drift": ""
     },
@@ -181,16 +179,16 @@
       "name": "ensure_directory_exists",
       "parent": "",
       "signature": "def ensure_directory_exists(path: str,silent=False):",
-      "description": "Checks if a given directory path exists; if not, it creates the directory and any necessary parent directories. It logs the creation event unless the 'silent' flag is active, and terminates on OSError.",
+      "description": "Checks if a given directory path exists; if not, it creates the directory and any necessary parent directories. It logs an INFO message upon successful creation unless the silent flag is set, and exits on OSError.",
       "params": {
         "path": "The path of the directory to ensure.",
         "silent": "If True, suppresses log messages about directory creation."
       },
       "returns": "",
       "raises": [
-        "sys.exit(1) if an OSError occurs and silent is False"
+        "sys.exit(1) on OSError"
       ],
-      "side_effects": "mutates the file system by creating directories",
+      "side_effects": "Mutates the file system by creating directories.",
       "calls": [
         "os.makedirs"
       ],
@@ -202,16 +200,16 @@
       "name": "log",
       "parent": "",
       "signature": "def log(text, start_line=\"[ * ]\", level=\"INFO\", **kargs):",
-      "description": "Logs an informational message by first formatting it with appropriate color coding based on the level. It writes the formatted text to the active log file if configured, writes the raw text to the session log file if configured, and prints the formatted text to standard output unless LOCK_LOG is True.",
+      "description": "Logs a message by first formatting it with color codes based on its level. It writes the message to the active log file if configured, appends to the session log file if configured, and prints it to stdout unless LOCK_LOG is True.",
       "params": {
         "text": "The message content to log.",
-        "start_line": "The prefix marker for the log entry (default is '[ * ]').",
+        "start_line": "The prefix marker for the log entry (default: '[ * ]').",
         "level": "The severity level of the log (e.g., \"INFO\", \"ERROR\").",
         "kargs": "Additional keyword arguments passed to print."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "writes to log files, prints to stdout",
+      "side_effects": "Writes to active log file, session log file, and potentially stdout.",
       "calls": [
         "get_formatted_text",
         "write_to_file"
@@ -224,16 +222,16 @@
       "name": "debug",
       "parent": "",
       "signature": "def debug(text, start_line=\"[ # ]\",  level=\"DEBUG\", **kargs):",
-      "description": "Logs a debug message by formatting it and writing it to the active log file (with a modified filename) and the session log file (with a modified filename). It prints the formatted text to standard output only if LOCK_DEBUG is False.",
+      "description": "Logs a debug message by formatting it with color codes. It writes the message to the active log file (with a 'debug_' prefix) and the session log file (with a 'debug_' prefix), and prints it to stdout only if LOCK_DEBUG is False.",
       "params": {
         "text": "The debug message content.",
-        "start_line": "The prefix marker for the debug entry (default is '[ # ]').",
+        "start_line": "The prefix marker for the debug entry (default: '[ # ]').",
         "level": "The severity level of the log.",
         "kargs": "Additional keyword arguments passed to print."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "writes to log files, prints to stdout",
+      "side_effects": "Writes to active log file, session log file, and potentially stdout.",
       "calls": [
         "get_formatted_text",
         "write_to_file"
@@ -246,16 +244,16 @@
       "name": "error",
       "parent": "",
       "signature": "def error(text, start_line=\"[ !! ]\",  level=\"ERROR\", **kargs):",
-      "description": "Logs an error message by prepending it with a timestamp, file name, and line number. It writes this detailed log to the active error file and session error file, and always prints the formatted message to standard output.",
+      "description": "Logs an error message by prepending a timestamp, file name, and line number to the text. It writes this detailed log to the active error file and session error file, and always prints the formatted message to stdout.",
       "params": {
         "text": "The error message content.",
-        "start_line": "The prefix marker for the error entry (default is '[ !! ]').",
+        "start_line": "The prefix marker for the error entry (default: '[ !! ]').",
         "level": "The severity level of the log.",
         "kargs": "Additional keyword arguments passed to print."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "writes to log files, prints to stdout",
+      "side_effects": "Writes to active error file, session error file, and always prints to stdout.",
       "calls": [
         "get_formatted_text",
         "write_to_file"
@@ -268,15 +266,15 @@
       "name": "out",
       "parent": "",
       "signature": "def out(text,  level=\"\", **kargs):",
-      "description": "Prints a message directly to standard output after applying color formatting based on the specified level. It ensures the output buffer is immediately flushed.",
+      "description": "Prints the provided text to standard output after applying color formatting based on the specified level.",
       "params": {
         "text": "The message content to print.",
-        "level": "The severity level for formatting.",
+        "level": "The severity level for formatting (default: \"\").",
         "kargs": "Additional keyword arguments passed to print."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "prints to stdout",
+      "side_effects": "Writes to stdout.",
       "calls": [
         "get_formatted_text"
       ],
@@ -288,7 +286,7 @@
       "name": "get_formatted_text",
       "parent": "",
       "signature": "def get_formatted_text(text, level=\"INFO\", start_line=\"[ * ]\"):",
-      "description": "Applies ANSI color formatting to the input text based on the provided severity level. It prefixes the text with the specified start line marker.",
+      "description": "Applies ANSI color formatting to the raw text based on the provided severity level. It wraps the text with the specified start line marker.",
       "params": {
         "text": "The raw text message.",
         "level": "The severity level (\"INFO\", \"WARNING\", \"ERROR\", \"DEBUG\").",
@@ -306,7 +304,7 @@
       "name": "get_logo_asci",
       "parent": "",
       "signature": "def get_logo_asci():",
-      "description": "Returns a multi-line string containing the application's ASCII art logo, colored cyan.",
+      "description": "Returns a multi-line string containing the application's ASCII art logo, formatted with cyan color.",
       "params": {},
       "returns": "The ASCII art representation of the logo.",
       "raises": [],
@@ -320,7 +318,7 @@
       "name": "FILE_MODE_APPEND",
       "parent": "",
       "signature": "FILE_MODE_APPEND = \"a\"",
-      "description": "A constant string representing the file open mode for appending data to an existing file.",
+      "description": "A string constant representing the file open mode for appending data to an existing file.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -334,7 +332,7 @@
       "name": "FILE_MODE_CREATE",
       "parent": "",
       "signature": "FILE_MODE_CREATE = \"w\"",
-      "description": "A constant string representing the file open mode for creating or overwriting a file.",
+      "description": "A string constant representing the file open mode for creating a new file, overwriting existing content.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -348,7 +346,7 @@
       "name": "LOCK_LOG",
       "parent": "",
       "signature": "LOCK_LOG = False",
-      "description": "A global flag that controls whether messages are printed to stdout during logging operations.",
+      "description": "A global boolean flag that controls whether log messages are printed to the console when logging is active.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -362,7 +360,7 @@
       "name": "LOCK_DEBUG",
       "parent": "",
       "signature": "LOCK_DEBUG = True",
-      "description": "A global flag that controls whether debug messages are printed to stdout during logging operations.",
+      "description": "A global boolean flag that controls whether debug messages are printed to the console when logging is active.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -376,7 +374,7 @@
       "name": "ACTIVE_ERROR_FILENAME",
       "parent": "",
       "signature": "ACTIVE_ERROR_FILENAME = None",
-      "description": "A global variable holding the path to the file where critical errors are appended.",
+      "description": "A global variable holding the filename for persistent error logging. It defaults to None.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -390,7 +388,7 @@
       "name": "SESSION_ERROR_FILENAME",
       "parent": "",
       "signature": "SESSION_ERROR_FILENAME = None",
-      "description": "A global variable holding the path to the file where session errors are appended.",
+      "description": "A global variable holding the filename for persistent session error logging. It defaults to None.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -404,7 +402,7 @@
       "name": "ACTIVE_LOG_FILENAME",
       "parent": "",
       "signature": "ACTIVE_LOG_FILENAME = None",
-      "description": "A global variable holding the path to the file where general logs are appended.",
+      "description": "A global variable holding the filename for persistent general log writing. It defaults to None.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -418,7 +416,7 @@
       "name": "SESSION_LOG_FILENAME",
       "parent": "",
       "signature": "SESSION_LOG_FILENAME = None",
-      "description": "A global variable holding the path to the file where session logs are appended.",
+      "description": "A global variable holding the filename for persistent session log writing. It defaults to None.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -432,7 +430,7 @@
       "name": "ALLOW_CLEAR_CONSOLE",
       "parent": "",
       "signature": "ALLOW_CLEAR_CONSOLE = False",
-      "description": "A global flag controlling whether the console clearing function is permitted to run.",
+      "description": "A global boolean flag that controls whether console clearing operations are permitted.",
       "params": {},
       "returns": "",
       "raises": [],

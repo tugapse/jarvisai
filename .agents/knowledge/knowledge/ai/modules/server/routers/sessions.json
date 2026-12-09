@@ -6,14 +6,9 @@
     "type": "controller"
   },
   "vector_memory": {
-    "semantic_summary": "This module functions as a RESTful API router responsible for handling all CRUD operations related to user sessions. It exposes endpoints for listing, retrieving content, updating titles, overwriting content, and deleting sessions. It relies heavily on the session_manager service to perform persistence logic and client_access to enforce visibility rules before serving data."
+    "semantic_summary": "This component acts as a RESTful API router responsible for handling all HTTP requests related to user sessions. It exposes endpoints for listing, retrieving content, updating titles, overwriting content, and deleting sessions. It delegates core session management logic to the session_manager service while enforcing access control via the client_access viewer and dependency checks via auth.py."
   },
   "graph_edges": [
-    {
-      "source": "/ai/modules/server/routers/sessions.py",
-      "target": "/ai/modules/server/routers/sessions.json",
-      "relation": "imports"
-    },
     {
       "source": "/ai/modules/server/routers/sessions.py",
       "target": "/ai/modules/server/routers/auth.json",
@@ -39,8 +34,7 @@
     "environment_variables": [],
     "external_dependencies": [
       "fastapi",
-      "HTTPException",
-      "Request"
+      "typing"
     ],
     "has_side_effects": true
   }

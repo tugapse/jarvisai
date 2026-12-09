@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the HuggingFaceModel class, acting as a core LLM interface for models hosted on the Hugging Face Hub. It manages the entire lifecycle, including initialization, loading, and inference, supporting advanced features like quantization (AWQ & BNB) and optional TurboQuant for KV Cache compression. The class handles both synchronous and streaming generation flows, integrating tool detection via sentinel tokens during streaming."
+    "semantic_summary": "This component implements the HuggingFaceModel class, serving as the primary interface for integrating and managing large language models hosted on the Hugging Face Hub. It handles complex lifecycle operations including model loading, configuration of quantization methods (like AWQ and BNB), and managing both synchronous and streaming response generation. A key architectural feature is the optional integration of TurboQuant for KV Cache compression during inference."
   },
   "graph_edges": [
     {
@@ -26,12 +26,12 @@
     },
     {
       "source": "/ai/core/llms/huggingface_model.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/tools/tool_registry.py",
       "relation": "depends_on"
     },
     {
       "source": "/ai/core/llms/huggingface_model.py",
-      "target": "/ai/tools/tool_registry.py",
+      "target": "/ai/functions.py",
       "relation": "depends_on"
     },
     {

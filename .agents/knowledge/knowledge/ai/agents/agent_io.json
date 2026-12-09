@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines the abstract interface, AgentIO, for decoupling the agent orchestrator from specific I/O mechanisms like terminals or chat UIs. It manages the emission of structured AgentEvent objects and handles requests for user permission and input. Concrete implementations, such as ConsoleIO, provide terminal-specific logic for rendering events and blocking user interaction."
+    "semantic_summary": "This module provides the AgentIO abstraction layer, decoupling the agent orchestrator from specific user interfaces. It defines base classes and concrete implementations like ConsoleIO to handle event emission, user input requests, and permission checks. It manages the flow of state changes (AgentEvent) between the core logic and the presentation layer, supporting both one-shot and interactive modes."
   },
   "graph_edges": [
     {

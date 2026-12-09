@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the VibeVoice text-to-speech model, managing the entire lifecycle from hardware detection to audio synthesis. It initializes by detecting CUDA/CPU availability and locating voice profiles within a relative 'assets/voices' directory. The core functionality involves loading model weights and embeddings, followed by running inference using the VibeVoice processor to convert text into a NumPy audio waveform."
+    "semantic_summary": "This module implements the VibeVoice-Realtime-0.5B text-to-speech functionality, managing the entire pipeline from text input to audio waveform output. It automatically detects hardware (CPU/CUDA) and handles the complex loading of voice embeddings and model weights. The core logic involves preprocessing text, running inference within a no_grad/autocast context, and returning the resulting audio as a NumPy array."
   },
   "graph_edges": [
     {

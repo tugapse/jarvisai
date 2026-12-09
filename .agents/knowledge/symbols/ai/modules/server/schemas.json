@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/server/schemas.py",
   "symbols": [
     {
-      "id": "src/ai/modules/server/schemas.py#MAX_IMAGES_PER_MESSAGE",
+      "id": "/ai/modules/server/schemas.py#MAX_IMAGES_PER_MESSAGE",
       "label": "Constant",
       "name": "MAX_IMAGES_PER_MESSAGE",
       "parent": "",
       "signature": "MAX_IMAGES_PER_MESSAGE = 4",
-      "description": "Defines the maximum number of images allowed within a single chat message.",
+      "description": "Defines the maximum number of images allowed within a single user message.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#MAX_IMAGE_BYTES",
+      "id": "/ai/modules/server/schemas.py#MAX_IMAGE_BYTES",
       "label": "Constant",
       "name": "MAX_IMAGE_BYTES",
       "parent": "",
       "signature": "MAX_IMAGE_BYTES = 10 * 1024 * 1024",
-      "description": "Sets the maximum allowed byte size for an image, defined as 10 Megabytes.",
+      "description": "Sets the maximum allowed byte size for any single image data URL.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#_IMAGE_DATA_URL",
+      "id": "/ai/modules/server/schemas.py#_IMAGE_DATA_URL",
       "label": "Constant",
       "name": "_IMAGE_DATA_URL",
       "parent": "",
       "signature": "_IMAGE_DATA_URL = re.compile(r\"^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\\s]+$\")",
-      "description": "Compiles a regular expression used to validate if a string conforms to the expected format of a base64 encoded image data URL.",
+      "description": "A compiled regular expression used to validate if a string conforms to the expected format of a base64 encoded image data URL.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#ChatMessage",
+      "id": "/ai/modules/server/schemas.py#ChatMessage",
       "label": "Class",
       "name": "ChatMessage",
       "parent": "",
       "signature": "class ChatMessage(BaseModel):",
-      "description": "Represents a single message within a chat conversation, containing role, content, and optional image data URLs.",
+      "description": "Represents a single message within a chat conversation, holding the sender's role, textual content, and optional image data.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,32 +58,32 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#ChatMessage._check_images",
+      "id": "/ai/modules/server/schemas.py#ChatMessage._check_images",
       "label": "Method",
       "name": "ChatMessage._check_images",
       "parent": "ChatMessage",
       "signature": "def _check_images(cls, images):",
-      "description": "Validates the list of images provided in a ChatMessage. It ensures the list is not empty, does not exceed the maximum allowed count, and that each URL matches the expected data URL format and size limits.",
+      "description": "Validates the list of images provided in a ChatMessage. It ensures the list is not empty, does not exceed the maximum allowed count, and that each image URL matches the expected format and size constraints.",
       "params": {
         "images": "The list of image data URLs to validate"
       },
-      "returns": "the list of images if all validations pass, or None if the input list was empty",
+      "returns": "The validated list of images, or None if the input list was empty",
       "raises": [
         "ValueError when the number of images exceeds MAX_IMAGES_PER_MESSAGE",
-        "ValueError when an image URL does not match the expected data URL pattern",
-        "ValueError when an image exceeds MAX_IMAGE_BYTES"
+        "ValueError when an image URL does not match the expected data URL format",
+        "ValueError when an image byte size exceeds MAX_IMAGE_BYTES"
       ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#ChatCompletionRequest",
+      "id": "/ai/modules/server/schemas.py#ChatCompletionRequest",
       "label": "Class",
       "name": "ChatCompletionRequest",
       "parent": "",
       "signature": "class ChatCompletionRequest(BaseModel):",
-      "description": "Defines the structure for a request intended to generate a chat completion, encapsulating conversation history, model selection, and various request parameters.",
+      "description": "Defines the complete structure for a request sent to generate a chat completion, including conversation history, model selection, and optional generation parameters.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -92,12 +92,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#LoadModelRequest",
+      "id": "/ai/modules/server/schemas.py#LoadModelRequest",
       "label": "Class",
       "name": "LoadModelRequest",
       "parent": "",
       "signature": "class LoadModelRequest(BaseModel):",
-      "description": "Defines the structure required to request loading a specific AI model, including specifying the model name and defining behavior if the currently loaded model is busy.",
+      "description": "Defines the structure required to request the loading of a specific AI model, including specifying behavior if the model is currently in use.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -106,12 +106,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#UpdateSessionRequest",
+      "id": "/ai/modules/server/schemas.py#UpdateSessionRequest",
       "label": "Class",
       "name": "UpdateSessionRequest",
       "parent": "",
       "signature": "class UpdateSessionRequest(BaseModel):",
-      "description": "Defines the structure used to update an existing chat session, allowing for updating the session title or replacing the entire session content.",
+      "description": "Defines the structure used to modify an existing chat session, allowing updates to either the session title or the entire session content.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -120,12 +120,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#Prompt",
+      "id": "/ai/modules/server/schemas.py#Prompt",
       "label": "Class",
       "name": "Prompt",
       "parent": "",
       "signature": "class Prompt(BaseModel):",
-      "description": "Represents metadata associated with a stored prompt file, tracking its name and the time of its last modification.",
+      "description": "Represents the metadata associated with a stored prompt file, tracking its name and last modification time.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -134,12 +134,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#PromptData",
+      "id": "/ai/modules/server/schemas.py#PromptData",
       "label": "Class",
       "name": "PromptData",
-      "parent": "Prompt",
+      "parent": "",
       "signature": "class PromptData(Prompt):",
-      "description": "Represents the complete data structure for a prompt, inheriting metadata and adding the actual text content.",
+      "description": "Represents the complete data structure for a prompt, combining metadata (filename, last_updated) with the actual text content.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -148,12 +148,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#PromptUpdateRequest",
+      "id": "/ai/modules/server/schemas.py#PromptUpdateRequest",
       "label": "Class",
       "name": "PromptUpdateRequest",
       "parent": "",
       "signature": "class PromptUpdateRequest(BaseModel):",
-      "description": "Defines the structure used specifically for updating the textual content of an existing prompt.",
+      "description": "Defines the structure used specifically for updating the textual content of an already existing prompt.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -162,12 +162,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/server/schemas.py#PromptCreateRequest",
+      "id": "/ai/modules/server/schemas.py#PromptCreateRequest",
       "label": "Class",
       "name": "PromptCreateRequest",
       "parent": "",
       "signature": "class PromptCreateRequest(BaseModel):",
-      "description": "Defines the structure necessary for creating a new prompt file, specifying both the target path and its initial content.",
+      "description": "Defines the structure necessary to initiate the creation and saving of a new prompt file, specifying its path and initial content.",
       "params": {},
       "returns": "",
       "raises": [],

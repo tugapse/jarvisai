@@ -1,42 +1,42 @@
 # MIMETypeFixerMiddleware (`src/ai/modules/server/middleware.py`)
 
-This middleware inspects HTTP requests targeting static assets to ensure the `Content-Type` header is correctly set based on the file extension before passing the request to the next application layer.
+This middleware intercepts HTTP requests to ensure that static assets like JavaScript, CSS, and images have the correct `Content-Type` header set before being passed to the next application layer.
 
 ## Look here to
-- How do I ensure static assets like `.js` or `.css` always have the correct MIME type?
-- Where should I modify the logic to support a new file extension (e.g., `.woff2`)?
-- How can I prevent this middleware from running for non-HTTP requests?
-- What is the default MIME type used if the file extension is unrecognized?
+- How to force a specific MIME type for a file extension (e.g., change '.js' to something else).
+- Where to modify the list of file extensions this middleware inspects for static assets.
+- How to change the default MIME type returned when an extension is not recognized.
+- How to ensure the middleware runs before other processing layers in the ASGI stack.
 
 ## Not here
-- The core ASGI application stack structure: defined by the `app` argument in `__init__`.
-- Detailed logging or debugging utilities: handled by `ai.functions` ([ai/functions.md](/ai/functions.md)).
+- The core ASGI application logic: handled by the `app` passed during initialization.
+- The definition of the ASGI scope structure: defined by the ASGI specification.
+- Logging or debugging utility functions: provided by `ai.functions` ([ai/functions.md](/ai/functions.md)).
 
 ## How it works
-### Request Processing Flow
-1. The `__call__` method receives the ASGI scope, receive, and send callables.
-2. It checks if the scope type is `'http'` AND if the request path ends with `.js`, `.css`, `.png`, `.jpg`, `.svg`.
-3. If the conditions are met, `_determine_mime_type` is called to get the appropriate MIME type string.
-4. The middleware checks the existing request headers to see if `Content-Type` is already present.
-5. If the header is missing, it appends `(b'Content-Type', mime_type.encode('utf-8'))` to the scope's headers.
-6. In all cases (header set, header present, or not an asset request), `self.app(scope, receive, send)` is called to pass control down the stack.
-
-### MIME Type Determination Flow
-1. The `_determine_mime_type` method inspects the provided path string.
-2. It checks sequentially for `.js`, `.css`, `.png`, `.jpg`/`.jpeg`, and `.svg`.
-3. If a match is found, the corresponding MIME type string is returned.
-4. If no extension matches, it returns `'application/octet-stream'` after logging a fallback message via `ai.functions`.
+### Processing a Static Asset Request
+1. The `__call__` method receives the ASGI `scope`, `receive`, and `send`.
+2. It checks if `scope['type']` is `'http'` AND if `scope['path']` ends with one of the recognized static extensions (`.js`, `.css`, `.png`, `.jpg`, `.svg`).
+3. If true, `_determine_mime_type` is called to find the correct MIME type based on the path.
+4. The middleware checks if a `Content-Type` header already exists in `scope['headers']`.
+5. If no header exists, the header is appended to `scope['headers']` with the determined MIME type, and `func.debug` is called.
+6. Control is passed to `self.app(scope, receive, send)`.
+7. If the request is not a recognized static asset, control is passed directly to `self.app(scope, receive, send)` without modification.
 
 ## Changing it
-### Adding support for a new static asset type
-1. Modify `_determine_mime_type` to include a new `elif` block checking for the desired file extension.
-2. Return the correct MIME type string for the new extension in that block.
-3. If the new extension is critical, ensure the path check in `__call__` includes the new extension suffix.
+### Adding support for a new static file type (e.g., '.woff2')
+1. Modify the list of extensions checked in `__call__` to include `.woff2`.
+2. Implement a new `elif` block within `_determine_mime_type` to map `.woff2` to its correct MIME type (e.g., `'font/woff2'`).
+
+### Changing the default MIME type fallback
+1. Locate the final `else` block in `_determine_mime_type`.
+2. Change the returned string from `'application/octet-stream'` to the desired default type.
 
 ## Contracts & pitfalls
-- The middleware assumes the ASGI scope dictionary structure is standard for HTTP requests.
-- It explicitly checks for the existence of the `Content-Type` header to prevent header duplication; if the header is already present, it is not overwritten.
-- The fallback MIME type is strictly `'application/octet-stream'` if `_determine_mime_type` cannot match an extension.
+- The middleware assumes the incoming `scope` dictionary adheres to the ASGI specification for HTTP requests.
+- It explicitly checks for the existence of the `Content-Type` header before appending, preventing header duplication.
+- The `_determine_mime_type` function relies solely on the file extension suffix; it does not perform file system lookups.
+- The middleware relies on `ai.functions` for logging; changes to that utility may affect debug output.
 
 ## Configuration
 No configuration.

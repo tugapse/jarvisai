@@ -7,7 +7,7 @@
       "name": "AVAILABLE_TOOLS",
       "parent": "",
       "signature": "AVAILABLE_TOOLS = {fn.__name__: fn for fn in (read_dir, read_file, read_files, write_file, patch_file, delete_file, smart_search, grep_file, execute_command, web_search, web_read, send_notification,)}",
-      "description": "Maps the names of all built-in tools to their corresponding imported function objects. This dictionary serves as a registry of available tools for the system.",
+      "description": "A dictionary mapping the names of all built-in tools to the functions themselves. It serves as a centralized registry for legacy compatibility.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "_CompatModule",
       "parent": "",
       "signature": "class _CompatModule(types.ModuleType):",
-      "description": "A module type designed to intercept access to PROJECT_ROOT, forwarding all reads and writes to the PROJECT_ROOT attribute in the base tools module.",
+      "description": "A module type used to intercept attribute access for PROJECT_ROOT. It forwards all reads and writes of PROJECT_ROOT to the base module's instance.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -36,8 +36,8 @@
       "label": "Property",
       "name": "_CompatModule.PROJECT_ROOT",
       "parent": "_CompatModule",
-      "signature": "def PROJECT_ROOT(self):",
-      "description": "Returns the current value of PROJECT_ROOT from the base tools module. This allows older code relying on this shim to access the root path.",
+      "signature": "@property\ndef PROJECT_ROOT(self):",
+      "description": "Provides read access to the PROJECT_ROOT attribute, delegating the call to the base module's PROJECT_ROOT.",
       "params": {},
       "returns": "the value of _base.PROJECT_ROOT",
       "raises": [],
@@ -48,18 +48,18 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/tools/agent_tools.py#_CompatModule.PROJECT_ROOT.setter",
-      "label": "Method",
-      "name": "_CompatModule.PROJECT_ROOT.setter",
+      "id": "ai/tools/agent_tools.py#_CompatModule.PROJECT_ROOT",
+      "label": "Property",
+      "name": "_CompatModule.PROJECT_ROOT",
       "parent": "_CompatModule",
-      "signature": "def PROJECT_ROOT(self, value):",
-      "description": "Sets the PROJECT_ROOT value by directly updating the corresponding attribute in the base tools module, ensuring compatibility with legacy setters.",
+      "signature": "@PROJECT_ROOT.setter\ndef PROJECT_ROOT(self, value):",
+      "description": "Provides write access to the PROJECT_ROOT attribute, setting the value in the base module's PROJECT_ROOT.",
       "params": {
-        "value": "the new path value"
+        "value": "the new value for PROJECT_ROOT"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates _base.PROJECT_ROOT",
+      "side_effects": "",
       "calls": [
         "_base.PROJECT_ROOT"
       ],

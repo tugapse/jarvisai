@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/web/tools.py",
+    "doc_path": "/ai/tools/web/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides concrete implementations for web interaction, specifically web searching via DuckDuckGo and reading the content of specified URLs. It abstracts browser interaction, offering functions like `web_search` and `web_read` to fetch structured search results or clean, readable text from web pages. It utilizes HTML parsing techniques to strip markup and extract core content, while managing network requests with defined timeouts and user agents."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/web/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "requests",
+      "html",
+      "html.parser",
+      "urllib.parse"
+    ],
+    "has_side_effects": true
+  }
+}

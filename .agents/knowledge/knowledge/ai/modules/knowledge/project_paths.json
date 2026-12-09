@@ -6,13 +6,13 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This utility module is responsible for translating abstract 'knowledge paths' into concrete, absolute project file system paths prefixed with '@ROOT/'. It implements a deterministic search strategy, first checking the root directory directly, and then iterating through a predefined, prioritized list of candidate subdirectories. Thread safety is maintained using a lock to cache resolved paths, ensuring efficient lookups across the application context."
+    "semantic_summary": "This utility module is responsible for resolving abstract 'knowledge paths' (e.g., 'ai/agents/context_sentinel.py') into absolute, project-rooted file system paths prefixed with '@ROOT/'. It implements a caching mechanism using a thread-safe lock to store resolved paths based on the provided root and path. The resolution logic first checks for a direct match, then iterates through preferred subdirectories to locate the file, ensuring consistency across the project structure."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/knowledge/project_paths.py",
       "target": "/ai/tools/base.py",
-      "relation": "depends_on"
+      "relation": "imports"
     }
   ],
   "metadata": {

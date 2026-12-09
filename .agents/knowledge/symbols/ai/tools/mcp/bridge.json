@@ -1,0 +1,461 @@
+{
+  "source_path": "/ai/tools/mcp/bridge.py",
+  "symbols": [
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPServerCategory",
+      "label": "Class",
+      "name": "MCPServerCategory",
+      "parent": "",
+      "signature": "class MCPServerCategory(ToolCategory):",
+      "description": "Represents a single MCP server as a tool category, holding references to the bridge and server details.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPServerCategory.category_name",
+      "label": "Method",
+      "name": "MCPServerCategory.category_name",
+      "parent": "MCPServerCategory",
+      "signature": "def category_name(server_name: str) -> str:",
+      "description": "Generates a standardized, URL-safe name from a given server name, ensuring it adheres to length and alphabetical constraints.",
+      "params": {
+        "server_name": "The name of the MCP server."
+      },
+      "returns": "A standardized string name for the category.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPServerCategory.get_category_tools",
+      "label": "Method",
+      "name": "MCPServerCategory.get_category_tools",
+      "parent": "MCPServerCategory",
+      "signature": "def get_category_tools(self):",
+      "description": "Returns a list containing only the gateway tool associated with this server category.",
+      "params": {},
+      "returns": "A list containing the server's gateway tool.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPServerCategory.describe_open",
+      "label": "Method",
+      "name": "MCPServerCategory.describe_open",
+      "parent": "MCPServerCategory",
+      "signature": "def describe_open(self):",
+      "description": "Retrieves the formatted list of tools available for this server by calling the bridge's formatting method.",
+      "params": {},
+      "returns": "A formatted string describing the available tools.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "MCPBridge._format_tools_list"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge",
+      "label": "Class",
+      "name": "MCPBridge",
+      "parent": "",
+      "signature": "class MCPBridge:",
+      "description": "Manages asynchronous connections to external MCP servers, wrapping their available tools into a unified Gateway interface for the AI agent. It handles the lifecycle of connections, tool discovery, and command execution.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.CONNECT_TIMEOUT",
+      "label": "Constant",
+      "name": "CONNECT_TIMEOUT",
+      "parent": "",
+      "signature": "CONNECT_TIMEOUT = 120.0",
+      "description": "Defines the maximum time, in seconds, to wait for a server to successfully start and list its tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.CALL_TIMEOUT",
+      "label": "Constant",
+      "name": "CALL_TIMEOUT",
+      "parent": "",
+      "signature": "CALL_TIMEOUT = 300.0",
+      "description": "Defines the maximum time, in seconds, allowed for a single tool call to complete.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.__init__",
+      "label": "Constructor",
+      "name": "MCPBridge.__init__",
+      "parent": "MCPBridge",
+      "signature": "def __init__(self, tool_registry, log_dir: Optional[str] = None):",
+      "description": "Initializes the MCPBridge by setting up internal state, including registries, connection tracking dictionaries, and starting a dedicated background thread to run the asyncio event loop.",
+      "params": {
+        "tool_registry": "The registry object used to register the gateway tools.",
+        "log_dir": "Directory for per-server stderr logs. Defaults to <system logs>/mcp."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts a new background thread running an asyncio event loop.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._start_background_loop",
+      "label": "Method",
+      "name": "MCPBridge._start_background_loop",
+      "parent": "MCPBridge",
+      "signature": "def _start_background_loop(self):",
+      "description": "Sets the instance's event loop as the current loop and runs it indefinitely in the dedicated background thread.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Runs the asyncio event loop in the background thread.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._run_async_task",
+      "label": "Method",
+      "name": "MCPBridge._run_async_task",
+      "parent": "MCPBridge",
+      "signature": "def _run_async_task(self, coro):",
+      "description": "Executes an asynchronous coroutine safely from the synchronous context thread by scheduling it on the internal event loop and blocking until the result is available.",
+      "params": {
+        "coro": "The coroutine to execute."
+      },
+      "returns": "The result of the coroutine execution.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._get_log_dir",
+      "label": "Method",
+      "name": "MCPBridge._get_log_dir",
+      "parent": "MCPBridge",
+      "signature": "def _get_log_dir(self) -> str:",
+      "description": "Determines the appropriate directory for storing server error logs, falling back to a temporary directory if system log access fails.",
+      "params": {},
+      "returns": "The determined log directory path.",
+      "raises": [],
+      "side_effects": "Potentially reads system directories or creates a temporary directory.",
+      "calls": [
+        "ai.services.directory_manager.DirectoryManager.get_system_logs_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.get_log_path",
+      "label": "Method",
+      "name": "MCPBridge.get_log_path",
+      "parent": "MCPBridge",
+      "signature": "def get_log_path(self, server_name: str) -> str:",
+      "description": "Constructs the full file path where a specific server's standard error output will be written, sanitizing the server name first.",
+      "params": {
+        "server_name": "The unique name identifier for the server."
+      },
+      "returns": "The full path to the server's log file.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "MCPBridge._get_log_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._open_errlog",
+      "label": "Method",
+      "name": "MCPBridge._open_errlog",
+      "parent": "MCPBridge",
+      "signature": "def _open_errlog(self, server_name: str):",
+      "description": "Opens a file handle for a server's stderr log, ensuring the directory exists; falls back to writing to os.devnull if file system operations fail.",
+      "params": {
+        "server_name": "The name of the server."
+      },
+      "returns": "A file handle opened for appending.",
+      "raises": [],
+      "side_effects": "Creates directories and opens/writes to a file or os.devnull.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.load_from_configs",
+      "label": "Method",
+      "name": "MCPBridge.load_from_configs",
+      "parent": "MCPBridge",
+      "signature": "def load_from_configs(self, filepaths: List[str]):",
+      "description": "Loads configuration details from a list of provided file paths, merging them sequentially where later files override earlier ones, and then initiates the loading of servers based on the merged configuration.",
+      "params": {
+        "filepaths": "A list of paths to configuration files."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates self.configured by merging configuration files.",
+      "calls": [
+        "ai.tools.mcp.config.merge",
+        "ai.functions.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.enable_server",
+      "label": "Method",
+      "name": "MCPBridge.enable_server",
+      "parent": "MCPBridge",
+      "signature": "def enable_server(self, name: str) -> Dict[str, Any]:",
+      "description": "Starts a previously configured but disabled server, updating its status to enabled and attempting to connect it; returns a status dictionary indicating success or failure.",
+      "params": {
+        "name": "The name of the MCP server to enable."
+      },
+      "returns": "A dictionary containing the status ('SUCCESS' or 'FAILED') and relevant notes or tool counts.",
+      "raises": [],
+      "side_effects": "Calls _load_servers to initiate connection tasks.",
+      "calls": [
+        "MCPBridge._load_servers"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.load_from_config",
+      "label": "Method",
+      "name": "MCPBridge.load_from_config",
+      "parent": "MCPBridge",
+      "signature": "def load_from_config(self, filepath: str):",
+      "description": "Loads server connection details from a single JSON configuration file and immediately triggers the loading and connection process for all defined servers.",
+      "params": {
+        "filepath": "The path to the JSON configuration file containing MCP server definitions."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Reads and parses a JSON file, potentially calling _load_servers.",
+      "calls": [
+        "ai.functions.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._load_servers",
+      "label": "Method",
+      "name": "MCPBridge._load_servers",
+      "parent": "MCPBridge",
+      "signature": "def _load_servers(self, servers: Dict[str, Any]):",
+      "description": "Iterates over a dictionary of server configurations, skipping disabled servers and calling connect_server for all enabled ones, while tracking servers requiring explicit user approval.",
+      "params": {
+        "servers": "A dictionary mapping server names to their configuration details."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Adds server names to self.approval_required if auto_allow is false; calls connect_server for enabled servers.",
+      "calls": [
+        "MCPBridge.connect_server",
+        "ai.functions.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.requires_approval",
+      "label": "Method",
+      "name": "MCPBridge.requires_approval",
+      "parent": "MCPBridge",
+      "signature": "def requires_approval(self, tool_name: str) -> bool:",
+      "description": "Checks if a given tool name corresponds to a server that has been configured with 'auto_allow: false' and is currently loaded.",
+      "params": {
+        "tool_name": "The name of the tool to check."
+      },
+      "returns": "True if the tool requires explicit user approval, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.connect_server",
+      "label": "Method",
+      "name": "MCPBridge.connect_server",
+      "parent": "MCPBridge",
+      "signature": "def connect_server(self, server_name: str, command: str, args: List[str], description: str, env: Optional[Dict[str, str]] = None):",
+      "description": "Initiates the connection sequence for a specific MCP server by running the asynchronous connection logic in the background thread.",
+      "params": {
+        "server_name": "The unique name identifier for the server.",
+        "command": "The executable command for the server process.",
+        "args": "A list of command-line arguments for the server process.",
+        "description": "A human-readable description of the server's functionality.",
+        "env": "Optional extra environment variables for the server process."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts an asynchronous task in the background thread.",
+      "calls": [
+        "MCPBridge._run_async_task",
+        "MCPBridge._async_connect"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._async_connect",
+      "label": "Method",
+      "name": "MCPBridge._async_connect",
+      "parent": "MCPBridge",
+      "signature": "async def _async_connect(self, server_name: str, command: str, args: List[str], description: str, env: Optional[Dict[str, str]] = None):",
+      "description": "Starts the server process, sets up necessary parameters, and waits for the server to signal readiness within the defined connection timeout.",
+      "params": {
+        "server_name": "The name of the server being connected to.",
+        "command": "The command to execute the server.",
+        "args": "Arguments for the server command.",
+        "description": "The description used for the gateway tool.",
+        "env": "Optional extra environment variables for the server process."
+      },
+      "returns": "",
+      "raises": [
+        "Exception when connection fails or times out"
+      ],
+      "side_effects": "Starts a new asyncio task (_serve) and registers a stop event for the server.",
+      "calls": [
+        "MCPBridge._serve",
+        "asyncio.wait_for"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._serve",
+      "label": "Method",
+      "name": "MCPBridge._serve",
+      "parent": "MCPBridge",
+      "signature": "async def _serve(self, server_name: str, server_params: StdioServerParameters, description: str, ready: asyncio.Future):",
+      "description": "Manages the entire lifecycle of a single server connection: establishing I/O streams, initializing the session, fetching all available tool schemas, injecting the gateway, and then blocking until a stop event is signaled.",
+      "params": {
+        "server_name": "The name of the server being connected to.",
+        "server_params": "Parameters defining the server process execution.",
+        "description": "The description used for the gateway tool.",
+        "ready": "A future used to signal when the server has successfully loaded its tools."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Opens log files, establishes I/O streams, populates self.server_schemas, and registers the gateway.",
+      "calls": [
+        "MCPBridge._open_errlog",
+        "stdio_client",
+        "ClientSession.initialize",
+        "session.list_tools",
+        "MCPBridge._inject_gateway"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge.close",
+      "label": "Method",
+      "name": "MCPBridge.close",
+      "parent": "MCPBridge",
+      "signature": "def close(self, timeout: float = 10.0):",
+      "description": "Gracefully shuts down all managed MCP servers by setting stop events, waiting for associated tasks to complete, unregistering all gateways from the tool registry, and stopping the background event loop.",
+      "params": {
+        "timeout": "The maximum time to wait for tasks to finish during shutdown."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Cancels background tasks and stops the internal event loop.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._inject_gateway",
+      "label": "Method",
+      "name": "MCPBridge._inject_gateway",
+      "parent": "MCPBridge",
+      "signature": "def _inject_gateway(self, server_name: str, description: str):",
+      "description": "Creates a wrapper function that acts as the unified gateway for the AI agent, abstracting the complex MCP interaction into a simple, flat interface, and registers this wrapper with the tool registry.",
+      "params": {
+        "server_name": "The name of the server this gateway represents.",
+        "description": "The high-level description of the server's capabilities."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Registers the generated gateway wrapper with the tool registry.",
+      "calls": [
+        "MCPBridge._format_tools_list",
+        "MCPBridge._run_async_task",
+        "MCPBridge._execute_mcp_tool",
+        "tool"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._format_tools_list",
+      "label": "Method",
+      "name": "MCPBridge._format_tools_list",
+      "parent": "MCPBridge",
+      "signature": "def _format_tools_list(self, server_name: str) -> str:",
+      "description": "Formats the stored tool schemas for a given server into a human-readable string, detailing each command and its required arguments for the agent's memory.",
+      "params": {
+        "server_name": "The name of the server whose tools are being listed."
+      },
+      "returns": "A formatted string detailing all available commands and their arguments.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.functions.log"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._execute_mcp_tool",
+      "label": "Method",
+      "name": "MCPBridge._execute_mcp_tool",
+      "parent": "MCPBridge",
+      "signature": "async def _execute_mcp_tool(self, server_name: str, command: str, raw_params: dict) -> dict:",
+      "description": "Performs universal type casting on the agent's input parameters against the tool's schema, then sends the resulting JSON-RPC execution request to the connected MCP server, returning the outcome.",
+      "params": {
+        "server_name": "The name of the server to execute the tool on.",
+        "command": "The name of the tool/command to run.",
+        "raw_params": "A dictionary of parameters passed by the agent, which will be type-casted."
+      },
+      "returns": "A dictionary indicating the execution status and the resulting output or error.",
+      "raises": [],
+      "side_effects": "Calls session.call_tool, which interacts with the external server.",
+      "calls": [
+        "MCPBridge._content_to_text",
+        "asyncio.wait_for"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/bridge.py#MCPBridge._content_to_text",
+      "label": "Method",
+      "name": "MCPBridge._content_to_text",
+      "parent": "MCPBridge",
+      "signature": "def _content_to_text(item: Any, max_len: int = 25000) -> str:",
+      "description": "Converts a single MCP content block into a readable text representation for the agent, summarizing binary payloads like images or audio to prevent context window overflow.",
+      "params": {
+        "item": "The content block object from the MCP response.",
+        "max_len": "The maximum length of the resulting text string."
+      },
+      "returns": "A string representation of the content block.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

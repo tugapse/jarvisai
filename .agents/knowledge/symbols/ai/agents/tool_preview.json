@@ -2,12 +2,12 @@
   "source_path": "/ai/agents/tool_preview.py",
   "symbols": [
     {
-      "id": "/ai/agents/tool_preview.py#RESET",
+      "id": "ai/agents/tool_preview.py#RESET",
       "label": "Constant",
       "name": "RESET",
       "parent": "",
-      "signature": "RESET = \"\\033[0m\"",
-      "description": "A constant string used to reset ANSI color codes in terminal output.",
+      "signature": "",
+      "description": "ANSI escape code to reset text formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#BOLD",
+      "id": "ai/agents/tool_preview.py#BOLD",
       "label": "Constant",
       "name": "BOLD",
       "parent": "",
-      "signature": "BOLD = \"\\033[1m\"",
-      "description": "A constant string used to apply bold formatting via ANSI escape codes.",
+      "signature": "",
+      "description": "ANSI escape code to set bold text formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#GREY",
+      "id": "ai/agents/tool_preview.py#GREY",
       "label": "Constant",
       "name": "GREY",
       "parent": "",
-      "signature": "GREY = \"\\033[38;5;245m\"",
-      "description": "A constant string used to apply grey formatting via ANSI escape codes.",
+      "signature": "",
+      "description": "ANSI escape code for grey text formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#RED",
+      "id": "ai/agents/tool_preview.py#RED",
       "label": "Constant",
       "name": "RED",
       "parent": "",
-      "signature": "RED = \"\\033[38;5;167m\"",
-      "description": "A constant string used to apply red formatting via ANSI escape codes.",
+      "signature": "",
+      "description": "ANSI escape code for red text formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#GREEN",
+      "id": "ai/agents/tool_preview.py#GREEN",
       "label": "Constant",
       "name": "GREEN",
       "parent": "",
-      "signature": "GREEN = \"\\033[38;5;108m\"",
-      "description": "A constant string used to apply green formatting via ANSI escape codes.",
+      "signature": "",
+      "description": "ANSI escape code for green text formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,12 +72,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#MAX_PREVIEW_LINES",
+      "id": "ai/agents/tool_preview.py#MAX_PREVIEW_LINES",
       "label": "Constant",
       "name": "MAX_PREVIEW_LINES",
       "parent": "",
-      "signature": "MAX_PREVIEW_LINES = 8",
-      "description": "Defines the maximum number of lines to display in a tool preview body.",
+      "signature": "",
+      "description": "Defines the maximum number of preview lines to display for a tool request.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,12 +86,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#MAX_DIFF_LINES",
+      "id": "ai/agents/tool_preview.py#MAX_DIFF_LINES",
       "label": "Constant",
       "name": "MAX_DIFF_LINES",
       "parent": "",
-      "signature": "MAX_DIFF_LINES = 12",
-      "description": "Defines the maximum number of lines to display in a file patch diff preview.",
+      "signature": "",
+      "description": "Defines the maximum number of lines to display in a file patch preview.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -100,12 +100,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#MAX_LINE_LEN",
+      "id": "ai/agents/tool_preview.py#MAX_LINE_LEN",
       "label": "Constant",
       "name": "MAX_LINE_LEN",
       "parent": "",
-      "signature": "MAX_LINE_LEN = 110",
-      "description": "Defines the maximum length for a single line in the preview.",
+      "signature": "",
+      "description": "Defines the maximum length for a single line preview before truncation.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -114,15 +114,15 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_clip",
+      "id": "ai/agents/tool_preview.py#_clip",
       "label": "Function",
       "name": "_clip",
       "parent": "",
       "signature": "def _clip(line: str, limit: int = MAX_LINE_LEN) -> str:",
-      "description": "Truncates a given string to a specified limit, ensuring it ends with '...' if truncated. It also replaces tabs with four spaces.",
+      "description": "Trims whitespace from a line and truncates it if it exceeds the specified limit, appending '…' if truncated.",
       "params": {
-        "line": "The string content to be clipped",
-        "limit": "The maximum allowed length of the string (default: MAX_LINE_LEN)"
+        "line": "The string line to be clipped",
+        "limit": "The maximum allowed length for the line (default: MAX_LINE_LEN)"
       },
       "returns": "the clipped string",
       "raises": [],
@@ -131,33 +131,33 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_more",
+      "id": "ai/agents/tool_preview.py#_more",
       "label": "Function",
       "name": "_more",
       "parent": "",
       "signature": "def _more(count: int) -> str:",
       "description": "Generates a string indicating that more lines exist, including a count of the remaining lines.",
       "params": {
-        "count": "The number of lines that were omitted"
+        "count": "The number of additional lines that were omitted"
       },
-      "returns": "a string indicating more lines",
+      "returns": "a string indicating the count of omitted lines",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_block",
+      "id": "ai/agents/tool_preview.py#_block",
       "label": "Function",
       "name": "_block",
       "parent": "",
       "signature": "def _block(text: str, prefix: str, color: str, limit: int = MAX_PREVIEW_LINES) -> List[str]:",
-      "description": "Formats a block of text into a list of preview lines, applying a prefix and color. It truncates the list to the specified limit and appends a 'more' indicator if necessary.",
+      "description": "Formats a block of text into a list of preview lines, applying a prefix and color, and truncating if the line count exceeds the limit.",
       "params": {
-        "text": "The content text to be displayed",
-        "prefix": "The prefix symbol to use for each line (e.g., '+')",
-        "color": "The ANSI color code to apply",
-        "limit": "The maximum number of lines to include (default: MAX_PREVIEW_LINES)"
+        "text": "The content string to be previewed",
+        "prefix": "The prefix symbol to use for the preview lines",
+        "color": "The ANSI color code to apply to the preview lines",
+        "limit": "The maximum number of lines to display (default: MAX_PREVIEW_LINES)"
       },
       "returns": "a list of formatted preview strings",
       "raises": [],
@@ -166,14 +166,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_target",
+      "id": "ai/agents/tool_preview.py#_target",
       "label": "Function",
       "name": "_target",
       "parent": "",
       "signature": "def _target(params: Dict[str, Any]) -> str:",
-      "description": "Extracts the target path from the tool parameters, prioritizing 'path', then 'filepath', then 'location', defaulting to '@ROOT' if none are provided.",
+      "description": "Determines the target path for a tool call by checking for 'path', 'filepath', or 'location' keys in the provided parameters, defaulting to '@ROOT' if none are found.",
       "params": {
-        "params": "A dictionary containing tool parameters"
+        "params": "A dictionary containing the tool parameters"
       },
       "returns": "the determined target path string",
       "raises": [],
@@ -182,66 +182,66 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_shown_path",
+      "id": "ai/agents/tool_preview.py#_shown_path",
       "label": "Function",
       "name": "_shown_path",
       "parent": "",
       "signature": "def _shown_path(path: str) -> str:",
-      "description": "Converts a path string, removing the '@ROOT/' prefix if present, to represent it relative to the AI root for display purposes. If the path is '@ROOT', it returns '.', indicating the current context.",
+      "description": "Converts a path string, relative to the AI root, into a displayable format, removing the '@ROOT/' prefix if present.",
       "params": {
-        "path": "The path string, potentially prefixed with '@ROOT/'"
+        "path": "The path string to display"
       },
-      "returns": "the path string without the '@ROOT/' prefix, or '.'",
+      "returns": "the path string without the '@ROOT/' prefix, or '.' if the path is '@ROOT'",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_width",
+      "id": "ai/agents/tool_preview.py#_width",
       "label": "Function",
       "name": "_width",
       "parent": "",
       "signature": "def _width() -> int:",
-      "description": "Determines the appropriate terminal width for command wrapping. It attempts to get the terminal size using shutil.get_terminal_size, defaulting to 100 if an exception occurs, while ensuring the width is at least 40 and no more than 160.",
+      "description": "Attempts to determine the current terminal width using shutil.get_terminal_size, falling back to 100 if an exception occurs.",
       "params": {},
-      "returns": "the calculated terminal width in characters",
+      "returns": "the calculated terminal width (minimum 40, maximum 160, or 100 on failure)",
       "raises": [],
-      "side_effects": "reads environment/terminal size",
+      "side_effects": "reads terminal size from environment/terminal",
       "calls": [
         "shutil.get_terminal_size"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#diff_lines",
+      "id": "ai/agents/tool_preview.py#diff_lines",
       "label": "Function",
       "name": "diff_lines",
       "parent": "",
       "signature": "def diff_lines(search: str, replace: str, limit: int = MAX_DIFF_LINES) -> List[str]:",
-      "description": "Generates a list of lines showing the differences between two strings (search and replace), highlighting additions (green '+') and deletions (red '-'). It limits the output to MAX_DIFF_LINES and includes context lines.",
+      "description": "Compares two strings (search and replace content) using difflib.SequenceMatcher to generate a list of preview lines showing additions (+) in green and deletions (-) in red, with context lines marked in grey.",
       "params": {
-        "search": "The original content string to compare against",
-        "replace": "The new content string to compare against",
-        "limit": "The maximum number of difference lines to show (default: MAX_DIFF_LINES)"
+        "search": "The original content string to search for",
+        "replace": "The new content string to replace with",
+        "limit": "The maximum number of diff lines to display (default: MAX_DIFF_LINES)"
       },
-      "returns": "a list of formatted diff lines",
+      "returns": "a list of formatted strings representing the differences",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "difflib.SequenceMatcher.get_grouped_opcodes"
+        "difflib.SequenceMatcher"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#_split_chain",
+      "id": "ai/agents/tool_preview.py#_split_chain",
       "label": "Function",
       "name": "_split_chain",
       "parent": "",
       "signature": "def _split_chain(command: str) -> List[str]:",
-      "description": "Splits a complex shell command string based on top-level logical operators ('&&' or '||'), while correctly respecting quotes. Each resulting part retains its associated operator.",
+      "description": "Parses a command string to split it into top-level parts based on shell operators '&&' or '||', while correctly handling quotes and escaped characters.",
       "params": {
-        "command": "The full command string to parse"
+        "command": "The command string to be parsed"
       },
       "returns": "a list of command segments",
       "raises": [],
@@ -250,17 +250,17 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#command_lines",
+      "id": "ai/agents/tool_preview.py#command_lines",
       "label": "Function",
       "name": "command_lines",
       "parent": "",
       "signature": "def command_lines(command: str, width: Optional[int] = None) -> List[str]:",
-      "description": "Formats a shell command into a readable, multi-line preview. It splits the command by logical operators and wraps each segment according to the specified or detected terminal width, indenting subsequent lines.",
+      "description": "Formats a shell command string into a readable, multi-line preview. It splits the command by shell operators ('&&' or '||') and wraps each segment using textwrap based on a calculated terminal width.",
       "params": {
-        "command": "The shell command string to preview",
-        "width": "Optional terminal width to use for wrapping (defaults to _width())"
+        "command": "The command string to preview",
+        "width": "Optional terminal width to use for wrapping"
       },
-      "returns": "a list of formatted command lines",
+      "returns": "a list of formatted strings representing the command steps",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -270,62 +270,61 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#request_summary",
+      "id": "ai/agents/tool_preview.py#request_summary",
       "label": "Function",
       "name": "request_summary",
       "parent": "",
       "signature": "def request_summary(tool: str, params: Dict[str, Any]) -> Tuple[str, List[str]]:",
-      "description": "Generates the summary (subject line) and the body lines for a tool call preview. The logic branches based on the tool name: 'execute_command' determines the subject from the target path; 'write_file' checks for file existence to determine if it's a new or overwrite file; 'patch_file' generates a diff preview; 'delete_file' returns a red subject and empty body; and generic tools list the first six key/value pairs from parameters.",
+      "description": "Generates the subject line and the body lines for a tool request preview based on the tool type. For 'write_file', it checks file existence; for 'patch_file', it generates a diff; for 'execute_command', it formats command lines.",
       "params": {
         "tool": "The name of the tool being called",
-        "params": "A dictionary containing the tool's parameters"
+        "params": "A dictionary containing the tool parameters"
       },
-      "returns": "a tuple containing the subject string and a list of body lines",
+      "returns": "a tuple containing the subject string and a list of body preview lines",
       "raises": [],
-      "side_effects": "reads file system state via os.path.exists",
+      "side_effects": "reads file system state via os.path.exists for 'write_file'",
       "calls": [
         "_target",
         "_shown_path",
         "os.path.exists",
-        "command_lines",
         "_block",
-        "diff_lines"
+        "diff_lines",
+        "command_lines"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#always_scope",
+      "id": "ai/agents/tool_preview.py#always_scope",
       "label": "Function",
       "name": "always_scope",
       "parent": "",
       "signature": "def always_scope(tool: str, params: Dict[str, Any]) -> Optional[str]:",
-      "description": "Determines the scope of an 'always' answer for a given tool call. It queries the approval scope rules using rule_for against the ALWAYS_GATED constant; if a rule is found, it generates the scope description using describe, otherwise it returns None.",
+      "description": "Determines what a broader 'always' scope would cover for a given tool call by querying the approval scope logic, returning a description or None if the call is specific.",
       "params": {
-        "tool": "The name of the tool",
-        "params": "The tool parameters"
+        "tool": "The name of the tool being called",
+        "params": "A dictionary containing the tool parameters"
       },
-      "returns": "the scope description string, or None if no rule applies",
+      "returns": "a string describing the scope, or None if no broader scope applies",
       "raises": [],
       "side_effects": "",
       "calls": [
         "ai.agents.approval_scope.rule_for",
-        "ai.agents.approval_scope.describe",
-        "ai.tools.mcp_admin_tools.ALWAYS_GATED"
+        "ai.agents.approval_scope.describe"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/tool_preview.py#describe_tool_request",
+      "id": "ai/agents/tool_preview.py#describe_tool_request",
       "label": "Function",
       "name": "describe_tool_request",
       "parent": "",
       "signature": "def describe_tool_request(tool: str, params: Dict[str, Any]) -> List[str]:",
-      "description": "Assembles the final list of lines describing a gated tool request. It first calls request_summary to get the subject and body, then prepends the tool name to the subject, and finally calls always_scope to append the scope information.",
+      "description": "Assembles the final, comprehensive list of lines describing a gated tool request. It first obtains the subject and body from request_summary, then checks for an 'always' scope, and finally combines all elements into the output list.",
       "params": {
-        "tool": "The name of the tool",
-        "params": "The tool parameters"
+        "tool": "The name of the tool being called",
+        "params": "A dictionary containing the tool parameters"
       },
-      "returns": "a list of formatted description lines",
+      "returns": "a list of strings containing the full tool request description",
       "raises": [],
       "side_effects": "",
       "calls": [

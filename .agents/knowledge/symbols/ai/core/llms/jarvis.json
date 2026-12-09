@@ -2,26 +2,12 @@
   "source_path": "/ai/core/llms/jarvis.py",
   "symbols": [
     {
-      "id": "ai/core/llms/jarvis.py#PROVIDER",
-      "label": "Constant",
-      "name": "PROVIDER",
-      "parent": "",
-      "signature": "PROVIDER = \"Jarvis\"",
-      "description": "A constant string identifying this implementation as the Jarvis provider.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
       "id": "ai/core/llms/jarvis.py#JarvisAiModel",
       "label": "Class",
       "name": "JarvisAiModel",
       "parent": "",
       "signature": "class JarvisAiModel(BaseModel):",
-      "description": "Service that acts as a drop-in client interface tailored specifically to communicate with a custom FastAPI backend endpoint for LLM interactions.",
+      "description": "Client interface tailored for the JARVIS custom FastAPI endpoint. It maintains the structure and event signaling necessary to interface with the Orchestrator and Sentinel protocols.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,16 +21,16 @@
       "name": "JarvisAiModel.__init__",
       "parent": "JarvisAiModel",
       "signature": "def __init__(self, model_name: Optional[str] = None, system_prompt: str = \"\", api_key: Optional[str] = None, **kargs: Any):",
-      "description": "Initializes the custom API endpoint model interface by reading configuration from environment variables or provided arguments. It sets up the base URL, server model name, and establishes a retry policy based on the timeout configuration.",
+      "description": "Initializes the custom API endpoint model interface. It reads configuration from kargs or environment variables to set the base URL, server model, and on_busy status. It also initializes the retry policy and sets up a RelayFallback if provided.",
       "params": {
-        "model_name": "The name of the LLM model to use (defaults to AI_MODEL_NAME, else \"default\").",
-        "system_prompt": "The initial system prompt to guide the model's behavior.",
-        "api_key": "Optional API key for authentication (though not explicitly used in this interface).",
-        "kargs": "Additional keyword arguments for configuration (the model JSON's model_properties): base_url (else AI_API_BASE_URL), server_model (the server's model config file name, else AI_SERVER_MODEL, else model_name), session_id, timeout, etc."
+        "model_name": "The name of the LLM model to use",
+        "system_prompt": "The initial system prompt to guide the model's behavior",
+        "api_key": "Optional API key for authentication",
+        "kargs": "Additional keyword arguments for configuration"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Reads environment variables (AI_MODEL_NAME, AI_API_BASE_URL, AI_SERVER_MODEL); Mutates self attributes based on input.",
+      "side_effects": "Reads environment variables and kargs to configure self attributes; calls func.log.",
       "calls": [
         "func.log",
         "RetryPolicy.from_config"
@@ -56,37 +42,158 @@
       "label": "Method",
       "name": "JarvisAiModel.chat",
       "parent": "JarvisAiModel",
-      "signature": "def chat(self, messages: List[Dict[str, str]], images=[],stream: bool = True, options={} ) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:",
-      "description": "Executes a chat completion request to the custom backend endpoint. It first checks for and injects a system prompt, then attaches images if present, constructs the payload, and either runs a synchronous or streaming request based on the 'stream' flag.",
+      "signature": "def chat(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:",
+      "description": "Sends the chat request either to the remote server or to the local fallback model if the server is unreachable. It handles both synchronous and streaming requests, falling back to local execution upon API errors if configured.",
       "params": {
-        "messages": "A list of message dictionaries containing conversation history.",
-        "images": "Images for the last user message (PIL images, file paths or data URLs), sent as data URLs.",
-        "stream": "If True, returns a generator for streaming responses; otherwise, returns the full response string.",
-        "options": "Additional options dictionary passed to the backend."
+        "messages": "A list of message dictionaries containing conversation history",
+        "images": "Images for the last user message",
+        "stream": "If True, returns a generator for streaming responses; otherwise, returns the full response string",
+        "options": "Additional options dictionary passed to the backend"
       },
       "returns": "The final text response, a dictionary response, or a generator yielding chunks.",
+      "raises": [
+        "LLMAPIError when the remote server fails and fallback is not enabled or applicable"
+      ],
+      "side_effects": "Mutates the messages list by injecting system prompt if necessary; calls _chat_remote or _chat_locally.",
+      "calls": [
+        "JarvisAiModel._chat_remote",
+        "JarvisAiModel._chat_locally",
+        "JarvisAiModel._stream_with_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._falls_back",
+      "label": "Method",
+      "name": "JarvisAiModel._falls_back",
+      "parent": "JarvisAiModel",
+      "signature": "def _falls_back(fallback, error: LLMAPIError) -> bool:",
+      "description": "Determines if the system should attempt a local fallback execution. It returns True if the error was not partial and the fallback mechanism is enabled and configured.",
+      "params": {
+        "fallback": "The configured fallback object",
+        "error": "The LLMAPIError encountered"
+      },
+      "returns": "True if a local fallback should be attempted, False otherwise.",
       "raises": [],
-      "side_effects": "Mutates the 'messages' list by inserting a system prompt or modifying it to include image data URLs.",
+      "side_effects": "",
+      "calls": [
+        "ai.modules.server.relay_fallback.connect_failure"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._stream_with_fallback",
+      "label": "Method",
+      "name": "JarvisAiModel._stream_with_fallback",
+      "parent": "JarvisAiModel",
+      "signature": "def _stream_with_fallback(self, fallback, remote, original, images, options):",
+      "description": "Attempts to stream the response from the remote server. If an LLMAPIError occurs during streaming, it checks if a fallback is applicable and yields from the local chat function if necessary.",
+      "params": {
+        "fallback": "The configured fallback object",
+        "remote": "The remote chat function",
+        "original": "The original messages list",
+        "images": "The list of images",
+        "options": "Additional options dictionary"
+      },
+      "returns": "A generator yielding text chunks.",
+      "raises": [
+        "LLMAPIError if fallback is not applicable"
+      ],
+      "side_effects": "",
+      "calls": [
+        "JarvisAiModel._chat_locally"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._chat_locally",
+      "label": "Method",
+      "name": "JarvisAiModel._chat_locally",
+      "parent": "JarvisAiModel",
+      "signature": "def _chat_locally(self, fallback, reason: str, messages, images, stream: bool, options):",
+      "description": "Answers the chat request using the relay's local fallback model. It attempts to load the local model, validates image support if images are present, trims the context, notifies the fallback mechanism, and then executes the local chat.",
+      "params": {
+        "fallback": "The configured fallback object",
+        "reason": "The reason the remote server is unreachable",
+        "messages": "The messages to send to the local model",
+        "images": "Images to send to the local model",
+        "stream": "Whether the response should be streamed",
+        "options": "Additional options dictionary"
+      },
+      "returns": "The result from the local model (string, dict, or generator).",
+      "raises": [
+        "LLMAPIError if the local model fails to load or if it cannot read images"
+      ],
+      "side_effects": "Mutates the fallback state via fallback.record() and notifies the fallback mechanism via notify_fallback.",
+      "calls": [
+        "fallback.local_model",
+        "JarvisAiModel._fit_local_context",
+        "notify_fallback",
+        "local.chat"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._fit_local_context",
+      "label": "Method",
+      "name": "JarvisAiModel._fit_local_context",
+      "parent": "JarvisAiModel",
+      "signature": "def _fit_local_context(local, messages):",
+      "description": "Trims the input messages to ensure they fit within the local model's context window. It calculates the available window size, reserves tokens for output, and uses helper functions to fit and drop messages accordingly.",
+      "params": {
+        "local": "The local model instance",
+        "messages": "The list of messages to be fitted"
+      },
+      "returns": "A tuple containing the fitted messages and the count of dropped messages.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.server.relay_fallback.estimate_tokens",
+        "ai.modules.server.relay_fallback.fit_messages"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._chat_remote",
+      "label": "Method",
+      "name": "JarvisAiModel._chat_remote",
+      "parent": "JarvisAiModel",
+      "signature": "def _chat_remote(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:",
+      "description": "Executes a chat completion request directly against the configured custom backend endpoint. It dynamically injects the system prompt if not present in the messages and attaches images if provided before constructing and sending the payload.",
+      "params": {
+        "messages": "A list of message dictionaries containing conversation history",
+        "images": "Images for the last user message",
+        "stream": "If True, returns a generator for streaming responses; otherwise, returns the full response string",
+        "options": "Additional options dictionary passed to the backend"
+      },
+      "returns": "The final text response, a dictionary response, or a generator yielding chunks.",
+      "raises": [
+        "LLMAPIError if the server returns an error status"
+      ],
+      "side_effects": "Mutates the messages list by inserting the system prompt if necessary; calls self.request_sampling() and self.client_info() to build the payload.",
       "calls": [
         "JarvisAiModel._attach_images",
         "JarvisAiModel.request_sampling",
+        "JarvisAiModel.client_info",
         "JarvisAiModel._run_streaming_chat",
         "JarvisAiModel._run_sync_chat"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/core/llms/jarvis.py#JarvisAiModel._CONFIG_ONLY_KEYS",
-      "label": "Constant",
-      "name": "_CONFIG_ONLY_KEYS",
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel.client_info",
+      "label": "Method",
+      "name": "JarvisAiModel.client_info",
       "parent": "JarvisAiModel",
-      "signature": "_CONFIG_ONLY_KEYS = (\"num_ctx\", \"max_length\", \"do_sample\", \"quantization_bits\", \"use_system_prompt\")",
-      "description": "A tuple containing keys that are only present in the full model configuration and should not be sent as per-request overrides.",
+      "signature": "def client_info() -> Dict[str, str]:",
+      "description": "Gathers information about the current machine and the process state. It retrieves the hostname and checks the ProcessManager for the current activity state.",
       "params": {},
-      "returns": "",
+      "returns": "A dictionary containing the host and activity status.",
       "raises": [],
-      "side_effects": "",
-      "calls": [],
+      "side_effects": "Reads the global state via ProcessManager.get_state.",
+      "calls": [
+        "ProcessManager.get_state"
+      ],
       "docstring_drift": ""
     },
     {
@@ -95,11 +202,11 @@
       "name": "JarvisAiModel.request_sampling",
       "parent": "JarvisAiModel",
       "signature": "def request_sampling(cls, options: Optional[Dict[str, Any]]) -> Dict[str, Any]:",
-      "description": "Constructs a dictionary of request-specific sampling settings (like temperature or top_p) from the provided options. It filters out configuration keys that are only relevant to the model's static configuration.",
+      "description": "Extracts request-specific sampling settings (like temperature, top_p, top_k) from the options dictionary. It filters out configuration keys that are only relevant to the model configuration itself, not the current request.",
       "params": {
-        "options": "A dictionary containing potential sampling settings."
+        "options": "A dictionary containing potential sampling parameters"
       },
-      "returns": "A dictionary containing only the valid, non-config-only sampling fields.",
+      "returns": "A dictionary containing only the valid, request-specific sampling fields.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -111,7 +218,7 @@
       "name": "MAX_IMAGES",
       "parent": "JarvisAiModel",
       "signature": "MAX_IMAGES = 4",
-      "description": "The maximum number of images allowed per message, as enforced by the Jarvis backend.",
+      "description": "Defines the maximum number of images that the backend server accepts per message.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -125,20 +232,19 @@
       "name": "JarvisAiModel._attach_images",
       "parent": "JarvisAiModel",
       "signature": "def _attach_images(self, messages: List[Dict[str, Any]], images: list) -> List[Dict[str, Any]]:",
-      "description": "Modifies a copy of the message list by converting provided images into data URLs and attaching them to the last user message. It validates that the image count does not exceed the server limit and that a user message exists.",
+      "description": "Creates a copy of the messages list and injects the provided images into the last user message as data URLs. It validates that the image count does not exceed the server limit and that a user message exists.",
       "params": {
-        "messages": "The list of message dictionaries.",
-        "images": "A list of image objects or paths."
+        "messages": "The original list of messages",
+        "images": "The list of images to attach"
       },
-      "returns": "A new list of message dictionaries with images embedded as data URLs.",
+      "returns": "A new list of messages with images attached.",
       "raises": [
-        "ValueError when the number of images exceeds MAX_IMAGES",
-        "ValueError when no user message is found in the message list"
+        "ValueError if the image count exceeds MAX_IMAGES",
+        "ValueError if no user message is found to carry the images"
       ],
-      "side_effects": "Mutates the provided message list copy by adding an 'images' key containing data URLs.",
+      "side_effects": "Mutates the message dictionary by adding an 'images' key containing data URLs.",
       "calls": [
-        "JarvisAiModel.image_to_data_url",
-        "func.log"
+        "self.image_to_data_url"
       ],
       "docstring_drift": ""
     },
@@ -148,13 +254,13 @@
       "name": "JarvisAiModel._raise_for_status",
       "parent": "JarvisAiModel",
       "signature": "def _raise_for_status(response: httpx.Response) -> None:",
-      "description": "Checks an HTTP response for errors. If an error is present, it attempts to extract a detailed reason from the JSON body provided by the FastAPI server and raises an httpx.HTTPStatusError containing this detailed message.",
+      "description": "Checks an HTTP response for errors. If an error exists, it attempts to extract a detailed reason from the JSON body (FastAPI 'detail'). It raises an HTTPStatusError containing this detailed message.",
       "params": {
-        "response": "The httpx.Response object received from the API call."
+        "response": "The httpx.Response object received from the server"
       },
       "returns": "None",
       "raises": [
-        "httpx.HTTPStatusError when the response is an error status code"
+        "httpx.HTTPStatusError if the response is an error and a detail is found"
       ],
       "side_effects": "",
       "calls": [],
@@ -166,7 +272,7 @@
       "name": "JarvisAiModel._timeout",
       "parent": "JarvisAiModel",
       "signature": "def _timeout(self) -> httpx.Timeout:",
-      "description": "Generates and returns an httpx.Timeout object configured using the retry policy's timeout and connect timeout settings.",
+      "description": "Constructs and returns an httpx.Timeout object using the timeout and connect timeout values derived from the instance's retry policy.",
       "params": {},
       "returns": "An httpx.Timeout object.",
       "raises": [],
@@ -180,18 +286,18 @@
       "name": "JarvisAiModel._run_sync_chat",
       "parent": "JarvisAiModel",
       "signature": "def _run_sync_chat(self, payload: Dict[str, Any]) -> str:",
-      "description": "Sends a non-streaming POST request to the endpoint and returns the complete text response. It uses call_with_retry to handle transient errors, and upon success, triggers a 'token' event with the final content.",
+      "description": "Sends a non-streaming request to the backend and returns the complete response text. It wraps the network call in call_with_retry and handles potential API errors, ensuring the streaming finished event is triggered upon completion or failure.",
       "params": {
-        "payload": "The request payload containing chat parameters."
+        "payload": "The request payload dictionary"
       },
-      "returns": "The final text content as a string.",
+      "returns": "The final text response string.",
       "raises": [
-        "LLMAPIError when the server cannot be reached or returns an error",
-        "LLMAPIError when an unexpected structure is returned by the server"
+        "LLMAPIError if the server cannot be reached or returns an error"
       ],
-      "side_effects": "Triggers the BaseModel.STREAMING_FINISHED_EVENT upon completion.",
+      "side_effects": "Triggers the STREAMING_FINISHED_EVENT upon completion or error.",
       "calls": [
         "call_with_retry",
+        "self._raise_for_status",
         "func.error"
       ],
       "docstring_drift": ""
@@ -202,16 +308,64 @@
       "name": "JarvisAiModel._open_stream",
       "parent": "JarvisAiModel",
       "signature": "def _open_stream(self, payload: Dict[str, Any]) -> Generator[str, None, None]:",
-      "description": "Establishes a streaming POST connection to the endpoint and yields content chunks line by line from the server's Server-Sent Events (SSE). It stops iteration if the stop generation event is set or if the server sends a '[DONE]' marker.",
+      "description": "Handles a single streaming request by making a POST request to the endpoint using httpx.stream. It iterates over Server-Sent Events (SSE) lines, yielding content chunks until the [DONE] marker is received or the stop generation event is set.",
       "params": {
-        "payload": "The request payload containing chat parameters."
+        "payload": "The request payload containing chat parameters"
       },
-      "returns": "A generator yielding string content chunks.",
+      "returns": "A generator yielding text content chunks.",
       "raises": [
-        "LLMAPIError when the server reports an error in-band during streaming"
+        "LLMAPIError if the server reports an error in-band"
       ],
+      "side_effects": "Calls notify_fallback if the server reports its own fallback model in the stream.",
+      "calls": [
+        "notify_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._waiting_lock",
+      "label": "Variable",
+      "name": "_waiting_lock",
+      "parent": "JarvisAiModel",
+      "signature": "_waiting_lock = threading.Lock()",
+      "description": "A threading lock used to ensure thread-safe access to the internal _waiting counter.",
+      "params": {},
+      "returns": "",
+      "raises": [],
       "side_effects": "",
       "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._waiting",
+      "label": "Variable",
+      "name": "_waiting",
+      "parent": "JarvisAiModel",
+      "signature": "_waiting = 0",
+      "description": "An integer counter tracking the number of active streaming processes that are currently waiting for a response.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/jarvis.py#JarvisAiModel._set_waiting",
+      "label": "Method",
+      "name": "JarvisAiModel._set_waiting",
+      "parent": "JarvisAiModel",
+      "signature": "def _set_waiting(cls, change: int) -> None:",
+      "description": "Atomically updates the internal _waiting counter and reports the new state to the ProcessManager. It sets the process state to 'waiting' if the count is greater than zero.",
+      "params": {
+        "change": "The amount to increment or decrement the waiting count"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the class-level _waiting counter and calls ProcessManager.set_state.",
+      "calls": [
+        "ProcessManager.set_state"
+      ],
       "docstring_drift": ""
     },
     {
@@ -220,19 +374,20 @@
       "name": "JarvisAiModel._run_streaming_chat",
       "parent": "JarvisAiModel",
       "signature": "def _run_streaming_chat(self, payload: Dict[str, Any]) -> Generator[str, None, None]:",
-      "description": "Manages the streaming chat flow by repeatedly calling _open_stream using stream_with_retry. It yields each received content chunk and triggers a 'token' event for each chunk, accumulating the full content before signaling stream completion.",
+      "description": "Manages the streaming process from the server. It increments the waiting state before starting the stream, yields content chunks as they arrive, and ensures the waiting state is decremented and the finished event is triggered in the finally block.",
       "params": {
-        "payload": "The request payload containing chat parameters."
+        "payload": "The request payload containing chat parameters"
       },
-      "returns": "A generator yielding string content chunks.",
+      "returns": "A generator yielding text content chunks.",
       "raises": [
-        "LLMAPIError when the server cannot be reached or reports an error status",
-        "LLMAPIError when an error is reported mid-stream"
+        "LLMAPIError if the server fails during streaming"
       ],
-      "side_effects": "Triggers the BaseModel.STREAMING_FINISHED_EVENT upon completion.",
+      "side_effects": "Mutates the class-level _waiting counter; triggers the STREAMING_FINISHED_EVENT.",
       "calls": [
         "stream_with_retry",
-        "func.error"
+        "self._open_stream",
+        "self._set_waiting",
+        "self.trigger"
       ],
       "docstring_drift": ""
     },
@@ -246,7 +401,7 @@
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "Mutates the process memory state by calling gc.collect().",
+      "side_effects": "Calls gc.collect().",
       "calls": [],
       "docstring_drift": ""
     }

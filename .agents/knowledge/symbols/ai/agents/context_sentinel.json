@@ -7,9 +7,9 @@
       "name": "result_paths",
       "parent": "",
       "signature": "def result_paths(result) -> list:",
-      "description": "Extracts file paths from a tool result dictionary. It checks specific keys ('files', 'results', 'line_ranges') for dictionaries containing string keys that look like paths, and also checks for a top-level 'path' key.",
+      "description": "Extracts file paths from a tool result dictionary. It checks specific keys ('files', 'results', 'line_ranges') within the result to find strings that contain '/' or start with '@ROOT', and also checks for a top-level 'path' key.",
       "params": {
-        "result": "The tool result dictionary from which to extract paths"
+        "result": "The tool result dictionary"
       },
       "returns": "A list of unique file paths found in the result.",
       "raises": [],
@@ -23,7 +23,7 @@
       "name": "ContextSentinel",
       "parent": "",
       "signature": "class ContextSentinel:",
-      "description": "Service that monitors context pressure within an agent. It performs distilled compression of large tool outputs into technical facts and archives these facts to Long-Term Memory (LTM) before pruning the conversation history.",
+      "description": "Service that monitors context pressure within an agent. It performs distilled compression of large tool outputs into technical facts and prunes conversation history to maintain operational efficiency.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -37,7 +37,7 @@
       "name": "ContextSentinel.__init__",
       "parent": "ContextSentinel",
       "signature": "def __init__(self, connector: Any, threshold: float = 0.8, max_tokens: int = 20000, buffer: int = 1024):",
-      "description": "Initializes the ContextSentinel instance with necessary components for context monitoring and compression. It stores the LLM connector, the compression threshold, and token limits.",
+      "description": "Initializes the ContextSentinel with necessary components. It stores the LLM connector, sets the context pressure threshold, and defines safety limits for token counting and buffering.",
       "params": {
         "connector": "LLM connector for 'raw' distillation requests",
         "threshold": "Percentage of context used to trigger compression (default 0.8)",
@@ -56,7 +56,7 @@
       "name": "ContextSentinel.current_limits",
       "parent": "ContextSentinel",
       "signature": "def current_limits(self) -> Tuple[int, int]:",
-      "description": "Reads the current context window and output reserve limits from the connected LLM connector. It uses the initialized max_tokens and buffer as fallbacks if the connector methods fail.",
+      "description": "Retrieves the current context window and output reserve from the LLM connector. It attempts to use the connector's reported values, falling back to the instance's configured max_tokens and buffer if the connector methods fail.",
       "params": {},
       "returns": "A tuple containing the context window size and the calculated output reserve.",
       "raises": [],
@@ -73,15 +73,15 @@
       "name": "ContextSentinel.enforce_limits",
       "parent": "ContextSentinel",
       "signature": "def enforce_limits(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any] = None, overhead_chars: int = 0, keep_recent_results: int = 2, force: bool = False) -> Tuple[Dict[str, Any], bool]:",
-      "description": "Calculates context pressure by calling _over_threshold. If the pressure exceeds the threshold or if forced, it triggers compression via _compress. It returns the potentially modified payload and a boolean indicating if compression occurred.",
+      "description": "Calculates context pressure based on the payload size and decides whether to compress the memory. If compression is triggered (either by force or by exceeding the threshold), it calls _compress to distill heavy outputs and prune history. Otherwise, it returns the payload unchanged.",
       "params": {
         "agent_name": "The name of the agent whose context is being monitored",
         "memory_manager": "The manager responsible for retrieving and updating agent memory",
         "payload": "The current state payload containing context data",
         "vector_memory": "Optional vector memory store for archiving distilled facts",
-        "overhead_chars": "Number of overhead characters for pressure calculation (default 0)",
-        "keep_recent_results": "Number of recent tool results to keep whole during compression (default 2)",
-        "force": "If true, compression is forced regardless of pressure"
+        "overhead_chars": "The number of overhead characters in the payload",
+        "keep_recent_results": "The number of most recent results to keep whole during compression",
+        "force": "If True, compression is forced regardless of pressure measurement"
       },
       "returns": "A tuple containing the potentially modified payload and a boolean indicating if compression/pruning occurred.",
       "raises": [],
@@ -98,14 +98,14 @@
       "name": "ContextSentinel._over_threshold",
       "parent": "ContextSentinel",
       "signature": "def _over_threshold(self, payload: Dict[str, Any], overhead_chars: int) -> bool:",
-      "description": "Measures the current context pressure by estimating token count from the payload size and dividing it by the available context window minus the reserve. It updates self.last_pressure and logs a warning if the context window cannot be measured.",
+      "description": "Measures the estimated context pressure by calculating the token count based on the JSON serialization of the payload and overhead characters. It compares this pressure against the configured threshold, logging a warning if the context window is unmeasurable.",
       "params": {
-        "payload": "The current state payload",
+        "payload": "The payload dictionary used for token estimation",
         "overhead_chars": "The overhead characters count"
       },
-      "returns": "True if the calculated context pressure exceeds the instance threshold, False otherwise.",
+      "returns": "True if the calculated pressure exceeds the threshold, False otherwise.",
       "raises": [],
-      "side_effects": "Updates self.last_pressure and potentially logs a warning via func.log if context limits are unmeasurable.",
+      "side_effects": "Updates self.last_pressure and logs a warning if context limits cannot be measured.",
       "calls": [
         "self.current_limits",
         "func.log",
@@ -119,17 +119,17 @@
       "name": "ContextSentinel._compress",
       "parent": "ContextSentinel",
       "signature": "def _compress(self, agent_name: str, memory_manager: Any, payload: Dict[str, Any], vector_memory: Optional[Any], keep_recent_results: int) -> Dict[str, Any]:",
-      "description": "Distills older, heavy tool results into technical facts and prunes the agent's history to maintain context efficiency. It identifies results older than the specified window, summarizes them using _summarize_data, archives the summary to vector_memory if provided, and replaces the original result with a summary object.",
+      "description": "Distills older, heavy tool results into technical facts and prunes the agent's history to reduce context size. It identifies results exceeding HEAVY_RESULT_CHARS, summarizes them via _summarize_data, archives the summary to vector_memory if provided, updates the message in memory, and then prunes both messages_received and history based on defined rules.",
       "params": {
         "agent_name": "The name of the agent",
-        "memory_manager": "The memory manager object",
+        "memory_manager": "The manager responsible for retrieving and updating agent memory",
         "payload": "The current state payload",
-        "vector_memory": "Optional vector memory store for archiving distilled facts",
-        "keep_recent_results": "The number of recent results to keep whole"
+        "vector_memory": "Optional vector memory store",
+        "keep_recent_results": "The count of recent results to protect from distillation"
       },
-      "returns": "The modified payload reflecting the compressed and pruned state.",
+      "returns": "The modified payload dictionary reflecting the compressed state.",
       "raises": [],
-      "side_effects": "Mutates agent_memory.messages_received and agent_memory.history within the memory_manager object.",
+      "side_effects": "Mutates agent_memory.messages_received and agent_memory.history via memory_manager.",
       "calls": [
         "memory_manager.get_agent_memory",
         "self._summarize_data",
@@ -144,7 +144,7 @@
       "name": "ContextSentinel._summarize_data",
       "parent": "ContextSentinel",
       "signature": "def _summarize_data(self, raw_result: Any) -> str:",
-      "description": "Converts a verbose tool output into a dense, technical fact sheet by prompting an LLM. It instructs the LLM to act as a technical analyst, keeping signatures and paths while explicitly deleting all raw source code from the output.",
+      "description": "Converts a verbose tool output into a dense, plain text fact sheet by instructing the LLM to act as a technical analyst. It sends a structured prompt containing the raw result to the connector and expects a summary that explicitly excludes raw source code.",
       "params": {
         "raw_result": "The raw, verbose output from a tool execution"
       },

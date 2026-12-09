@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines the abstract contract, ToolCategory, which serves as the blueprint for grouping agent tools. It enforces strict validation rules on any class implementing this contract, ensuring proper naming, description length, and tool metadata. The core logic revolves around validating category attributes and inspecting the functions returned by get_category_tools() against predefined structural requirements for agent consumption."
+    "semantic_summary": "This module defines the abstract base class ToolCategory, which enforces a strict contract for grouping and validating agent tools. It dictates required attributes like 'name' and 'description' and mandates the implementation of get_category_tools(). The validate_category function rigorously checks these contracts, ensuring tools are properly documented, callable, and adhere to naming conventions before being exposed to an agent system."
   },
   "graph_edges": [
     {

@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component is a robust utility designed to parse raw string outputs from AI agents, specifically targeting structured data encapsulated in XML tags like <response>...</response>. It implements a multi-stage parsing strategy, prioritizing strict XML parsing via ElementTree, but falling back to aggressive regex extraction and block re-wrapping if the structure is malformed. It handles complex formatting issues such as LLM-introduced whitespace, CDATA, and HTML entity escaping to reliably extract fields like thought processes, tool actions, and user responses."
+    "semantic_summary": "This component, ResponseParser, is a utility designed to robustly parse raw string outputs from AI agents. Its primary role is to interpret whether the input is structured as XML or JSON, extracting critical data such as tool calls, agent targets, and user responses. It employs a multi-stage parsing strategy, prioritizing strict XML parsing, falling back to regex-based field extraction, and finally attempting to re-wrap and re-parse the content for maximum data recovery."
   },
   "graph_edges": [
     {

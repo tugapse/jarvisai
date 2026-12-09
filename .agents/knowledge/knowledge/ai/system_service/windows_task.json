@@ -3,26 +3,26 @@
     "name": "windows_task",
     "source_path": "/ai/system_service/windows_task.py",
     "doc_path": "/ai/system_service/windows_task.json",
-    "type": "class"
+    "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the ServiceBackend interface to manage an AI server process using the Windows Task Scheduler, specifically targeting the 'JARVIS' task. It handles the creation, installation, status querying, and lifecycle management of the scheduled task via system commands like 'schtasks'. The class distinguishes between standard user logon triggers and elevated boot triggers when rendering the necessary XML definition for installation."
+    "semantic_summary": "This component implements the ServiceBackend interface to manage the AI server process via the Windows Task Scheduler, specifically targeting the 'JARVIS' task. It handles the creation, installation, status checking, and lifecycle management of the scheduled task using native Windows commands like 'schtasks'. The class is responsible for rendering the necessary XML definition for the task, accommodating both user logon and system boot triggers. It interacts with the service runner to determine log paths and check the supervisor's state when the task is active."
   },
   "graph_edges": [
     {
       "source": "/ai/system_service/windows_task.py",
-      "target": "/ai/system_service/runner.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/system_service/windows_task.py",
       "target": "/ai/system_service/base.py",
-      "relation": "imports"
+      "relation": "depends_on"
     },
     {
       "source": "/ai/system_service/windows_task.py",
       "target": "/ai/system_service/launcher.py",
-      "relation": "imports"
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/system_service/windows_task.py",
+      "target": "/ai/system_service/runner.py",
+      "relation": "depends_on"
     }
   ],
   "metadata": {
@@ -33,10 +33,7 @@
     "external_dependencies": [
       "subprocess",
       "tempfile",
-      "time",
-      "pathlib",
-      "xml.sax.saxutils",
-      "json"
+      "xml.sax.saxutils"
     ],
     "has_side_effects": true
   }

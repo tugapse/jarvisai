@@ -7,7 +7,7 @@
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"tools\"",
-      "description": "Defines the name used for the 'tools' subcommand in the CLI.",
+      "description": "A constant string identifying the 'tools' command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"Create your own agent tools\"",
-      "description": "Provides a brief help string for the 'tools' subcommand.",
+      "description": "A constant string providing a brief description for the 'tools' command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "DESCRIPTION",
       "parent": "",
       "signature": "DESCRIPTION = \"\"\"User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a ToolCategory. Add the tool names to an agent's \\\"tools\\\" list in a pipeline to use them.\\n\\n  ai tools create NAME             write a ready-to-load skeleton\\n\"\"\"",
-      "description": "Describes the purpose of user tools, noting they are Python files containing @tool functions belonging to a ToolCategory.",
+      "description": "A constant string detailing the purpose and usage of user tools.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,7 +63,7 @@
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {\"--create-tool\": \"ai tools create\"}",
-      "description": "A dictionary mapping legacy command-line arguments to their modern equivalents.",
+      "description": "A dictionary mapping legacy command-line flags to modern command structures.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -77,17 +77,17 @@
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the 'tools' subcommand and its 'create' action with the provided subparsers object.",
+      "description": "Sets up the command-line interface structure for the 'tools' command. It uses add_command and add_actions to define the main 'tools' command and the 'create' subcommand, which accepts a tool name argument.",
       "params": {
-        "subparsers": "The object used to register subcommands.",
-        "parent": "The parent object for the command structure."
+        "subparsers": "The subparsers object for command registration",
+        "parent": "The parent object for command registration"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "modifies the command parser structure",
       "calls": [
-        "ai.cli.base.add_command",
-        "ai.cli.base.add_actions"
+        "add_command",
+        "add_actions"
       ],
       "docstring_drift": ""
     },
@@ -97,13 +97,13 @@
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Adds a legacy command-line argument to the provided parser object.",
+      "description": "Adds a legacy command-line argument (--create-tool) to the provided parser.",
       "params": {
-        "parser": "The parser object to which the argument is added."
+        "parser": "The command parser object"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "modifies the parser object",
       "calls": [],
       "docstring_drift": ""
     },
@@ -113,11 +113,11 @@
       "name": "tool_base_name",
       "parent": "",
       "signature": "def tool_base_name(raw: str) -> str:",
-      "description": "Sanitizes a raw string input into a valid Python identifier suitable for filenames and function names. It replaces non-alphanumeric characters (except underscores) with underscores, strips leading/trailing underscores, and prefixes the name with 'tool_' if it does not start with a letter.",
+      "description": "Sanitizes a raw string input into a valid file and function name. It removes non-alphanumeric characters (except underscore), replaces spaces/hyphens with underscores, and prefixes the name with 'tool_' if it starts with a digit or underscore.",
       "params": {
-        "raw": "The raw string input from the user."
+        "raw": "The raw string input from the user"
       },
-      "returns": "The sanitized string.",
+      "returns": "The sanitized base name string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -129,11 +129,11 @@
       "name": "build_tool_skeleton",
       "parent": "",
       "signature": "def build_tool_skeleton(function_name: str) -> str:",
-      "description": "Generates the complete Python source code string for a new user tool file. This template includes boilerplate for defining a @tool function within a ToolCategory, ensuring the structure adheres to the requirements expected by the tool loader.",
+      "description": "Generates a complete Python source code template string for a new user tool. It derives a category name from the function name, constructs a class name based on that category, and embeds the necessary boilerplate code, including the decorated tool function and the category class.",
       "params": {
-        "function_name": "The name of the function that will be created in the skeleton."
+        "function_name": "The desired name for the tool function"
       },
-      "returns": "A string containing the full Python source code.",
+      "returns": "A multi-line string containing the full Python source code template",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -145,24 +145,24 @@
       "name": "create_tool",
       "parent": "",
       "signature": "def create_tool(prog, args, directory_manager) -> None:",
-      "description": "Handles the CLI command to create a new tool skeleton file. It validates the input name, sanitizes it, determines the target path, checks for existence, generates the skeleton content, and writes it to disk. It exits with an error if the name is invalid or the file already exists.",
+      "description": "Handles the CLI action to create a new tool skeleton file. It validates the input tool name using tool_base_name, determines the target directory using directory_manager, generates the skeleton content using build_tool_skeleton, and writes it to the filesystem, exiting with success or failure.",
       "params": {
-        "prog": "Program name.",
-        "args": "The parsed command-line arguments containing the tool name.",
-        "directory_manager": "The service responsible for managing file paths."
+        "prog": "Program name",
+        "args": "The parsed command-line arguments",
+        "directory_manager": "The service responsible for managing file paths"
       },
-      "returns": "None.",
+      "returns": "None",
       "raises": [
         "SystemExit when the tool name is invalid or the file already exists"
       ],
-      "side_effects": "Writes a new Python file to the user tools directory; calls functions in ai.functions and ai.color.",
+      "side_effects": "writes a new Python file to the user tools directory, calls func.error and sys.exit on failure",
       "calls": [
-        "ai.functions.error",
-        "sys.exit",
+        "tool_base_name",
         "directory_manager.get_user_tools_directory",
-        "ai.functions.ensure_directory_exists",
+        "func.ensure_directory_exists",
         "os.path.join",
-        "ai.functions.out"
+        "build_tool_skeleton",
+        "open"
       ],
       "docstring_drift": ""
     },
@@ -172,7 +172,7 @@
       "name": "MAINTENANCE",
       "parent": "",
       "signature": "MAINTENANCE = (create_tool,)",
-      "description": "A tuple listing functions that should be run during maintenance.",
+      "description": "A tuple listing functions that should run before the model loads, specifically including the tool creation handler.",
       "params": {},
       "returns": "",
       "raises": [],

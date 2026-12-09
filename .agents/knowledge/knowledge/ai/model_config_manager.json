@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module, ModelConfigManager, serves as a centralized configuration factory for various AI models. It provides static methods to generate default configuration dictionaries based on a specified model type (e.g., Gemini, Ollama, Causal LM). It also handles the persistence layer, allowing configurations to be loaded from or saved to JSON files, ensuring strict adherence to defined model structures."
+    "semantic_summary": "This module, ModelConfigManager, serves as the central configuration factory for various AI models. Its primary role is to generate, load, and persist standardized JSON configuration dictionaries based on a specified model type. It abstracts the complexity of different model architectures (like Gemini, Ollama, GGUF) by dispatching requests to specific private generator methods. It handles file I/O operations, ensuring configurations are correctly serialized or validated upon loading."
   },
   "graph_edges": [
     {

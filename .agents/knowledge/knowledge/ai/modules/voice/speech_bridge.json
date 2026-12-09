@@ -6,32 +6,23 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as a text-to-speech interface manager, responsible for receiving raw text input and preparing it for voice synthesis. It performs crucial preprocessing steps, including stripping markdown, intelligently chunking text based on sentence boundaries, and transforming file paths to ensure natural spoken output. It manages state transitions, particularly for handling code blocks, and delegates the final synthesis to an injected voice module."
+    "semantic_summary": "This component acts as a text-to-speech interface manager, responsible for preprocessing raw text before it reaches the voice synthesis module. It handles complex text transformations, including stripping markdown, normalizing file paths for auditory clarity, and intelligently chunking text based on sentence boundaries. It maintains state regarding code blocks and ensures buffered content is flushed correctly upon completion."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/voice/speech_bridge.py",
-      "target": "/ai/modules/voice/speech_bridge.json",
+      "target": "/ai/functions.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/voice/speech_bridge.py",
-      "target": "/ai/functions.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/voice/speech_bridge.py",
-      "target": "/ai/color.json",
+      "target": "/ai/color.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [
-      "re",
-      "random",
-      "typing"
-    ],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

@@ -1,55 +1,64 @@
 # AgentSessionManager (`src/ai/agents/session_manager.py`)
 
-This file manages the persistence, storage structure, and retrieval of agent session states, ensuring that session history is maintained according to defined limits.
+This file manages the persistence, storage, and retrieval of agent session states, ensuring that agent runs can be resumed and tracked across different working directories.
 
 ## Look here to
 - How do I find the storage path for a session based on its working directory hash?
-- What is the process for migrating old agent session storage locations?
-- How can I commit a new orchestrator state to the session journal, including compression options?
-- Where can I find a list of all tracked projects and their associated working directories?
-- How do I retrieve the full orchestrator state for a specific turn index?
-- How is the initial user request extracted from a saved session state?
+- Where is the logic to migrate old session storage from system logs to the new agent storage location?
+- How can I commit a new orchestrator state to a session journal, including compression options?
+- How do I list all active sessions and retrieve their initial user request?
+- What is the process for reading a specific state (turn) from a session journal file?
 
 ## Not here
-- The definition of the orchestrator state structure itself (it is passed in).
-- The implementation details of file system operations outside of session storage (e.g., general directory creation is handled by [ai/services/directory_manager.py](/ai/services/directory_manager.md)).
-- The definition of the `DirectoryManager` class.
+- The definition of the agent's working directory: handled by [ai/tools/base.md](/ai/tools/base.md).
+- The core logging mechanism: handled by [ai/functions.md](/ai/functions.md).
+- Directory structure management and root path resolution: handled by [ai/services/directory_manager.md](/ai/services/directory_manager.md).
 
 ## How it works
-### Initializing Session Storage
-1. `AgentSessionManager.__init__` calculates the session's parent directory hash (`self.parent_dir`) from the provided `working_directory`.
-2. It determines the storage directory path using `AgentSessionManager._get_agents_storage_root()`.
-3. `AgentSessionManager._get_agents_storage_root()` calls `DirectoryManager().get_agent_sessions_directory()` and executes `AgentSessionManager._migrate_legacy_storage` to ensure legacy data is moved.
-4. `AgentSessionManager.__init__` calls `self._ensure_storage()` to create the directory and write the `manifest.json` if it doesn't exist.
+### Initializing a Session Manager
+1. `AgentSessionManager.__init__` is called with a `session_id` and optional `working_directory`.
+2. The `working_directory` is normalized and hashed to create `self.parent_dir` (16-char SHA256 prefix).
+3. `self.storage_dir` is constructed using `AgentSessionManager._get_agents_storage_root()`.
+4. `_ensure_storage` is called to create `self.storage_dir` and write the `MANIFEST_FILE` if it doesn't exist.
 
-### Committing State
-1. `AgentSessionManager.commit` reads existing journal lines using `self._read_lines`.
-2. It calculates the next `turn` number using `self._entry_turn`.
-3. The state is packaged into a payload, which may be compressed and base64 encoded if `compress=True`.
-4. The new entry is appended to the list of lines.
-5. If the total number of lines exceeds `KEEP_STATES + 1`, the list is truncated to keep the first state and the last `KEEP_STATES`.
-6. The lines are written atomically to a temporary file (`.tmp`) and then renamed to `self.session_path`.
+### Committing a State
+1. `AgentSessionManager.commit` is called with `orchestrator_state`.
+2. `_read_lines` reads existing journal entries from `self.session_path`.
+3. The next `turn` number is calculated using `_entry_turn`.
+4. The payload is created, optionally compressed using `zlib` and `base64` if `compress=True`.
+5. The new entry is appended to the lines, and the list is truncated to keep only the first state and the last `KEEP_STATES` (3).
+6. The file is atomically updated using `os.replace` to `self.session_path`.
 
-### Retrieving State
-1. `AgentSessionManager.get_session` reads all lines from `self.session_path`.
-2. It selects the line at `turn_index`.
-3. It checks for the `"compressed"` flag; if present, it decodes and decompresses the data before returning the `"state"`.
-4. `AgentSessionManager.list_sessions_detailed` iterates over all session files, reads the last line, and uses `AgentSessionManager._read_entry_state` to get the last state, then falls back to `AgentSessionManager._extract_user_request_from_entry` on the first line if the last state lacks a user request.
+### Retrieving a Session State
+1. `AgentSessionManager.get_session` is called with an optional `turn_index`.
+2. It reads all lines from `self.session_path`.
+3. The entry at `turn_index` is loaded.
+4. If the entry is compressed, it is decompressed and deserialized; otherwise, it is deserialized directly.
+5. The state dictionary is returned.
+
+### Listing Sessions by Directory
+1. `AgentSessionManager.list_sessions` normalizes the input `working_directory` and calculates the corresponding `parent_dir`.
+2. It iterates through files in the derived `storage_dir`.
+3. For each JSON file, it reads line-by-line, attempting to extract the initial user request using `_extract_user_request_from_entry` on the first non-empty line.
 
 ## Changing it
-### Changing State Retention Policy
-1. Modify the `KEEP_STATES` class attribute in `AgentSessionManager`.
-2. This change affects how many historical states are kept in the journal file during `AgentSessionManager.commit`.
+### Modifying State Retention Policy
+1. Change the `KEEP_STATES` class attribute in `AgentSessionManager`.
+2. This affects how many past states are kept in the journal during `commit`.
 
-### Modifying Session Path Derivation
-1. Update the logic within `AgentSessionManager._get_agents_storage_root` if the root storage location needs to change.
-2. This may require updating how `DirectoryManager` is called or how `AgentSessionManager._migrate_legacy_storage` is invoked.
+### Changing Storage Location Logic
+1. Modify `AgentSessionManager._get_agents_storage_root` to alter how `DirectoryManager().get_agent_sessions_directory()` is called or to change the legacy migration path.
+2. If the legacy path changes, update `AgentSessionManager._migrate_legacy_storage` accordingly.
+
+### Altering State Extraction Logic
+1. Modify `AgentSessionManager._extract_user_request_from_entry` to look for new keys or structures within the `orchestrator_state` dictionary when determining the initial user request.
 
 ## Contracts & pitfalls
-- The session journal file (`.json`) must contain newline-separated JSON objects, where the first entry is the initial request state.
-- `AgentSessionManager.commit` relies on `_entry_turn` correctly parsing the `"turn"` field; older journals lacking this field will use the fallback count.
-- `AgentSessionManager.get_session` assumes that if the file exists, the line at `turn_index` is valid JSON, or it will return `None` upon failure.
-- `AgentSessionManager._extract_user_request_from_entry` relies on specific keys (`"user_request"`, `"request"`, `"prompt"`, or structures within `"agents"`/`"memory"`) being present in the state dictionary.
+- The session journal (`.json` file) must maintain a newline-delimited JSON format for `_read_lines` and `list_sessions` to function correctly.
+- `commit` relies on `_entry_turn` correctly parsing the `turn` field; older journals lacking this field will default to `fallback` (current line count).
+- `get_session` assumes that if a state is compressed, the structure will contain `"compressed": True` and `"data"`.
+- `list_sessions_detailed` relies on `os.path.getmtime` being accurate for sorting; file system metadata changes can affect ordering.
+- `_extract_user_request_from_entry` has complex fallback logic; if the state structure changes significantly, this method may fail to find the initial request.
 
 ## Configuration
 No configuration.

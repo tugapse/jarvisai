@@ -1,0 +1,147 @@
+{
+  "source_path": "/ai/tools/mcp/config.py",
+  "symbols": [
+    {
+      "id": "ai/tools/mcp/config.py#CONFIG_NAME",
+      "label": "Constant",
+      "name": "CONFIG_NAME",
+      "parent": "",
+      "signature": "CONFIG_NAME = \"mcp_config.json\"",
+      "description": "Defines the standard filename used for MCP server configuration files.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#config_paths",
+      "label": "Function",
+      "name": "config_paths",
+      "parent": "",
+      "signature": "def config_paths(directory=None) -> List[str]:",
+      "description": "Determines and returns a list of file paths for the system and user MCP configuration files in the correct merge order (system first, user second). It initializes a DirectoryManager if no directory object is provided.",
+      "params": {
+        "directory": "An instance of DirectoryManager, or None to instantiate one internally."
+      },
+      "returns": "A list of two strings representing the system and user config file paths.",
+      "raises": [],
+      "side_effects": "Instantiates DirectoryManager if directory is None.",
+      "calls": [
+        "DirectoryManager.get_system_config_dir",
+        "DirectoryManager.get_user_config_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#_read_servers",
+      "label": "Function",
+      "name": "_read_servers",
+      "parent": "",
+      "signature": "def _read_servers(path: str) -> Dict[str, Any]:",
+      "description": "Reads a JSON configuration file from the given path. If the file does not exist, it returns an empty dictionary. It extracts the 'mcpServers' dictionary from the loaded JSON data, ensuring only dictionary values are returned.",
+      "params": {
+        "path": "The absolute or relative path to the configuration JSON file."
+      },
+      "returns": "A dictionary mapping server names to their configuration details, or an empty dictionary if the file is missing or invalid.",
+      "raises": [],
+      "side_effects": "Reads from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#merge",
+      "label": "Function",
+      "name": "merge",
+      "parent": "",
+      "signature": "def merge(paths: List[str], on_error=None) -> Dict[str, Dict[str, Any]]:",
+      "description": "Combines server configurations from a list of file paths. It iterates through the paths, reading servers from each, and merges them into a single dictionary. Later paths overwrite conflicting keys from earlier paths.",
+      "params": {
+        "paths": "A list of configuration file paths to merge.",
+        "on_error": "A callable function to handle exceptions encountered while reading a specific path."
+      },
+      "returns": "A dictionary containing the merged server configurations.",
+      "raises": [],
+      "side_effects": "Reads from the file system for each path in the list.",
+      "calls": [
+        "_read_servers"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#load_servers",
+      "label": "Function",
+      "name": "load_servers",
+      "parent": "",
+      "signature": "def load_servers(directory=None) -> Dict[str, Dict[str, Any]]:",
+      "description": "Loads and returns the complete, merged configuration of all MCP servers by first determining the system and user configuration paths and then merging the contents of those files.",
+      "params": {
+        "directory": "An optional instance of DirectoryManager to specify configuration directories."
+      },
+      "returns": "A dictionary containing the final merged server configurations.",
+      "raises": [],
+      "side_effects": "Reads from the file system.",
+      "calls": [
+        "config_paths",
+        "merge"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#is_enabled",
+      "label": "Function",
+      "name": "is_enabled",
+      "parent": "",
+      "signature": "def is_enabled(details: Dict[str, Any]) -> bool:",
+      "description": "Checks if a server is enabled based on its configuration details. It defaults to True unless the 'enabled' key is explicitly set to False in the details.",
+      "params": {
+        "details": "A dictionary containing the configuration details for a single server."
+      },
+      "returns": "True if the server is enabled, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#describe",
+      "label": "Function",
+      "name": "describe",
+      "parent": "",
+      "signature": "def describe(servers: Dict[str, Dict[str, Any]], running: Optional[set] = None) -> List[Dict[str, Any]]:",
+      "description": "Generates a list of structured rows, one for each server, detailing its name, enabled status, running status, auto-allow status, description, and command string. It uses the provided 'running' set to determine if a server is currently active.",
+      "params": {
+        "servers": "A dictionary of all server configurations.",
+        "running": "An optional set of server names currently running."
+      },
+      "returns": "A list of dictionaries, where each dictionary represents a server row.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/mcp/config.py#set_enabled",
+      "label": "Function",
+      "name": "set_enabled",
+      "parent": "",
+      "signature": "def set_enabled(name: str, enabled: bool, directory=None) -> str:",
+      "description": "Updates the enabled status of a specific server for the current user by modifying the user configuration file. It first verifies that the server exists in the merged system and user configurations before writing the change back to the user file.",
+      "params": {
+        "name": "The name of the server to enable or disable.",
+        "enabled": "The boolean state to set for the server (True for enabled, False for disabled).",
+        "directory": "An optional instance of DirectoryManager to specify configuration directories."
+      },
+      "returns": "The path to the user configuration file that was modified.",
+      "raises": [
+        "KeyError when the server name is not found in the merged system or user configuration."
+      ],
+      "side_effects": "Writes to the user configuration file on disk.",
+      "calls": [
+        "config_paths",
+        "merge"
+      ]
+    }
+  ]
+}

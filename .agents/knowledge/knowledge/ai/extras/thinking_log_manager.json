@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the ThinkingLogManager class, responsible for managing the lifecycle of AI's internal thought process logs. It ensures thread-safe file access by implementing explicit file locking mechanisms using OS primitives. The manager handles writing content both to a specific log file and a designated active session log, while also providing functionality to read the specific log content upon request."
+    "semantic_summary": "This component implements the ThinkingLogManager class, responsible for managing the lifecycle of AI's internal thought process logs. It ensures thread-safe operations by utilizing file locking mechanisms to control access to log files. The manager handles both specific, named log files and a designated active session log, providing methods to write content, set session headers, and read existing logs."
   },
   "graph_edges": [
     {

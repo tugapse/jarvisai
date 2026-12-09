@@ -1,57 +1,56 @@
 # MultiScopeMemory (`src/ai/modules/vector_memory/multi_scope.py`)
 
-This file manages a unified, read-mostly view over the long-term memory collections across all known projects and a global scope, acting as an orchestrator for memory access.
+This file manages a unified, read-mostly view across multiple long-term memory collections, encompassing a global scope and distinct scopes for various projects.
 
 ## Look here to
-- determine which project paths are considered for memory scope discovery (`known_project_paths`).
-- understand how existing ChromaDB collections are mapped to specific project labels during initialization (`_open_existing`).
-- find the correct memory scope label for a given project name or path (`resolve_project`).
-- implement a new memory type that should be persisted across multiple projects.
-- modify the logic for how memory hits are merged and scored when searching across scopes (`search`).
-- change the default behavior for handling unknown or unclassified memory collections (`_open_existing`).
+- How to find the correct memory scope label for a given project name or path.
+- Where to implement logic for reading or writing to a specific project's memory collection.
+- How to ensure that memory retrieval searches across all relevant project scopes simultaneously.
+- What the system considers a "fact" versus an automatic memory that should be ignored.
+- How to resolve memory IDs across different scopes when updating or superseding old memories.
 
 ## Not here
-- The low-level database interaction or ChromaDB client management is handled by `ai/modules/vector_memory/vector_memory.py` ([ai/modules/vector_memory/vector_memory.md]).
-- The definition of memory kinds (`REMEMBER_KINDS`) is in `ai/modules/vector_memory/memory_tools.py` ([ai/modules/vector_memory/memory_tools.md]).
-- The logic for identifying project paths from the knowledge registry is in `ai/modules/knowledge/registry.py` ([ai/modules/knowledge/registry.md]).
-- The specific tools exposed by this memory system are defined in `ai/modules/vector_memory/memory_tools.py` ([ai/modules/vector_memory/memory_tools.md]).
+- The underlying database connection logic: handled by `get_chroma_client` ([ai/modules/vector_memory/vector_memory.md]).
+- The definition of memory types: defined in `ai/tools/memory/tools.py` ([ai/tools/memory/tools.md]).
+- The list of known project paths: derived from `KnowledgeRegistry` ([ai/modules/knowledge/registry.md]) and `AgentSessionManager` ([ai/agents/session_manager.md]).
+- The specific logic for memory content formatting: handled by `memory_label` ([ai/tools/memory/tools.md]).
 
 ## How it works
 ### Initialization and Scope Discovery
-1. `MultiScopeMemory.__init__` is called, determining the set of relevant project paths by calling `known_project_paths()`.
-2. `known_project_paths()` attempts to gather paths from `ai/modules/knowledge/registry.py` and `ai/agents/session_manager.py`.
-3. `MultiScopeMemory.__init__` then calls `self._open_existing()` to load existing collections.
-4. `_open_existing()` connects to ChromaDB via `get_chroma_client(self.db_path)` and iterates through collections, mapping them to known project labels or assigning them to `OTHER_LABEL`.
-5. For each valid collection, a `VectorMemory` instance is created via `self._memory()` and stored in `self.scopes`.
+1. `MultiScopeMemory.__init__` is called, which first calls `known_project_paths()` to gather all potential project directories.
+2. `project_labels(paths)` is called to map these paths to internal labels.
+3. `_open_existing()` is called to iterate through all collections in the database via `get_chroma_client(self.db_path)`.
+4. For each collection, it attempts to determine its `scope_key` (global, project:, or other) and corresponding `label`.
+5. If the collection is valid and not a throwaway session scope, it is instantiated as a `VectorMemory` object via `_memory()` and added to `self.scopes` and `self.scope_keys`.
 
 ### Searching Across Scopes
-1. `MultiScopeMemory.search()` is called with a query.
-2. If a `project` is specified, `resolve_project()` is used to find the corresponding `label`, and only that scope is selected.
-3. If no `project` is specified, all scopes in `self.scopes` are selected.
-4. The function iterates over the selected memories, calling `memory.search()` on each.
-5. All returned hits are collected, augmented with the source `label` (project), and then sorted by score before returning the top K.
+1. `search()` is called with a query and optional `project`.
+2. If `project` is specified, `resolve_project(project)` is used to find the target `label`, and only that memory is selected.
+3. Otherwise, all memories in `self.scopes` are selected.
+4. The function iterates over the selected memories, calling `memory.search()` on each one.
+5. All resulting hits are collected, augmented with their `project` label, and sorted by score before returning the top K.
 
-### Adding or Modifying Memory
-1. `MultiScopeMemory.add_memory()` or `MultiScopeMemory.remember()` is called.
-2. `_writable(project)` is called to ensure the correct `VectorMemory` instance is available for writing. This method either retrieves an existing scope or creates a new one on demand.
-3. The underlying `memory.add_memory()` or `memory.remember()` is called on the retrieved scope's `VectorMemory` instance.
-4. `remember()` includes logic to check for superseded IDs across other scopes if the write operation indicates conflicts.
+### Writing Memory
+1. `add_memory()` or `remember()` calls `_writable(project)` to determine the correct `VectorMemory` instance to write to.
+2. `_writable()` checks if the target scope is already open; if not, it constructs the necessary `scope_key` (e.g., "project:<path>") and opens the memory instance on demand.
+3. The underlying `memory.add_memory()` or `memory.remember()` is called on the determined instance.
 
 ## Changing it
-### Modifying which projects are tracked
-1. Update the logic within `known_project_paths()` to include new sources for project paths.
-2. If a new source is added, ensure error handling (like the `try...except` blocks) is robust.
-3. If the new source requires specific configuration, update the `__init__` signature or configuration reading.
+### Modifying how project paths are discovered
+1. Modify `known_project_paths()` to include new sources for project paths.
+2. Ensure any new source respects the error handling structure using `func.debug()` to prevent pipeline failure.
+3. If a new path source requires specific data structures, update the logic within `known_project_paths()` to correctly extract paths.
 
-### Changing how unknown collections are labeled
-1. Modify the `else` block within `_open_existing()` to change how `scope_key` and `label` are assigned when a collection does not match known patterns.
-2. If the fallback logic needs to change, update the assignment of `OTHER_LABEL` or the dynamic naming convention.
+### Changing the criteria for opening existing collections
+1. Modify `_open_existing()` to change the logic for identifying a scope key from a collection's metadata.
+2. Adjust the checks for `scope_key.startswith("session:")` or the logic for assigning `OTHER_LABEL` to change how collections are categorized.
+3. If the collection name format changes, update the logic that checks `if name in by_name:`.
 
 ## Contracts & pitfalls
-- Writing facts must use `memory_type` values present in `REMEMBER_KINDS` (defined in `ai/modules/vector_memory/memory_tools.py`).
-- `remember()` relies on `resolve_ids` and `supersede` methods on other scopes to correctly handle cross-scope updates; failure here can lead to stale data.
-- The `search` method merges results by score; the final returned list is truncated to `top_k` after merging.
-- Session scopes (`session:<id>`) are explicitly ignored during loading and are not available for writing.
+- Writing only occurs for facts explicitly stated via `remember` or `add_memory` if the `memory_type` is in `REMEMBER_KINDS`. Automatic memories are dropped.
+- When using `remember()`, if an ID in `replaces` exists in another scope, the system attempts to supersede it there too, which relies on the other scope's ability to resolve IDs.
+- The `resolve_project()` method relies on both the internal `self.labels` map and the labels present in `self.scopes` to find a match; ensure consistency if labels are manually manipulated.
+- The `_open_existing()` logic for "other" collections is sensitive to the order of discovery; the first one found is labeled `other`, the second `other-2`, etc.
 
 ## Configuration
 No configuration.

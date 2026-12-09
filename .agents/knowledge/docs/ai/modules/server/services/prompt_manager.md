@@ -1,51 +1,59 @@
 # PromptManager (`src/ai/modules/server/services/prompt_manager.py`)
 
-This file manages the lifecycle (listing, loading, saving, deleting) of prompt files within a strictly controlled root directory, preventing directory traversal attacks.
+This file manages the lifecycle (list, read, create, update, delete) of prompt files, prioritizing user-specific overrides over system defaults.
 
 ## Look here to
-- How to ensure a requested prompt path does not escape the root prompt directory
-- Where to find the method to list all available prompts, optionally filtered by sub-folder
-- How to implement a custom logger for prompt file operations
-- What exceptions to catch when a prompt file is missing or inaccessible
-- How to save or overwrite a prompt file using a path string
+- How to ensure a prompt path cannot escape the designated root directories.
+- Where to find the logic for determining the correct lookup order (user vs. system).
+- How to implement a change that reverts a prompt to its system default after deletion.
+- What the `has_default` flag in `list_prompts` signifies for a prompt entry.
 
 ## Not here
-- The definition of the base exception class `PromptError` (it is defined here but is a base type)
-- The implementation details of the logger callback (it is passed in via `__init__`)
+- The definition of the prompt content itself (it is read as text).
+- The logic for how system defaults are rewritten from templates on startup (this is external to this manager).
+- The specific implementation of logging callbacks (only the interface is used).
 
 ## How it works
 ### Loading a prompt
-1. Call `load_prompt(prompt_path)` which first calls `_resolve_prompt_path(prompt_path)`.
-2. `_resolve_prompt_path` checks for '..' components and verifies the resolved path starts within `self.root_dir`, raising `InvalidPathError` if validation fails.
-3. If the resolved path exists, the file is read using `open(..., "r", encoding="utf-8")` and returned.
-4. If the path does not exist, `PromptNotFoundError` is raised.
-
-### Saving or Overwriting a prompt
-1. Call `save_prompt(prompt_path, content)` which calls `_resolve_prompt_path(prompt_path)` to get the safe path.
-2. The parent directory of the resolved path is created if it doesn't exist using `resolved_file_path.parent.mkdir(parents=True, exist_ok=True)`.
-3. The content is written to the file using `open(..., "w", encoding="utf-8")`.
+1. `load_prompt` calls `_existing` to find all folders containing the `prompt_path`.
+2. If no files are found, `PromptNotFoundError` is raised.
+3. The path is selected: first from the "user" folder if present, otherwise from the "system" folder.
+4. The content is read using `path.read_text(encoding="utf-8")`.
 
 ### Listing prompts
-1. Call `list_prompts(sub_folder)`.
-2. If `sub_folder` is provided, `search_root_dir` is calculated, and an `InvalidPathError` is raised if the resulting directory is outside the root scope.
-3. The function uses `search_root_dir.rglob("*.md")` to find all Markdown files recursively.
-4. For each file, its relative path, stem, and modification time are collected into a dictionary.
-5. The list is sorted by name before being returned.
+1. `list_prompts` iterates over folders in reverse lookup order (`reversed(self._folders())`).
+2. For each folder, it recursively globs for `*.md` files, skipping any in a "backup" subdirectory.
+3. Entries are collected into `entries`, keyed by the path without the suffix.
+4. The `has_default` flag is set to true if the current entry is from "user" and a corresponding entry exists in the "system" folder.
+5. The final list is sorted by name.
+
+### Saving/Updating a prompt
+1. `save_prompt` resolves the target path using `_resolve_prompt_path`, which targets the `write_dir` (user or system).
+2. It creates necessary parent directories.
+3. Content is written to a temporary file (`.tmp`).
+4. `os.replace` atomically moves the temporary file to the final path.
+
+### Deleting a prompt
+1. `delete_prompt` uses `_existing` to check for both user and system copies.
+2. If `user_dir` is set and no "user" copy exists, `PromptConflictError` is raised.
+3. The file at the determined path is unlinked.
+4. It returns `{"reverted": True}` if both "system" and "user" copies existed before deletion.
 
 ## Changing it
-### Modifying path validation logic
-1. Modify the logic inside `_resolve_prompt_path` to change how directory traversal is detected (e.g., change the check for `..` or the `startswith` check).
-2. Ensure that any calling code relying on the strict path enforcement is updated if the validation rules change.
+### Changing the lookup order
+1. Modify the logic within `_folders` to change the sequence of `(source, folder)` tuples returned.
+2. Update any calling code that relies on the order of iteration in `list_prompts` or `load_prompt`.
 
-### Changing how prompts are listed
-1. Modify `list_prompts` to change the glob pattern (e.g., from `*.md` to `*.txt`).
-2. If filtering logic is changed, ensure the path validation logic in `list_prompts` remains consistent with `_resolve_prompt_path`.
+### Restricting path resolution
+1. Modify `_resolve_in` to change the validation logic (e.g., changing the check for `..` or the parent check).
+2. Ensure that any calling code that relies on the strictness of `InvalidPathError` is updated if the validation is relaxed.
 
 ## Contracts & pitfalls
-- The `_resolve_prompt_path` method strictly enforces that any resolved path must start with `self.root_dir`. Violating this results in `InvalidPathError`.
-- All file operations (`load_prompt`, `save_prompt`, `delete_prompt`) rely on `_resolve_prompt_path` to guarantee the operation stays within the designated root directory.
-- `list_prompts` returns paths relative to the root directory, without the `.md` extension.
-- The `_log` method suppresses exceptions during logging to ensure it does not interrupt the main flow.
+- The "user" folder always takes precedence over the "system" folder during loading.
+- Writing always targets the `write_dir` (`self.user_dir` if set, else `self.root_dir`).
+- Deleting a prompt that only exists in the system folder (when `user_dir` is set) raises `PromptConflictError`.
+- Paths provided to methods must be relative to the root directories, without the `.md` suffix.
+- The `list_prompts` method relies on the `entries` dictionary structure to correctly calculate `has_default`.
 
 ## Configuration
 No configuration.

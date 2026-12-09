@@ -7,7 +7,7 @@
       "name": "SessionError",
       "parent": "",
       "signature": "class SessionError(Exception):",
-      "description": "Base exception class used for all errors related to session management operations.",
+      "description": "Base exception class used for all session-related errors within the application.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "InvalidPathError",
       "parent": "SessionError",
       "signature": "class InvalidPathError(SessionError):",
-      "description": "Exception raised when a provided path attempts to access or escape the designated root session directory, preventing directory traversal.",
+      "description": "Exception raised when a provided path attempts to access or escape the designated root session directory.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "SessionAccessError",
       "parent": "SessionError",
       "signature": "class SessionAccessError(SessionError):",
-      "description": "Exception raised when general Input/Output errors occur during session file handling, such as read/write failures.",
+      "description": "Exception raised when general Input/Output or access errors occur during session file handling.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,7 +63,7 @@
       "name": "SessionManager",
       "parent": "",
       "signature": "class SessionManager:",
-      "description": "Manages the entire lifecycle of application sessions, including loading, saving, listing, and deleting sessions persisted as JSON files within a defined root directory.",
+      "description": "Service that manages the complete lifecycle of application sessions, including loading, saving, listing, and deleting sessions stored as JSON files within a defined root directory.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -80,11 +80,11 @@
       "description": "Initializes the session manager by setting the base directory for session storage and optionally accepting a logger callback.",
       "params": {
         "root_dir": "The base directory where sessions are stored.",
-        "logger": "Optional logger/callback for debug/info messages. If provided, it should be callable accepting a string."
+        "logger": "Optional logger/callback for debug/info messages."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Resolves the provided root_dir path to an absolute path and stores it.",
+      "side_effects": "Resolves the provided root_dir Path to an absolute path and stores it.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -94,13 +94,13 @@
       "name": "SessionManager._log",
       "parent": "SessionManager",
       "signature": "def _log(self, message: str) -> None:",
-      "description": "Logs a given string message if a logger callback has been provided during initialization. It catches exceptions during logging to ensure the main flow is not interrupted.",
+      "description": "Logs a message if a logger callback was provided during initialization. It safely handles exceptions during logging to prevent flow interruption.",
       "params": {
-        "message": "The string message to log."
+        "message": "The string message to be logged."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "Calls the logger callback if present.",
+      "side_effects": "Calls the logger callback if it is callable.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -110,7 +110,7 @@
       "name": "SessionManager._resolve_session_path",
       "parent": "SessionManager",
       "signature": "def _resolve_session_path(self, session_path: str) -> Path:",
-      "description": "Resolves a session path string into an absolute Path object, strictly ensuring that the resulting path remains within the instance's root directory to prevent directory traversal attacks.",
+      "description": "Resolves a session path string into an absolute Path object, strictly ensuring that the resulting path remains within the manager's root directory to prevent directory traversal attacks.",
       "params": {
         "session_path": "The path string representing the session relative to the root directory."
       },
@@ -119,9 +119,7 @@
         "InvalidPathError: If the resolved path attempts to escape the root session directory."
       ],
       "side_effects": "Logs an access attempt if the path is deemed invalid.",
-      "calls": [
-        "SessionManager._log"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -130,15 +128,15 @@
       "name": "SessionManager.list_sessions",
       "parent": "SessionManager",
       "signature": "def list_sessions(self, session_folder: Optional[str] = None) -> List[Dict]:",
-      "description": "Scans the session storage directory, optionally filtered by a sub-folder, to collect metadata for all JSON session files. It sorts the results by modification time, newest first, and skips files that fail JSON decoding.",
+      "description": "Lists the metadata for all sessions found under the root directory. It optionally restricts the search to a specified sub-folder and returns entries sorted by modification time, newest first.",
       "params": {
         "session_folder": "Optional string specifying a sub-folder within the root_dir to search."
       },
-      "returns": "A list of dictionaries, where each dictionary contains metadata for a session.",
+      "returns": "A list of dictionaries, each containing metadata for a session.",
       "raises": [],
-      "side_effects": "Reads all .json files recursively within the search root directory.",
+      "side_effects": "Reads all *.json files recursively within the search root directory.",
       "calls": [
-        "SessionManager._log"
+        "Path.rglob"
       ],
       "docstring_drift": ""
     },
@@ -148,7 +146,7 @@
       "name": "SessionManager.load_session",
       "parent": "SessionManager",
       "signature": "def load_session(self, session_path: str) -> Dict:",
-      "description": "Loads the complete content of a specific session file identified by its path. It first validates the path against directory traversal and appends the relative filename to the loaded content before returning the full session dictionary.",
+      "description": "Loads the complete content of a single session identified by its path. It validates the path against the root directory and returns the session data, including a 'filename' attribute derived from its relative path.",
       "params": {
         "session_path": "The path string identifying the session file."
       },
@@ -159,7 +157,7 @@
         "SessionError: If the session file is corrupted (JSON decoding error).",
         "SessionAccessError: If there are general IO errors reading the file."
       ],
-      "side_effects": "Reads the session file from disk.",
+      "side_effects": "Reads the specified session JSON file from disk.",
       "calls": [
         "SessionManager._resolve_session_path"
       ],
@@ -171,7 +169,7 @@
       "name": "SessionManager.save_session",
       "parent": "SessionManager",
       "signature": "def save_session(self, session_path: str, data: Dict) -> None:",
-      "description": "Writes or overwrites session data to the specified path. It ensures that the necessary parent directories exist before serializing the provided data dictionary into a formatted JSON file.",
+      "description": "Saves or overwrites an existing session file at the specified path with the provided data dictionary. It ensures the necessary parent directories exist before writing.",
       "params": {
         "session_path": "The path string where the session should be saved.",
         "data": "The dictionary containing the session data to write."
@@ -181,7 +179,7 @@
         "InvalidPathError: If the path attempts to escape the root directory.",
         "SessionAccessError: If there are general IO errors writing the file."
       ],
-      "side_effects": "Creates necessary directories and writes data to disk.",
+      "side_effects": "Writes the provided data dictionary to the specified JSON file, creating parent directories if necessary.",
       "calls": [
         "SessionManager._resolve_session_path"
       ],
@@ -193,22 +191,22 @@
       "name": "SessionManager.update_session_content",
       "parent": "SessionManager",
       "signature": "def update_session_content(self, session_path: str, content: Dict) -> None:",
-      "description": "Updates the session content, either by overwriting the entire session with a new dictionary or by replacing only the 'messages' key if the input content is a bare list. It validates the path and ensures the content structure is correct.",
+      "description": "Updates session content, either by overwriting the entire file with the new content dictionary or by replacing only the 'messages' key if the input content is a list. It validates that the final structure contains a 'messages' list.",
       "params": {
         "session_path": "The path string identifying the session file to update.",
-        "content": "The new dictionary content to write to the session, or a bare list of messages."
+        "content": "The new dictionary content to write to the session, or a list of messages."
       },
       "returns": "None",
       "raises": [
         "SessionNotFoundError: If the specified session file does not exist.",
-        "InvalidPathError: If the input content is neither a valid session dictionary nor a bare list of messages.",
+        "InvalidPathError: If the content is not a dictionary containing a 'messages' list, or if the input content is not a list of messages.",
         "SessionAccessError: If there are general IO errors writing the file."
       ],
-      "side_effects": "Reads and writes the session file to disk.",
+      "side_effects": "Reads and writes the session JSON file, potentially modifying only the 'messages' key.",
       "calls": [
         "SessionManager._resolve_session_path"
       ],
-      "docstring_drift": ""
+      "docstring_drift": "The docstring implies it overwrites the entire file, but the code explicitly handles the case where the input 'content' is a list, which only overwrites the 'messages' key while preserving other fields."
     },
     {
       "id": "/ai/modules/server/services/session_manager.py#SessionManager.update_session_title",
@@ -216,7 +214,7 @@
       "name": "SessionManager.update_session_title",
       "parent": "SessionManager",
       "signature": "def update_session_title(self, session_path: str, title: str) -> Dict:",
-      "description": "Modifies only the 'session_title' field within an existing session file. It reads the current data, updates the title, and writes the modified structure back to the file, returning a confirmation dictionary.",
+      "description": "Updates only the 'session_title' field within an existing session file. It reads the current data, modifies the title, and writes the entire structure back to the file, returning a confirmation dictionary.",
       "params": {
         "session_path": "The path string identifying the session file.",
         "title": "The new title string for the session."
@@ -227,7 +225,7 @@
         "SessionError: If the session file is corrupted during the update.",
         "SessionAccessError: If there are general IO errors during the update."
       ],
-      "side_effects": "Reads and writes the session file to disk.",
+      "side_effects": "Reads and writes the session JSON file, modifying only the 'session_title' key.",
       "calls": [
         "SessionManager._resolve_session_path"
       ],
@@ -239,7 +237,7 @@
       "name": "SessionManager.delete_session",
       "parent": "SessionManager",
       "signature": "def delete_session(self, session_path: str) -> None:",
-      "description": "Removes the session file corresponding to the given path from the file system. It first validates the path to ensure it is within the allowed root directory.",
+      "description": "Deletes the specified session file from the storage directory. It first validates the path to ensure it is within the root directory before attempting deletion.",
       "params": {
         "session_path": "The path string identifying the session file to delete."
       },
@@ -248,7 +246,7 @@
         "SessionNotFoundError: If the specified session file does not exist.",
         "SessionAccessError: If there are general IO errors during deletion."
       ],
-      "side_effects": "Deletes the specified file from the file system.",
+      "side_effects": "Deletes the specified JSON file from the file system.",
       "calls": [
         "SessionManager._resolve_session_path"
       ],

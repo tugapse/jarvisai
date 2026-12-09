@@ -6,14 +6,9 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component orchestrates the entire lifecycle of processing a token stream originating from an AI model. It is responsible for token sanitization, routing tokens to appropriate handlers (UI or Tool), and managing the accumulation of text output. It coordinates interactions with the SpeechBridge for voice relay and the OutputPrinter for console display, ensuring robust handling of interruptions and tool call events."
+    "semantic_summary": "This component acts as the central orchestration layer for processing token streams originating from an AI model. It manages the entire lifecycle, including sanitizing raw tokens, routing them through a handler manager for UI or tool execution, and coordinating output via a speech bridge. Its primary responsibility is maintaining the conversation history and ensuring correct state transitions during streaming, including handling interruptions."
   },
   "graph_edges": [
-    {
-      "source": "/ai/services/stream_orchestrator.py",
-      "target": "/ai/services/stream_orchestrator.json",
-      "relation": "imports"
-    },
     {
       "source": "/ai/services/stream_orchestrator.py",
       "target": "/ai/color.json",

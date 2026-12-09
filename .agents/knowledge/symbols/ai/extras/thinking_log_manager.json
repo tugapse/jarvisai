@@ -35,7 +35,7 @@
       "name": "DEFAULT_FILENAME",
       "parent": "",
       "signature": "DEFAULT_FILENAME = \"thinking_process.log\"",
-      "description": "A constant defining the default filename for the thinking process log.",
+      "description": "A constant specifying the default filename for the thinking process log.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "ThinkingLogManager.__init__",
       "parent": "ThinkingLogManager",
       "signature": "def __init__(self, log_file_name: str = None, max_lock_wait_time: int = 10, lock_poll_interval: float = 0.1):",
-      "description": "Initializes the manager by setting lock parameters, sanitizing the log file name, and determining the necessary log directory and file paths. It ensures the log directory exists before proceeding.",
+      "description": "Initializes the manager by setting lock parameters and determining the specific log file paths. It sanitizes the provided log file name to ensure it ends with '.log' and creates the necessary log directory structure.",
       "params": {
         "log_file_name": "Optional custom name for the log file. Defaults to \"thinking_process.log\".",
         "max_lock_wait_time": "Maximum time in seconds to wait when acquiring a file lock.",
@@ -57,7 +57,7 @@
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Creates directories on the file system; sets internal state variables.",
+      "side_effects": "Creates directories on the file system; sets internal state variables like self.log_file_path and self._default_log_filename.",
       "calls": [
         "DirectoryManager.get_system_logs_directory",
         "os.makedirs"
@@ -70,18 +70,15 @@
       "name": "ThinkingLogManager._acquire_write_lock",
       "parent": "ThinkingLogManager",
       "signature": "def _acquire_write_lock(self):",
-      "description": "Attempts to acquire an exclusive write lock on the log file by creating a lock file using os.O_CREAT | os.O_EXCL. It polls until the lock is acquired or the maximum wait time is exceeded, raising TimeoutError upon failure.",
+      "description": "Attempts to acquire an exclusive write lock on the log file by creating a lock file using exclusive creation flags. It polls until the lock is acquired or the maximum wait time is exceeded.",
       "params": {},
       "returns": "True if the lock is successfully acquired",
       "raises": [
         "TimeoutError when the lock cannot be acquired within max_lock_wait_time",
         "IOError if any other file system error occurs during locking"
       ],
-      "side_effects": "Creates or attempts to create the lock file on the file system.",
-      "calls": [
-        "os.open",
-        "os.close"
-      ],
+      "side_effects": "Creates or attempts to create the lock file on the file system; sets self._lock_fd.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -90,15 +87,12 @@
       "name": "ThinkingLogManager._release_write_lock",
       "parent": "ThinkingLogManager",
       "signature": "def _release_write_lock(self):",
-      "description": "Releases the write lock by attempting to remove the associated lock file from the file system. It silently ignores any OS errors during removal.",
+      "description": "Releases the write lock by attempting to remove the associated lock file from the file system. It silently ignores any OSError during removal.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "Removes the lock file from the file system.",
-      "calls": [
-        "os.path.exists",
-        "os.remove"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -107,13 +101,13 @@
       "name": "ThinkingLogManager.write_thinking_log",
       "parent": "ThinkingLogManager",
       "signature": "def write_thinking_log(self, content: str):",
-      "description": "Writes the provided string content to both the specific log file and the active session log. It acquires a write lock before writing and releases it afterward, handling potential timeouts or IO errors by printing a message.",
+      "description": "Writes the provided string content to two locations: the specific log file and the active session log. It ensures thread safety by acquiring and releasing a write lock around the file operations. If locking or writing fails, it prints an error message.",
       "params": {
         "content": "The string content to be appended to the logs."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Appends content to two log files on the file system; acquires and releases a file lock.",
+      "side_effects": "Appends content to self.log_file_path and self._default_log_filename; prints an error message upon failure.",
       "calls": [
         "ThinkingLogManager._acquire_write_lock",
         "ThinkingLogManager._release_write_lock"
@@ -126,13 +120,13 @@
       "name": "ThinkingLogManager.write_session_header",
       "parent": "ThinkingLogManager",
       "signature": "def write_session_header(self, tags: str = \"\"):",
-      "description": "Writes a timestamped session start header to the specific log file, while overwriting the active session log file with the same header. It acquires and releases a write lock during this process.",
+      "description": "Writes a timestamped session start header to both the specific log file and the active session log. Crucially, this operation overwrites the content of the active session log file.",
       "params": {
         "tags": "Optional string containing tags for the session header."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Appends to one log file and overwrites another log file on the file system; acquires and releases a file lock.",
+      "side_effects": "Appends header to self.log_file_path; overwrites self._default_log_filename on the file system.",
       "calls": [
         "ThinkingLogManager._acquire_write_lock",
         "ThinkingLogManager._release_write_lock"
@@ -145,11 +139,11 @@
       "name": "ThinkingLogManager.read_thinking_log",
       "parent": "ThinkingLogManager",
       "signature": "def read_thinking_log(self) -> str:",
-      "description": "Reads and returns the entire content of the specific thinking log file. It returns an empty string if the file does not exist or if any IO error occurs during reading.",
+      "description": "Reads and returns the entire content of the specific thinking log file. It returns an empty string if the file does not exist or if any IOError occurs during the reading process.",
       "params": {},
-      "returns": "The content of the log file as a string, or an empty string if the file is missing or an error occurs.",
+      "returns": "The content of the log file as a string, or an empty string if the file does not exist or an error occurs.",
       "raises": [],
-      "side_effects": "Reads data from the file system.",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     }

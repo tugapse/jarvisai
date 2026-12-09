@@ -1,79 +1,75 @@
-# Prompt Router (`src/ai/modules/server/routers/prompts.py`)
+# Prompts Router (`src/ai/modules/server/routers/prompts.py`)
 
-This file exposes REST API endpoints for managing, retrieving, and listing saved prompts and model configurations within the server.
+This file exposes RESTful API endpoints for managing and retrieving saved prompts and listing available model configurations on the server.
 
 ## Look here to
-- How do I list all saved prompts, optionally filtered by a sub-folder?
-- Where is the endpoint to get the content of a specific prompt file by its full path?
-- How do I create a new prompt file via API?
-- What is the API endpoint for updating the content of an existing prompt?
-- Which endpoint lists all known model configurations for the server?
-- How do I delete a prompt file using the API?
+- How do I list all saved prompts, optionally filtering by a sub-folder?
+- Where is the endpoint to retrieve the content of a specific prompt file by its full path?
+- How can I create a new prompt using the API?
+- What is the flow for updating an existing prompt's content?
+- Which endpoint lists all known model configurations available to the server?
+- How is prompt deletion handled, specifically when a prompt reverts to a system default?
 
 ## Not here
-- The definition of prompt data structures: see [ai/modules/server/schemas.md](/ai/modules/server/schemas.md).
-- The core logic for reading, writing, or managing prompts: see [ai/modules/server/services/prompt_manager.md](/ai/modules/server/services/prompt_manager.md).
+- The definition of `PromptCreateRequest` or `PromptUpdateRequest`: see [ai/modules/server/schemas.md](/ai/modules/server/schemas.md).
+- The core logic for reading/writing prompts: see [ai/modules/server/services/prompt_manager.md](/ai/modules/server/services/prompt_manager.md).
 - Authentication requirements for modification endpoints: see [ai/modules/server/routers/auth.md](/ai/modules/server/routers/auth.md).
 
 ## How it works
-### Listing Prompts
-1. Request hits `get_prompts` endpoint.
-2. Retrieves `prompt_manager` from `request.app.state`.
-3. If `prompt_manager` is None, raises HTTP 500.
-4. Calls `prompt_manager.list_prompts(prompt_folder)`.
-5. Catches `PromptInvalidPathError` to return HTTP 400, or general exceptions to return HTTP 500.
-6. Returns the list wrapped in `{"prompts": [...]}`.
+### Retrieving all prompts
+1. `get_prompts` is called, accessing `request.app.state.prompt_manager`.
+2. If `prompt_manager` is None, raises HTTP 500.
+3. Calls `prompt_manager.list_prompts(prompt_folder)`.
+4. Returns the list wrapped in `{"prompts": [...]}` or raises HTTP 400/500 on manager exceptions.
 
-### Reading Prompt Content
-1. Request hits `get_prompt_content` endpoint with `prompt_path`.
-2. Retrieves `prompt_manager` from `request.app.state`.
-3. If `prompt_manager` is None, raises HTTP 500.
-4. Calls `prompt_manager.read_prompt(prompt_path)`.
-5. Catches `PromptNotFoundError` to return HTTP 404, `PromptInvalidPathError` to return HTTP 400, or general exceptions to return HTTP 500.
+### Retrieving a specific prompt content
+1. `get_prompt_content` is called, accessing `request.app.state.prompt_manager`.
+2. If `prompt_manager` is None, raises HTTP 500.
+3. Calls `prompt_manager.read_prompt(prompt_path)`.
+4. Returns the content or raises HTTP 404/400/500 on manager exceptions.
 
-### Listing Model Configurations
-1. Request hits `get_model_configs` endpoint.
-2. Retrieves `brain_hub` from `request.app.state`.
-3. If `brain_hub` is None, raises HTTP 500.
-4. Calls `brain_hub.list_model_configs(folder)` and returns the result directly.
+### Listing model configurations
+1. `get_model_configs` accesses `request.app.state.brain_hub`.
+2. If `brain_hub` is None, raises HTTP 500.
+3. Calls `brain_hub.list_model_configs(folder)` and returns the result directly.
 
-### Creating a Prompt
-1. Request hits `create_prompt` endpoint, requiring device authentication via `require_device`.
-2. Retrieves `prompt_manager` from `request.app.state`.
+### Creating a prompt
+1. `create_prompt` is called, requiring `require_device` dependency.
+2. Accesses `request.app.state.prompt_manager`.
 3. If `prompt_manager` is None, raises HTTP 500.
 4. Calls `prompt_manager.create_prompt(payload.prompt_path, payload.content)`.
-5. Handles `PromptInvalidPathError` (HTTP 400), `PromptAccessError` (HTTP 500), or general exceptions (HTTP 500).
+5. Returns the result or raises HTTP 400/500 based on `PromptInvalidPathError`/`PromptAccessError`.
 
-### Updating Prompt Content
-1. Request hits `update_prompt_content` endpoint, requiring device authentication via `require_device`.
-2. Retrieves `prompt_manager` from `request.app.state`.
+### Updating prompt content
+1. `update_prompt_content` is called, requiring `require_device` dependency.
+2. Accesses `request.app.state.prompt_manager`.
 3. If `prompt_manager` is None, raises HTTP 500.
 4. Calls `prompt_manager.update_prompt(prompt_path, payload.content)`.
-5. Handles `PromptNotFoundError` (HTTP 404), `PromptInvalidPathError` (HTTP 400), `PromptAccessError` (HTTP 500), or general exceptions (HTTP 500).
+5. Returns the result or raises HTTP 404/400/500 based on manager exceptions.
 
-### Deleting a Prompt
-1. Request hits `delete_prompt` endpoint, requiring device authentication via `require_device`.
-2. Retrieves `prompt_manager` from `request.app.state`.
+### Deleting a prompt
+1. `delete_prompt` is called, requiring `require_device` dependency.
+2. Accesses `request.app.state.prompt_manager`.
 3. If `prompt_manager` is None, raises HTTP 500.
 4. Calls `prompt_manager.delete_prompt(prompt_path)`.
-5. Handles `PromptNotFoundError` (HTTP 404), `PromptInvalidPathError` (HTTP 400), `PromptAccessError` (HTTP 500), or general exceptions (HTTP 500).
+5. Returns success message or raises HTTP 409 (conflict), 404, 400, or 500.
 
 ## Changing it
-### Modifying Prompt Listing Behavior
-1. Modify the logic inside `get_prompts` to change how `prompt_folder` is interpreted or used.
-2. Ensure the `prompt_manager` instance retrieved from `request.app.state` is correctly configured for the new behavior.
-3. Verify that the exception handling correctly maps new errors from `prompt_manager.list_prompts` to appropriate HTTP codes.
+### Modifying prompt listing behavior
+1. Modify the logic within `get_prompts` to handle different filtering criteria if `prompt_folder` is present.
+2. Ensure the `prompt_manager.list_prompts` call correctly reflects the new filtering logic.
+3. Verify that `PromptInvalidPathError` correctly maps to HTTP 400.
 
-### Changing Prompt Creation Validation
-1. Modify `create_prompt` to accept a new validation parameter from `PromptCreateRequest`.
-2. Update the call to `prompt_manager.create_prompt` to pass the new parameter.
-3. If the new validation logic is complex, consider updating the error handling to catch a specific new exception type from `prompt_manager.py`.
+### Changing prompt creation validation
+1. Adjust the validation logic within `create_prompt` to accept new constraints on `payload.prompt_path`.
+2. Update the exception handling to catch new specific errors from `prompt_manager.create_prompt`.
+3. Ensure the dependency `require_device` is still appropriate for the new creation flow.
 
 ## Contracts & pitfalls
-- The `prompt_manager` object *must* be present and correctly initialized in `request.app.state` for all endpoints to function, otherwise HTTP 500 is returned.
-- Path parameters (`prompt_path`) are expected to be valid file paths as interpreted by the underlying `prompt_manager`.
-- Modification endpoints (`create_prompt`, `update_prompt_content`, `delete_prompt`) require successful authentication via `require_device`.
-- The `get_model_configs` endpoint relies on the existence of a `brain_hub` attribute on `request.app.state`.
+- All endpoints rely on `request.app.state.prompt_manager` being correctly initialized; failure results in HTTP 500.
+- `update_prompt_content` explicitly states that updates are always written to the user folder, overriding system defaults, which are rewritten on startup.
+- Deleting a prompt can result in a 409 Conflict if the prompt only exists as a system default.
+- Path parameters (`prompt_path`) are used for both reading/updating/deleting and must be validated by the underlying `prompt_manager`.
 
 ## Configuration
 No configuration.

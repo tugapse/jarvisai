@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/knowledge/builder.py",
   "symbols": [
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KINDS",
+      "id": "src/ai/modules/knowledge/builder.py#KINDS",
       "label": "Constant",
       "name": "KINDS",
       "parent": "",
       "signature": "KINDS = (\"docs\", \"knowledge\", \"symbols\")",
-      "description": "A tuple defining the available knowledge kinds that can be built: documentation, component knowledge, and symbol references.",
+      "description": "A tuple defining the types of knowledge that can be generated for a project: documentation, component JSON, and symbol references.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#JSON_KINDS",
+      "id": "src/ai/modules/knowledge/builder.py#JSON_KINDS",
       "label": "Constant",
       "name": "JSON_KINDS",
       "parent": "",
       "signature": "JSON_KINDS = (\"knowledge\", \"symbols\")",
-      "description": "A tuple listing the knowledge kinds that result in JSON output.",
+      "description": "A tuple listing the knowledge types that result in JSON output.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#TASKS",
+      "id": "src/ai/modules/knowledge/builder.py#TASKS",
       "label": "Constant",
       "name": "TASKS",
       "parent": "",
-      "signature": "TASKS = {\n    \"docs\": (\"code/create-code-documentation\", \".md\"),\n    \"knowledge\": (\"code/extract-knowledge\", \".json\"),\n    \"symbols\": (\"code/extract-symbols\", \".json\"),\n}",
-      "description": "A dictionary mapping knowledge kinds to their corresponding task execution path and output file extension.",
+      "signature": "TASKS = {\"docs\": (\"code/create-code-documentation\", \".md\"), \"knowledge\": (\"code/extract-knowledge\", \".json\"), \"symbols\": (\"code/extract-symbols\", \".json\")}",
+      "description": "A dictionary mapping knowledge kinds to their corresponding task identifiers and output file extensions.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#MODES",
+      "id": "src/ai/modules/knowledge/builder.py#MODES",
       "label": "Constant",
       "name": "MODES",
       "parent": "",
       "signature": "MODES = (\"missing\", \"changed\", \"all\", \"diff\", \"files\")",
-      "description": "A tuple listing the possible operational modes for the builder.",
+      "description": "A tuple listing the possible modes for running the knowledge generation process.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#SKIP_DIRS",
+      "id": "src/ai/modules/knowledge/builder.py#SKIP_DIRS",
       "label": "Constant",
       "name": "SKIP_DIRS",
       "parent": "",
       "signature": "SKIP_DIRS = {\".git\", \"node_modules\", \"__pycache__\", \".venv\", \"venv\", \"dist\", \"build\", \".mypy_cache\", \".pytest_cache\"}",
-      "description": "A set of directory names that are excluded during file scanning.",
+      "description": "A set of directory names that should be skipped during source file scanning.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,7 +72,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#STATE_FILE",
+      "id": "src/ai/modules/knowledge/builder.py#STATE_FILE",
       "label": "Constant",
       "name": "STATE_FILE",
       "parent": "",
@@ -86,12 +86,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#ALL_EXTENSIONS",
+      "id": "src/ai/modules/knowledge/builder.py#ALL_EXTENSIONS",
       "label": "Constant",
       "name": "ALL_EXTENSIONS",
       "parent": "",
       "signature": "ALL_EXTENSIONS = (\"all\", \"*\")",
-      "description": "A tuple representing the configuration for processing all text files.",
+      "description": "A tuple indicating that all file extensions should be processed, used when no specific extensions are configured.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -100,12 +100,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#MAX_FILE_BYTES",
+      "id": "src/ai/modules/knowledge/builder.py#MAX_FILE_BYTES",
       "label": "Constant",
       "name": "MAX_FILE_BYTES",
       "parent": "",
       "signature": "MAX_FILE_BYTES = 256 * 1024",
-      "description": "The maximum size in bytes for a file to be considered for processing in 'all-files' mode.",
+      "description": "The maximum size in bytes a source file can be to be considered for processing in 'all-files' mode.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -114,12 +114,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#IGNORED_FILES",
+      "id": "src/ai/modules/knowledge/builder.py#IGNORED_FILES",
       "label": "Constant",
       "name": "IGNORED_FILES",
       "parent": "",
-      "signature": "IGNORED_FILES = {\n    \"package-lock.json\", \"yarn.lock\", \"pnpm-lock.yaml\", \"poetry.lock\", \"pipfile.lock\", \"uv.lock\",\n    \"cargo.lock\", \"composer.lock\", \"gemfile.lock\", \"go.sum\", \"packages.lock.json\", \".ds_store\",\n}",
-      "description": "A set of specific file names that are ignored during the file scanning process.",
+      "signature": "IGNORED_FILES = {\"package-lock.json\", \"yarn.lock\", \"pnpm-lock.yaml\", \"poetry.lock\", \"pipfile.lock\", \"uv.lock\", \"cargo.lock\", \"composer.lock\", \"gemfile.lock\", \"go.sum\", \"packages.lock.json\", \".ds_store\",}",
+      "description": "A set of filenames that are explicitly ignored during source file scanning.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -128,12 +128,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#IGNORED_SUFFIXES",
+      "id": "src/ai/modules/knowledge/builder.py#IGNORED_SUFFIXES",
       "label": "Constant",
       "name": "IGNORED_SUFFIXES",
       "parent": "",
       "signature": "IGNORED_SUFFIXES = (\".min.js\", \".min.css\", \".map\", \".lock\", \".log\", \".pyc\", \".pyo\", \".tsbuildinfo\")",
-      "description": "A tuple of file suffixes that cause a file to be ignored during scanning.",
+      "description": "A tuple of file suffixes that are ignored during source file scanning.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -142,12 +142,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#BINARY_EXTENSIONS",
+      "id": "src/ai/modules/knowledge/builder.py#BINARY_EXTENSIONS",
       "label": "Constant",
       "name": "BINARY_EXTENSIONS",
       "parent": "",
-      "signature": "BINARY_EXTENSIONS = {\n    \"png\", \"jpg\", \"jpeg\", \"gif\", \"bmp\", \"ico\", \"webp\", \"avif\", \"tif\", \"tiff\", \"psd\", \"blend\", \"fbx\", \"glb\",\n    \"pdf\", \"zip\", \"gz\", \"tgz\", \"bz2\", \"xz\", \"7z\", \"rar\", \"jar\", \"war\", \"whl\", \"egg\",\n    \"so\", \"dll\", \"dylib\", \"exe\", \"bin\", \"o\", \"a\", \"lib\", \"class\", \"wasm\", \"pyd\",\n    \"mp3\", \"wav\", \"ogg\", \"flac\", \"mp4\", \"mkv\", \"mov\", \"avi\", \"webm\",\n    \"ttf\", \"otf\", \"woff\", \"woff2\", \"eot\", \"db\", \"sqlite\", \"sqlite3\", \"db-shm\", \"db-wal\",\n    \"gguf\", \"safetensors\", \"pt\", \"pth\", \"onnx\", \"npy\", \"npz\", \"pkl\", \"parquet\",\n}",
-      "description": "A set of file extensions considered binary and thus ignored during scanning.",
+      "signature": "BINARY_EXTENSIONS = {\"png\", \"jpg\", \"jpeg\", \"gif\", \"bmp\", \"ico\", \"webp\", \"avif\", \"tif\", \"tiff\", \"psd\", \"blend\", \"fbx\", \"glb\", \"pdf\", \"zip\", \"gz\", \"tgz\", \"bz2\", \"xz\", \"7z\", \"rar\", \"jar\", \"war\", \"whl\", \"egg\", \"so\", \"dll\", \"dylib\", \"exe\", \"bin\", \"o\", \"a\", \"lib\", \"class\", \"wasm\", \"pyd\", \"mp3\", \"wav\", \"ogg\", \"flac\", \"mp4\", \"mkv\", \"mov\", \"avi\", \"webm\", \"ttf\", \"otf\", \"woff\", \"woff2\", \"eot\", \"db\", \"sqlite\", \"sqlite3\", \"db-shm\", \"db-wal\", \"gguf\", \"safetensors\", \"pt\", \"pth\", \"onnx\", \"npy\", \"npz\", \"pkl\", \"parquet\",}",
+      "description": "A set of file extensions considered binary and thus skipped during source file scanning.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -156,12 +156,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#CHARS_PER_TOKEN",
+      "id": "src/ai/modules/knowledge/builder.py#CHARS_PER_TOKEN",
       "label": "Constant",
       "name": "CHARS_PER_TOKEN",
       "parent": "",
       "signature": "CHARS_PER_TOKEN = 3.2",
-      "description": "A conversion factor used to estimate token count from character length.",
+      "description": "A constant used to estimate the number of tokens based on character count.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -170,12 +170,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#DOC_SEPARATOR",
+      "id": "src/ai/modules/knowledge/builder.py#DOC_SEPARATOR",
       "label": "Constant",
       "name": "DOC_SEPARATOR",
       "parent": "",
       "signature": "DOC_SEPARATOR = \"\\n\\n# --- END OF DOCUMENTATION CONTEXT --- #\\n\\n\"",
-      "description": "A separator string used to delineate documentation context from source code content.",
+      "description": "A separator string used to delineate the documentation content from the source code content when building knowledge.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -184,12 +184,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#LLMCall",
+      "id": "src/ai/modules/knowledge/builder.py#LLMCall",
       "label": "Type",
       "name": "LLMCall",
       "parent": "",
       "signature": "LLMCall = Callable[[List[Dict[str, str]], str], str]",
-      "description": "A type alias for a callable function that takes a list of message dictionaries and a system prompt, returning the generated text.",
+      "description": "A type alias representing a callable function that takes a list of message dictionaries and a system prompt string, and returns the generated text.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -198,207 +198,73 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig",
-      "label": "Class",
-      "name": "BuildConfig",
-      "parent": "",
-      "signature": "class BuildConfig:",
-      "description": "Manages the complete configuration settings for a project build, including source roots, output directories, and file extensions to process.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.all_files",
-      "label": "Property",
-      "name": "BuildConfig.all_files",
-      "parent": "BuildConfig",
-      "signature": "def all_files(self) -> bool:",
-      "description": "Returns True if the configuration is set to process every text file, regardless of extension.",
-      "params": {},
-      "returns": "True if extensions list is empty, False otherwise",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.extensions_label",
-      "label": "Property",
-      "name": "BuildConfig.extensions_label",
-      "parent": "BuildConfig",
-      "signature": "def extensions_label(self) -> str:",
-      "description": "Returns a human-readable string listing the file extensions targeted by the build configuration.",
-      "params": {},
-      "returns": "A comma-separated string of extensions or 'all text files'",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.kind_dir",
-      "label": "Method",
-      "name": "BuildConfig.kind_dir",
-      "parent": "BuildConfig",
-      "signature": "def kind_dir(self, kind: str) -> str:",
-      "description": "Calculates the absolute path to the directory where output for a specific knowledge kind should reside.",
-      "params": {
-        "kind": "The knowledge kind (e.g., 'docs', 'knowledge', 'symbols')"
-      },
-      "returns": "The absolute path to the kind's output directory",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.target_rel",
-      "label": "Method",
-      "name": "BuildConfig.target_rel",
-      "parent": "BuildConfig",
-      "signature": "def target_rel(self, kind: str, rel: str) -> str:",
-      "description": "Determines the relative path of the output file, adjusting the filename if the source file shares a stem with another file.",
-      "params": {
-        "kind": "The knowledge kind",
-        "rel": "The source file's relative path"
-      },
-      "returns": "The relative path of the target file",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.target_path",
-      "label": "Method",
-      "name": "BuildConfig.target_path",
-      "parent": "BuildConfig",
-      "signature": "def target_path(self, kind: str, rel: str) -> str:",
-      "description": "Computes the absolute filesystem path where the output for a given kind and source file should be written.",
-      "params": {
-        "kind": "The knowledge kind",
-        "rel": "The source file's relative path"
-      },
-      "returns": "The absolute path to the target file",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.name",
-      "label": "Property",
-      "name": "BuildConfig.name",
-      "parent": "BuildConfig",
-      "signature": "def name(self) -> str:",
-      "description": "Returns the base name of the project derived from its project identifier.",
-      "params": {},
-      "returns": "The project's base name",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#BuildConfig.source_specs",
-      "label": "Method",
-      "name": "BuildConfig.source_specs",
-      "parent": "BuildConfig",
-      "signature": "def source_specs(self) -> List[SourceSpec]:",
-      "description": "Generates a list of SourceSpec objects, one for each knowledge kind, pointing to its respective output directory.",
-      "params": {},
-      "returns": "A list of SourceSpec objects",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#_norm_exts",
+      "id": "src/ai/modules/knowledge/builder.py#parse_kinds",
       "label": "Function",
-      "name": "_norm_exts",
+      "name": "parse_kinds",
       "parent": "",
-      "signature": "def _norm_exts(exts: Iterable[str]) -> List[str]:",
-      "description": "Normalizes an iterable of extension strings by splitting them by commas, stripping whitespace, and converting them to lowercase.",
+      "signature": "def parse_kinds(value: Any) -> Optional[List[str]]:",
+      "description": "Parses a value (which can be a string, list, or tuple) into a list of valid knowledge kinds. It iterates over comma-separated parts and validates each against the defined KINDS. It raises a ValueError if an unknown kind is encountered.",
       "params": {
-        "exts": "Iterable of extension strings"
+        "value": "The input value, which can be a string, list, tuple, or None."
       },
-      "returns": "A list of unique, normalized extension strings",
-      "raises": [],
+      "returns": "A list of valid kind strings, or None if the input was None.",
+      "raises": [
+        "ValueError when an unknown kind is provided."
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_resolve_exts",
-      "label": "Function",
-      "name": "_resolve_exts",
-      "parent": "",
-      "signature": "def _resolve_exts(value: Any) -> Optional[List[str]]:",
-      "description": "Resolves an input value (string or iterable) into a list of normalized extensions, returning None if the input is None.",
-      "params": {
-        "value": "The setting value for extensions"
-      },
-      "returns": "A list of extensions, or None if not set",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#resolve_build_config",
+      "id": "src/ai/modules/knowledge/builder.py#resolve_build_config",
       "label": "Function",
       "name": "resolve_build_config",
       "parent": "",
       "signature": "def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = None, config: Any = None, source_root: Optional[str] = None, extensions: Optional[Iterable[str]] = None, output_dir: Optional[str] = None, kinds: Optional[Iterable[str]] = None, export_dir: Optional[str] = None) -> BuildConfig:",
-      "description": "Determines the complete build configuration for a project by applying a strict precedence: explicit overrides > registry settings > provided config > hardcoded defaults.",
+      "description": "Determines the complete build configuration for a project by applying a hierarchy of settings: explicit overrides, registry defaults, provided config, and finally system defaults. It resolves source roots, output directories, and file extensions.",
       "params": {
-        "project": "The project identifier",
-        "registry": "Optional KnowledgeRegistry instance",
-        "config": "Optional configuration dictionary",
-        "source_root": "Optional absolute path to the source root",
-        "extensions": "Optional iterable of file extensions to include",
-        "output_dir": "Optional absolute path for build output",
-        "kinds": "Optional iterable of knowledge kinds to build",
-        "export_dir": "Optional directory where outputs are copied after build"
+        "project": "The name of the project.",
+        "registry": "The KnowledgeRegistry instance, used to fetch saved configuration.",
+        "config": "An optional configuration dictionary containing overrides.",
+        "source_root": "The absolute path to the project's source root.",
+        "extensions": "An iterable specifying which file extensions to process; None means check registry/config.",
+        "output_dir": "The desired output directory.",
+        "kinds": "An iterable specifying which knowledge kinds to build.",
+        "export_dir": "An optional directory where outputs should be copied after the build."
       },
-      "returns": "A fully populated BuildConfig object",
+      "returns": "A fully populated BuildConfig object.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#export_outputs",
+      "id": "src/ai/modules/knowledge/builder.py#export_outputs",
       "label": "Function",
       "name": "export_outputs",
       "parent": "",
       "signature": "def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:",
-      "description": "Copies all generated knowledge folders (docs, knowledge, symbols) from the build output directory into a specified export directory, handling additions and deletions.",
+      "description": "Mirrors the generated knowledge folders (docs, knowledge, symbols) from the build output directory into the specified export directory. It copies new and changed files and removes files from the export directory that no longer have a corresponding source.",
       "params": {
-        "cfg": "The BuildConfig object defining paths"
+        "cfg": "The BuildConfig object containing paths and configuration."
       },
-      "returns": "A dictionary containing paths and counts of copied/removed files",
+      "returns": "A dictionary detailing the export operation: {'path': str, 'copied': int, 'removed': int}.",
       "raises": [
-        "ValueError if export folder is the build output itself"
+        "ValueError if the export folder is the same as the build output directory."
       ],
-      "side_effects": "Modifies the filesystem by copying and removing files in the export directory",
+      "side_effects": "Copies and removes files in the file system.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_root_dir",
+      "id": "src/ai/modules/knowledge/builder.py#_root_dir",
       "label": "Function",
       "name": "_root_dir",
       "parent": "",
       "signature": "def _root_dir() -> str:",
-      "description": "Attempts to retrieve the root directory using a function from the ai module; falls back to a default user directory if the call fails.",
+      "description": "Attempts to retrieve the root directory of the AI system using a function from `ai.functions`. If that fails, it defaults to the user's home directory under 'Ai'.",
       "params": {},
-      "returns": "The determined root directory path",
+      "returns": "The determined root directory path.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -407,60 +273,44 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_LEADING_THINK_RE",
-      "label": "Constant",
-      "name": "_LEADING_THINK_RE",
-      "parent": "",
-      "signature": "re.compile(r\"^\\s*<think>.*?</think>\\s*\", re.S)",
-      "description": "A regular expression used to match and remove a leading thinking block from an LLM's response.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#default_llm_call",
+      "id": "src/ai/modules/knowledge/builder.py#default_llm_call",
       "label": "Function",
       "name": "default_llm_call",
       "parent": "",
       "signature": "def default_llm_call(llm: Any) -> LLMCall:",
-      "description": "Creates a wrapper function that executes the LLM's chat method, ensuring the system prompt is restored and stripping the leading thinking block from the output.",
+      "description": "Creates a wrapper function that executes the LLM's chat method. It intercepts the LLM's system prompt and tool interception settings before and after the call to ensure the original state is restored, and it strips any leading '<think>' blocks from the final output.",
       "params": {
-        "llm": "The LLM instance"
+        "llm": "The LLM instance to wrap."
       },
-      "returns": "A callable function matching the LLMCall signature",
+      "returns": "A function matching the LLMCall type.",
       "raises": [],
-      "side_effects": "Temporarily modifies the LLM instance's system_prompt and intercept_tools attributes",
-      "calls": [
-        "ToolRegistry.as_text"
-      ],
+      "side_effects": "Modifies the LLM instance's system prompt and intercept_tools temporarily.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_context_limit",
+      "id": "src/ai/modules/knowledge/builder.py#_context_limit",
       "label": "Function",
       "name": "_context_limit",
       "parent": "",
       "signature": "def _context_limit(llm: Any) -> Optional[int]:",
-      "description": "Calculates the maximum number of prompt tokens the LLM can accept, considering its context window and output token limits.",
+      "description": "Calculates the maximum number of tokens the LLM can handle for the prompt. It checks the LLM instance for context window size (`max_context_window`, `_n_ctx`, `n_ctx`) and subtracts the maximum output tokens to ensure at least half the window is available for the prompt.",
       "params": {
-        "llm": "The LLM instance"
+        "llm": "The LLM instance."
       },
-      "returns": "The calculated maximum context window size, or None if unknown",
+      "returns": "The calculated maximum prompt token limit, or None if it cannot be determined.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_FENCE_RE",
+      "id": "src/ai/modules/knowledge/builder.py#_FENCE_RE",
       "label": "Constant",
       "name": "_FENCE_RE",
       "parent": "",
-      "signature": "re.compile(r\"^\\s*```[a-zA-Z0-9_-]*\\s*\\n(.*?)\\n?```\\s*$\", re.S)",
-      "description": "A regular expression used to match and extract content enclosed within markdown code fences.",
+      "signature": "_FENCE_RE = re.compile(r\"^\\s*```[a-zA-Z0-9_-]*\\s*\\n(.*?)\\n?```\\s*$\", re.S)",
+      "description": "A regular expression used to match and extract content enclosed within markdown code fences (e.g., ```json ... ```).",
       "params": {},
       "returns": "",
       "raises": [],
@@ -469,121 +319,124 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#clean_output",
+      "id": "src/ai/modules/knowledge/builder.py#clean_output",
       "label": "Function",
       "name": "clean_output",
       "parent": "",
       "signature": "def clean_output(kind: str, text: str) -> str:",
-      "description": "Cleans the raw LLM output by stripping leading/trailing whitespace, extracting content from markdown code fences, and repairing JSON if the kind is 'knowledge' or 'symbols'.",
+      "description": "Cleans the raw text output from the LLM. It first attempts to strip markdown code fences. If the kind is 'knowledge' or 'symbols', it attempts to isolate the JSON object between the first '{' and the last '}' and then runs the text through JSON repair.",
       "params": {
-        "kind": "The knowledge kind being processed",
-        "text": "The raw text output from the LLM"
+        "kind": "The knowledge kind ('docs', 'knowledge', or 'symbols').",
+        "text": "The raw text output from the LLM."
       },
-      "returns": "The cleaned and validated text output",
+      "returns": "The cleaned and potentially repaired string.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "_repair_json"
+        "ai.modules.knowledge.json_repair.repair"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_repair_json",
+      "id": "src/ai/modules/knowledge/builder.py#_repair_json",
       "label": "Function",
       "name": "_repair_json",
       "parent": "",
       "signature": "def _repair_json(text: str, untrimmed: str) -> str:",
-      "description": "Attempts to parse the input text as JSON; if it fails, it iterates through candidates (trimmed and untrimmed) and uses json_repair to fix the structure, returning the repaired text if successful.",
+      "description": "Attempts to parse the provided text as JSON. If parsing fails, it iterates through the text and an untrimmed version of it, passing candidates to `json_repair`. If repair succeeds, it returns the repaired string; otherwise, it returns the original text.",
       "params": {
-        "text": "The text to validate/repair",
-        "untrimmed": "The untrimmed version of the text, used for partial recovery"
+        "text": "The text string to validate/repair.",
+        "untrimmed": "The version of the text starting from the first '{' to the end."
       },
-      "returns": "The valid JSON string, or the original text if repair fails",
+      "returns": "The valid JSON string, or the original text if repair fails.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "repair_json"
+        "ai.modules.knowledge.json_repair.repair"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#pin_source_path",
+      "id": "src/ai/modules/knowledge/builder.py#pin_source_path",
       "label": "Function",
       "name": "pin_source_path",
       "parent": "",
       "signature": "def pin_source_path(kind: str, text: str, rel: str) -> str:",
-      "description": "If the knowledge kind is 'symbols', this function parses the JSON output, ensures the 'source_path' field matches the expected format derived from the source file, and returns the updated JSON string.",
+      "description": "Ensures that the generated symbols JSON contains the correct `source_path` pointing to the file it was built from. If the existing `source_path` matches the expected path, the text is returned unchanged; otherwise, the path is updated in the JSON structure.",
       "params": {
-        "kind": "The knowledge kind",
-        "text": "The JSON text output",
-        "rel": "The source file's relative path"
+        "kind": "The knowledge kind ('symbols').",
+        "text": "The JSON string output from the LLM.",
+        "rel": "The relative path of the source file."
       },
-      "returns": "The JSON string with the source_path pinned correctly",
+      "returns": "The JSON string with the potentially updated `source_path`.",
       "raises": [],
-      "side_effects": "Mutates the JSON structure before returning it",
-      "calls": [],
+      "side_effects": "Mutates the JSON structure before returning it as a string.",
+      "calls": [
+        "json.loads",
+        "json.dumps"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_schema_error",
+      "id": "src/ai/modules/knowledge/builder.py#_schema_error",
       "label": "Function",
       "name": "_schema_error",
       "parent": "",
       "signature": "def _schema_error(e: Exception) -> str:",
-      "description": "Converts a Pydantic-like validation error object into a user-friendly string format, extracting the specific field and message.",
+      "description": "Converts a Pydantic validation error exception into a user-friendly string format, extracting the specific field path and error message.",
       "params": {
-        "e": "The exception object containing validation errors"
+        "e": "The exception object raised during schema validation."
       },
-      "returns": "A formatted string describing the schema error",
+      "returns": "A formatted string describing the validation error.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#validate_output",
+      "id": "src/ai/modules/knowledge/builder.py#validate_output",
       "label": "Function",
       "name": "validate_output",
       "parent": "",
       "signature": "def validate_output(kind: str, text: str) -> Optional[str]:",
-      "description": "Validates the LLM output against schema rules based on the knowledge kind. Returns None if valid, or a descriptive error string otherwise.",
+      "description": "Validates the LLM output based on the knowledge kind. For 'knowledge' and 'symbols', it checks for valid JSON structure and schema compliance using `looks_like_component` and `parse_component`/`parse_symbols`. For 'docs', it checks if the output contains at least 20 words.",
       "params": {
-        "kind": "The knowledge kind",
-        "text": "The output text"
+        "kind": "The knowledge kind ('docs', 'knowledge', or 'symbols').",
+        "text": "The generated text output."
       },
-      "returns": "None if valid, or an error string describing the validation failure",
+      "returns": "None if the output is valid, or a string describing the validation failure.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "looks_like_component",
-        "parse_component",
-        "parse_symbols"
+        "ai.modules.knowledge.schema.looks_like_component",
+        "ai.modules.knowledge.schema.parse_component",
+        "ai.modules.knowledge.schema.parse_symbols"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_sha",
+      "id": "src/ai/modules/knowledge/builder.py#_sha",
       "label": "Function",
       "name": "_sha",
       "parent": "",
       "signature": "def _sha(path: str) -> str:",
-      "description": "Calculates the SHA1 hash of a given file's contents.",
+      "description": "Calculates the SHA1 hash of a given file's content by reading it in chunks to handle large files efficiently.",
       "params": {
-        "path": "The path to the file"
+        "path": "The path to the file."
       },
-      "returns": "The hexadecimal SHA1 hash string",
+      "returns": "The hexadecimal SHA1 hash string of the file.",
       "raises": [],
-      "side_effects": "Reads the file from disk",
+      "side_effects": "Reads the file from disk.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#_IgnoredPaths",
+      "id": "src/ai/modules/knowledge/builder.py#_IgnoredPaths",
       "label": "Class",
       "name": "_IgnoredPaths",
       "parent": "",
       "signature": "class _IgnoredPaths(set):",
-      "description": "A custom set class that overrides the containment check to determine if a path is ignored by checking if any of its parent directories are listed in the ignore set.",
+      "description": "A custom set implementation designed to check if a given relative path is ignored by Git, considering both the exact path and any of its parent directories.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -592,142 +445,705 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder",
       "label": "Class",
       "name": "KnowledgeBuilder",
       "parent": "",
       "signature": "class KnowledgeBuilder:",
-      "description": "Orchestrates the generation of project knowledge artifacts by scanning source files, planning builds, executing LLM calls, and saving state.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "Reads/writes state files and source files; spawns external processes via git",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder.__init__",
-      "label": "Constructor",
-      "name": "KnowledgeBuilder.__init__",
-      "parent": "KnowledgeBuilder",
-      "signature": "def __init__(self, config: BuildConfig, llm: Any = None, llm_call: Optional[LLMCall] = None, on_progress: Optional[Callable[[Dict[str, Any]], None]] = None, cancel_event: Optional[threading.Event] = None, max_retries: int = 1):",
-      "description": "Initializes the builder with configuration, optional LLM interfaces, and callbacks for progress tracking and cancellation.",
+      "description": "Service that orchestrates the entire knowledge generation process for a project. It scans source files, determines their status (ok, outdated, missing), plans the build run, and executes LLM calls to generate documentation, component JSON, and symbol references.",
       "params": {
-        "config": "The BuildConfig object",
-        "llm": "The LLM instance",
-        "llm_call": "An optional pre-configured LLM call function",
-        "on_progress": "A callable to report build progress",
-        "cancel_event": "A threading.Event to signal cancellation",
-        "max_retries": "The maximum number of times to retry an LLM call"
+        "config": "The BuildConfig object holding project settings.",
+        "llm": "The LLM instance to use for generation.",
+        "llm_call": "An optional pre-configured LLMCall function.",
+        "on_progress": "A callable to report build progress.",
+        "cancel_event": "A threading.Event used to signal cancellation.",
+        "max_retries": "The maximum number of times to retry a failed LLM generation."
       },
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "default_llm_call"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder.scan",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.scan",
       "label": "Method",
       "name": "KnowledgeBuilder.scan",
       "parent": "KnowledgeBuilder",
       "signature": "def scan(self) -> List[str]:",
-      "description": "Scans the source root directory to find all relevant source files, filtering out ignored directories, binary files, and files exceeding the byte limit.",
-      "params": {},
-      "returns": "A sorted list of relative paths to files to be processed",
+      "description": "Scans the source root directory to find all relevant source files. It respects configured exclusions (SKIP_DIRS, IGNORED_FILES, IGNORED_SUFFIXES), filters by extension, checks file size and content limits, and excludes Git-ignored paths. It returns a sorted list of relative paths.",
+      "params": {
+        "self": "The instance of KnowledgeBuilder."
+      },
+      "returns": "A sorted list of relative paths to source files.",
       "raises": [],
-      "side_effects": "Reads the filesystem to list files",
+      "side_effects": "Reads the file system; populates self.config.full_name_targets.",
       "calls": [
-        "_git_ignored",
-        "_wanted",
-        "_mark_name_clashes"
+        "KnowledgeBuilder._git_ignored",
+        "KnowledgeBuilder._wanted",
+        "KnowledgeBuilder._mark_name_clashes"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder._wanted",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._wanted",
       "label": "Method",
       "name": "KnowledgeBuilder._wanted",
       "parent": "KnowledgeBuilder",
       "signature": "def _wanted(self, path: str) -> bool:",
-      "description": "Determines if a specific file path should be included in the scan based on configuration (extensions, size, binary status, and content checks).",
+      "description": "Determines if a given file path should be processed based on configuration. It checks if the file extension matches configured extensions (unless 'all' is set), and verifies that the file is not in ignored lists, is not binary, and does not exceed the maximum byte size or contain null bytes in its initial read.",
       "params": {
-        "path": "The absolute path of the file"
+        "path": "The absolute path to the file."
       },
-      "returns": "True if the file meets all inclusion criteria, False otherwise",
+      "returns": "True if the file meets all inclusion criteria, False otherwise.",
       "raises": [],
-      "side_effects": "Reads file size and reads the first 8KB of the file content",
+      "side_effects": "Reads file metadata and content.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder._git_ignored",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._git_ignored",
       "label": "Method",
       "name": "KnowledgeBuilder._git_ignored",
       "parent": "KnowledgeBuilder",
-      "signature": "def _git_ignored(self, root: str) -> set:",
-      "description": "Executes a git command to retrieve a set of root-relative paths that Git ignores, which are then wrapped in an _IgnoredPaths set for efficient checking.",
+      "signature": "def _git_ignored(root: str) -> set:",
+      "description": "Executes a git command to retrieve all files that are currently ignored by the repository configuration within the specified root directory. It returns a set of root-relative paths.",
       "params": {
-        "root": "The source root directory"
+        "root": "The root directory of the git repository."
       },
-      "returns": "A set of ignored paths",
+      "returns": "A set of paths relative to the root that Git ignores.",
       "raises": [
-        "RuntimeError if git command fails"
+        "RuntimeError if git command execution fails."
       ],
-      "side_effects": "Executes external git processes",
-      "calls": [],
+      "side_effects": "Executes external process calls to git.",
+      "calls": [
+        "subprocess.run"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder._mark_name_clashes",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._mark_name_clashes",
       "label": "Method",
       "name": "KnowledgeBuilder._mark_name_clashes",
       "parent": "KnowledgeBuilder",
       "signature": "def _mark_name_clashes(self, files: List[str]) -> None:",
-      "description": "Analyzes a list of files to identify any files that share the same name stem but differ only by extension, marking them as full-name targets in the configuration.",
+      "description": "Analyzes a list of source files to identify any files that share the same name stem (e.g., 'foo' in 'foo.ts' and 'foo.html'). It populates self.config.full_name_targets with the full relative paths of these conflicting files.",
       "params": {
-        "files": "List of relative file paths"
+        "files": "A list of relative paths to source files."
       },
-      "returns": "None",
+      "returns": "None.",
       "raises": [],
-      "side_effects": "Mutates self.config.full_name_targets",
+      "side_effects": "Mutates self.config.full_name_targets.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder.to_rel",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.to_rel",
       "label": "Method",
       "name": "KnowledgeBuilder.to_rel",
       "parent": "KnowledgeBuilder",
       "signature": "def to_rel(self, path: str) -> Optional[str]:",
-      "description": "Converts an absolute or project-relative path into a canonical source-root-relative path, checking if the file is wanted by the builder.",
+      "description": "Converts an input path (which might be absolute, project-relative, or @ROOT-relative) into a canonical, source-root-relative path. It checks if the resolved path is a file and if it meets the inclusion criteria defined by _wanted().",
       "params": {
-        "path": "The input path (absolute or relative)"
+        "path": "The input path string."
       },
-      "returns": "The source-root-relative path if valid and wanted, otherwise None",
+      "returns": "The source-root-relative path if valid, otherwise None.",
       "raises": [],
-      "side_effects": "Checks filesystem existence and file properties",
-      "calls": [
-        "_wanted"
-      ],
+      "side_effects": "Performs file system checks.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/src/ai/modules/knowledge/builder.py#KnowledgeBuilder._state",
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._state",
       "label": "Method",
       "name": "KnowledgeBuilder._state",
       "parent": "KnowledgeBuilder",
       "signature": "def _state(self, kind: str) -> Dict[str, Any]:",
-      "description": "Retrieves the state dictionary for a given knowledge kind, loading it from the state file if it exists, or initializing a new state.",
+      "description": "Retrieves or initializes the state dictionary for a given knowledge kind. It reads the state file from the kind's output directory; if the file doesn't exist or loading fails, it initializes a new state structure.",
       "params": {
-        "kind": "The knowledge kind"
+        "kind": "The knowledge kind ('docs', 'knowledge', or 'symbols')."
       },
-      "returns": "The state dictionary for that kind",
+      "returns": "The state dictionary for the specified kind.",
       "raises": [],
-      "side_effects": "Reads the state file from disk",
+      "side_effects": "Reads the state file from disk.",
       "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._save_state",
+      "label": "Method",
+      "name": "KnowledgeBuilder._save_state",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _save_state(self, kind: str) -> None:",
+      "description": "Persists the current state dictionary for a given knowledge kind to its corresponding state file. It writes to a temporary file first and then atomically replaces the original state file.",
+      "params": {
+        "kind": "The knowledge kind ('docs', 'knowledge', or 'symbols')."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Writes to the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.file_status",
+      "label": "Method",
+      "name": "KnowledgeBuilder.file_status",
+      "parent": "KnowledgeBuilder",
+      "signature": "def file_status(self, kind: str, rel: str) -> str:",
+      "description": "Checks the current status of a source file relative to a specific knowledge kind. It compares the stored SHA from the state file against the current SHA of the source file. It returns 'ok', 'missing', 'outdated', or 'error'.",
+      "params": {
+        "kind": "The knowledge kind to check.",
+        "rel": "The relative path of the source file."
+      },
+      "returns": "A string indicating the file status ('ok', 'missing', 'outdated', or 'error').",
+      "raises": [],
+      "side_effects": "Reads the state file and the source file from disk.",
+      "calls": [
+        "KnowledgeBuilder._sha"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.orphans",
+      "label": "Method",
+      "name": "KnowledgeBuilder.orphans",
+      "parent": "KnowledgeBuilder",
+      "signature": "def orphans(self) -> List[Tuple[str, str]]:",
+      "description": "Identifies generated outputs that no longer have a corresponding source file. It scans the output directories and compares the base name of the output file against the stems of files present in the source root, returning pairs of (kind, target_rel) for orphaned files.",
+      "params": {
+        "self": "The instance of KnowledgeBuilder."
+      },
+      "returns": "A sorted list of tuples, where each tuple is (kind, target_rel) for an orphaned output.",
+      "raises": [],
+      "side_effects": "Reads the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.prune",
+      "label": "Method",
+      "name": "KnowledgeBuilder.prune",
+      "parent": "KnowledgeBuilder",
+      "signature": "def prune(self) -> Dict[str, Any]:",
+      "description": "Removes outputs identified as orphans and updates the build state. It deletes the orphaned files from the output directory and removes the corresponding entries from the state file. It also cleans up empty subdirectories in the output structure.",
+      "params": {
+        "self": "The instance of KnowledgeBuilder."
+      },
+      "returns": "A dictionary summarizing the pruning operation, including removed items and a count.",
+      "raises": [],
+      "side_effects": "Deletes files and directories in the file system.",
+      "calls": [
+        "KnowledgeBuilder.orphans"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.git_changed",
+      "label": "Method",
+      "name": "KnowledgeBuilder.git_changed",
+      "parent": "KnowledgeBuilder",
+      "signature": "def git_changed(self, target: str = \"master\") -> List[str]:",
+      "description": "Uses git to determine which files have been modified since a specified target branch. It returns a list of source-root-relative paths for these changed files, after resolving them using self.to_rel().",
+      "params": {
+        "target": "The branch or commit to compare against (default: 'master')."
+      },
+      "returns": "A list of relative paths to files changed in the repository.",
+      "raises": [
+        "RuntimeError if the git diff command fails."
+      ],
+      "side_effects": "Executes external process calls to git.",
+      "calls": [
+        "subprocess.run",
+        "KnowledgeBuilder.to_rel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.plan",
+      "label": "Method",
+      "name": "KnowledgeBuilder.plan",
+      "parent": "KnowledgeBuilder",
+      "signature": "def plan(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, diff_target: str = \"master\") -> List[str]:",
+      "description": "Determines the final set of source files that need to be processed based on the specified mode. If 'diff' or 'files' is used, it uses git or the provided list. Otherwise, it scans all files and filters them based on their status ('missing', 'outdated') relative to the configured kinds.",
+      "params": {
+        "mode": "The build mode ('changed', 'all', 'diff[:branch]', etc.).",
+        "files": "An optional iterable of explicit files to process.",
+        "diff_target": "The target branch for 'diff' mode."
+      },
+      "returns": "A list of relative paths to files selected for processing.",
+      "raises": [
+        "ValueError if an unknown mode is provided."
+      ],
+      "side_effects": "Calls KnowledgeBuilder.scan() and KnowledgeBuilder.file_status().",
+      "calls": [
+        "KnowledgeBuilder.scan",
+        "KnowledgeBuilder.file_status",
+        "KnowledgeBuilder.to_rel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.status",
+      "label": "Method",
+      "name": "KnowledgeBuilder.status",
+      "parent": "KnowledgeBuilder",
+      "signature": "def status(self, limit: int = 20) -> Dict[str, Any]:",
+      "description": "Generates a comprehensive report on the project's knowledge coverage. It scans all source files and, for each configured kind, counts how many files are 'ok', 'missing', 'outdated', or 'error', listing a sample of the files in the latter three categories.",
+      "params": {
+        "limit": "The maximum number of files to list for each non-'ok' status."
+      },
+      "returns": "A dictionary summarizing the build status across all kinds.",
+      "raises": [],
+      "side_effects": "Reads the file system.",
+      "calls": [
+        "KnowledgeBuilder.scan",
+        "KnowledgeBuilder.file_status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.manifest",
+      "label": "Method",
+      "name": "KnowledgeBuilder.manifest",
+      "parent": "KnowledgeBuilder",
+      "signature": "def manifest(self, kind: str, files: List[str]) -> List[str]:",
+      "description": "Generates a list of manifest entries showing the mapping from the source file's relative path to its target output path for a given kind.",
+      "params": {
+        "kind": "The knowledge kind.",
+        "files": "A list of relative paths to the source files."
+      },
+      "returns": "A list of strings describing the source-to-target mappings.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "BuildConfig.target_rel"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.related_files",
+      "label": "Method",
+      "name": "KnowledgeBuilder.related_files",
+      "parent": "KnowledgeBuilder",
+      "signature": "def related_files(rel: str, source: str, files: List[str]) -> List[str]:",
+      "description": "Determines which other source files the given source file references. It checks for direct mentions of file stems or import statements within the source content, including the source file itself.",
+      "params": {
+        "rel": "The relative path of the current source file.",
+        "source": "The full content of the current source file.",
+        "files": "A list of all scanned source files."
+      },
+      "returns": "A list of relative paths to files that are referenced by the source.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._read_text",
+      "label": "Method",
+      "name": "_read_text",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _read_text(self, path: str) -> str:",
+      "description": "Reads the entire content of a file at the specified path using UTF-8 encoding with error replacement for unreadable characters.",
+      "params": {
+        "path": "The path to the file."
+      },
+      "returns": "The content of the file as a string.",
+      "raises": [],
+      "side_effects": "Reads the file from disk.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._template",
+      "label": "Method",
+      "name": "_template",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _template(self, name: str) -> str:",
+      "description": "Locates and reads a task template file. It searches in user-specific directories and a hardcoded repository assets directory for the template matching the provided name.",
+      "params": {
+        "name": "The name of the template task."
+      },
+      "returns": "The content of the found template file.",
+      "raises": [
+        "FileNotFoundError if the template cannot be found in any search path."
+      ],
+      "side_effects": "Reads files from disk.",
+      "calls": [
+        "ai.services.directory_manager.DirectoryManager.get_user_directory",
+        "ai.services.directory_manager.DirectoryManager.get_system_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._system_prompt",
+      "label": "Method",
+      "name": "_system_prompt",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _system_prompt(self) -> str:",
+      "description": "Locates and reads the system prompt template. It searches in the system-specific directory and a hardcoded repository assets directory for the system prompt file.",
+      "params": {},
+      "returns": "The content of the system prompt file.",
+      "raises": [],
+      "side_effects": "Reads files from disk.",
+      "calls": [
+        "ai.services.directory_manager.DirectoryManager.get_system_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.build_messages",
+      "label": "Method",
+      "name": "KnowledgeBuilder.build_messages",
+      "parent": "KnowledgeBuilder",
+      "signature": "def build_messages(self, kind: str, rel: str, files: List[str]) -> Tuple[List[Dict[str, str]], str]:",
+      "description": "Constructs the full set of messages and retrieves the system prompt required for an LLM call for a specific file and kind. It reads the source content, optionally prepends the documentation if the kind is JSON-based, and includes a manifest of related files.",
+      "params": {
+        "kind": "The knowledge kind being built.",
+        "rel": "The relative path of the source file.",
+        "files": "A list of all scanned source files."
+      },
+      "returns": "A tuple containing the list of messages and the system prompt string.",
+      "raises": [],
+      "side_effects": "Reads source and documentation files from disk.",
+      "calls": [
+        "KnowledgeBuilder._read_text",
+        "KnowledgeBuilder._system_prompt",
+        "KnowledgeBuilder._template",
+        "KnowledgeBuilder.manifest",
+        "KnowledgeBuilder.related_files"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.build_file",
+      "label": "Method",
+      "name": "KnowledgeBuilder.build_file",
+      "parent": "KnowledgeBuilder",
+      "signature": "def build_file(self, kind: str, rel: str, files: Optional[List[str]] = None) -> Optional[str]:",
+      "description": "Generates a single output for a file and kind by orchestrating the LLM call. It first checks context limits, then iteratively calls the LLM, cleaning and validating the output. If validation fails, it retries by appending an error message to the prompt. On success, it saves the output and updates the state.",
+      "params": {
+        "kind": "The knowledge kind to generate.",
+        "rel": "The relative path of the source file.",
+        "files": "Optional list of files to use for context."
+      },
+      "returns": "The error string if generation failed, or None if successful.",
+      "raises": [
+        "RuntimeError if no LLM is available."
+      ],
+      "side_effects": "Reads source/docs, calls LLM, writes output file, updates state file.",
+      "calls": [
+        "KnowledgeBuilder.build_messages",
+        "_context_limit",
+        "KnowledgeBuilder.llm_call",
+        "clean_output",
+        "validate_output",
+        "KnowledgeBuilder._save_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._limit",
+      "label": "Method",
+      "name": "_limit",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _limit(queue: List[str], max_files: Optional[int]) -> int:",
+      "description": "Calculates the effective number of files to process, returning the minimum of the requested maximum or the actual size of the queue.",
+      "params": {
+        "queue": "The list of files to process.",
+        "max_files": "The maximum number of files allowed."
+      },
+      "returns": "The number of files to process.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder._kinds_for",
+      "label": "Method",
+      "name": "_kinds_for",
+      "parent": "KnowledgeBuilder",
+      "signature": "def _kinds_for(self, rel: str, mode: str, explicit: bool, force: bool) -> List[str]:",
+      "description": "Determines which knowledge kinds should be built for a given file based on the current build mode. If forced, explicit, or in 'all'/'diff' mode, all kinds are built; otherwise, only kinds whose status is 'missing' or 'outdated' are built.",
+      "params": {
+        "rel": "The relative path of the source file.",
+        "mode": "The current build mode.",
+        "explicit": "Boolean indicating if files were explicitly provided.",
+        "force": "Boolean indicating if regeneration should be forced."
+      },
+      "returns": "A list of knowledge kinds to process for that file.",
+      "raises": [],
+      "side_effects": "Calls KnowledgeBuilder.file_status().",
+      "calls": [
+        "KnowledgeBuilder.file_status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.preview",
+      "label": "Method",
+      "name": "KnowledgeBuilder.preview",
+      "parent": "KnowledgeBuilder",
+      "signature": "def preview(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, diff_target: str = \"master\", force: bool = False) -> Dict[str, Any]:",
+      "description": "Simulates a full build run without invoking the LLM. It calculates the queue of files to process, determines the kinds for each, and checks the status of all files. It also reports on any orphaned outputs.",
+      "params": {
+        "mode": "The build mode to simulate.",
+        "files": "Optional iterable of explicit files to process.",
+        "max_files": "The maximum number of source files to simulate processing.",
+        "diff_target": "The target branch for 'diff' mode.",
+        "force": "If true, simulates building all kinds even if up to date."
+      },
+      "returns": "A dictionary containing the simulated build plan, including file statuses, planned calls, and orphaned outputs.",
+      "raises": [],
+      "side_effects": "Reads the file system.",
+      "calls": [
+        "KnowledgeBuilder.plan",
+        "KnowledgeBuilder._kinds_for",
+        "KnowledgeBuilder.orphans"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeBuilder.run",
+      "label": "Method",
+      "name": "KnowledgeBuilder.run",
+      "parent": "KnowledgeBuilder",
+      "signature": "def run(self, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, diff_target: str = \"master\", force: bool = False) -> Dict[str, Any]:",
+      "description": "Executes the full knowledge generation process. It first prunes stale outputs, then iterates through the planned files, building all required kinds sequentially (docs before knowledge). It reports on completed, failed, and remaining tasks.",
+      "params": {
+        "mode": "The build mode to use.",
+        "files": "Optional iterable of explicit files to generate.",
+        "max_files": "The maximum number of source files to process.",
+        "diff_target": "The target branch for 'diff' mode.",
+        "force": "If true, forces regeneration for all kinds."
+      },
+      "returns": "A dictionary summarizing the build run, including done, failed, remaining counts, and execution time.",
+      "raises": [],
+      "side_effects": "Reads/writes files, calls LLM, updates state.",
+      "calls": [
+        "KnowledgeBuilder.prune",
+        "KnowledgeBuilder.plan",
+        "KnowledgeBuilder._kinds_for",
+        "KnowledgeBuilder.build_file",
+        "KnowledgeBuilder.scan"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService",
+      "label": "Class",
+      "name": "KnowledgeService",
+      "parent": "",
+      "signature": "class KnowledgeService:",
+      "description": "A high-level service class that acts as the interface for external callers (CLI, agents). It manages the lifecycle of knowledge building by resolving configurations, running the KnowledgeBuilder, and registering/exporting the resulting knowledge.",
+      "params": {
+        "store": "The knowledge store instance.",
+        "registry": "The KnowledgeRegistry instance.",
+        "config": "An optional initial configuration object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.build_config",
+      "label": "Method",
+      "name": "KnowledgeService.build_config",
+      "parent": "KnowledgeService",
+      "signature": "def build_config(self, project: str, **overrides) -> BuildConfig:",
+      "description": "Resolves the complete BuildConfig for a given project by merging settings from overrides, the registry, and system defaults, using the logic from resolve_build_config.",
+      "params": {
+        "project": "The name of the project.",
+        "overrides": "Keyword arguments to override default configuration values."
+      },
+      "returns": "A BuildConfig object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "resolve_build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.status",
+      "label": "Method",
+      "name": "KnowledgeService.status",
+      "parent": "KnowledgeService",
+      "signature": "def status(self, project: str, **overrides) -> Dict[str, Any]:",
+      "description": "Returns the current knowledge status report for a specified project by initializing and running the KnowledgeBuilder's status method.",
+      "params": {
+        "project": "The name of the project.",
+        "overrides": "Keyword arguments to override configuration."
+      },
+      "returns": "A dictionary containing the project's knowledge status.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeBuilder.status",
+        "KnowledgeService.build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.preview",
+      "label": "Method",
+      "name": "KnowledgeService.preview",
+      "parent": "KnowledgeService",
+      "signature": "def preview(self, project: str, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, force: bool = False, diff_target: str = \"master\", **overrides) -> Dict[str, Any]:",
+      "description": "Simulates the build process for a project without calling the LLM. It uses KnowledgeBuilder.preview to estimate the workload and reports on potential orphans.",
+      "params": {
+        "project": "The name of the project.",
+        "mode": "The build mode to simulate.",
+        "files": "Optional iterable of explicit files to process.",
+        "max_files": "The maximum number of source files to simulate processing.",
+        "force": "If true, simulates building all kinds even if up to date.",
+        "diff_target": "The target branch for 'diff' mode.",
+        "overrides": "Keyword arguments to override configuration."
+      },
+      "returns": "A dictionary detailing the simulated build plan.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeBuilder.preview",
+        "KnowledgeService.build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.build",
+      "label": "Method",
+      "name": "KnowledgeService.build",
+      "parent": "KnowledgeService",
+      "signature": "def build(self, project: str, llm: Any = None, llm_call: Optional[LLMCall] = None, mode: str = \"changed\", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None, on_progress: Optional[Callable[[Dict[str, Any]], None]] = None, cancel_event: Optional[threading.Event] = None, force: bool = False, diff_target: str = \"master\", **overrides) -> Dict[str, Any]:",
+      "description": "Executes the full knowledge build for a project. It acquires a lock to ensure only one build runs at a time. It runs the KnowledgeBuilder, handles progress reporting, and upon completion, registers the outputs and exports them.",
+      "params": {
+        "project": "The name of the project.",
+        "llm": "The LLM instance to use.",
+        "llm_call": "An optional pre-configured LLMCall function.",
+        "mode": "The build mode.",
+        "files": "Optional iterable of explicit files to generate.",
+        "max_files": "The maximum number of source files to process.",
+        "on_progress": "A callable to report build progress.",
+        "cancel_event": "A threading.Event to allow external cancellation.",
+        "force": "If true, forces regeneration for all kinds.",
+        "diff_target": "The target branch for 'diff' mode.",
+        "overrides": "Keyword arguments to override configuration."
+      },
+      "returns": "A dictionary summarizing the build run.",
+      "raises": [
+        "RuntimeError if another build is already running."
+      ],
+      "side_effects": "Reads/writes files, calls LLM, updates registry and store.",
+      "calls": [
+        "KnowledgeService.build_config",
+        "KnowledgeBuilder.run",
+        "KnowledgeService.save_export",
+        "KnowledgeService.register_outputs",
+        "KnowledgeService._export"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.prune",
+      "label": "Method",
+      "name": "KnowledgeService.prune",
+      "parent": "KnowledgeService",
+      "signature": "def prune(self, project: str, **overrides) -> Dict[str, Any]:",
+      "description": "Removes stale outputs for a project without performing a full build. It uses KnowledgeBuilder.prune to clean up files, then re-registers the remaining outputs and updates the export directory.",
+      "params": {
+        "project": "The name of the project.",
+        "overrides": "Keyword arguments to override configuration."
+      },
+      "returns": "A dictionary summarizing the pruning operation.",
+      "raises": [
+        "RuntimeError if another build is already running."
+      ],
+      "side_effects": "Deletes files and directories in the file system.",
+      "calls": [
+        "KnowledgeBuilder.prune",
+        "KnowledgeService.register_outputs",
+        "KnowledgeService._export",
+        "KnowledgeService.build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.save_export",
+      "label": "Method",
+      "name": "KnowledgeService.save_export",
+      "parent": "KnowledgeService",
+      "signature": "def save_export(self, cfg: BuildConfig) -> None:",
+      "description": "Updates the project's configuration in the registry to remember the relative path of the export directory, or marks it as having no export directory.",
+      "params": {
+        "cfg": "The BuildConfig object."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates the KnowledgeRegistry state.",
+      "calls": [
+        "KnowledgeRegistry.set_build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.export",
+      "label": "Method",
+      "name": "KnowledgeService.export",
+      "parent": "KnowledgeService",
+      "signature": "def export(self, project: str, **overrides) -> Dict[str, Any]:",
+      "description": "Copies the current generated knowledge outputs from the kind directories into the configured export directory without triggering a build process.",
+      "params": {
+        "project": "The name of the project.",
+        "overrides": "Keyword arguments to override configuration."
+      },
+      "returns": "A dictionary detailing the file copy operation.",
+      "raises": [],
+      "side_effects": "Copies files in the file system.",
+      "calls": [
+        "KnowledgeService.build_config",
+        "KnowledgeService._export"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService._export",
+      "label": "Method",
+      "name": "_export",
+      "parent": "KnowledgeService",
+      "signature": "def _export(cfg: BuildConfig) -> Dict[str, Any]:",
+      "description": "Internal method that calls export_outputs to perform the actual file mirroring from the kind directories to the export directory, handling potential errors.",
+      "params": {
+        "cfg": "The BuildConfig object."
+      },
+      "returns": "A dictionary detailing the export operation, or an error dictionary.",
+      "raises": [],
+      "side_effects": "Copies files in the file system.",
+      "calls": [
+        "export_outputs"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/modules/knowledge/builder.py#KnowledgeService.register_outputs",
+      "label": "Method",
+      "name": "KnowledgeService.register_outputs",
+      "parent": "KnowledgeService",
+      "signature": "def register_outputs(self, cfg: BuildConfig) -> None:",
+      "description": "Registers the generated knowledge directories as sources within the project's registry and, if a store is provided, loads these new or updated sources into the knowledge store.",
+      "params": {
+        "cfg": "The BuildConfig object."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates the KnowledgeRegistry and potentially the knowledge store.",
+      "calls": [
+        "KnowledgeRegistry.add_sources",
+        "KnowledgeStore.add_source"
+      ],
       "docstring_drift": ""
     }
   ]

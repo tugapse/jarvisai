@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the public interface for the agent tools package, exposing core components necessary for defining and managing tools. It makes the `@tool` decorator, the `ToolCategory` contract, and `ToolCategoryError` available for consumption across the repository. Its primary role is to aggregate and expose the API surface of the tools subsystem."
+    "semantic_summary": "This module serves as the public API entry point for the agent tools package. It aggregates and exposes core components such as the `@tool` decorator, the `ToolCategory` contract, and `ToolCategoryError`. Its primary role is to centralize access to tool definition mechanisms, providing consumers with a unified interface for tool registration and categorization within the system."
   },
   "graph_edges": [
     {

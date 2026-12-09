@@ -7,14 +7,14 @@
       "name": "get_backend",
       "parent": "",
       "signature": "def get_backend(root: Optional[str] = None, platform: str = sys.platform) -> ServiceBackend:",
-      "description": "Determines and returns the correct platform-specific backend implementation for running the AI server as a background service. It checks the provided platform string; if it starts with \"linux\", it returns a SystemdUserBackend instance. If it is exactly \"win32\", it returns a WindowsTaskBackend instance initialized with the root path. Otherwise, it raises a ServiceError if the platform is unsupported.",
+      "description": "Determines and returns the correct platform-specific backend implementation for running the AI service. It checks the provided platform string; if it starts with \"linux\", it returns a SystemdUserBackend; if it is \"win32\", it returns a WindowsTaskBackend, otherwise it raises a ServiceError.",
       "params": {
-        "root": "Optional path for the WindowsTaskBackend initialization, defaults to None",
+        "root": "Optional root path for the service backend",
         "platform": "The operating system platform string, defaults to sys.platform"
       },
-      "returns": "An instance of ServiceBackend corresponding to the detected platform.",
+      "returns": "An instance of ServiceBackend",
       "raises": [
-        "ServiceError when the platform is not \"linux\" or \"win32\""
+        "ServiceError when the platform is not supported (i.e., not 'linux' or 'win32')"
       ],
       "side_effects": "",
       "calls": [

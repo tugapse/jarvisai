@@ -21,7 +21,7 @@
       "name": "STATE_NAME",
       "parent": "",
       "signature": "STATE_NAME = \"service.json\"",
-      "description": "The name of the state file used by the supervisor to track process IDs and status.",
+      "description": "The name of the state file used by the service supervisor to record status.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "LOG_MAX_BYTES",
       "parent": "",
       "signature": "LOG_MAX_BYTES = 5 * 1024 * 1024",
-      "description": "Defines the maximum size in bytes for the service log file before log rotation is triggered.",
+      "description": "Defines the maximum size of the service log file before log rotation occurs (5MB).",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "RESTART_DELAY",
       "parent": "",
       "signature": "RESTART_DELAY = 3",
-      "description": "Specifies the pause duration in seconds that the supervisor waits between attempts to restart the AI server after a crash.",
+      "description": "Controls the delay in seconds between server restarts upon a crash.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,7 +63,7 @@
       "name": "MAX_CRASHES",
       "parent": "",
       "signature": "MAX_CRASHES = 5",
-      "description": "Sets the maximum number of crashes allowed within the defined time window before the service supervisor gives up running the server.",
+      "description": "The maximum number of crashes allowed within the crash window before the service gives up.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -77,7 +77,7 @@
       "name": "CRASH_WINDOW",
       "parent": "",
       "signature": "CRASH_WINDOW = 120",
-      "description": "Defines the time window in seconds used to count consecutive crashes for the purpose of determining if the service should give up.",
+      "description": "Defines the time window in seconds used to count service crashes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -91,14 +91,14 @@
       "name": "ai_root",
       "parent": "",
       "signature": "def ai_root(root: Optional[str] = None, environ: Optional[Dict[str, str]] = None) -> str:",
-      "description": "Resolves the root directory for the AI service. It prioritizes a provided root, then checks the 'AI_ASSISTANT_DIRECTORY' environment variable, falling back to a default path in the user's home directory.",
+      "description": "Resolves the AI folder path, defaulting to the user's home directory's 'Ai' folder if no specific directory is provided via environment or argument.",
       "params": {
-        "root": "Optional string, an explicit root path to use",
-        "environ": "Optional dictionary representing the environment variables"
+        "root": "Optional path provided to specify the service root directory",
+        "environ": "Optional dictionary of environment variables to use"
       },
-      "returns": "The absolute path string of the resolved AI root directory",
+      "returns": "The absolute path to the resolved AI root directory",
       "raises": [],
-      "side_effects": "reads environment variables",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
@@ -108,11 +108,11 @@
       "name": "env_file",
       "parent": "",
       "signature": "def env_file(root: str) -> str:",
-      "description": "Constructs and returns the full file path to the service environment file located within the specified root directory structure.",
+      "description": "Constructs the full path to the service environment file located within the service root directory.",
       "params": {
         "root": "The root directory of the AI service"
       },
-      "returns": "The full path string to the service.env file",
+      "returns": "The file path to the service environment configuration",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -124,11 +124,11 @@
       "name": "logs_dir",
       "parent": "",
       "signature": "def logs_dir(root: str) -> str:",
-      "description": "Constructs and returns the full path to the system logs directory within the AI service root.",
+      "description": "Constructs the full path to the system logs directory within the service root.",
       "params": {
         "root": "The root directory of the AI service"
       },
-      "returns": "The full path string to the system/logs directory",
+      "returns": "The file path to the service logs directory",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -140,13 +140,13 @@
       "name": "read_env_file",
       "parent": "",
       "signature": "def read_env_file(path: str) -> Dict[str, str]:",
-      "description": "Reads environment variables from a specified file. It parses lines expecting 'KEY=VALUE' format, ignoring comments and malformed lines. It handles quoted values and 'export' prefixes.",
+      "description": "Reads key=value pairs from a specified environment file, supporting '#' comments, optional 'export' prefixes, and quoted values.",
       "params": {
         "path": "The path to the environment file to read"
       },
-      "returns": "A dictionary containing the parsed environment variables",
+      "returns": "A dictionary containing the loaded environment variables",
       "raises": [],
-      "side_effects": "reads the file system",
+      "side_effects": "reads the file system at the given path",
       "calls": [],
       "docstring_drift": ""
     },
@@ -156,19 +156,19 @@
       "name": "prepare",
       "parent": "",
       "signature": "def prepare(args, environ=None) -> None:",
-      "description": "Initializes the service environment by determining the AI root, setting the 'AI_ASSISTANT_DIRECTORY', merging environment variables from launcher settings and the service environment file, and then initiating the supervisor loop on Windows.",
+      "description": "Sets up the complete service environment by resolving the root directory, merging system environment variables, runtime environment variables from the launcher, and variables from the service-specific environment file.",
       "params": {
-        "args": "Arguments object containing service_root",
-        "environ": "Optional dictionary of environment variables"
+        "args": "Arguments object containing service_root configuration",
+        "environ": "Optional dictionary of environment variables to start with"
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "mutates the environment dictionary, reads files from disk",
+      "side_effects": "mutates the environment dictionary by adding/updating keys",
       "calls": [
         "ai_root",
-        "launcher.RUNTIME_ENV.items()",
+        "launcher.RUNTIME_ENV",
         "read_env_file",
-        "sys.exit"
+        "env_file"
       ],
       "docstring_drift": ""
     },
@@ -178,10 +178,10 @@
       "name": "rotate_log",
       "parent": "",
       "signature": "def rotate_log(path: str, max_bytes: int = LOG_MAX_BYTES) -> None:",
-      "description": "Checks the size of the specified log file. If it exceeds the maximum allowed bytes, it renames the current log file to include a '.1' suffix, effectively rotating it.",
+      "description": "Checks the size of the specified log file; if it exceeds the maximum byte limit, it renames the current log to include a '.1' extension.",
       "params": {
         "path": "The path to the log file",
-        "max_bytes": "The maximum size allowed before rotation (defaults to LOG_MAX_BYTES)"
+        "max_bytes": "The maximum size allowed before rotation"
       },
       "returns": "None",
       "raises": [],
@@ -195,12 +195,12 @@
       "name": "should_give_up",
       "parent": "",
       "signature": "def should_give_up(crash_times: List[float], now: float) -> bool:",
-      "description": "Determines if the service should terminate due to excessive failures. It checks if the count of crashes recorded within the last CRASH_WINDOW seconds meets or exceeds MAX_CRASHES.",
+      "description": "Determines if the service should cease attempting to restart by checking if the number of crashes within the defined time window meets or exceeds the maximum allowed crash count.",
       "params": {
         "crash_times": "A list of timestamps when crashes occurred",
         "now": "The current time timestamp"
       },
-      "returns": "True if the crash threshold is met, False otherwise",
+      "returns": "True if the crash threshold has been exceeded, False otherwise",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -212,18 +212,15 @@
       "name": "write_state",
       "parent": "",
       "signature": "def write_state(root: str, **state) -> None:",
-      "description": "Writes the current operational state of the supervisor or server process to the designated state file. This file records critical information like PIDs and start times.",
+      "description": "Writes the current operational state, such as process IDs and restart counts, to the service state JSON file.",
       "params": {
         "root": "The root directory of the AI service",
         "state": "Keyword arguments containing state data (e.g., supervisor_pid, server_pid)"
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "writes to the file system",
-      "calls": [
-        "logs_dir",
-        "json.dump"
-      ],
+      "side_effects": "writes to the file system at the state file path",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -232,13 +229,13 @@
       "name": "read_state",
       "parent": "",
       "signature": "def read_state(root: str) -> dict:",
-      "description": "Reads the operational state from the designated state file. It returns an empty dictionary if the file cannot be read or parsed.",
+      "description": "Reads and parses the service state JSON file from the designated logs directory, returning an empty dictionary if the file cannot be read or parsed.",
       "params": {
         "root": "The root directory of the AI service"
       },
-      "returns": "A dictionary containing the previously saved state, or an empty dictionary on failure",
+      "returns": "A dictionary containing the loaded service state",
       "raises": [],
-      "side_effects": "reads from the file system",
+      "side_effects": "reads the file system at the state file path",
       "calls": [],
       "docstring_drift": ""
     },
@@ -248,11 +245,11 @@
       "name": "_kill_on_close_job",
       "parent": "",
       "signature": "def _kill_on_close_job() -> Optional[callable]:",
-      "description": "Creates and configures a Windows job object. This object is designed to automatically terminate any processes assigned to it when the supervisor's handle is closed, ensuring proper cleanup of the server process.",
+      "description": "Creates and configures a Windows Job Object, which ensures that any processes assigned to it are terminated when the supervisor's handle closes.",
       "params": {},
-      "returns": "A function that assigns a process to the job object, or None if creation fails",
+      "returns": "A function that assigns a PID to the job object, or None if creation fails",
       "raises": [],
-      "side_effects": "interacts with the Windows kernel32 API to create job objects",
+      "side_effects": "interacts with the Windows kernel API to create and configure a job object",
       "calls": [],
       "docstring_drift": ""
     },
@@ -262,11 +259,11 @@
       "name": "_hide_console",
       "parent": "",
       "signature": "def _hide_console() -> None:",
-      "description": "Attempts to free the console window associated with the running process, which is necessary for the frozen executable to run without an visible console window upon logon.",
+      "description": "Attempts to free the console window associated with the running process, intended for use when the executable is run as a background service.",
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "modifies the process console state",
+      "side_effects": "modifies the process's console state via Windows API",
       "calls": [],
       "docstring_drift": ""
     },
@@ -276,29 +273,25 @@
       "name": "supervise",
       "parent": "",
       "signature": "def supervise(root: str, command: Optional[List[str]] = None, popen=subprocess.Popen, sleep=time.sleep, clock=time.monotonic, max_runs: Optional[int] = None) -> int:",
-      "description": "Manages the continuous lifecycle of the AI server process. It starts the server, waits for its exit, and if it crashes (non-zero exit code), it logs the crash, checks if the crash limit has been exceeded, and then waits for RESTART_DELAY before attempting to restart it, unless a clean shutdown (exit code 0) occurs.",
+      "description": "Manages the lifecycle of the AI server process by running it in a loop, restarting it automatically upon non-zero exit codes, and terminating the supervisor if the crash rate exceeds predefined limits or if a maximum run count is reached.",
       "params": {
         "root": "The root directory of the AI service",
-        "command": "Optional list of strings representing the command to execute the AI server",
-        "popen": "The function used to spawn the subprocess (defaults to subprocess.Popen)",
-        "sleep": "The function used to pause execution between restarts (defaults to time.sleep)",
-        "clock": "The monotonic clock function used for timing crash detection (defaults to time.monotonic)",
-        "max_runs": "Optional maximum number of times the server is allowed to run before giving up"
+        "command": "The command list to execute the AI server (defaults to launcher.server_command())",
+        "popen": "The subprocess.Popen function to use for process execution",
+        "sleep": "The time.sleep function to use for delays",
+        "clock": "The time.monotonic function to use for timing",
+        "max_runs": "An optional maximum number of times the server should be allowed to run"
       },
-      "returns": "The final exit code of the server process (0 for clean stop, non-zero for failure)",
+      "returns": "The final exit code of the supervisor loop (0 for clean shutdown, non-zero for failure)",
       "raises": [],
-      "side_effects": "spawns external processes, writes to log and state files, sleeps",
+      "side_effects": "spawns and manages external processes, writes to log and state files",
       "calls": [
-        "logs_dir",
         "rotate_log",
-        "launcher.server_command",
-        "sys.platform",
-        "_hide_console",
-        "_kill_on_close_job",
         "write_state",
-        "process.wait",
         "should_give_up",
-        "sleep"
+        "_kill_on_close_job",
+        "_hide_console",
+        "launcher.server_command"
       ],
       "docstring_drift": ""
     }

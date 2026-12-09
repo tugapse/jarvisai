@@ -2,12 +2,12 @@
   "source_path": "/ai/agents/llm_connector.py",
   "symbols": [
     {
-      "id": "/ai/agents/llm_connector.py#PARTIAL_STREAM_RETRIES",
+      "id": "ai/agents/llm_connector.py#PARTIAL_STREAM_RETRIES",
       "label": "Constant",
       "name": "PARTIAL_STREAM_RETRIES",
       "parent": "",
       "signature": "PARTIAL_STREAM_RETRIES = 2",
-      "description": "Defines the maximum number of whole-call retry attempts allowed when an LLM stream drops mid-response after output has started.",
+      "description": "Defines the maximum number of times a partial stream interruption will trigger a retry of the LLM call.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,56 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector",
+      "id": "ai/agents/llm_connector.py#DEFAULT_OUTPUT_NAME",
+      "label": "Constant",
+      "name": "DEFAULT_OUTPUT_NAME",
+      "parent": "",
+      "signature": "DEFAULT_OUTPUT_NAME = \"llm_output_active.md\"",
+      "description": "Specifies the default filename used when writing the LLM's output to the system logs directory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/llm_connector.py#_CALL_LOCKS_GUARD",
+      "label": "Variable",
+      "name": "_CALL_LOCKS_GUARD",
+      "parent": "",
+      "signature": "_CALL_LOCKS_GUARD = threading.Lock()",
+      "description": "A global lock used to guard access when initializing or retrieving the per-agent call lock on the LLM instance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/llm_connector.py#llm_call_lock",
+      "label": "Function",
+      "name": "llm_call_lock",
+      "parent": "",
+      "signature": "def llm_call_lock(llm: Any) -> \"threading.RLock\":",
+      "description": "Acquires or creates a reentrant lock specific to the provided LLM instance. This ensures that only one agent call modifies the shared state of the LLM object at a time.",
+      "params": {
+        "llm": "The LLM instance whose state needs to be protected during a call."
+      },
+      "returns": "A threading.RLock instance.",
+      "raises": [],
+      "side_effects": "Mutates the LLM instance by setting or retrieving its internal lock attribute.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/llm_connector.py#LLMConnector",
       "label": "Class",
       "name": "LLMConnector",
       "parent": "",
       "signature": "class LLMConnector:",
-      "description": "Service that bridges high-level agent execution with low-level LLM streaming calls. Loads prompt templates, injects dynamic agent tool and target rules, manages stream failures with whole-call retries, and delegates response parsing to format-specific response parsers.",
+      "description": "Manages the connection and communication interface with a Language Model (LLM). This class handles loading system prompts, configuring agent constraints, executing LLM calls for structured (XML) or raw text generation, and parsing the resulting responses using a dedicated parser.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,199 +74,221 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.__init__",
+      "id": "ai/agents/llm_connector.py#LLMConnector.__init__",
       "label": "Constructor",
       "name": "LLMConnector.__init__",
       "parent": "LLMConnector",
-      "signature": "def __init__(self, llm_instance: BaseModel, parameter_mode: str = \"xml\")",
-      "description": "Initializes the LLMConnector instance with a specified language model engine, response parser, and directory manager.",
+      "signature": "def __init__(self, llm_instance: BaseModel, parameter_mode: str = \"xml\"):",
+      "description": "Initializes the LLMConnector by setting up references to the LLM instance, initializing the response parser, and setting up internal state variables for the connection.",
       "params": {
-        "llm_instance": "an instance of BaseModel representing the underlying LLM engine",
-        "parameter_mode": "the communication mode parameter (defaults to 'xml')"
+        "llm_instance": "An instance of the BaseModel representing the LLM.",
+        "parameter_mode": "The mode for communication (e.g., \"xml\")."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "instantiates ResponseParser and DirectoryManager, initializes internal parser registry and callback state",
-      "calls": [
-        "ResponseParser",
-        "DirectoryManager"
-      ],
-      "docstring_drift": "The `parameter_mode` parameter is accepted during initialization but is never saved or used within the class."
+      "side_effects": "Initializes internal state attributes like self.parser, self.directory_manager, and self.output_name.",
+      "calls": [],
+      "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.get_context_limit",
+      "id": "ai/agents/llm_connector.py#LLMConnector.get_context_limit",
       "label": "Method",
       "name": "LLMConnector.get_context_limit",
       "parent": "LLMConnector",
-      "signature": "def get_context_limit(self) -> int",
-      "description": "Retrieves the maximum context window size in tokens supported by the underlying LLM instance.",
+      "signature": "def get_context_limit(self) -> int:",
+      "description": "Retrieves the maximum context window size supported by the LLM by accessing the token information stored in the LLM instance.",
       "params": {},
-      "returns": "the maximum context window token count as an integer",
+      "returns": "The maximum context window size as an integer.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.get_max_tokens",
+      "id": "ai/agents/llm_connector.py#LLMConnector.get_max_tokens",
       "label": "Method",
       "name": "LLMConnector.get_max_tokens",
       "parent": "LLMConnector",
-      "signature": "def get_max_tokens(self) -> int",
-      "description": "Retrieves the maximum output token count that the underlying LLM instance can generate in a single turn.",
+      "signature": "def get_max_tokens(self) -> int:",
+      "description": "Retrieves the maximum number of tokens the LLM is configured to generate in a single response.",
       "params": {},
-      "returns": "the maximum output token generation limit as an integer",
+      "returns": "The maximum output token count as an integer.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.send_request",
+      "id": "ai/agents/llm_connector.py#LLMConnector.send_request",
       "label": "Method",
       "name": "LLMConnector.send_request",
       "parent": "LLMConnector",
-      "signature": "def send_request(self, json_input: Dict[str, Any], system_prompt_path: str, agent_config: Optional[Dict[str, Any]] = None, response_format: str = response_format_module.DEFAULT_FORMAT) -> Dict[str, Any]",
-      "description": "Loads a system prompt, injects tool descriptions, target rules, and output rules, executes the LLM stream call, handles transient partial stream retries, and returns the parsed response dictionary.",
+      "signature": "def send_request(self, json_input: Dict[str, Any], system_prompt_path: str, agent_config: Optional[Dict[str, Any]] = None, response_format: str = response_format_module.DEFAULT_FORMAT) -> Dict[str, Any]:",
+      "description": "Sends a structured request to the LLM, expecting a response that will be parsed (typically XML). It loads the base system prompt, injects dynamic constraints from agent_config, executes the call, and then parses the result using the appropriate parser.",
       "params": {
-        "json_input": "dictionary containing context and data provided to the agent user message",
-        "system_prompt_path": "file path to the base system prompt file on disk",
-        "agent_config": "optional agent configuration dictionary containing tool definitions and allowed targets",
-        "response_format": "output format string (xml or plain) controlling rule injection and parser selection"
+        "json_input": "A dictionary containing the primary input context for the agent.",
+        "system_prompt_path": "The file path to the base system prompt.",
+        "agent_config": "Optional configuration dictionary containing tool definitions and allowed targets for the agent.",
+        "response_format": "Specifies the expected output format, either 'xml' or 'plain'."
       },
-      "returns": "a dictionary representing the parsed LLM output or a failure payload containing error details",
+      "returns": "A dictionary containing the parsed result from the LLM, including status and response.",
       "raises": [],
-      "side_effects": "reads prompt files from disk, mutates self.llm.system_prompt, logs warnings/errors",
+      "side_effects": "Reads the system prompt file from disk; potentially writes to the output file during execution.",
       "calls": [
-        "func.debug",
-        "func.error",
-        "LLMConnector.load_tools_descriptions",
-        "response_format_module.looks_xml_only",
-        "func.log",
-        "LLMConnector.load_system_prompt_agent_output_rules",
+        "self.load_tools_descriptions",
+        "self.load_system_prompt_agent_output_rules",
         "BaseModel.create_message",
-        "LLMConnector._execute_llm_call",
-        "LLMConnector._parser_for",
-        "ResponseParser.parse",
-        "func.out"
+        "self._execute_llm_call",
+        "self.parser.parse",
+        "self._parser_for"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.load_tools_descriptions",
+      "id": "ai/agents/llm_connector.py#LLMConnector.load_tools_descriptions",
       "label": "Method",
       "name": "LLMConnector.load_tools_descriptions",
       "parent": "LLMConnector",
-      "signature": "def load_tools_descriptions(self, agent_config)",
-      "description": "Constructs dynamic string constraints containing available tools and target options extracted from an agent configuration.",
+      "signature": "def load_tools_descriptions(self, agent_config):",
+      "description": "Generates a string containing dynamic constraints for the LLM, including available tools and allowed agent targets, based on the provided agent configuration.",
       "params": {
-        "agent_config": "agent configuration dictionary containing tool list, tool descriptions, allowed targets, and agent name"
+        "agent_config": "The configuration dictionary containing tool definitions and allowed targets."
       },
-      "returns": "a formatted dynamic constraint block string designed to replace the {{TOOLS}} placeholder",
+      "returns": "A string containing the formatted tool and target descriptions.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "LLMConnector.describe_targets"
+        "self.describe_targets"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.describe_targets",
+      "id": "ai/agents/llm_connector.py#LLMConnector.describe_targets",
       "label": "Method",
       "name": "LLMConnector.describe_targets",
       "parent": "LLMConnector",
-      "signature": "def describe_targets(allowed_targets, agent_name=None) -> str",
-      "description": "Generates a line-by-line description of allowed agent target options, identifying the agent's own name as SELF.",
+      "signature": "def describe_targets(allowed_targets, agent_name=None) -> str:",
+      "description": "Constructs a descriptive string detailing the allowed targets for the agent. It explicitly defines roles like SELF, USER, and STOP, and describes what happens when the agent hands off to another specified target.",
       "params": {
-        "allowed_targets": "list of allowed target strings (e.g., SELF, USER, STOP, or downstream agent names)",
-        "agent_name": "optional name of the current agent used to match SELF"
+        "allowed_targets": "A list of allowed target identifiers.",
+        "agent_name": "The name of the agent, used to identify 'SELF' uniquely."
       },
-      "returns": "a newline-delimited string describing target actions, defaulting to '- STOP' if empty",
+      "returns": "A string listing the descriptions for each allowed target.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector._parser_for",
+      "id": "ai/agents/llm_connector.py#LLMConnector._parser_for",
       "label": "Method",
       "name": "LLMConnector._parser_for",
       "parent": "LLMConnector",
-      "signature": "def _parser_for(self, fmt: str)",
-      "description": "Lazily creates and retrieves a cached response parser instance for the specified format key.",
+      "signature": "def _parser_for(self, fmt: str):",
+      "description": "Retrieves or creates a specific response parser instance based on the requested format string. It caches the parser instance within the instance's internal dictionary.",
       "params": {
-        "fmt": "the string identifier of the response format"
+        "fmt": "The format string ('xml' or 'plain') determining which parser to use."
       },
-      "returns": "a parser instance capable of parsing responses of the given format",
+      "returns": "An instance of the appropriate ResponseParser.",
       "raises": [],
-      "side_effects": "caches new parser instances in self._parsers dictionary",
-      "calls": [
-        "response_format_module.make_parser"
-      ],
+      "side_effects": "Mutates self._parsers dictionary by adding a new parser if the format is encountered for the first time.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.load_system_prompt_agent_output_rules",
+      "id": "ai/agents/llm_connector.py#LLMConnector.load_system_prompt_agent_output_rules",
       "label": "Method",
       "name": "LLMConnector.load_system_prompt_agent_output_rules",
       "parent": "LLMConnector",
-      "signature": "def load_system_prompt_agent_output_rules(self, system_content, fmt: str = \"xml\")",
-      "description": "Injects output format rules into system prompt content by replacing the {{AGENT_OUTPUT_RULES}} placeholder with content read from an injection file.",
+      "signature": "def load_system_prompt_agent_output_rules(self, system_content, fmt: str = \"xml\"):",
+      "description": "Injects specific agent output rules into the system prompt content by reading a rules file from the system directory corresponding to the requested format. If the file is not found, it proceeds without injecting rules.",
       "params": {
-        "system_content": "system prompt template string containing {{AGENT_OUTPUT_RULES}}",
-        "fmt": "format key string used to look up the rule filename (defaults to 'xml')"
+        "system_content": "The base system prompt content read from the file.",
+        "fmt": "The response format string, defaulting to 'xml'."
       },
-      "returns": "the system content string with format rules injected, or placeholder stripped if file is missing",
+      "returns": "The system content string with the agent output rules injected or replaced with an empty string.",
       "raises": [],
-      "side_effects": "reads injection files from disk",
+      "side_effects": "Reads a file from the filesystem if the corresponding rules file exists.",
       "calls": [
-        "DirectoryManager.get_system_dir",
-        "func.debug"
+        "DirectoryManager.get_system_dir"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector.send_raw_request",
+      "id": "ai/agents/llm_connector.py#LLMConnector.send_raw_request",
       "label": "Method",
       "name": "LLMConnector.send_raw_request",
       "parent": "LLMConnector",
-      "signature": "def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = \"\") -> str",
-      "description": "Sends instructions and context directly to the LLM and returns trimmed raw text, bypassing response format injection and parser logic.",
+      "signature": "def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = \"\") -> str:",
+      "description": "Executes a direct request to the LLM, bypassing structured parsing. It constructs messages using the provided system prompt and payload context/instruction, and returns the raw string output received from the LLM.",
       "params": {
-        "payload": "dictionary containing 'task_context' and 'instruction' fields",
-        "system_prompt": "optional custom system prompt string to prepend to the conversation"
+        "payload": "A dictionary containing 'task_context' and 'instruction'.",
+        "system_prompt": "The system prompt to use for this specific call, defaulting to an empty string."
       },
-      "returns": "the stripped raw text response from the LLM, or an empty string if an LLMAPIError occurs",
+      "returns": "The raw string response generated by the LLM, or an empty string if an error occurs.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Calls the LLM execution mechanism, which may write to a temporary file.",
       "calls": [
         "BaseModel.create_message",
-        "LLMConnector._execute_llm_call",
-        "func.error"
+        "self._execute_llm_call"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/llm_connector.py#LLMConnector._execute_llm_call",
+      "id": "ai/agents/llm_connector.py#LLMConnector.stop_generation",
+      "label": "Method",
+      "name": "LLMConnector.stop_generation",
+      "parent": "LLMConnector",
+      "signature": "def stop_generation(self) -> None:",
+      "description": "Attempts to halt the LLM generation process if this connector is currently the one active on the model. It checks for and sets the model's stop generation event.",
+      "params": {},
+      "returns": null,
+      "raises": [],
+      "side_effects": "Sets the stop generation event on the LLM instance if it exists and the connector is in an active call.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/llm_connector.py#LLMConnector._execute_llm_call",
       "label": "Method",
       "name": "LLMConnector._execute_llm_call",
       "parent": "LLMConnector",
-      "signature": "def _execute_llm_call(self, messages: List[Dict[str, str]]) -> str",
-      "description": "Executes streaming ask call with tool interception temporarily disabled, reads back generated text from a log file, and restores tool interception settings.",
+      "signature": "def _execute_llm_call(self, messages: List[Dict[str, str]]) -> str:",
+      "description": "Executes a single LLM call while ensuring thread safety using the global call lock. It sets the LLM's system prompt from the messages and manages the state of the connector during the call.",
       "params": {
-        "messages": "list of role/content message dictionaries to send to the LLM"
+        "messages": "A list of message dictionaries containing the conversation history."
       },
-      "returns": "the text output read back from disk, or an empty string on non-API execution errors",
+      "returns": "The raw string response generated by the LLM.",
       "raises": [
-        "LLMAPIError when an LLM API error occurs during ask execution"
+        "LLMAPIError when the underlying LLM call fails."
       ],
-      "side_effects": "temporarily toggles self.llm.intercept_tools, streams response output to disk file, removes file on general error",
+      "side_effects": "Mutates self.llm.system_prompt; sets and unsets self._in_call; acquires and releases the agent call lock.",
       "calls": [
-        "DirectoryManager.get_system_logs_directory",
-        "ask",
-        "func.error"
+        "llm_call_lock",
+        "self._generate"
       ],
-      "docstring_drift": "The docstring states it returns an empty string on error, but LLMAPIError exceptions are explicitly re-raised."
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/agents/llm_connector.py#LLMConnector._generate",
+      "label": "Method",
+      "name": "LLMConnector._generate",
+      "parent": "LLMConnector",
+      "signature": "def _generate(self, messages: List[Dict[str, str]]) -> str:",
+      "description": "Executes the LLM call using the external 'ask' function, directing the output to a temporary file for reliable retrieval. It temporarily disables tool interception during the call to ensure the full response is captured.",
+      "params": {
+        "messages": "A list of message dictionaries to send to the LLM."
+      },
+      "returns": "The content read from the output file, or an empty string if an error occurs during file reading or execution.",
+      "raises": [
+        "LLMAPIError when the underlying LLM call fails."
+      ],
+      "side_effects": "Writes the LLM output to a file in the system logs directory; temporarily modifies self.llm.intercept_tools.",
+      "calls": [
+        "ask",
+        "self.directory_manager.get_system_logs_directory"
+      ],
+      "docstring_drift": ""
     }
   ]
 }

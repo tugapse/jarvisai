@@ -1,0 +1,45 @@
+{
+  "component": {
+    "name": "image.py",
+    "source_path": "/ai/cli/image.py",
+    "doc_path": "/ai/cli/image.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the command-line interface for image generation via the Brain Server. It handles user input for prompts, models, and output configurations, orchestrating HTTP requests to a specified or local server endpoint. It manages the entire lifecycle from request construction to decoding base64 image data and saving PNG files to disk."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/cli/image.py",
+      "target": "/ai/cli/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/image.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/image.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/image.py",
+      "target": "/ai/services/server_control.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/image.py",
+      "target": "/ai/services/local_server.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "httpx"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides the CliConfig class, which is architecturally responsible for translating command-line arguments into runtime configuration values. It modifies a central ProgramConfig instance based on parsed arguments, handling overrides for model names, local server status, and system prompt paths. It ensures configuration integrity by validating file paths and setting global logging flags based on CLI input."
+    "semantic_summary": "This component, implemented in CliConfig, is responsible for translating command-line arguments into the central ProgramConfig object. It handles overrides for model configuration names, system prompt file paths (via --system or --system-file), and logging verbosity flags. Its primary role is to bootstrap the application's runtime settings based on user input before core logic execution."
   },
   "graph_edges": [
     {

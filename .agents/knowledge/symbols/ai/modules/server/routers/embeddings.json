@@ -1,0 +1,101 @@
+{
+  "source_path": "/ai/modules/server/routers/embeddings.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/routers/embeddings.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter()",
+      "description": "An instance of APIRouter used to mount API endpoints for embedding generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/embeddings.py#MAX_TEXTS",
+      "label": "Constant",
+      "name": "MAX_TEXTS",
+      "parent": "",
+      "signature": "MAX_TEXTS = 512",
+      "description": "Defines the maximum number of texts allowed in a single embedding request.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/embeddings.py#MAX_CHARS",
+      "label": "Constant",
+      "name": "MAX_CHARS",
+      "parent": "",
+      "signature": "MAX_CHARS = 2_000_000",
+      "description": "Defines the maximum total character count allowed across all texts in an embedding request.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/embeddings.py#RELAYED_HEADER",
+      "label": "Constant",
+      "name": "RELAYED_HEADER",
+      "parent": "",
+      "signature": "RELAYED_HEADER = \"x-jarvis-relayed\"",
+      "description": "The HTTP header key used to identify if a request has been relayed by a proxy.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/embeddings.py#EmbeddingRequest",
+      "label": "Class",
+      "name": "EmbeddingRequest",
+      "parent": "",
+      "signature": "class EmbeddingRequest(BaseModel):",
+      "description": "Represents the expected payload structure for an embedding request, containing the input text(s) and an optional model identifier.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/embeddings.py#embeddings",
+      "label": "Method",
+      "name": "embeddings",
+      "parent": "",
+      "signature": "async def embeddings(payload: EmbeddingRequest, request: Request):",
+      "description": "Handles POST requests to generate text embeddings. It validates the model against the default, checks input size constraints, retrieves the appropriate embedder, and executes the embedding generation asynchronously.",
+      "params": {
+        "payload": "The request body containing input text and optional model.",
+        "request": "The incoming HTTP request object, used to check for relay headers."
+      },
+      "returns": "A dictionary formatted in the OpenAI style containing the generated vectors, or an empty list if the input is empty.",
+      "raises": [
+        "HTTPException (400) if the requested model is not the default model.",
+        "HTTPException (413) if the number of texts or total characters exceeds defined limits.",
+        "HTTPException (503) if retrieving the embedder fails due to an ImportError.",
+        "HTTPException (508) if the request is relayed twice (infinite loop prevention).",
+        "HTTPException (502) if the embedder raises a RuntimeError during embedding."
+      ],
+      "side_effects": "Reads request headers; potentially calls external embedding provider via threadpool.",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.get_embedder",
+        "run_in_threadpool.run_in_threadpool"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

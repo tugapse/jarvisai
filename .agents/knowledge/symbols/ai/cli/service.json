@@ -2,12 +2,12 @@
   "source_path": "/ai/cli/service.py",
   "symbols": [
     {
-      "id": "/ai/cli/service.py#NAME",
-      "label": "Variable",
+      "id": "ai/cli/service.py#NAME",
+      "label": "Constant",
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"service\"",
-      "description": "A constant string identifying the service command.",
+      "description": "The name used for the service command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#HELP",
-      "label": "Variable",
+      "id": "ai/cli/service.py#HELP",
+      "label": "Constant",
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"Run the Brain Server as a background service: install, status, start/stop, disable, uninstall\"",
-      "description": "A constant string providing a brief description of the service command.",
+      "description": "A brief description of the service command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#DESCRIPTION",
-      "label": "Variable",
+      "id": "ai/cli/service.py#DESCRIPTION",
+      "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
       "signature": "DESCRIPTION = \"\"\"Keep the Brain Server running in the background, started with your session (or at boot). ...\"\"\"",
-      "description": "A constant string providing a detailed description of the service's function, including usage examples for various actions.",
+      "description": "A detailed description of the service's function, including usage examples for installation, status checks, and logging.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#DEFAULTS",
-      "label": "Variable",
+      "id": "ai/cli/service.py#DEFAULTS",
+      "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
       "signature": "DEFAULTS = {\"service_action\": None, \"service_boot\": False, \"service_no_start\": False, \"service_force\": False, \"service_print\": False, \"service_follow\": False, \"service_lines\": 100, \"service_run\": False, \"service_root\": None}",
-      "description": "A dictionary containing default values for command-line arguments used by the service command.",
+      "description": "A dictionary containing default values for command-line arguments.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#LEGACY",
-      "label": "Variable",
+      "id": "ai/cli/service.py#LEGACY",
+      "label": "Constant",
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {}",
-      "description": "A dictionary intended for storing legacy command definitions, currently empty.",
+      "description": "A dictionary intended for legacy configuration, currently empty.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,12 +72,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#ACTIONS",
-      "label": "Variable",
+      "id": "ai/cli/service.py#ACTIONS",
+      "label": "Constant",
       "name": "ACTIONS",
       "parent": "",
       "signature": "ACTIONS = ((\"status\", \"Is it installed and running, and is the server answering\"), (\"start\", \"Start it now\"), (\"stop\", \"Stop it now (autostart stays as it is)\"), (\"restart\", \"Restart it (e.g. after changing config.json)\"), (\"enable\", \"Turn autostart on and start it\"), (\"disable\", \"Stop it and turn autostart off (stays installed)\"), (\"uninstall\", \"Stop it and remove it\"))",
-      "description": "A tuple containing pairs of (action name, description) defining all supported service management commands.",
+      "description": "A tuple defining the available service actions and their corresponding help text.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,15 +86,15 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#register",
+      "id": "ai/cli/service.py#register",
       "label": "Function",
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the service command and its subcommands with the command-line parser.",
+      "description": "Registers the service command and its subcommands (install, status, logs, etc.) with the command-line parser.",
       "params": {
         "subparsers": "The command-line subparsers object.",
-        "parent": "The parent object for command registration."
+        "parent": "The parent parser object."
       },
       "returns": "",
       "raises": [],
@@ -106,14 +106,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#add_legacy",
+      "id": "ai/cli/service.py#add_legacy",
       "label": "Function",
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Placeholder function for adding legacy command definitions to the parser.",
+      "description": "A placeholder function intended to add legacy command definitions to the parser.",
       "params": {
-        "parser": "The command-line parser object."
+        "parser": "The parser object to which legacy commands should be added."
       },
       "returns": "",
       "raises": [],
@@ -122,174 +122,159 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#server_endpoint",
+      "id": "ai/cli/service.py#server_endpoint",
       "label": "Function",
       "name": "server_endpoint",
       "parent": "",
-      "signature": "def server_endpoint(root: str) -> str, int:",
-      "description": "Determines the network URL and port where the Brain Server is configured to be accessible from a client on the same machine by reading config.json.",
+      "signature": "def server_endpoint(root: str) -> tuple[str, int]:",
+      "description": "Determines the network address (URL and port) that a client should use to reach the configured Brain Server by reading config.json.",
       "params": {
-        "root": "The root directory of the AI assistant installation."
+        "root": "The root directory containing config.json."
       },
-      "returns": "A tuple containing the full URL string and the port number.",
+      "returns": "A tuple containing the server URL string and the port number.",
       "raises": [],
       "side_effects": "Reads config.json from the specified root directory.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#probe",
+      "id": "ai/cli/service.py#probe",
       "label": "Function",
       "name": "probe",
       "parent": "",
       "signature": "def probe(url: str, timeout: float = 2.0) -> Optional[dict]:",
-      "description": "Attempts to connect to the Brain Server's health endpoint to check if any server is actively answering.",
+      "description": "Checks if the Brain Server is actively answering on its configured health endpoint by making a network request.",
       "params": {
-        "url": "The base URL of the server to probe.",
-        "timeout": "The maximum time in seconds to wait for a response, defaults to 2.0."
+        "url": "The full URL of the server endpoint.",
+        "timeout": "The maximum time in seconds to wait for a response (default 2.0)."
       },
-      "returns": "A dictionary containing the health status if a server answers, or None if no server responds.",
+      "returns": "A dictionary containing the health status if the server answers, or None if the request fails.",
       "raises": [],
-      "side_effects": "Performs a network request to the specified URL.",
+      "side_effects": "Performs a network request to the server's health endpoint.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#describe_health",
+      "id": "ai/cli/service.py#describe_health",
       "label": "Function",
       "name": "describe_health",
       "parent": "",
       "signature": "def describe_health(health) -> str:",
-      "description": "Generates a human-readable string describing the server's health status based on the received health dictionary.",
+      "description": "Formats the health dictionary returned by probe into a human-readable status string, indicating if the server is online, standby, or has a loaded model.",
       "params": {
-        "health": "The health dictionary returned by probe()."
+        "health": "The health dictionary returned by probe."
       },
-      "returns": "A string describing the server's status (e.g., 'online, standby').",
+      "returns": "A string describing the server's current health state.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#server_engine_missing",
+      "id": "ai/cli/service.py#server_engine_missing",
       "label": "Function",
       "name": "server_engine_missing",
       "parent": "",
       "signature": "def server_engine_missing() -> bool:",
-      "description": "Checks the current Python environment to determine if necessary server engine libraries (fastapi, uvicorn) are installed.",
+      "description": "Checks the current Python environment to determine if required server dependencies (fastapi and uvicorn) are installed.",
       "params": {},
-      "returns": "True if required server engine components are missing, False otherwise.",
+      "returns": "True if either 'fastapi' or 'uvicorn' cannot be found, False otherwise.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#service_command",
+      "id": "ai/cli/service.py#service_command",
       "label": "Function",
       "name": "service_command",
       "parent": "",
       "signature": "def service_command(prog, args, directory_manager) -> None:",
-      "description": "Executes the primary service command based on the provided action. It determines the appropriate service backend, handles installation, status checks, logging, and service lifecycle operations.",
+      "description": "Manages the service definition based on the provided action. It retrieves the service backend, handles printing the unit definition, checks availability, and executes actions like logging, status reporting, installation, or uninstallation.",
       "params": {
         "prog": "The program name.",
         "args": "The parsed command-line arguments.",
-        "directory_manager": "The object responsible for managing directory paths."
+        "directory_manager": "The manager responsible for determining the root directory."
       },
-      "returns": "None",
+      "returns": "None.",
       "raises": [
-        "ServiceError when service management is unavailable or an operation fails."
+        "ServiceError when the service management operation fails."
       ],
-      "side_effects": "Interacts with the system service manager (systemd/Task Scheduler), reads configuration, and prints output to stdout/stderr.",
+      "side_effects": "Interacts with the service backend to manage system services, prints output to stdout/stderr, and exits the process.",
       "calls": [
         "ai.system_service.get_backend",
         "ai.system_service.runner.env_file",
         "ai.system_service.runner.read_env_file",
         "ai.system_service.launcher.service_launch",
-        "ai.system_service.launcher.backend.render",
-        "ai.system_service.launcher.backend.available",
-        "ai.system_service.launcher.backend.logs",
-        "ai.system_service.launcher.backend.status",
-        "ai.system_service.launcher.backend.uninstall",
-        "ai.system_service.launcher.backend.install",
-        "ai.cli.functions.out",
-        "ai.cli.functions.error",
-        "ai.color.Color.render"
+        "ai.functions.out",
+        "ai.functions.error",
+        "ai.color.Color.render",
+        "ai.system_service.backend.available",
+        "ai.system_service.backend.logs",
+        "ai.system_service.backend.status",
+        "ai.system_service.backend.uninstall",
+        "ai.system_service.backend.render",
+        "ai.system_service.backend.start",
+        "ai.system_service.backend.stop",
+        "ai.cli.service.server_endpoint",
+        "ai/system_service/launcher.missing_env_vars"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#_install",
+      "id": "ai/cli/service.py#_install",
       "label": "Function",
       "name": "_install",
       "parent": "",
       "signature": "def _install(func, Color, backend, status, args, root, url, port, missing_env_vars, service_launch, runner):",
-      "description": "Handles the installation process for the service. It first checks for existing installations and engine dependencies, stops any active service, installs the service definition, and optionally starts it, while also checking for environment variable discrepancies.",
+      "description": "Handles the installation process for the service. It first checks if the service is already installed (and respects --force), checks for missing server engine dependencies, stops the service if active, generates the launch configuration, installs the service via the backend, and finally starts it if not explicitly prevented or if a server isn't already running.",
       "params": {
-        "func": "Function for outputting messages.",
-        "Color": "Color formatting utility.",
+        "func": "The function used for outputting messages.",
+        "Color": "The color utility object.",
         "backend": "The service backend instance.",
         "status": "The current service status object.",
         "args": "The parsed command-line arguments.",
-        "root": "The root directory of the AI assistant installation.",
+        "root": "The root directory.",
         "url": "The server endpoint URL.",
         "port": "The server endpoint port.",
         "missing_env_vars": "Function to check for missing environment variables.",
-        "service_launch": "Function to create the service launch object.",
+        "service_launch": "Function to generate the service launch configuration.",
         "runner": "The runner object for environment file operations."
       },
-      "returns": "None",
+      "returns": "",
       "raises": [],
-      "side_effects": "Writes service definition to the system/task scheduler, potentially stops and starts the service.",
+      "side_effects": "Installs the service definition on the operating system, potentially stops the existing service, and modifies the environment file if necessary.",
       "calls": [
-        "ai.system_service.get_backend.stop",
-        "ai.system_service.launcher.backend.install",
-        "ai.cli.functions.out",
-        "ai.cli.functions.error",
-        "ai.system_service.launcher.backend.start",
+        "ai.system_service.backend.stop",
+        "ai.system_service.backend.install",
+        "ai.cli.service.probe",
         "ai.system_service.runner.env_file",
         "ai.system_service.runner.read_env_file",
-        "ai.system_service.launcher.missing_env_vars"
+        "ai/system_service/launcher.missing_env_vars"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/service.py#_print_status",
+      "id": "ai/cli/service.py#_print_status",
       "label": "Function",
       "name": "_print_status",
       "parent": "",
       "signature": "def _print_status(func, Color, backend, status, url):",
-      "description": "Prints a detailed, formatted summary of the current service status, including whether it is installed, active, and whether the server is reachable via the configured endpoint.",
+      "description": "Prints a comprehensive status report of the JARVIS service. It first checks if the service is installed; if not, it reports that and checks if any other server is answering. If installed, it displays the service's state, autostart status, PID, and server health, including details from the service status object.",
       "params": {
-        "func": "Function for outputting messages.",
-        "Color": "Color formatting utility.",
+        "func": "The function used for outputting messages.",
+        "Color": "The color utility object.",
         "backend": "The service backend instance.",
         "status": "The current service status object.",
         "url": "The server endpoint URL."
       },
-      "returns": "None",
-      "raises": [],
-      "side_effects": "Prints status information to standard output.",
-      "calls": [
-        "ai.cli.functions.out",
-        "ai.cli.functions.error",
-        "ai.cli.service.probe",
-        "ai.cli.service.describe_health"
-      ],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/cli/service.py#MAINTENANCE",
-      "label": "Variable",
-      "name": "MAINTENANCE",
-      "parent": "",
-      "signature": "MAINTENANCE = (service_command,)",
-      "description": "A tuple listing functions that require maintenance or updates.",
-      "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "ai.cli.service.probe",
+        "ai/cli/service.describe_health"
+      ],
       "docstring_drift": ""
     }
   ]

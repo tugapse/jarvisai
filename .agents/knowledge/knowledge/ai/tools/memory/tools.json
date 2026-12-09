@@ -1,0 +1,39 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/memory/tools.py",
+    "doc_path": "/ai/tools/memory/tools.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides a service layer for managing an agent's long-term memory, acting as a wrapper around a persistent ChromaDB vector store instance. It exposes three primary functions: querying existing memories, storing new facts or decisions, and triggering a reflection cycle to archive recent learning. It enforces checks to ensure the underlying vector memory is initialized before any operation can proceed, providing structured success or failure responses.",
+    "semantic_summary": "This component provides a service layer for managing an agent's long-term memory, acting as a wrapper around a persistent ChromaDB vector store instance. It exposes three primary functions: querying existing memories, storing new facts or decisions, and triggering a reflection cycle to archive recent learning. It enforces checks to ensure the underlying vector memory is initialized before any operation can proceed, providing structured success or failure responses."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/memory/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/memory/tools.py",
+      "target": "/ai/tools/category.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/memory/tools.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/memory/tools.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

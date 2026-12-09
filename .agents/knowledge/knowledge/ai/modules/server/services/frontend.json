@@ -6,14 +6,9 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the primary logic for determining which web frontend version to serve, implementing a strict priority resolution order: local directory, pinned cache version, bundled archive, legacy directory, or none. It manages the lifecycle of frontend assets, including safely extracting archives, validating versions, and pruning old cached versions based on configuration settings. The core functionality revolves around the `resolve` method which orchestrates this multi-stage selection process."
+    "semantic_summary": "This service component is responsible for determining which version of the web frontend should be served to the client. It implements a strict priority resolution logic, checking local directories, pinned cache versions, bundled archives, and finally a legacy directory. It manages the extraction and caching of frontend builds, ensuring version integrity and performing cache pruning based on configuration settings."
   },
   "graph_edges": [
-    {
-      "source": "/ai/modules/server/services/frontend.py",
-      "target": "/ai/modules/server/services/frontend.json",
-      "relation": "imports"
-    },
     {
       "source": "/ai/modules/server/services/frontend.py",
       "target": "/ai/config.json",
@@ -31,12 +26,10 @@
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "SERVER_FRONTEND_DIR",
-      "SERVER_FRONTEND_VERSION"
-    ],
+    "environment_variables": [],
     "external_dependencies": [
       "json",
+      "os",
       "shutil",
       "tarfile",
       "tempfile",

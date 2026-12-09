@@ -7,7 +7,7 @@
       "name": "router",
       "parent": "",
       "signature": "router = APIRouter()",
-      "description": "An instance of APIRouter used to group and define RESTful API endpoints for session management.",
+      "description": "An instance of APIRouter used to define and group RESTful API endpoints for session management.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -19,22 +19,22 @@
       "id": "/ai/modules/server/routers/sessions.py#get_sessions",
       "label": "Method",
       "name": "get_sessions",
-      "parent": "",
+      "parent": "router",
       "signature": "async def get_sessions(request: Request, session_folder: Optional[str] = None)",
-      "description": "Retrieves a list of saved sessions, optionally filtering them by a specified sub-folder. It first checks if the session manager is configured in the application state, then fetches sessions, filters them based on user visibility, and returns the list.",
+      "description": "Retrieves a list of saved sessions, optionally filtering them by a specified sub-folder. It first verifies that the session manager is configured in the application state, then loads sessions and filters them based on the user's visibility permissions before returning the list.",
       "params": {
         "request": "The FastAPI Request object containing application state.",
-        "session_folder": "Optional path to filter sessions by sub-folder."
+        "session_folder": "Optional path used to filter sessions by a sub-folder."
       },
       "returns": "A dictionary containing the list of visible sessions.",
       "raises": [
         "HTTPException (500) if the session manager is not configured.",
-        "HTTPException (500) if an error occurs while loading sessions."
+        "HTTPException (500) if loading sessions fails due to an internal error."
       ],
-      "side_effects": "Reads the application state for the session manager and calls client_access._viewer to determine user context.",
+      "side_effects": "Reads the application state for the session manager and calls the session manager to list sessions.",
       "calls": [
         "session_manager.list_sessions",
-        "_viewer"
+        "_viewer.can_see"
       ],
       "docstring_drift": ""
     },
@@ -42,23 +42,23 @@
       "id": "/ai/modules/server/routers/sessions.py#get_session_content",
       "label": "Method",
       "name": "get_session_content",
-      "parent": "",
+      "parent": "router",
       "signature": "async def get_session_content(request: Request, session_path: str)",
-      "description": "Retrieves the complete content of a specific session identified by its path. It verifies if the requesting user has permission to view the session before returning the content, stripping the owner information.",
+      "description": "Retrieves the full content of a specific saved session identified by its path. It checks for session manager configuration, loads the session content, and verifies the requesting user's permission to view the session before returning the content without the owner field.",
       "params": {
-        "request": "The FastAPI Request object.",
+        "request": "The FastAPI Request object containing application state.",
         "session_path": "The full path to the session file."
       },
       "returns": "The content dictionary of the session.",
       "raises": [
         "HTTPException (404) if the session is not found.",
         "HTTPException (400) if the provided path is invalid.",
-        "HTTPException (500) if an unexpected loading error occurs."
+        "HTTPException (500) if loading the session fails due to an internal error."
       ],
-      "side_effects": "Reads the session content from storage via session_manager.load_session and checks access via _viewer.",
+      "side_effects": "Reads the application state for the session manager and calls the session manager to load a session.",
       "calls": [
         "session_manager.load_session",
-        "_viewer"
+        "_viewer.can_see"
       ],
       "docstring_drift": ""
     },
@@ -66,23 +66,23 @@
       "id": "/ai/modules/server/routers/sessions.py#update_session_title",
       "label": "Method",
       "name": "update_session_title",
-      "parent": "",
+      "parent": "router",
       "signature": "async def update_session_title(request: Request, session_path: str, payload: UpdateSessionRequest)",
-      "description": "Updates only the title of an existing session identified by its path. It requires the session manager to be configured and validates that a session title is provided in the request payload.",
+      "description": "Updates only the title of an existing session identified by its path. It first ensures the session manager is configured, extracts the title from the payload, and then calls the session manager to perform the update, handling various potential errors.",
       "params": {
-        "request": "The FastAPI Request object.",
+        "request": "The FastAPI Request object containing application state.",
         "session_path": "The path of the session to update.",
         "payload": "The request body containing the new session title."
       },
       "returns": "The result returned by the session manager upon successful title update.",
       "raises": [
         "HTTPException (500) if the session manager is not configured.",
-        "HTTPException (400) if 'session_title' is missing in the request.",
+        "HTTPException (400) if 'session_title' is missing in the request payload.",
         "HTTPException (404) if the session is not found.",
         "HTTPException (400) if the path is invalid.",
-        "HTTPException (500) if the update fails for other reasons."
+        "HTTPException (500) if the update fails due to an internal error."
       ],
-      "side_effects": "Calls session_manager.update_session_title to persist the title change.",
+      "side_effects": "Reads the application state for the session manager and calls the session manager to update the title.",
       "calls": [
         "session_manager.update_session_title"
       ],
@@ -92,24 +92,24 @@
       "id": "/ai/modules/server/routers/sessions.py#update_session_content",
       "label": "Method",
       "name": "update_session_content",
-      "parent": "",
+      "parent": "router",
       "signature": "async def update_session_content(request: Request, session_path: str, payload: UpdateSessionRequest)",
-      "description": "Overwrites the entire content of a specified session path. It validates the incoming content, ensuring it is either a list of valid message dictionaries or a dictionary containing a 'messages' list. It optionally merges a session title if provided.",
+      "description": "Overwrites the entire content of a session identified by its path. It validates the incoming content payload, ensuring it adheres to specific structural rules (either a dict with a 'messages' list or a list of valid message dicts), merges the title if present, and then calls the session manager to persist the changes.",
       "params": {
-        "request": "The FastAPI Request object.",
+        "request": "The FastAPI Request object containing application state.",
         "session_path": "The path of the session to update.",
         "payload": "The request body containing the new session content."
       },
       "returns": "A success message dictionary upon successful update.",
       "raises": [
         "HTTPException (500) if the session manager is not configured.",
-        "HTTPException (400) if 'session_content' is missing.",
-        "HTTPException (400) if the content structure is invalid (e.g., missing 'role' or 'content' in list items, or not a dict with 'messages' list).",
+        "HTTPException (400) if 'session_content' is missing in the request payload.",
+        "HTTPException (400) if the content structure is invalid (not a dict with 'messages' list, or not a list of valid messages).",
         "HTTPException (404) if the session is not found.",
         "HTTPException (400) if the path is invalid.",
-        "HTTPException (500) if the update fails for other reasons."
+        "HTTPException (500) if the update fails due to an internal error."
       ],
-      "side_effects": "Mutates the content structure based on validation rules and calls session_manager.update_session_content to persist the changes.",
+      "side_effects": "Reads the application state for the session manager and calls the session manager to update the content.",
       "calls": [
         "session_manager.update_session_content"
       ],
@@ -119,21 +119,21 @@
       "id": "/ai/modules/server/routers/sessions.py#delete_session",
       "label": "Method",
       "name": "delete_session",
-      "parent": "",
+      "parent": "router",
       "signature": "async def delete_session(request: Request, session_path: str)",
-      "description": "Deletes a specific session file identified by its path. It first verifies that the session manager is configured and then calls the manager's delete method, handling potential not found or invalid path errors.",
+      "description": "Deletes a specific session file identified by its path. It first checks for session manager configuration, then delegates the deletion request to the session manager, returning a success status or mapping specific errors.",
       "params": {
-        "request": "The FastAPI Request object.",
+        "request": "The FastAPI Request object containing application state.",
         "session_path": "The path of the session to delete."
       },
       "returns": "A success status message dictionary upon successful deletion.",
       "raises": [
         "HTTPException (500) if the session manager is not configured.",
         "HTTPException (404) if the session is not found.",
-        "HTTPException (400) if the path is invalid.",
-        "HTTPException (500) if the deletion fails for other reasons."
+        "HTTPException (400) if the provided path is invalid.",
+        "HTTPException (500) if the deletion fails due to an internal error."
       ],
-      "side_effects": "Calls session_manager.delete_session to remove the session file.",
+      "side_effects": "Reads the application state for the session manager and calls the session manager to delete a session.",
       "calls": [
         "session_manager.delete_session"
       ],

@@ -1,0 +1,45 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/knowledge/tools.py",
+    "doc_path": "/ai/tools/knowledge/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module encapsulates the KnowledgeTools class, which provides an interface for agents to interact with a centralized KnowledgeStore. It exposes tools for searching the knowledge base by semantic meaning, retrieving detailed component structures, and navigating dependency graphs. It also manages the ingestion and updating of the knowledge base from source files, ensuring context is maintained via thread-local scope management."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/knowledge/tools.py",
+      "target": "/ai/modules/knowledge/project_paths.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/knowledge/tools.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/knowledge/tools.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/knowledge/tools.py",
+      "target": "/ai/modules/knowledge/sources.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/knowledge/tools.py",
+      "target": "/ai/modules/knowledge/builder.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "threading"
+    ],
+    "has_side_effects": true
+  }
+}

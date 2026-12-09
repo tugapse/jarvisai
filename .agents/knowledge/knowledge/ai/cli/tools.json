@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the command-line interface entry point for managing user-defined agent tools. Its primary role is to generate skeleton Python files for new tools based on user input via the 'ai tools create NAME' command. It handles name sanitization, directory path resolution, and file creation, relying on other modules for structural definitions and I/O operations."
+    "semantic_summary": "This component serves as the CLI interface for managing user-defined agent tools. It provides functionality to register commands and specifically implements a 'create' subcommand that generates boilerplate Python skeleton files for new tools. It handles input validation, directory management, and file writing to establish a new tool structure within the user tools directory."
   },
   "graph_edges": [
     {
@@ -32,11 +32,6 @@
     {
       "source": "/ai/cli/tools.py",
       "target": "/ai/tools/base.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/cli/tools.py",
-      "target": "/ai/tools/category.py",
       "relation": "imports"
     }
   ],

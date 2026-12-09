@@ -6,12 +6,17 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as a specialized Markdown-to-ANSI renderer, translating raw text output from AI models into displayable, styled strings for a chat UI. It handles complex formatting elements including fenced code blocks (using pygments), tables, headings, bulleted/numbered lists, and inline styling. Its primary role is presentation logic, ensuring text is word-wrapped while preserving ANSI color codes and structural integrity."
+    "semantic_summary": "This module functions as a specialized Markdown-to-ANSI renderer, translating raw text output from AI models into styled lines suitable for a terminal chat interface. It handles complex formatting elements including fenced code blocks (using pygments), tables, headings, bulleted/numbered lists, and inline styling like bold, italics, and links. Its core logic involves iterating through source lines and applying specific regex-based rendering pipelines to ensure proper terminal display and word wrapping."
   },
   "graph_edges": [
     {
       "source": "/ai/agents/chat_ui/markdown.py",
       "target": "/ai/agents/terminal_ui.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/chat_ui/markdown.py",
+      "target": "/ai/__init__.py",
       "relation": "imports"
     }
   ],

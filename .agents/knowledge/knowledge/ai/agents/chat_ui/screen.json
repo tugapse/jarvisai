@@ -6,23 +6,20 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module provides low-level utilities for managing terminal interaction within a chat UI context. It implements context managers like `alt_screen` to safely switch to and restore the terminal's alternate screen, and `capture_output` to redirect stdout/stderr to a callback. It also includes `_FdCapture` for capturing native file descriptor output, ensuring robust state management for TUI applications."
+    "semantic_summary": "This module provides low-level utilities for managing terminal interaction within a chat UI context. It implements context managers to handle entering and restoring the terminal's alternate screen mode, ensuring clean state restoration even upon exceptions. It also offers mechanisms to capture all standard output and standard error streams, including native file descriptor output, redirecting them to a callback function for processing."
   },
   "graph_edges": [
     {
       "source": "/ai/agents/chat_ui/screen.py",
       "target": "/ai/config.py",
-      "relation": "depends_on"
+      "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [
-      "typing",
-      "contextlib",
-      "io",
-      "threading",
-      "codecs"
+      "prompt_toolkit",
+      "ctypes"
     ],
     "has_side_effects": true
   }

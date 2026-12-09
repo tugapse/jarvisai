@@ -1,0 +1,21 @@
+{
+  "source_path": "/ai/core/images/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/core/images/__init__.py#",
+      "label": "Function",
+      "name": "__init__",
+      "parent": "",
+      "signature": "",
+      "description": "This module serves as the entry point for image generation capabilities, managing the interaction with diffusion models like Z-Image and FLUX.2 via `stable-diffusion.cpp`. It orchestrates the image generation flow by ensuring GPU availability, loading/unloading models, and running the generation process in a dedicated child process to isolate failures.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Manages GPU resource allocation and spawns a child process for image generation.",
+      "calls": [
+        "BrainHub.generate_image"
+      ],
+      "docstring_drift": "The documentation implies this file is the entry point for triggering requests, but the code itself is empty, suggesting the actual logic resides elsewhere or is implicitly handled by the module structure."
+    }
+  ]
+}

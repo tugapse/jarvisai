@@ -1,52 +1,55 @@
 # KnowledgeBuildService (`src/ai/modules/server/services/knowledge_builds.py`)
 
-This file manages the lifecycle of asynchronous knowledge building jobs initiated via the server API, ensuring mutual exclusion with active agent runs.
+This file manages the lifecycle and execution of background knowledge building jobs for the server API, ensuring mutual exclusion with active agent runs.
 
 ## Look here to
-- How to start a new knowledge build job for a specific project?
-- Where is the current status of the knowledge build service exposed?
-- How to check if a knowledge build is currently running?
-- What are the constraints preventing concurrent knowledge builds or agent runs?
-- How to retrieve the detailed status of a specific job using its ID?
-- How to cancel a running knowledge build job?
+- check if a knowledge build is currently running or if an agent run is active before starting a new build
+- find the method to initiate a new knowledge build job for a specific project
+- determine the current status of a specific knowledge build job using its ID
+- see how to cancel an ongoing knowledge build job
+- understand the flow when a knowledge build job completes or fails
 
 ## Not here
-- The definition of the `KnowledgeBuildJob` state transitions: handled within this file.
-- The core logic for building knowledge: delegated to the knowledge module instance (`self.module.get_instance().service.build`).
-- The definition of `AgentApiError`: imported from [ai/modules/server/services/agent_runs.md](/ai/modules/server/services/agent_runs.md).
-- The definition of the LLM object: accessed via `self.brain_hub.orchestrator.llm`.
+- the specific logic for building knowledge, which resides in the module instance ([ai/modules/server/services/knowledge_builds.py](ai/modules/server/services/knowledge_builds.md) via `self.module.get_instance().service.build)
+- the definition of `AgentApiError`, which is imported from ([ai/modules/server/services/agent_runs.py](/ai/modules/server/services/agent_runs.md)).
+- the definition of `func.error`, which is imported from ([ai/functions.py](/ai/functions.md)).
 
 ## How it works
-### Starting a Knowledge Build
+### Starting a Knowledge Build Job
 1. Call `KnowledgeBuildService.start(project, **params)`.
-2. The service acquires `self._lock` and checks if `self.busy` or if `self.agent_service.busy` is true; raises `AgentApiError(409)` if either is true.
-3. The service acquires `self.brain_hub._lock` and sets `self.brain_hub.agent_running = True` and `self.brain_hub.knowledge_building = True` if the LLM is loaded.
-4. A `KnowledgeBuildJob` is instantiated and set as `self.current`.
-5. A new daemonized `threading.Thread` is started, targeting `_run` with the job and parameters.
-6. The newly created `KnowledgeBuildJob` object is returned immediately.
+2. Acquire `self._lock`.
+3. Check if `self.busy` (i.e., `self.current` is running) or if `self.agent_service.busy` is true; if so, raise `AgentApiError(409)`.
+4. Acquire `self.brain_hub._lock`.
+5. Check if `self.brain_hub.orchestrator.llm` is `None`; if so, raise `AgentApiError(409)`.
+6. Set `self.brain_hub.agent_running = True` and `self.brain_hub.knowledge_building = True`.
+7. Create a new `KnowledgeBuildJob`.
+8. Set `self.current` and register the job in `self.jobs`.
+9. Start a new daemon thread targeting `self._run` with the job and parameters.
+10. Return the created `KnowledgeBuildJob`.
 
-### Running the Build Job
-1. The `_run` method executes in a separate thread.
-2. It retrieves the service instance from `self.module.get_instance().service`.
-3. It calls `service.build(job.project, llm=self.brain_hub.orchestrator.llm, on_progress=job.progress, cancel_event=job.cancel_event, **params)` to execute the build.
-4. If `service.build` completes, the job state is set to "cancelled" if the report indicates cancellation, otherwise "done".
-5. If any exception occurs, `func.error` is called, and the job state is set to "failed" with the error message.
-6. In the `finally` block, `job.finished_at` is set, and `self.brain_hub.agent_running` and `self.brain_hub.knowledge_building` are reset to `False`.
+### Running the Knowledge Build Job
+1. The thread executes `KnowledgeBuildService._run(job, params)`.
+2. Obtain the service instance via `self.module.get_instance().service`.
+3. Call `service.build(...)`, passing the job's progress and cancellation event.
+4. If `service.build` completes, set `job.state` to "cancelled" if `job.report.get("cancelled")` is true, otherwise set it to "done".
+5. If an exception occurs, call `func.error` and set `job.state` to "failed" with the error message.
+6. In the `finally` block, set `job.finished_at`, set `self.brain_hub.agent_running = False`, and set `self.brain_hub.knowledge_building = False`.
 
 ## Changing it
-### Modifying the concurrency checks
-1. Modify the logic within `KnowledgeBuildService.start` to change the conditions checked against `self.busy` or `self.agent_service.busy`.
-2. Ensure that any changes to the blocking conditions are reflected in the documentation for `KnowledgeBuildService.start`.
+### Modifying the Job State Transition Logic
+1. Locate `KnowledgeBuildService._run`.
+2. Adjust the conditional logic that sets `job.state` based on the return value of `service.build`.
+3. Ensure that the `finally` block correctly resets the global flags (`self.brain_hub.agent_running` and `self.brain_hub.knowledge_building`) regardless of the outcome.
 
-### Changing the job reporting mechanism
-1. Modify the `KnowledgeBuildJob.progress` method to alter how events are stored (e.g., change `MAX_EVENTS` or the trimming logic).
-2. If the event structure changes, update the expected structure in the documentation for the knowledge module service call.
+### Changing the Job Cancellation Mechanism
+1. Modify `KnowledgeBuildJob.cancel_event` usage within `KnowledgeBuildService._run` to check for cancellation before proceeding with the build.
+2. Update `KnowledgeBuildService.cancel(job_id)` to ensure it correctly calls `self.get(job_id).cancel_event.set()`.
 
 ## Contracts & pitfalls
-- The system enforces strict mutual exclusion: a knowledge build cannot start if an agent run is active, and vice versa.
-- The `_run` method relies on `self.brain_hub.orchestrator.llm` being non-None before setting `self.brain_hub.knowledge_building = True`.
-- The `KnowledgeBuildJob.progress` method truncates the event list to `MAX_EVENTS` (200).
-- The `KnowledgeBuildService.start` method requires `self.brain_hub` to have a `_lock` attribute for thread safety during state changes.
+- The system enforces mutual exclusion: `KnowledgeBuildService` cannot start if `self.busy` is true or if `self.agent_service.busy` is true.
+- The `KnowledgeBuildJob` state must transition through "running" to "done", "failed", or "cancelled".
+- The `finally` block in `_run` *must* execute to reset `self.brain_hub.agent_running` and `self.brain_hub.knowledge_building` to `False`.
+- `KnowledgeBuildJob.progress` truncates the event list to `MAX_EVENTS` (200).
 
 ## Configuration
 No configuration.

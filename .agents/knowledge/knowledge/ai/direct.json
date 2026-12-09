@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "direct.py",
+    "name": "direct",
     "source_path": "/ai/direct.py",
     "doc_path": "/ai/direct.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the primary execution handler for direct, single-query interactions with a Language Model (LLM). It orchestrates the entire request lifecycle, managing input message preparation, streaming token processing, and output handling. Key responsibilities include sanitizing tokens, managing console and file output, and integrating UI components like the printer and animation handler based on runtime flags."
+    "semantic_summary": "This component serves as the primary execution handler for direct Language Model queries. It orchestrates the entire request lifecycle, managing configuration loading, UI initialization, and token processing. It handles both streaming and non-streaming responses, ensuring tokens are sanitized, displayed to the user, and optionally written to a specified file. It relies heavily on external services for logging, UI interaction, and LLM communication."
   },
   "graph_edges": [
     {

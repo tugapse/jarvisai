@@ -2,12 +2,12 @@
   "source_path": "/ai/cli/mcp.py",
   "symbols": [
     {
-      "id": "/ai/cli/mcp.py#NAME",
+      "id": "ai/cli/mcp.py#NAME",
       "label": "Constant",
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"mcp\"",
-      "description": "A constant string identifying the 'mcp' command group.",
+      "description": "Defines the name used for the MCP command-line interface.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#HELP",
+      "id": "ai/cli/mcp.py#HELP",
       "label": "Constant",
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"List the MCP servers (browser, GitHub...) and enable or disable them\"",
-      "description": "A constant string providing a brief help description for the 'mcp' command group.",
+      "description": "Provides a brief help string for the MCP command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#DESCRIPTION",
+      "id": "ai/cli/mcp.py#DESCRIPTION",
       "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
       "signature": "DESCRIPTION = \"\"\"MCP servers give the agents extra tools. Shipped ones start disabled.\\n\\n  ai mcp list                      configured servers and whether they're enabled\\n  ai mcp enable playwright         start it in every agent run (saved in user/config/mcp_config.json)\\n  ai mcp disable playwright\\n\\nAgents can also see them (list_mcp_servers) and turn one on for a run (enable_mcp_server, which\\nasks you first).\\n\"\"\"",
-      "description": "A multi-line constant string detailing the purpose and usage examples of MCP servers.",
+      "description": "Describes the purpose and usage examples of the MCP servers feature.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#DEFAULTS",
+      "id": "ai/cli/mcp.py#DEFAULTS",
       "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
       "signature": "DEFAULTS = {\"mcp_action\": None, \"mcp_server\": None}",
-      "description": "A dictionary holding default values for command-line arguments, specifically for 'mcp_action' and 'mcp_server'.",
+      "description": "A dictionary holding default values for MCP command arguments.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#LEGACY",
+      "id": "ai/cli/mcp.py#LEGACY",
       "label": "Constant",
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {}",
-      "description": "An empty dictionary intended for holding legacy configurations or data.",
+      "description": "An empty dictionary intended for storing legacy configuration or data.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,34 +72,34 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#register",
+      "id": "ai/cli/mcp.py#register",
       "label": "Function",
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the 'mcp' command group and its subcommands ('list', 'enable', 'disable') with the provided argument parser.",
+      "description": "Sets up the command-line interface structure for MCP commands. It registers the 'mcp' command and defines subcommands for 'list', 'enable', and 'disable' using add_command and add_actions.",
       "params": {
-        "subparsers": "The main argument parser object.",
-        "parent": "The parent object for registration."
+        "subparsers": "The subparsers object used to build the CLI structure.",
+        "parent": "The parent object for command registration."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "modifies the CLI structure via add_command and add_actions",
       "calls": [
-        "ai.cli.base.add_command",
-        "ai.cli.base.add_actions"
+        "add_command",
+        "add_actions"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#add_legacy",
+      "id": "ai/cli/mcp.py#add_legacy",
       "label": "Function",
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "A placeholder function intended to add legacy command structures to a parser, currently does nothing.",
+      "description": "A placeholder function intended to add legacy command functionality to a parser.",
       "params": {
-        "parser": "The argument parser object."
+        "parser": "The parser object to which legacy commands will be added."
       },
       "returns": "",
       "raises": [],
@@ -108,39 +108,39 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#mcp_command",
+      "id": "ai/cli/mcp.py#mcp_command",
       "label": "Function",
       "name": "mcp_command",
       "parent": "",
       "signature": "def mcp_command(prog, args, directory_manager) -> None:",
-      "description": "Handles the execution logic for 'ai mcp list', 'ai mcp enable', and 'ai mcp disable'. It reads/writes the user's mcp_config.json and exits the process.",
+      "description": "Executes the core logic for MCP CLI actions (list, enable, disable). It reads/writes the user's mcp_config.json based on the action specified in args. It exits with status 0 on success or 1 if a server is not found during modification.",
       "params": {
-        "prog": "Program name.",
-        "args": "Parsed command-line arguments.",
-        "directory_manager": "Object managing directory operations."
+        "prog": "The program name.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The manager responsible for file system operations."
       },
       "returns": "None",
       "raises": [
         "KeyError when attempting to set enabled status for a non-existent server"
       ],
-      "side_effects": "Prints output to stdout/stderr, exits the process (0 or 1), reads/writes configuration files via mcp_config.set_enabled/load_servers.",
+      "side_effects": "reads and writes the configuration file via mcp_config, prints to stdout/stderr, and calls sys.exit.",
       "calls": [
-        "ai.functions.out",
-        "ai.functions.error",
-        "ai.color.Color",
-        "ai.tools.mcp_config.describe",
-        "ai.tools.mcp_config.load_servers",
-        "ai.tools.mcp_config.config_paths"
+        "mcp_config.describe",
+        "mcp_config.load_servers",
+        "mcp_config.config_paths",
+        "func.out",
+        "func.error",
+        "mcp_config.set_enabled"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/mcp.py#MAINTENANCE",
+      "id": "ai/cli/mcp.py#MAINTENANCE",
       "label": "Constant",
       "name": "MAINTENANCE",
       "parent": "",
       "signature": "MAINTENANCE = (mcp_command,)",
-      "description": "A tuple containing the mcp_command function, likely used for maintenance or hook registration.",
+      "description": "A tuple containing functions that are maintained by this module.",
       "params": {},
       "returns": "",
       "raises": [],

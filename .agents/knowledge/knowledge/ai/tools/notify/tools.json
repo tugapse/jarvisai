@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/notify/tools.py",
+    "doc_path": "/ai/tools/notify/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides the `send_notification` tool, designed to trigger platform-specific desktop notifications for user feedback. It handles input validation, including message and title truncation, and normalizes urgency levels. The core logic determines the appropriate system command (e.g., `notify-send` on Linux or `osascript` on macOS) or falls back to printing a terminal bell if no notifier is found. It executes the chosen command with a strict 10-second timeout."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/notify/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/notify/tools.py",
+      "target": "/ai/__init__.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "shutil",
+      "subprocess",
+      "sys",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

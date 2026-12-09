@@ -1,48 +1,45 @@
 # Template Synchronization (`src/ai/template_sync.py`)
 
-This file synchronizes the system's default template files located in `assets/templates/system` into the runtime configuration directory `system/`, managing versioning via a manifest.
+This file ensures that the local system templates (`<root>/system`) are synchronized with the officially shipped templates (`assets/templates/system`), managing backups for user-modified files.
 
 ## Look here to
-- How to force a complete re-sync of all system templates from the shipped assets?
-- Where is the logic to detect if a template file has been manually edited by the user?
-- How to prevent certain directories from being included in the template synchronization process?
-- What is the exact process for backing up a file when it is overwritten by a newer shipped version?
+- How to force a full re-sync of all system templates from the shipped source.
+- Where to find the logic that backs up a template file when it has been modified locally.
+- How to prevent certain directories from being included in the template synchronization process.
+- What the expected structure of the `.templates.json` manifest file is.
 
 ## Not here
-- User-specific template overrides: Handled by the `user/` directory, which is checked before this sync runs.
-- Template content definitions: The actual template content is located in `assets/templates/system`.
-- Manifest loading/saving: The core logic is in `_load_manifest`, but the overall synchronization flow is in `sync_system_templates`.
+- Logic for loading user customizations, which are handled separately in `user/`.
+- The definition of the shipped templates directory structure itself; this file only reads from it.
 
 ## How it works
 ### Syncing System Templates
 1. The function `sync_system_templates` is called, taking the shipped source root (`src_root`) and the destination system root (`dst_root`).
 2. It loads the existing template manifest from `dst_root/.templates.json` using `_load_manifest`.
-3. It iterates over all files in the shipped source using `_template_files`, respecting any provided `skip` callable.
+3. It iterates over all files in the shipped source using `_template_files`.
 4. For each relative path (`rel`), it calculates the SHA256 hash of the source file (`shipped`).
-5. It checks the destination file: if it exists, its current hash (`current`) is calculated.
-6. If `current` is not equal to `shipped`:
-    a. If `current` exists and the hash in the loaded `manifest` does not match `current`, the destination file is considered hand-edited; it is copied to a dated backup folder in `dst_root/backup/<date>/` using `shutil.copy2`, and the path is recorded in `backed_up`.
-    b. The source file is copied over the destination file using `shutil.copy2`.
-    c. The `changed` flag is set to true.
-7. A new manifest entry is created for `rel` with the `shipped` hash.
-8. After iterating, if `changed` is true or the `new_manifest` differs from the old `manifest`, the `new_manifest` is written back to `dst_root/.templates.json`.
-9. If any files were backed up, a warning is logged detailing the backup location.
+5. It calculates the hash of the destination file (`current`) if it exists.
+6. If `current` equals `shipped`, the file is skipped.
+7. If `current` exists but its hash does not match the hash stored in the manifest (`manifest.get(rel) != current`), the destination file is backed up into a dated directory within `dst_root/backup/`.
+8. The source file is then copied over the destination file using `shutil.copy2`.
+9. The new hash is recorded in `new_manifest`.
+10. If any changes occurred or the manifest differs from the original, `new_manifest` is written back to `dst_root/.templates.json`.
 
 ## Changing it
-### Modifying the backup retention policy
-1. Change the `BACKUP_DIR` constant to alter the base directory name for backups.
-2. Modify the date formatting string within `sync_system_templates` if a different timestamp format is required for the backup folder.
-3. Ensure that any calling code is aware of the new backup directory structure.
+### Modifying the Backup Strategy
+1. Adjust the logic within the `try...except` block inside `sync_system_templates` to change when a backup is triggered (e.g., only backup if the file is older than X days).
+2. Ensure the `backup_root` creation logic correctly handles the date formatting if the backup naming convention needs to change.
+3. If changing the backup trigger, update the warning message logged at the end of `sync_system_templates` to reflect the new behavior.
 
-### Changing the file traversal exclusion logic
-1. Modify the `skip` callable passed into `sync_system_templates` to implement new path filtering rules.
-2. Update the logic within `_template_files` if the traversal needs to change how it handles directory pruning (`dirs[:] = sorted(...)`).
+### Excluding Specific Template Paths
+1. Modify the `skip` callable passed to `sync_system_templates`.
+2. Implement the logic within the provided `skip` function to return `True` for paths that should be ignored during the walk performed by `_template_files`.
 
 ## Contracts & pitfalls
-- The manifest (`.templates.json`) must contain only string values for file hashes, as enforced by `_load_manifest`.
-- If an `OSError` occurs during file update, the system attempts to retain the old hash from the manifest in `new_manifest` if it existed, preventing accidental removal of tracking data.
-- The system relies on `shutil.copy2` preserving metadata during synchronization.
-- The backup mechanism creates a new, uniquely dated folder for every run, meaning old backups are not automatically pruned.
+- The manifest (`.templates.json`) must contain only string values for file hashes; `_load_manifest` filters out non-string values.
+- If an `OSError` occurs during file update, the function attempts to retain the old hash from the manifest in `new_manifest` if it existed, preventing data loss in the manifest itself.
+- The system relies on `shutil.copy2` to preserve metadata during synchronization.
+- The backup directory structure is created dynamically based on the current timestamp (`time.strftime("%Y%m%d-%H%M%S")`).
 
 ## Configuration
 No configuration.

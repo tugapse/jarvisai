@@ -3,11 +3,11 @@
   "symbols": [
     {
       "id": "src/ai/template_sync.py#MANIFEST_NAME",
-      "label": "Constant",
+      "label": "Variable",
       "name": "MANIFEST_NAME",
       "parent": "",
-      "signature": "",
-      "description": "Defines the name of the manifest file used to track template file hashes.",
+      "signature": "MANIFEST_NAME = \".templates.json\"",
+      "description": "A constant string defining the name of the template manifest file used for tracking file hashes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -17,11 +17,25 @@
     },
     {
       "id": "src/ai/template_sync.py#BACKUP_DIR",
-      "label": "Constant",
+      "label": "Variable",
       "name": "BACKUP_DIR",
       "parent": "",
-      "signature": "",
-      "description": "Specifies the directory name where backed-up, user-edited template files are stored.",
+      "signature": "BACKUP_DIR = \"backup\"",
+      "description": "A constant string defining the directory name where modified template files are backed up.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/ai/template_sync.py#logger",
+      "label": "Variable",
+      "name": "logger",
+      "parent": "",
+      "signature": "logger = logging.getLogger(__name__)",
+      "description": "A logger instance configured for the current module to record operational events.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,9 +49,9 @@
       "name": "_sha256",
       "parent": "",
       "signature": "def _sha256(path: str) -> str:",
-      "description": "Calculates the SHA256 hash of the content of a file located at the given path by reading it in 64KB chunks.",
+      "description": "Calculates the SHA256 hash of a file by reading it in chunks. This is used to generate a unique identifier for a file's content.",
       "params": {
-        "path": "The file path for which the hash is to be calculated"
+        "path": "The file path to hash"
       },
       "returns": "the hexadecimal string representation of the SHA256 hash",
       "raises": [],
@@ -51,14 +65,14 @@
       "name": "_template_files",
       "parent": "",
       "signature": "def _template_files(src_root: str, skip: Callable[[str], bool]) -> Iterable[str]:",
-      "description": "Generates an iterable of relative paths for all files found within the source root directory. It respects a provided skip callable to exclude certain paths during traversal.",
+      "description": "Walks through the source directory recursively and yields the relative paths of all files found. It respects a provided skip callable to exclude certain paths.",
       "params": {
-        "src_root": "The root directory containing the shipped templates",
-        "skip": "A callable function that takes a relative path and returns True if the path should be skipped"
+        "src_root": "The root directory of the shipped templates",
+        "skip": "A callable that takes a relative path and returns True if the path should be skipped"
       },
-      "returns": "an iterable of relative file paths",
+      "returns": "an iterable of relative file paths (e.g., 'dir/file.txt')",
       "raises": [],
-      "side_effects": "traverses the file system starting from src_root",
+      "side_effects": "reads the file system structure",
       "calls": [],
       "docstring_drift": ""
     },
@@ -68,11 +82,11 @@
       "name": "_load_manifest",
       "parent": "",
       "signature": "def _load_manifest(path: str) -> Dict[str, str]:",
-      "description": "Loads the template manifest from the specified path. It attempts to parse the JSON content and filters the resulting dictionary to ensure all stored hash values are strings.",
+      "description": "Loads the template manifest from a specified JSON file path. It filters the loaded data to ensure only string values (hashes) are retained.",
       "params": {
-        "path": "The full path to the manifest file (.templates.json)"
+        "path": "The full path to the manifest JSON file"
       },
-      "returns": "a dictionary mapping relative file paths to their recorded SHA256 hashes, or an empty dictionary if loading fails",
+      "returns": "a dictionary mapping relative file paths to their stored SHA256 hashes, or an empty dictionary if loading fails",
       "raises": [],
       "side_effects": "reads the manifest file from disk",
       "calls": [],
@@ -84,15 +98,15 @@
       "name": "sync_system_templates",
       "parent": "",
       "signature": "def sync_system_templates(src_root: str, dst_root: str, skip: Optional[Callable[[str], bool]] = None) -> List[str]:",
-      "description": "Synchronizes the system's default template files from the shipped source root to the destination system root. It compares file hashes, backs up manually edited files, and updates the manifest if changes occur.",
+      "description": "Synchronizes the destination system templates directory with the shipped source templates. It compares file hashes, backs up locally modified files, and updates the manifest if changes occur. It returns a list of paths that were backed up.",
       "params": {
-        "src_root": "The root directory of the shipped templates (e.g., assets/templates/system)",
-        "dst_root": "The destination directory for system templates (e.g., system/)",
+        "src_root": "The root directory of the shipped templates",
+        "dst_root": "The destination system directory where templates are stored",
         "skip": "An optional callable function that determines if a given relative path should be excluded from synchronization"
       },
-      "returns": "a list of relative paths corresponding to files that were backed up because they were modified by the user",
+      "returns": "a list of relative paths of files that were backed up because they were modified locally",
       "raises": [],
-      "side_effects": "writes to the manifest file, creates backup directories and copies files to disk",
+      "side_effects": "reads and writes the manifest file, creates backup directories, copies files to disk",
       "calls": [
         "_load_manifest",
         "_template_files",

@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/knowledge/__init__.py",
+    "doc_path": "/ai/tools/knowledge/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module acts as the entry point for the knowledge tools category, serving primarily as a registration point rather than containing runtime logic. Its core responsibility is to declare that the knowledge module owns the underlying knowledge store. It directs users to specific documentation for implementation details regarding knowledge base searching and system structure."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/knowledge/__init__.py",
+      "target": "/ai/modules/knowledge/__init__.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/tools/knowledge/__init__.py",
+      "target": "/ai/__init__.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

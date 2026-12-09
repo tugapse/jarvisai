@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "MCPAdminTools",
+    "source_path": "/ai/tools/mcp/admin.py",
+    "doc_path": "/ai/tools/mcp/admin.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, MCPAdminTools, serves as a utility class for managing Multi-Channel Protocol (MCP) server configurations within the system. It provides methods to list all configured MCP servers and to initiate the startup of a specific server. The class interacts with a 'bridge' object to execute server start commands and uses an MCP configuration module to persist the enabled state across different runs."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/mcp/admin.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/admin.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/admin.py",
+      "target": "/ai/tools/mcp/config.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

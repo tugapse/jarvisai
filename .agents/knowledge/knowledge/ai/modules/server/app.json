@@ -6,8 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the core bootstrapping module for the FastAPI server application, responsible for initializing and wiring all major services, routers, and middleware. It configures dependency injection by storing managers like SessionManager, PromptManager, and ChatService in app.state. It defines critical API endpoints for chat completions, health checks, model loading/unloading, and server shutdown. It enforces security via custom middleware for network access and CORS.",
-    "semantic_summary": "This component serves as the core bootstrapping module for the FastAPI server application, responsible for initializing and wiring all major services, routers, and middleware. It configures dependency injection by storing managers like SessionManager, PromptManager, and ChatService in app.state. It defines critical API endpoints for chat completions, health checks, model loading/unloading, and server shutdown. It enforces security via custom middleware for network access and CORS."
+    "semantic_summary": "This component serves as the primary entry point and configuration hub for the FastAPI web server. It initializes core services such as SessionManager, PromptManager, ChatService, and BrainHub, attaching them to the application state. It registers numerous routers for API endpoints and configures middleware for CORS and network access control, effectively wiring the entire application architecture together."
   },
   "graph_edges": [
     {
@@ -42,21 +41,6 @@
     },
     {
       "source": "/ai/modules/server/app.py",
-      "target": "/ai/modules/server/services/frontend.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/server/app.py",
-      "target": "/ai/modules/server/services/auth.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/server/app.py",
-      "target": "/ai/modules/server/services/agent_runs.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/server/app.py",
       "target": "/ai/modules/server/routers/sessions.json",
       "relation": "imports"
     },
@@ -77,7 +61,47 @@
     },
     {
       "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/instances.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/brain.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/embeddings.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/images.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/routers/model_configs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
       "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/attached_sessions.json",
       "relation": "imports"
     },
     {
@@ -87,16 +111,22 @@
     },
     {
       "source": "/ai/modules/server/app.py",
+      "target": "/ai/modules/server/services/frontend.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/app.py",
       "target": "/ai/config.json",
       "relation": "imports"
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "SERVER_ALLOWED_ORIGINS",
-      "CLIENT_HEADER",
-      "CLIENT_ID_TTL"
-    ],
+    "environment_variables": [],
     "external_dependencies": [
       "fastapi",
       "pathlib",

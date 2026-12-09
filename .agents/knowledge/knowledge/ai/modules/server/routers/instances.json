@@ -1,0 +1,31 @@
+{
+  "component": {
+    "name": "instances.py",
+    "source_path": "/ai/modules/server/routers/instances.py",
+    "doc_path": "/ai/modules/server/routers/instances.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as an API router endpoint (/api/v1/instances) responsible for exposing a list of all running JARVIS instances on the server. It retrieves process registry entries using functions from ai.cli.ps, calculates metadata like uptime and activity text for each instance, and determines if the instance is the current server process. It also attempts to fetch the server's engine slot usage from the application state's brain_hub."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/routers/instances.py",
+      "target": "/ai/modules/server/routers/auth.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/routers/instances.py",
+      "target": "/ai/cli/ps.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "datetime"
+    ],
+    "has_side_effects": true
+  }
+}

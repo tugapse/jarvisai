@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module, ToolCatalog, is responsible for managing how an AI agent perceives its available tools by organizing them into logical categories. It provides functionality to group tools based on their assigned category and to generate comprehensive documentation strings for the agent's prompt. The component handles both displaying closed categories and detailing the contents of opened categories via the open_tools mechanism."
+    "semantic_summary": "This module, ToolCatalog, is responsible for managing and presenting the set of tools available to an AI agent. It categorizes tools based on a provided registry and generates a structured text block detailing which tools are available. It handles the logic for unlocking tool categories via an 'open_tools' mechanism, allowing the agent to selectively reveal detailed tool descriptions based on user input parameters."
   },
   "graph_edges": [
     {

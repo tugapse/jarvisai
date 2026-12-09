@@ -7,7 +7,7 @@
       "name": "ModelOrchestrator",
       "parent": "",
       "signature": "class ModelOrchestrator:",
-      "description": "Service that manages the loading, configuration, and lifecycle of various language models. It handles locating model configuration files, loading the appropriate LLM instance via the EngineManager, and tracking the active model's parameters and chat identity.",
+      "description": "Service that manages the loading, configuration, and lifecycle of various language models. It handles locating model configuration files (system or user-specific), loading the appropriate LLM instance via the EngineManager, and tracking the active model's parameters and chat identity.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "ModelOrchestrator.__init__",
       "parent": "ModelOrchestrator",
       "signature": "def __init__(self, config: ProgramConfig):",
-      "description": "Initializes the orchestrator by storing the provided global program configuration object.",
+      "description": "Initializes the ModelOrchestrator by storing the global program configuration object.",
       "params": {
         "config": "The global program configuration object."
       },
@@ -37,7 +37,7 @@
       "name": "ModelOrchestrator.config_folders",
       "parent": "ModelOrchestrator",
       "signature": "def config_folders() -> list:",
-      "description": "Returns a list of directories where model configuration files are located, ordered by priority (user models first).",
+      "description": "Returns a list of directories containing model configurations, ordered by priority: user models first, followed by system models.",
       "params": {},
       "returns": "A list of directory paths.",
       "raises": [],
@@ -54,16 +54,14 @@
       "name": "ModelOrchestrator.find_config_file",
       "parent": "ModelOrchestrator",
       "signature": "def find_config_file(model_config_name: Optional[str]) -> Optional[str]:",
-      "description": "Searches for and returns the absolute path of a specific model configuration file based on the provided name. It prioritizes user models over system models and rejects paths that escape the model directories.",
+      "description": "Searches for and returns the absolute path to a model configuration file. It prioritizes user directories over system directories and rejects paths that are absolute or contain directory traversal sequences ('..').",
       "params": {
-        "model_config_name": "The name of the model configuration file to find."
+        "model_config_name": "The name of the model configuration, which may include subfolder paths."
       },
-      "returns": "The absolute path to the configuration file, or None if not found or if the path is unsafe.",
+      "returns": "The absolute path to the configuration file, or None if not found or invalid.",
       "raises": [],
-      "side_effects": "Reads the file system to check for file existence.",
-      "calls": [
-        "ModelOrchestrator.config_folders"
-      ],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -72,14 +70,12 @@
       "name": "ModelOrchestrator.list_config_files",
       "parent": "ModelOrchestrator",
       "signature": "def list_config_files() -> Dict[str, str]:",
-      "description": "Scans all configured model directories recursively and returns a dictionary mapping configuration keys to their absolute file paths. User configurations take precedence over system configurations for the same key.",
+      "description": "Scans all configured model directories to generate a dictionary mapping configuration keys (relative paths) to their absolute file paths. User configurations override system configurations for the same key.",
       "params": {},
-      "returns": "A dictionary where keys are configuration paths relative to the models folder, and values are the absolute file paths.",
+      "returns": "A dictionary where keys are configuration paths and values are absolute file paths.",
       "raises": [],
-      "side_effects": "Recursively reads the file system contents of configured model directories.",
-      "calls": [
-        "ModelOrchestrator.config_folders"
-      ],
+      "side_effects": "Reads the file system contents of configured model directories.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -88,26 +84,26 @@
       "name": "ModelOrchestrator.load",
       "parent": "ModelOrchestrator",
       "signature": "def load(self, model_config_name: str, system_prompt: str, tool_registry:Optional[ToolRegistry] = None, model_config_data: Optional[dict] = None, raise_errors: bool = False, gpu_fallback: bool = False, use_server: bool = False) -> BaseModel:",
-      "description": "Loads a specified language model instance by resolving its configuration. It first checks if the model needs replacement, shutting down the previous instance if necessary. Loading proceeds either directly via EngineManager or through a local server route. Critical memory errors trigger a fallback mechanism involving GpuAdvisor.",
+      "description": "Loads a specific language model instance by first resolving its configuration. It handles configuration loading from disk or provided data, shuts down any existing active model, and attempts to load the model either locally or via a remote server. It implements complex fallback logic for GPU memory errors.",
       "params": {
         "model_config_name": "The base name of the model configuration file (e.g., \"gpt4\").",
         "system_prompt": "The system-level prompt to be used when initializing the model.",
         "tool_registry": "An optional registry containing available tools for the model.",
         "model_config_data": "Optional pre-loaded configuration dictionary, overriding disk loading.",
-        "raise_errors": "If True, exceptions are raised instead of causing a process exit.",
-        "gpu_fallback": "If True, allows partial GPU loading when memory constraints are hit, instead of raising.",
-        "use_server": "If True, attempts to route model loading through a running JARVIS server instance."
+        "raise_errors": "If True, critical loading failures raise an exception instead of exiting.",
+        "gpu_fallback": "If True, allows loading a partial model onto CPU when GPU memory is insufficient.",
+        "use_server": "If True, attempts to route the model loading request to a remote JARVIS server."
       },
       "returns": "The initialized BaseModel instance of the loaded LLM.",
       "raises": [
-        "SystemExit: If configuration loading or model initialization fails critically (only when raise_errors is False)."
+        "SystemExit when configuration loading or model initialization fails critically and raise_errors is False."
       ],
-      "side_effects": "Manages the state of the active LLM instance, potentially shutting down the previous model. Reads configuration files from disk if `model_config_data` is None. May interact with external services if `use_server` is True.",
+      "side_effects": "Mutates self.llm, self.active_model_name, and self.model_chat_name. May call sys.exit(1) on failure.",
       "calls": [
-        "ModelOrchestrator.find_config_file",
-        "DirectoryManager.get_system_models_directory",
+        "self.llm.request_shutdown",
+        "self.find_config_file",
         "EngineManager.load_config",
-        "ModelOrchestrator._load_via_server",
+        "self._load_via_server",
         "EngineManager.load_model_instance",
         "GpuAdvisor.load_partial",
         "GpuAdvisor.resolve"
@@ -120,21 +116,22 @@
       "name": "ModelOrchestrator._load_via_server",
       "parent": "ModelOrchestrator",
       "signature": "def _load_via_server(model_config_name: str, model_config_data: dict, system_prompt: str, tool_registry: Optional[ToolRegistry], finder=None) -> Optional[BaseModel]:",
-      "description": "Attempts to route model loading through a running JARVIS server instance. If routing fails or an exception occurs, it logs a warning and returns None, allowing the caller to attempt local loading.",
+      "description": "Attempts to route the model loading request to a remote JARVIS server using a LocalServerFinder. If a route is found, it configures the client and loads the model via EngineManager. If any exception occurs during server interaction, it logs a warning and returns None, suggesting a local load attempt.",
       "params": {
         "model_config_name": "The name of the model configuration.",
         "model_config_data": "The configuration data for the model.",
-        "system_prompt": "The system prompt.",
-        "tool_registry": "The tool registry.",
-        "finder": "The finder instance to use for routing."
+        "system_prompt": "The system prompt for the model.",
+        "tool_registry": "The tool registry for the model.",
+        "finder": "An optional LocalServerFinder instance."
       },
-      "returns": "The BaseModel instance loaded via the server, or None if routing fails or loading fails.",
+      "returns": "The BaseModel instance if successfully loaded via server, or None otherwise.",
       "raises": [],
-      "side_effects": "Interacts with the file system and potentially external services via LocalServerFinder.",
+      "side_effects": "",
       "calls": [
         "LocalServerFinder.route",
         "client_config",
-        "EngineManager.load_model_instance"
+        "EngineManager.load_model_instance",
+        "func.log"
       ],
       "docstring_drift": ""
     },
@@ -144,14 +141,12 @@
       "name": "ModelOrchestrator._init_model_params",
       "parent": "ModelOrchestrator",
       "signature": "def _init_model_params(self):",
-      "description": "Updates the internal model_params dictionary. It extracts options from the active LLM's options if present, otherwise, it initializes parameters using default settings from ModelParams.",
+      "description": "Initializes the internal model parameters dictionary. It checks if the active LLM has an 'options' attribute; if so, it extracts and converts those options into the internal ModelParams dictionary; otherwise, it initializes with default parameters.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the internal state of the ModelOrchestrator by updating self.model_params.",
-      "calls": [
-        "ModelParams.to_dict"
-      ],
+      "side_effects": "Mutates self.model_params.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -160,7 +155,7 @@
       "name": "ModelOrchestrator.get_params",
       "parent": "ModelOrchestrator",
       "signature": "def get_params(self) -> Dict[str, Any]:",
-      "description": "Retrieves the current set of configuration parameters associated with the active model.",
+      "description": "Retrieves the current set of parameters associated with the model that is currently active within the orchestrator.",
       "params": {},
       "returns": "A dictionary containing the model's configuration parameters.",
       "raises": [],
@@ -174,7 +169,7 @@
       "name": "ModelOrchestrator.get_chat_name",
       "parent": "ModelOrchestrator",
       "signature": "def get_chat_name(self) -> str:",
-      "description": "Retrieves the designated name used to identify the context of the currently active model.",
+      "description": "Retrieves the designated chat name associated with the currently active model instance.",
       "params": {},
       "returns": "The string identifier for the model's chat context.",
       "raises": [],

@@ -1,57 +1,67 @@
 # MemoryView (`src/ai/modules/vector_memory/memory_view.py`)
 
-This file provides pure functions to render various views of long-term memory records from `VectorMemory`, returning ANSI formatted strings for display.
+This file provides pure functions responsible for rendering various views of long-term memory records from `VectorMemory.list_memories`, including list views, detail views, conflict group views, and consolidation reports, outputting ANSI strings.
 
 ## Look here to
-- How to display a list of memory records with status and staleness indicators?
-- What is the structure of the output when showing memory consolidation results?
-- How to render the detailed view of a single memory record?
-- Where is the logic for grouping similar memories for conflict resolution?
-- How to format the output when no memories or no consolidation groups exist?
+- how to display a list of memory records with status and staleness indicators
+- what the structure of a memory record looks like when rendering details
+- how to format and display groups of similar memories for consolidation
+- how to generate the final report string for memory consolidation operations
+- what the color codes are for different memory statuses (active, superseded, expired, forgotten)
 
 ## Not here
-- The core logic for retrieving or modifying memory records: handled by `ai/modules/vector_memory/vector_memory.md`.
-- The definition of memory status constants: found in `ai/modules/vector_memory/vector_memory.md` (e.g., `STATUS_ACTIVE`).
-- The overall system initialization or routing: handled by `ai/__init__.md`.
+- the underlying logic for retrieving or modifying memory records (use [ai/modules/vector_memory/vector_memory.md](/ai/modules/vector_memory/vector_memory.md))
+- the definition of memory statuses (use [ai/modules/vector_memory/vector_memory.md](/ai/modules/vector_memory/vector_memory.md) for `STATUS_ACTIVE`)
+- the definition of `short_id` or `memory_date` formatting (use [ai/modules/vector_memory/vector_memory.md](/ai/modules/vector_memory/vector_memory.md))
 
 ## How it works
 ### Rendering a single memory row
-1. `render_row` takes a `record` dictionary and formats it into a single line, prepending a short ID and date, followed by the content and tags (status, staleness).
-2. It uses `_clip` to truncate the content if it exceeds the specified width.
+1. `render_row` takes a `record` dictionary and a `width`.
+2. It determines the status, defaulting to `STATUS_ACTIVE` if missing.
+3. It constructs the header using `short_id` and `memory_date`.
+4. It conditionally appends status tags and stale tags based on `show_status` or the record's status.
+5. It calculates the available room width and uses `_clip` to truncate the content before assembling the final string.
 
 ### Rendering a list of memories
 1. `render_list` checks if the input `records` list is empty; if so, it returns a "No memories" message.
-2. Otherwise, it constructs a title line and then maps `render_row` over every record in the list.
+2. If records exist, it initializes the output with a title and count.
+3. It iterates over `records`, calling `render_row` for each item to generate the line strings.
+4. It joins these lines with newlines to form the final output.
 
 ### Rendering memory details
-1. `render_detail` constructs a list of label-value pairs based on fields in the `record` (ID, type, status, dates, source).
-2. It conditionally appends rows for `superseded_by` and `stale` fields.
-3. Finally, it formats these rows and appends the full content as the last line.
+1. `render_detail` constructs a list of label-value pairs based on fields like `id`, `type`, `status`, `created_at`, etc.
+2. It conditionally adds entries for `superseded_by` and `stale` if they exist in the record.
+3. It formats these pairs into labeled rows, followed by the raw content.
 
 ### Rendering memory groups
-1. `render_groups` checks for empty input; if so, it returns a message indicating no groups.
-2. It iterates through the provided `groups` list, printing a header for each group.
-3. For each group, it calls `render_row` on every record within that group.
+1. `render_groups` checks if the input `groups` list is empty; if so, it returns a "No groups" message.
+2. It prints a header indicating the number of groups and notes on consolidation.
+3. It iterates through the groups, calling `render_row` for every record within that group, prefixed by the group number.
 
 ### Rendering consolidation report
-1. `render_consolidation` checks if the `report` contains groups or if no changes occurred.
-2. If changes exist, it iterates through `report["details"]`, printing the "before" (red) and "after" (green) content for each change.
-3. It conditionally appends a dry run message or a success summary based on the `dry_run` flag.
+1. `render_consolidation` checks for the existence of `groups` and `changed` flags in the `report`.
+2. If no groups exist, it returns a "No groups" message.
+3. If no changes occurred, it returns a message stating everything holds.
+4. If changes exist, it iterates through `report["details"]`, printing the "before" (red) and "after" (green) content for each detail, followed by a summary line indicating dry-run status or successful consolidation counts.
 
 ## Changing it
-### Adjusting the display width for memory rows
-1. Modify the `width` parameter in the call to `render_row` within `render_list` or `render_groups`.
-2. If the truncation logic needs adjustment, modify the `width` parameter passed to `_clip` inside `render_row`.
+### Modifying the memory row display width
+1. Adjust the `width` parameter in calls to `render_row` within `render_list` and `render_groups`.
+2. If the content clipping logic needs adjustment, modify the `_clip` function.
 
-### Changing the output of the consolidation report
-1. Modify the logic within `render_consolidation` to change the summary text displayed when `dry_run` is false.
-2. If the structure of `report` changes (e.g., adding a new field), update the iteration logic in `render_consolidation`.
+### Changing the structure of the detail view
+1. Modify the list of tuples within `render_detail` to include or exclude specific fields from the output.
+2. If a new optional field needs display, add a corresponding check (`if record.get("new_field"):`) and append the new label/value pair to the `rows` list.
+
+### Altering consolidation report output
+1. Modify the logic within `render_consolidation` to change the summary text or the way "before" and "after" content is presented.
+2. If a new type of change needs reporting, update the structure expected in the `report` dictionary and add corresponding rendering logic.
 
 ## Contracts & pitfalls
-- The functions rely on `record` dictionaries containing specific keys (`id`, `content`, `status`, `created_at`, etc.); missing keys will result in default or empty string outputs.
-- `STATUS_ACTIVE` must be available from `ai/modules/vector_memory/vector_memory.md` for status rendering to function correctly.
-- The `render_groups` function assumes the input `groups` list is ordered correctly (oldest first within each group).
-- The `render_consolidation` function relies on `report["details"]` containing dictionaries with `before` and `after` lists of strings.
+- `render_row` assumes `record` contains 'id', 'created_at', and 'content' if `show_status` is False or if status is active.
+- `render_detail` relies on `short_id` and `memory_date` functions from the vector memory module to correctly format IDs and dates.
+- `render_groups` assumes the input `groups` list is correctly structured as a list of lists of memory records.
+- `render_consolidation` expects the `report` dictionary to contain 'groups', 'changed', 'details', 'stored', 'superseded', and 'groups' keys.
 
 ## Configuration
 No configuration.

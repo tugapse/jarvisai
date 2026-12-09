@@ -1,58 +1,67 @@
-# AttachedSession (`ai/modules/server/services/attached_sessions.py`)
+# AttachedSession (`src/ai/modules/server/services/attached_sessions.py`)
 
-This file manages the state and communication for agent sessions running in a separate CLI process, allowing a web client to monitor and interact with them remotely.
+This file manages the state and communication channels for agent sessions running interactively via a CLI attachment, allowing a web client to monitor and drive the session remotely.
 
 ## Look here to
-- How to register a new CLI session attachment using `register`.
-- Where to find the current state (busy status, sequence numbers) of an attached session via `info`.
-- How to push a batch of events from the CLI to the server using `push`.
-- How the server waits for commands from the CLI via `take_inbox`.
-- What triggers the automatic expiration of an attachment after `ATTACH_TTL` seconds.
-- How to handle permission responses from the web client using `answer_permission`.
+- How to register a new CLI session attachment using `AttachedSessionHub.register`.
+- Where to find the current event log and state of an attached session using `AttachedSessionHub.list`.
+- How to push events from the CLI to the server, ensuring event sequencing and TTL updates (`AttachedSessionHub.push`).
+- How the web client polls for commands waiting for CLI input (`AttachedSessionHub.take_inbox`).
+- What conditions must be met before the web client can send a message to a busy session (`AttachedSessionHub.send_message`).
+- How to approve or deny a permission request from the web client, including TOTP validation (`AttachedSessionHub.answer_permission`).
 
 ## Not here
-- The core logic for starting a run when an attachment is active: this is handled by `AgentRunService.start` ([ai/modules/server/services/agent_runs.md](/ai/modules/server/services/agent_runs.md)).
-- The definition of the event shapes or the structure of the CLI's initial registration data.
-- The implementation details of the TOTP verification logic, which is external to this module.
+- The core logic for starting a new agent run, which is handled by the agent run service ([ai/modules/server/services/agent_runs.md](/ai/modules/server/services/agent_runs.md)).
+- The definition of the `AgentApiError` class, which is imported from ([ai/modules/server/services/agent_runs.py](/ai/modules/server/services/agent_runs.md)).
+- The definition of the `totp` guard used for authentication, which is passed into `AttachedSessionHub`.
 
 ## How it works
 ### Registering a new session
 1. Call `AttachedSessionHub.register` with `session_id` and `cwd`.
 2. A new `AttachedSession` instance is created, recording the start time (`self.started`).
-3. The session is added to `self._sessions` under a unique `attach_id`.
+3. The session is stored in `self._sessions` under a unique `attach_id`.
 
-### Pushing CLI events (Heartbeat/Updates)
-1. Call `AttachedSessionHub.push` with an `attach_id` and a list of `events`.
-2. `session.last_seen` is updated to the current time.
+### Pushing CLI events
+1. Call `AttachedSessionHub.push` with the `attach_id` and a list of `events`.
+2. `session.last_seen` is updated (heartbeat).
 3. For each event, `session.put` is called:
-    a. The event is assigned a sequence number (`seq`) based on `self.last_seq + 1`.
-    b. If the event is "user", `self.busy` is set to `True` and `self.turn_seq` is updated.
-    c. If the event is "done", `self.busy` is set to `False` and `self.pending` is cleared.
-    d. If the event is "permission", it is tracked in `self.pending`.
-    e. The event is appended to `self.events`, subject to the `MAX_EVENTS` limit (oldest events are dropped, and `self.first_seq` is adjusted).
+    a. The event is assigned the next sequence number (`seq`).
+    b. State is updated: `busy` is set based on event `type` ("user" sets to True, "done" sets to False).
+    c. Permissions are tracked in `self.pending` if the event is "permission".
+    d. The event is appended to `self.events`, dropping the oldest if `MAX_EVENTS` is exceeded.
 4. The final `session.last_seq` is returned.
 
 ### Web client polling for commands
-1. Call `AttachedSessionHub.take_inbox` with an `attach_id` and a `wait` time.
-2. `session.last_seen` is updated.
-3. `session.take` is called, which waits on `self._cond` until the `self.inbox` is non-empty or the timeout expires.
-4. The contents of `self.inbox` are returned, and the inbox is cleared.
+1. Call `AttachedSessionHub.take_inbox` with `attach_id` and `wait`.
+2. `session.last_seen` is updated (heartbeat).
+3. `session.take` is called, which blocks on `self._cond` until an item appears in `self.inbox` or the timeout (`INBOX_WAIT_MAX`) is reached.
+4. The retrieved commands are returned, and `self.inbox` is cleared.
+
+### Web client sending a message
+1. Call `AttachedSessionHub.send_message` with `attach_id` and `text`.
+2. The session is checked for `session.busy`; if true, an `AgentApiError(409)` is raised.
+3. `session.busy` is set to True.
+4. A "message" event is sent to the session's inbox via `session.send`.
 
 ## Changing it
-### Adjusting the event history size
-1. Modify the `MAX_EVENTS` constant at the top of the file.
-2. If the change affects how sequence numbers are calculated, review `AttachedSession.put` to ensure `self.first_seq` adjustment logic remains correct.
+### Adjusting session timeout
+1. Modify the constant `ATTACH_TTL` in `src/ai/modules/server/services/attached_sessions.py`.
+2. This affects how often `AttachedSessionHub._prune` removes sessions that haven't been seen recently.
 
-### Changing the session expiration timeout
-1. Modify the `ATTACH_TTL` constant.
-2. If the TTL change requires different pruning logic, review `AttachedSessionHub._prune` to ensure it uses the new constant correctly.
+### Changing event log capacity
+1. Modify the constant `MAX_EVENTS` in `src/ai/modules/server/services/attached_sessions.py`.
+2. This controls the maximum number of events stored in `AttachedSession.events` before older events are dropped.
+
+### Modifying permission decision logic
+1. Change the logic within `AttachedSessionHub.answer_permission` to alter how `decision` is processed.
+2. If TOTP validation needs to be bypassed or altered, the `self.totp` check must be modified or bypassed.
 
 ## Contracts & pitfalls
-- `AttachedSession.put` must be called with events that have a `type` field; otherwise, they are skipped.
-- `AttachedSession.take` relies on `self._cond` being notified by `put` or `send` to wake up from the wait.
-- `AttachedSessionHub.push` enforces a hard limit of `MAX_BATCH` events per call, raising `AgentApiError(413)` if exceeded.
-- When using `answer_permission`, if the tool requires TOTP (`needs_totp` is true), the caller *must* provide a valid `totp` string, or `AgentApiError(401)` will be raised.
-- The session's `busy` state is controlled by the CLI events ("user" sets it to True, "done" sets it to False); the web client must respect this state when calling `send_message`.
+- The session is considered "busy" if the last received event was of type "user" and has not yet received a "done" event.
+- If `session.busy` is true, `AttachedSessionHub.send_message` will raise `AgentApiError(409)`.
+- Events pushed via `AttachedSessionHub.push` must be valid dictionaries containing a "type" key; otherwise, they are skipped.
+- The session expires if `now - s.last_seen > ATTACH_TTL` during any call to `get`, `list`, or `is_attached`.
+- The `AttachedSession.take` method uses `INBOX_WAIT_MAX` as an upper bound on the wait time.
 
 ## Configuration
 No configuration.

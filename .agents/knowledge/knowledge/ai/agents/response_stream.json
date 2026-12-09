@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "ResponseStream",
+    "source_path": "/ai/agents/response_stream.py",
+    "doc_path": "/ai/agents/response_stream.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, ResponseStream, is responsible for parsing and streaming the textual content specifically contained within the \"____@response\" section of a raw token stream. It manages internal state to track the current line, section, and whether the response has begun emitting text. The primary method, feed(), processes incoming tokens, splitting them by newlines and emitting content only when the designated response section is active and the line is not a marker.",
+    "semantic_summary": "This component, ResponseStream, is responsible for parsing and streaming the textual content specifically contained within the \"____@response\" section of a raw token stream. It manages internal state to track the current line, section, and whether the response has begun emitting text. The primary method, feed(), processes incoming tokens, splitting them by newlines and emitting content only when the designated response section is active and the line is not a marker."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/agents/response_stream.py",
+      "target": "/__init__.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

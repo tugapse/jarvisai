@@ -7,7 +7,7 @@
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"memory\"",
-      "description": "The name used for the memory command in the CLI.",
+      "description": "The name used for the memory command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -34,7 +34,7 @@
       "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
-      "signature": "DESCRIPTION = \"\"\"Long-term memory: what the agents remembered while working in this folder...\"\"\"",
+      "signature": "DESCRIPTION = \"\"\"Long-term memory: what the agents remembered while working in this folder (or the global memory, with LTM_SCOPE=global). ...\"\"\"",
       "description": "A detailed description of the long-term memory functionality provided by the command.",
       "params": {},
       "returns": "",
@@ -48,8 +48,8 @@
       "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
-      "signature": "DEFAULTS = { ... }",
-      "description": "A dictionary containing default values for various memory action arguments.",
+      "signature": "DEFAULTS = {\"memory_action\": None, \"memory_refs\": [], \"memory_query\": None, \"memory_all\": False, \"memory_kind\": None, \"memory_limit\": 0, \"memory_delete\": False, \"memory_dry_run\": False, \"memory_max_groups\": 10}",
+      "description": "A dictionary holding default values for various memory command arguments.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,7 +63,7 @@
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {}",
-      "description": "A placeholder dictionary for legacy memory configurations.",
+      "description": "A dictionary intended for storing legacy configurations, currently empty.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -77,14 +77,14 @@
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the main 'memory' command and its various subcommands (list, search, show, forget, restore, conflicts, consolidate) with the provided subparsers object.",
+      "description": "Registers the memory command and its sub-actions (list, search, show, forget, restore, conflicts, consolidate) with the command parser.",
       "params": {
-        "subparsers": "The parser object to attach the memory command to.",
+        "subparsers": "The command parser object to register commands against.",
         "parent": "The parent object context."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "modifies the subparsers object by adding commands and actions.",
+      "side_effects": "modifies the command parser structure.",
       "calls": [
         "ai.cli.base.add_command",
         "ai.cli.base.add_actions"
@@ -97,9 +97,9 @@
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Adds legacy memory functionality to a parser, currently implemented as a no-op.",
+      "description": "A placeholder function intended to add legacy command functionality to a parser.",
       "params": {
-        "parser": "The parser object to add legacy features to."
+        "parser": "The command parser object."
       },
       "returns": "",
       "raises": [],
@@ -113,17 +113,19 @@
       "name": "memory_command",
       "parent": "",
       "signature": "def memory_command(prog, args, directory_manager) -> None:",
-      "description": "Executes the memory command after program setup. It checks for the availability of the Long-Term Memory (LTM) instance; if missing, it errors out. Otherwise, it calls run_action to execute the specific memory operation and exits with the resulting code.",
+      "description": "Executes the memory command after program setup. It first checks if long-term memory is available on the program object; if not, it errors out. It then calls run_action with the memory object, parsed arguments, and output handler, exiting with the returned code.",
       "params": {
-        "prog": "The program object containing global state like vector_memory.",
+        "prog": "The program object containing the vector_memory attribute.",
         "args": "The parsed command-line arguments.",
         "directory_manager": "The manager responsible for directory operations."
       },
       "returns": "None",
-      "raises": [],
-      "side_effects": "exits the program with a status code (0 for success, 1 for failure).",
+      "raises": [
+        "func.error when long-term memory is disabled or not installed (VECTOR_MEMORY_ENABLED, ai install)"
+      ],
+      "side_effects": "exits the program with a status code (0 on success, 1 on failure).",
       "calls": [
-        "ai.functions.func.error",
+        "ai.functions.error",
         "run_action"
       ],
       "docstring_drift": ""
@@ -134,28 +136,23 @@
       "name": "run_action",
       "parent": "",
       "signature": "def run_action(ltm, args, out) -> int:",
-      "description": "Executes a specific memory action on the provided LTM instance. It dispatches based on the action type: 'list' retrieves and renders active memories; 'search' queries memories by text and renders hits; 'show' retrieves and renders a single memory by ID; 'forget' or 'restore' modifies memory state; 'conflicts' renders conflict groups; and 'consolidate' resolves conflicts with the model. It returns 0 on success and 1 on failure.",
+      "description": "Performs a specific long-term memory action on the provided LTM object. It determines the action based on args.memory_action and executes the corresponding logic (list, search, show, forget, restore, conflicts, consolidate), rendering results using the provided output handler.",
       "params": {
-        "ltm": "The Long-Term Memory instance.",
+        "ltm": "The long-term memory object instance.",
         "args": "The parsed command-line arguments.",
-        "out": "A callable function used for outputting results."
+        "out": "The function used to output results."
       },
       "returns": "The exit code (0 for success, 1 for failure).",
-      "raises": [],
-      "side_effects": "writes output to the provided output stream via 'out'.",
+      "raises": [
+        "Exception when an error occurs during memory operation"
+      ],
+      "side_effects": "writes output to the provided handler; potentially modifies the state of the LTM object (e.g., forgetting or restoring memories).",
       "calls": [
         "ai.agents.chat_ui.renderer.terminal_width",
         "ai.modules.vector_memory.memory_view.render_list",
         "ai.modules.vector_memory.memory_view.render_detail",
         "ai.modules.vector_memory.memory_view.render_groups",
         "ai.modules.vector_memory.memory_view.render_consolidation",
-        "ai.modules.vector_memory.vector_memory.list_memories",
-        "ai.modules.vector_memory.vector_memory.search",
-        "ai.modules.vector_memory.vector_memory.get_memory",
-        "ai.modules.vector_memory.vector_memory.forget",
-        "ai.modules.vector_memory.vector_memory.restore",
-        "ai.modules.vector_memory.vector_memory.conflict_groups",
-        "ai.modules.vector_memory.vector_memory.consolidate",
         "ai.modules.vector_memory.vector_memory.short_id"
       ],
       "docstring_drift": ""
@@ -166,7 +163,7 @@
       "name": "AFTER_MODEL",
       "parent": "",
       "signature": "AFTER_MODEL = (memory_command,)",
-      "description": "A tuple containing the memory_command function, used to hook into the program execution flow after the model is ready.",
+      "description": "A tuple containing the memory_command function, used to define execution order after model initialization.",
       "params": {},
       "returns": "",
       "raises": [],

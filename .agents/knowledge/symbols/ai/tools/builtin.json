@@ -1,0 +1,86 @@
+{
+  "source_path": "/ai/tools/builtin.py",
+  "symbols": [
+    {
+      "id": "ai/tools/builtin.py#MODULE_PREFIX",
+      "label": "Constant",
+      "name": "MODULE_PREFIX",
+      "parent": "",
+      "signature": "MODULE_PREFIX = \"tools_\"",
+      "description": "A string prefix used to construct the full module name from a category string.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/builtin.py#module_name",
+      "label": "Function",
+      "name": "module_name",
+      "parent": "",
+      "signature": "def module_name(category: str) -> str:",
+      "description": "Constructs the full module name string by prepending the MODULE_PREFIX to the given category string.",
+      "params": {
+        "category": "The category string (e.g., 'web')"
+      },
+      "returns": "The fully qualified module name (e.g., 'tools_web')",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/builtin.py#categories",
+      "label": "Function",
+      "name": "categories",
+      "parent": "",
+      "signature": "@lru_cache(maxsize=1)\ndef categories() -> Tuple[str, ...]:",
+      "description": "Discovers all built-in tool categories by iterating over subpackages within ai.tools. It checks if each subpackage defines a TOOLS attribute; if so, it collects the category name, ordered by the ORDER attribute (defaulting to 1000) and then by package name. The result is memoized and returned as a tuple of category names.",
+      "params": {},
+      "returns": "A tuple containing the names of all discovered tool categories, sorted by ORDER then name.",
+      "raises": [],
+      "side_effects": "Imports ai.tools and iterates over its submodules to check for the TOOLS attribute.",
+      "calls": [
+        "pkgutil.iter_modules",
+        "importlib.import_module"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/builtin.py#module_names",
+      "label": "Function",
+      "name": "module_names",
+      "parent": "",
+      "signature": "def module_names() -> List[str]:",
+      "description": "Generates a list of fully qualified module names corresponding to all discovered built-in tool categories by calling module_name for each category returned by categories().",
+      "params": {},
+      "returns": "A list of strings, where each string is a module name like 'tools_web'.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "module_name"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/builtin.py#create_module",
+      "label": "Function",
+      "name": "create_module",
+      "parent": "",
+      "signature": "def create_module(category: str):",
+      "description": "Instantiates a ToolModule for a specified built-in category. It derives the package name by removing the MODULE_PREFIX from the input category string, imports the corresponding ai.tools.<category> package, and initializes a ToolModule using the package's TOOLS list, category, and description.",
+      "params": {
+        "category": "The category string (e.g., 'web') to create the module for."
+      },
+      "returns": "A ToolModule instance.",
+      "raises": [],
+      "side_effects": "Imports ai.modules.base_module.ToolModule and imports the specific ai.tools.<category> package.",
+      "calls": [
+        "ToolModule"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -6,7 +6,7 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This service manages the lifecycle of asynchronous knowledge building jobs, enforcing strict mutual exclusion with active agent runs. It initiates builds by acquiring locks and setting global state flags within the brain hub. The core build execution is delegated to a knowledge module instance, while the service manages job state transitions, progress reporting, and cancellation via dedicated threads."
+    "semantic_summary": "This component implements the KnowledgeBuildService, which manages the lifecycle of asynchronous knowledge building jobs for the server API. It enforces strict mutual exclusion, preventing concurrent knowledge builds or agent runs from starting. The service handles job initiation, tracking, and cancellation, ensuring proper state transitions and resource cleanup upon job completion or failure."
   },
   "graph_edges": [
     {

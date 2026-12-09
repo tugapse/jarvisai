@@ -6,7 +6,8 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as a centralized definition hub for enumerations critical to the system's AI infrastructure. It defines types such as EngineType, ModelType, and InferenceBackend, which categorize supported LLM engines (e.g., HUGGINGFACE, GEMINI_API), model architectures (e.g., CAUSAL_LM, SEQ2SEQ_LM), and computational hardware backends (e.g., GPU_CUDA, CPU). Its role is purely declarative, providing standardized string identifiers for system components without containing any execution logic."
+    "semantic_summary": "This component serves as a central registry for defining system-wide enumeration types, specifically EngineType, ModelType, and InferenceBackend. It categorizes supported LLM execution environments (e.g., HuggingFace, Gemini), model architectures (e.g., Causal LM, Seq2Seq LM), and available computational hardware backends (e.g., CUDA, CPU). Its role is purely definitional, providing standardized constants for configuration and routing logic across the application.",
+    "semantic_summary": "This component serves as a central registry for defining system-wide enumeration types, specifically EngineType, ModelType, and InferenceBackend. It categorizes supported LLM execution environments (e.g., HuggingFace, Gemini), model architectures (e.g., Causal LM, Seq2Seq LM), and available computational hardware backends (e.g., CUDA, CPU). Its role is purely definitional, providing standardized constants for configuration and routing logic across the application."
   },
   "graph_edges": [
     {

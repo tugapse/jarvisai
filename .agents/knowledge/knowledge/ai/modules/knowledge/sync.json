@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "sync",
+    "source_path": "/ai/modules/knowledge/sync.py",
+    "doc_path": "/ai/modules/knowledge/sync.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module orchestrates the bidirectional synchronization of knowledge artifacts between a local machine and a remote knowledge server. It manages state exchange by comparing local and remote metadata, determining which files to pull or push based on source SHA hashes and timestamps. It handles file transfer, state updates, and pruning of obsolete artifacts to maintain consistency across synchronized environments."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/knowledge/sync.py",
+      "target": "/ai/modules/knowledge/builder.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/sync.py",
+      "target": "/ai/modules/knowledge/registry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/sync.py",
+      "target": "/ai/services/remote_server.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": true
+  }
+}

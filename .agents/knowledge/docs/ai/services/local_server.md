@@ -1,49 +1,49 @@
-# LocalServerFinder (`src/ai/services/local_server.py`)
+# LocalServerFinder (`ai/services/local_server.py`)
 
-This file manages the logic for determining whether an inference request should be handled by a locally running JARVIS server instance or by loading the model directly within the current process.
+This file manages the logic for determining whether to use a locally running JARVIS server instance to handle model inference instead of loading the model locally.
 
 ## Look here to
-- determine if a running JARVIS server can handle a specific model configuration
-- understand the conditions under which a model is loaded locally versus routed to a server
-- find out how to change the default behavior of using a local server (e.g., setting `USE_LOCAL_SERVER`)
-- see how stale server tokens are cleaned up when processes crash
+- How to check if a specific model configuration is supported by a running server.
+- How to change the default behavior of using a local server (`USE_LOCAL_SERVER`).
+- How to find the first available server that can run a given model configuration.
+- What the different activity states ("idle", "chats", "busy") mean for routing decisions.
 
 ## Not here
-- The specific API endpoints used by the JARVIS server (e.g., `/api/health`) are used but not defined here.
-- The implementation details of the process registry are in [ai/services/process_manager.py](/ai/services/process_manager.md).
-- The specific configuration loading mechanism for models is handled by [ai/services/model_orchestrator.py](/ai/services/model_orchestrator.md).
+- The actual HTTP communication implementation: handled by `_http_get` using `httpx`.
+- The process registry listing: retrieved via `ProcessManager.list_instances` from `ai/services/process_manager.py`.
+- The loading of local model configurations: handled by `EngineManager.load_config` from `ai/services/engine_manager.py`.
 
 ## How it works
 ### Finding available servers
 1. `LocalServerFinder` initializes by calling `self.instances()` (defaulting to `_registry_instances`) to get all running process instances.
-2. It filters these instances using `servers()` to exclude the current process if it is running as a server.
-3. The `route` method iterates over these servers.
-4. For each server, it calls `self.fetch(server["endpoint"], "/api/health")` to check health. If the health check fails or indicates a relay, it skips the server.
-5. It checks the server's state using `activity_state()` and compares the server's current model (`current`) against the requested model (`key`) using `same_model`.
-6. If the server has the model and is not busy, it returns a `ServerRoute` with `switch=False`.
-7. If the server is idle or available but doesn't have the model, it returns a `ServerRoute` with `switch=True` and `on_busy="wait"`.
-8. If no suitable server is found after checking all instances, `route` returns `None`, signaling local loading.
+2. It filters these instances using `servers()` to exclude the current process if it is running as a server, and only includes those marked as "server" with an endpoint.
+3. The main routing logic is in `route()`, which iterates over these servers.
+4. For each server, it calls `self.fetch(endpoint, "/api/health")` to check health and model status.
+5. It checks if the server is a relay (`health.get("relay")`) and skips if true.
+6. It determines the server's `state` using `activity_state()`.
+7. If the server currently has the exact model (`same_model` returns True) and is not "busy", it returns a `ServerRoute` with `switch=False`.
+8. If the server is "idle" and the required model is in its `available` list, it returns a `ServerRoute` with `switch=True` and `on_busy="wait"`.
+9. If no suitable server is found after checking all instances, `route()` returns `None`.
 
-### Cleaning up stale tokens
-1. `remove_stale_tokens` lists all files in the PID directory.
-2. It checks if the file extension is `.token` and if the stem is a digit.
-3. It uses `ProcessManager.is_process_running(int(stem))` to verify the process is active.
-4. If the process is not running, the corresponding token file is deleted.
+### Creating a JARVIS client configuration
+1. The `client_config()` function takes a server registry entry, the model key, and local model properties.
+2. It deep copies the local model properties and updates them with the server's `base_url`, `session_folder`, and a unique `session_id()` derived from the CLI process.
+3. It conditionally adds `on_busy` and overrides `n_ctx`/`max_new_tokens`/`vision` if the server's listing (`entry`) provides them.
 
 ## Changing it
-### Changing the server engine types
-1. Modify the `SERVER_ENGINES` tuple in `src/ai/services/local_server.py`.
-2. Ensure the model configuration passed to `route` uses one of the updated engine types.
+### Modifying server discovery sources
+1. Change the default instance source by passing a custom callable to `LocalServerFinder.__init__` instead of relying on `self._registry_instances`.
+2. If you need to change how HTTP requests are made, override `self.fetch` in `LocalServerFinder.__init__` to use a different implementation than `self._http_get`.
 
-### Adjusting server probing timeouts
-1. Modify the `PROBE_TIMEOUT` constant in `src/ai/services/local_server.py`.
-2. This affects how long `_http_get` waits for a response from a server endpoint.
+### Changing the routing priority logic
+1. Modify the conditions inside `LocalServerFinder.route()` to change the priority (e.g., prioritizing servers that are "chats" over "idle").
+2. If you change the definition of a model key, update `model_key()` and ensure `same_model()` logic aligns with the new key structure.
 
 ## Contracts & pitfalls
-- `same_model` relies on `find_config` being able to correctly load the local config for comparison.
-- The logic in `route` prioritizes an existing, non-busy model match (`switch=False`) over a model switch (`switch=True`).
-- `activity_state` interprets server activity strings; changes to server reporting must align with this function.
-- `remove_stale_tokens` assumes that any `.token` file whose PID is not running is stale and safe to delete.
+- The `route()` method returns `None` if no suitable server is found, which signals the caller to load the model locally.
+- `same_model()` relies on `find_config` to resolve model file identity; if this fails, it might incorrectly assume models are different.
+- `activity_state()` relies on the server reporting activity strings starting with "idle" or "busy:".
+- Token files are managed by `remove_stale_tokens()` which relies on `ProcessManager.is_process_running()` to clean up crashed servers.
 
 ## Configuration
-USE_LOCAL_SERVER: Controls whether the system attempts to use a local JARVIS server. Defaults to "auto". Can be set to "never" to disable server usage entirely.
+USE_LOCAL_SERVER: Controls whether the system attempts to find a local server. Default is "auto".
