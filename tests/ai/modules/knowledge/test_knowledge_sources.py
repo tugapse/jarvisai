@@ -7,7 +7,8 @@ def test_parse_entry_forms(tmp_path):
     base = str(tmp_path)
     assert parse_source_entry("docs", base) == SourceSpec(id="docs", path=os.path.join(base, "docs"), kind="auto")
     spec = parse_source_entry({"id": "api", "path": "/abs/api-docs", "kind": "DOCS"}, base)
-    assert spec == SourceSpec(id="api", path="/abs/api-docs", kind="docs")
+    # Absolute paths are kept, normalized ('C:\\abs\\api-docs' on Windows: base's drive).
+    assert spec == SourceSpec(id="api", path=os.path.abspath(os.path.join(base, "/abs/api-docs")), kind="docs")
     assert parse_source_entry("@ROOT/kb", base).path == os.path.join(base, "kb")
     assert parse_source_entry({"path": "x", "kind": "weird"}, base).kind == "auto"
     assert parse_source_entry({"id": "no-path"}, base) is None

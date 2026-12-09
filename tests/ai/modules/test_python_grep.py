@@ -40,7 +40,8 @@ def test_python_grep_matches_grep(tmp_path):
                           "--exclude-dir=node_modules", "load_config", str(root)],
                          capture_output=True, text=True)
     def groups(lines):
-        return sorted("\n".join(lines).split("\n--\n"))
+        # Git for Windows' grep joins 'root/src/a.py' with '/' (smart_search turns every '\\' into '/' anyway).
+        return sorted("\n".join(lines).replace("\\", "/").split("\n--\n"))
     assert groups(_python_grep("load_config", str(root), _excluded)) == groups(res.stdout.splitlines())
 
 

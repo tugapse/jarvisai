@@ -1,10 +1,12 @@
 """ai knowledge list / list all: how one project's knowledge and the per-project table look."""
+import os
 import re
 
 from ai.cli import knowledge_view as view
 from ai.cli import parse_args
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+OUT = os.path.normpath("/out/ai-1")  # the builder keeps it absolute, with the OS's separators
 
 
 def plain(text):
@@ -12,7 +14,7 @@ def plain(text):
 
 
 def status(ok=(86, 85, 85), total=188, missing=(97, 98, 98)):
-    out = {"source_root": "/p/ai/src", "extensions": ["all"], "output": "/out/ai-1", "source_files": total}
+    out = {"source_root": "/p/ai/src", "extensions": ["all"], "output": OUT, "source_files": total}
     for kind, n, m in zip(view.KIND_ORDER, ok, missing):
         out[kind] = {"ok": n, "missing": m, "outdated": 5, "error": 0}
     return out
@@ -21,7 +23,7 @@ def status(ok=(86, 85, 85), total=188, missing=(97, 98, 98)):
 def test_project_card_coverage_and_sources():
     text = plain(view.render_project({
         "project": "/p/ai", "status": status(), "export": None,
-        "sources": [{"id": "ai-docs", "kind": "docs", "path": "/out/ai-1/docs", "exists": True},
+        "sources": [{"id": "ai-docs", "kind": "docs", "path": os.path.join(OUT, "docs"), "exists": True},
                     {"id": "old", "kind": "auto", "path": "/gone", "exists": False}]}, width=100))
     assert "source   src · all text files · 188 files" in text
     assert "docs       " in text and " 45%  86/188  97 missing · 5 outdated" in text
