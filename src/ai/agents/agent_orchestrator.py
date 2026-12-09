@@ -21,41 +21,33 @@ from ai.agents.tool_catalog import OPEN_TOOLS, ToolCatalog
 from ai.agents.session_manager import AgentSessionManager
 from ai.core.events import Events
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
 from ai.services.module_registry import ModuleRegistry
 from ai.modules.knowledge.sources import agent_allowed_sources
 from ai.services.process_manager import ProcessManager
 from ai.tools.mcp.bridge import MCPBridge
 from ai.tools.mcp.admin import ALWAYS_GATED as MCP_ALWAYS_GATED
 from ai.agents import approval_scope
-
-# MCP admin tools given to every agent; enabling a server always needs the user's approval.
-MCP_ADMIN_TOOLS = ("list_mcp_servers", "enable_mcp_server")
-ALWAYS_GATED_TOOLS = tuple(MCP_ALWAYS_GATED)
-# What models write in tool_name when they call no tool.
-NO_TOOL_NAMES = ("", "NULL", "NONE", "N/A", "-")
 from ai.tools.tool_registry import ToolRegistry
 from ai.agents import response_format
 from ai.tools.category import ToolCategory, ToolCategoryError
 
-MAX_ITERATIONS = 300  # same as the shipped pipelines
+MCP_ADMIN_TOOLS = ("list_mcp_servers", "enable_mcp_server")
+ALWAYS_GATED_TOOLS = tuple(MCP_ALWAYS_GATED)
+NO_TOOL_NAMES = ("", "NULL", "NONE", "N/A", "-")
+
+MAX_ITERATIONS = 300
 MANAGER_AGENT_ROLE = "management"
 
 STOP_SIGNAL = "STOP"
 MASTER_AGENT = "MASTER"
 USER_TARGET = "USER"
-# Alias any agent may target to mean "itself"; resolved to the acting agent's name.
 SELF_TARGET = "SELF"
 DONE_SIGNAL = "DONE"
 
-# Turns an agent may end with no tool and itself as target before control is handed to the user.
 MAX_IDLE_SELF_TURNS = 1
-# Identical tool calls (same tool + parameters) within the last 5 that stop the run.
 STAGNATION_STOP = 5
-
-# Fallback list of tools that require explicit user authorization (HIL).
-# The effective list comes from the HIL_TOOLS setting in config.json.
 GATED_TOOLS = ["execute_command"]
-
 
 _WRAPPER_TAG_RE = re.compile(r"</?response_to_user\s*>|<!?\[?CDATA\[|\]\]>", re.IGNORECASE)
 
@@ -92,15 +84,14 @@ class TurnResult:
     message: str = ""
     iterations: int = 0
 
+
 class AgentOrchestrator(Events):
     """
     Orchestrates multi-agent execution, routing, and state management.
     Integrates short-term context protection and long-term session persistence.
     """
 
-    # Set when a one-shot run stops before a tool that needs approval (see oneshot_hil_tools).
     _approval_stop: Optional[tuple] = None
-    # --full-access / --yes: gated tools run without asking, except ALWAYS_GATED_TOOLS.
     full_access: bool = False
 
     def __init__(self, llm_connector: LLMConnector, tool_registry: ToolRegistry, pipeline_config: Dict[str, Any], module_registry: ModuleRegistry, io: Optional[AgentIO] = None):
@@ -119,58 +110,54 @@ class AgentOrchestrator(Events):
         self.cancel_event = threading.Event()
         self.llm_connector = llm_connector
         if hasattr(llm_connector, "cancel_event"):
-            llm_connector.cancel_event = self.cancel_event  # a call waiting for the model returns at once
+            llm_connector.cancel_event = self.cancel_event
         self.tool_registry = tool_registry
         self.pipeline_config = pipeline_config
         self.module_registry = module_registry
-        
+
         self.agents = pipeline_config.get("agents", {})
         self.auto_authorized_tools = set()
         self.format_error_count = 0
         self._idle_turns: Dict[str, int] = {}
-        self._turn_changed: List[str] = []  # files written in the current turn (knowledge auto-update)
+        self._turn_changed: List[str] = []
 
         self.context_sentinel = ContextSentinel(
-            self.llm_connector, 
-            threshold=0.9, 
+            self.llm_connector,
+            threshold=0.9,
             max_tokens=self.llm_connector.get_context_limit(),
-            buffer=self.llm_connector.get_max_tokens()
+            buffer=self.llm_connector.get_max_tokens(),
         )
 
-        # A pipeline with "mcp": false (the knowledge agent) gets no MCP servers or MCP admin tools.
         if self.pipeline_config.get("mcp", True) is not False:
             self._initialize_mcp()
-        
-        # Memory State
+
         self.memory = MemoryManager(list(self.agents.keys()))
         self.vector_memory = None
-        self.knowledge = None  # KnowledgeStore, when the knowledge module is loaded
+        self.knowledge = None
         self.context_enricher: Optional[ContextEnricher] = None
-        
-        # Session State (Initialized in run_loop)
+
         self.session_manager = None
         self.session_id = None
 
+    @staticmethod
+    def _t(key: str, **kwargs: object) -> str:
+        return LocaleService.get_instance().get(f"orchestrator.{key}", **kwargs)
+
     def emit(self, event_type: AgentEventType, agent: Optional[str] = None, text: str = "", **data):
-        """Shortcut to send an event through the I/O channel."""
         if event_type == AgentEventType.STATUS:
             self._publish_activity(agent, text, data)
         self.io.emit(AgentEvent(type=event_type, agent=agent, text=text, data=data))
 
     def _publish_activity(self, agent: Optional[str], text: str, data: dict) -> None:
-        """Mirrors the STATUS line into the process registry as ``[n/max] agent: status``."""
         if "iteration" in data:
             self._activity_progress = f"[{data['iteration']}/{data.get('max_iterations', '?')}] "
         progress = getattr(self, "_activity_progress", "")
         ProcessManager.set_state("activity", f"{progress}{agent or 'agent'}: {text}".strip())
 
     def cancel(self):
-        """Requests the running loop to stop at the next safe point (thread-safe)."""
         self.cancel_event.set()
-        # Only stop the current generation stream. Do NOT call request_shutdown():
-        # some engines (GGUF) unload the model there, which would kill the session.
-        # The engine's stop event is shared by every run on the model: the connector sets it
-        # only while its own generation is the running one.
+        # Only stop the current generation stream; do not call request_shutdown()
+        # because some engines (GGUF) unload the model there.
         stop = getattr(self.llm_connector, "stop_generation", None)
         if callable(stop):
             stop()
@@ -183,12 +170,9 @@ class AgentOrchestrator(Events):
     def _initialize_mcp(self) -> None:
         """Loads the configured MCP servers and registers the MCP admin tools."""
         self.mcp_bridge = MCPBridge(self.tool_registry)
-        # Load external servers from config
         directory = DirectoryManager()
-        # system config first, then the user's: user servers are added or override by name
         from ai.tools.mcp.config import config_paths
         self.mcp_bridge.load_from_configs(config_paths(directory))
-        # list_mcp_servers / enable_mcp_server: every agent gets them (enabling always asks the user)
         from ai.tools.mcp.admin import MCPAdminTools
         try:
             self.tool_registry.register_category(MCPAdminTools(self.mcp_bridge))
@@ -197,11 +181,9 @@ class AgentOrchestrator(Events):
 
     @property
     def all_projects(self) -> bool:
-        """True for a pipeline with "scope": "all": knowledge and memory of every project, not this folder's."""
         return str(self.pipeline_config.get("scope") or "").strip().lower() == "all"
 
     def close(self):
-        """Shuts down external resources (MCP server processes, e.g. Playwright's browser)."""
         bridge = getattr(self, "mcp_bridge", None)
         if bridge is not None and hasattr(bridge, "close"):
             try:
@@ -210,7 +192,6 @@ class AgentOrchestrator(Events):
                 func.debug(f"Orchestrator: MCP shutdown failed: {e}")
 
     def reset_state(self):
-        """Clears all in-memory agent state (used when starting a fresh session)."""
         self.memory = MemoryManager(list(self.agents.keys()))
         self.auto_authorized_tools = set()
         self.format_error_count = 0
@@ -231,13 +212,13 @@ class AgentOrchestrator(Events):
         """
         self.cancel_event.clear()
         self._awaiting_user: Optional[str] = None
-        self._final_answer: Optional[str] = None  # an answer handed to the user that asks nothing
+        self._final_answer: Optional[str] = None
         self._approval_stop: Optional[tuple] = None
         self._last_message = ""
         self._idle_turns: Dict[str, int] = {}
         self._turn_changed = []
         self.session_id = session_id
-        if ProcessManager.get_state("mode") == "agent":  # a server runs many sessions: none is "its" own
+        if ProcessManager.get_state("mode") == "agent":
             ProcessManager.set_state("session", session_id)
         self._turn_prompt = user_prompt
         self.session_manager = AgentSessionManager(session_id)
@@ -253,27 +234,23 @@ class AgentOrchestrator(Events):
             if self.cancel_event.is_set():
                 return self._finish("cancelled", current_agent, executed)
 
-            # Agent state validation at the start of the loop
             if current_agent in [None, STOP_SIGNAL]:
-                self.emit(AgentEventType.INFO, text="Pipeline execution finished.", status="SUCCESS")
+                self.emit(AgentEventType.INFO, text=self._t("info.pipeline_finished"), status="SUCCESS")
                 return self._finish("done", current_agent, executed)
 
             agent_mem = self.memory.get_agent_memory(current_agent)
             if not agent_mem:
-                # This can happen if an invalid agent is targeted.
-                self.emit(AgentEventType.ERROR, current_agent, f"Agent '{current_agent}' not found in memory or is invalid. Stopping.")
+                self.emit(AgentEventType.ERROR, current_agent, self._t("error.agent_not_found", agent=current_agent))
                 return self._finish("error", current_agent, executed)
 
-            # Context Update
             for msg in reversed(agent_mem.messages_received):
                 if msg.get("from") != "SYSTEM":
                     agent_mem.current_task = msg.get("task") or msg.get("message")
                     break
 
-            # Assemble Tools and Prepare Payload
             agent_config = copy.deepcopy(self.agents.get(current_agent, {}))
             if not agent_config:
-                self.emit(AgentEventType.ERROR, current_agent, f"Agent {current_agent} undefined.")
+                self.emit(AgentEventType.ERROR, current_agent, self._t("error.agent_undefined", agent=current_agent))
                 return self._finish("error", current_agent, executed)
 
             active_tools = self._assemble_agent_tools(current_agent)
@@ -291,49 +268,50 @@ class AgentOrchestrator(Events):
                 keep_recent_results=self.KEEP_RECENT_RESULTS,
             )
             if was_compressed:
-                # the Sentinel puts the memory lists back into the payload: cut them again
+                # Re-apply payload caps after Sentinel restores memory lists
                 payload["messages_received"] = self._capped_messages(payload.get("messages_received") or [])
-                payload["conversation_history"] = self._capped_history(payload.get("conversation_history") or [],
-                                                                       payload.get("messages_received") or [])
+                payload["conversation_history"] = self._capped_history(
+                    payload.get("conversation_history") or [],
+                    payload.get("messages_received") or [],
+                )
 
             self.emit(
                 AgentEventType.STATUS, current_agent,
                 str(agent_mem.manifest.get("current_priority", agent_mem.current_task) or ""),
                 iteration=i - start_iteration + 1, max_iterations=max_iterations,
                 context_pressure=getattr(self.context_sentinel, "last_pressure", None),
-                fresh=False,  # progress update; the agent's own status arrives with its response
+                fresh=False,
             )
 
             if was_compressed:
-                self.emit(AgentEventType.INFO, current_agent, f"Sentinel: Context distilled for {current_agent}", status="INFO")
+                self.emit(
+                    AgentEventType.INFO, current_agent,
+                    self._t("info.context_distilled", agent=current_agent), status="INFO",
+                )
 
             self.emit(AgentEventType.LLM_REQUEST, current_agent)
             fmt = self._response_format(agent_config)
-            response = self.llm_connector.send_request(payload, agent_config["prompt_file_path"], agent_config=agent_config,
-                                                       response_format=fmt)
+            response = self.llm_connector.send_request(
+                payload, agent_config["prompt_file_path"], agent_config=agent_config, response_format=fmt
+            )
             executed += 1
 
-            # A cancelled generation yields a truncated (unusable) response: drop it.
             if self.cancel_event.is_set():
                 return self._finish("cancelled", current_agent, executed)
 
             if response.get("status") == "FAILED" and response.get("api_error"):
-                # The provider already retried transient errors; don't blame the model's format.
-                hint = "\nSession saved: send a message (e.g. 'continue') to retry." if response.get("transient") else ""
+                hint = f"\n{self._t('error.session_saved_retry_hint')}" if response.get("transient") else ""
                 self.emit(AgentEventType.ERROR, current_agent, f"{response.get('error')}{hint}")
                 return self._finish("api_error", current_agent, executed, message=response.get("error", ""))
 
             if response.get("status") == "FAILED":
-                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error.", fmt):
+                if not self._handle_format_error(current_agent, response.get("error") or self._t("error.unknown_parsing"), fmt):
                     return self._finish("error", current_agent, executed)
                 continue
 
             self.format_error_count = 0
 
-            # Process Response and Route
             next_agent = self._process_agent_response(response, current_agent, agent_config)
-
-            # PERSISTENCE: Commit state before moving to the next iteration
             self.session_manager.commit(self._capture_state(next_agent, i + 1, user_prompt))
 
             if self._awaiting_user is not None:
@@ -349,14 +327,16 @@ class AgentOrchestrator(Events):
             current_agent = next_agent
 
         if current_agent in [None, STOP_SIGNAL]:
-            self.emit(AgentEventType.INFO, text="Pipeline execution finished.", status="SUCCESS")
+            self.emit(AgentEventType.INFO, text=self._t("info.pipeline_finished"), status="SUCCESS")
             return self._finish("done", current_agent, executed)
 
-        self.emit(AgentEventType.ERROR, current_agent, f"Iteration budget exhausted ({max_iterations}).")
+        self.emit(
+            AgentEventType.ERROR, current_agent,
+            self._t("error.iteration_budget_exhausted", max_iterations=max_iterations),
+        )
         return self._finish("max_iterations", current_agent, executed)
 
     def _finish(self, reason: str, agent: Optional[str], executed: int, message: Optional[str] = None) -> TurnResult:
-        """Builds the TurnResult returned by run_loop."""
         ProcessManager.set_state("activity", f"agent {reason}" + (f" ({agent})" if agent and agent != STOP_SIGNAL else ""))
         self._activity_progress = ""
         if executed > 0 and reason in ("done", "awaiting_user", "max_iterations"):
@@ -388,13 +368,17 @@ class AgentOrchestrator(Events):
 
         session_state = self.session_manager.get_session() if self.session_manager else None
         if session_state:
-            self.emit(AgentEventType.HEADER, text=f"Resuming Session: {session_id}", subtitle="Sentinel Architect", resumed=True)
+            self.emit(
+                AgentEventType.HEADER,
+                text=self._t("header.resuming_session", session_id=session_id),
+                subtitle=self._t("header.resuming_subtitle"),
+                resumed=True,
+            )
             self._apply_state(session_state)
             self._original_request = session_state.get("user_request") or user_prompt
             current_agent = session_state.get("current_agent", entry_point)
             start_iteration = session_state.get("iteration", 0)
 
-            # State integrity check: terminal signals or agents missing from the pipeline restart at the entry point.
             if current_agent not in self.agents:
                 if current_agent not in [None, STOP_SIGNAL, DONE_SIGNAL, USER_TARGET]:
                     func.log(f"Stale agent '{current_agent}' in session. Resetting to entry point.", level="WARN")
@@ -402,7 +386,12 @@ class AgentOrchestrator(Events):
 
             func.log(f"Orchestrator: State re-inflated. Resuming as {current_agent} at iteration {start_iteration}")
         else:
-            self.emit(AgentEventType.HEADER, text="Pipeline Execution Start", subtitle="Agent Orchestrator", resumed=False)
+            self.emit(
+                AgentEventType.HEADER,
+                text=self._t("header.pipeline_start"),
+                subtitle=self._t("header.pipeline_start_subtitle"),
+                resumed=False,
+            )
             self.reset_state()
             self._original_request = user_prompt
 
@@ -430,9 +419,11 @@ class AgentOrchestrator(Events):
         self.session_id = session_id
         self.session_manager = AgentSessionManager(session_id)
         self._initialize_modules()
-        report: Dict[str, Any] = {"session": False, "summarized": 0, "pruned": 0,
-                                  "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None,
-                                  "consolidated": 0, "superseded": 0}
+        report: Dict[str, Any] = {
+            "session": False, "summarized": 0, "pruned": 0,
+            "ltm": self.vector_memory is not None, "insights": 0, "reflection_error": None,
+            "consolidated": 0, "superseded": 0,
+        }
 
         state = self.session_manager.get_session()
         if state:
@@ -444,19 +435,24 @@ class AgentOrchestrator(Events):
                 if mem is None:
                     continue
                 before_history = len(mem.history)
-                heavy = sum(1 for m in mem.messages_received
-                            if m.get("from") == "SYSTEM" and "result" in m
-                            and len(json.dumps(m["result"], default=str)) > HEAVY_RESULT_CHARS)
+                heavy = sum(
+                    1 for m in mem.messages_received
+                    if m.get("from") == "SYSTEM" and "result" in m
+                    and len(json.dumps(m["result"], default=str)) > HEAVY_RESULT_CHARS
+                )
                 if not heavy and before_history <= 3:
                     continue
-                self.context_sentinel.enforce_limits(agent, self.memory, {}, vector_memory=self.vector_memory,
-                                                     keep_recent_results=0, force=True)
+                self.context_sentinel.enforce_limits(
+                    agent, self.memory, {}, vector_memory=self.vector_memory,
+                    keep_recent_results=0, force=True,
+                )
                 report["summarized"] += heavy
                 report["pruned"] += before_history - len(mem.history)
             if report["summarized"] or report["pruned"]:
                 self.session_manager.commit(self._capture_state(
                     state.get("current_agent"), state.get("iteration", 0),
-                    state.get("last_user_message") or state.get("user_request") or ""))
+                    state.get("last_user_message") or state.get("user_request") or "",
+                ))
             self.context_sentinel.last_pressure = 0.0
 
         if self.vector_memory is not None:
@@ -471,7 +467,6 @@ class AgentOrchestrator(Events):
         return report
 
     def _consolidate_memory(self) -> Dict[str, Any]:
-        """Resolves groups of similar long-term memories (VectorMemory.consolidate); {} when not possible."""
         ltm = self.vector_memory
         if ltm is None or not hasattr(ltm, "consolidate") or getattr(ltm, "llm", None) is None:
             return {}
@@ -501,7 +496,7 @@ class AgentOrchestrator(Events):
             "memory": self.memory.serialize(),
             "context_plan": self.memory.context.plan,
             "step_index": self.memory.context.current_step_index,
-            "auto_authorized_tools": list(self.auto_authorized_tools)
+            "auto_authorized_tools": list(self.auto_authorized_tools),
         }
 
     def _apply_state(self, state: Dict[str, Any]):
@@ -548,27 +543,23 @@ class AgentOrchestrator(Events):
         return {n: f for n, f in tool_pool.items() if n in allowed}
 
     def _categories_enabled(self) -> bool:
-        """The pipeline's ``tool_categories`` (true/false) wins over AGENT_TOOL_CATEGORIES."""
         own = (self.pipeline_config or {}).get("tool_categories")
         if isinstance(own, bool):
             return own
         return bool(self._setting(self._current_config(), ProgramSetting.AGENT_TOOL_CATEGORIES, True))
 
     def _uses_categories(self, active_tools: Dict[str, Callable]) -> bool:
-        """True when the agent sees categories (setting on and at least one of its tools has one)."""
         if not self._categories_enabled():
             return False
         catalog = ToolCatalog(self.tool_registry)
         return any(catalog.category_for(name) for name in active_tools)
 
     def _tool_descriptions(self, active_tools: Dict[str, Callable], agent_mem: AgentMemory) -> str:
-        """The AVAILABLE TOOLS text: every tool in full, or categories with only the open ones in full."""
         if not self._uses_categories(active_tools):
             return "\n".join(self.tool_registry.get_tool_info(name) for name in active_tools)
         return ToolCatalog(self.tool_registry).describe(active_tools, agent_mem.open_categories)
 
     def _open_tools(self, agent: str, params: Dict[str, Any]) -> bool:
-        """Runs open_tools: unlocks the requested categories for this agent."""
         mem = self.memory.get_agent_memory(agent)
         result = ToolCatalog(self.tool_registry).open(params, self._assemble_agent_tools(agent), mem.open_categories)
         self.memory.record_tool_result(agent, OPEN_TOOLS, params, result)
@@ -576,7 +567,6 @@ class AgentOrchestrator(Events):
         return result.get("status") == "SUCCESS"
 
     def _open_category_of(self, agent: str, tool_name: str) -> None:
-        """A tool of a closed category was called directly: it runs, and its category opens."""
         category = ToolCatalog(self.tool_registry).category_for(tool_name)
         mem = self.memory.get_agent_memory(agent)
         if category and mem is not None and category not in mem.open_categories:
@@ -597,25 +587,25 @@ class AgentOrchestrator(Events):
             ValueError: If the agent's memory cannot be found.
         """
         mem = self.memory.get_agent_memory(agent)
-        if not mem :
+        if not mem:
             raise ValueError(f"Agent memory not found for {agent}")
-        
+
         known_files = [
             res["parameters"].get("path")
             for res in self.memory.context.tool_results
             if res["tool"] == "write_file" and res["result"].get("status") == "SUCCESS"
         ]
         is_mgr = self.agents.get(agent, {}).get("role") == MANAGER_AGENT_ROLE
-        
+
         payload = {
             "objective": user_prompt if is_mgr else self._labor_objective(mem),
             "agent_notes": mem.notes,
             "messages_received": self._capped_messages(mem.messages_received),
             "conversation_history": self._capped_history(mem.history[-10:], mem.messages_received),
             "recent_outcomes": self._format_recent_outcomes(self.memory.context.tool_results[-3:]),
-            "context": {"files_in_project": list(set(filter(None, known_files)))}
+            "context": {"files_in_project": list(set(filter(None, known_files)))},
         }
-        
+
         allowed_sources = self._project_sources(agent_allowed_sources(self.agents.get(agent)))
         if self.knowledge is not None:
             self.knowledge.tools.set_scope(allowed_sources)
@@ -627,17 +617,11 @@ class AgentOrchestrator(Events):
             )
         return payload
 
-    # Tool results in conversation_history were already seen in an earlier step: a short reminder is
-    # enough, except for the most recent ones (the agent is usually still working with them).
     HISTORY_RESULT_MAX_CHARS = HISTORY_RESULT_MAX_CHARS
     KEEP_RECENT_RESULTS = 2
-    RESULT_PROMPT_SHARE = 0.6  # the largest share of the model's prompt room one tool result may take
+    RESULT_PROMPT_SHARE = 0.6
 
     def _capped_history(self, history: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """
-        History for the payload: the latest tool results (KEEP_RECENT_RESULTS minus the ones of this
-        turn) keep the normal size limit, older ones become short reminders.
-        """
         in_turn = sum(1 for m in current if isinstance(m, dict) and "result" in m)
         still_needed = max(0, self.KEEP_RECENT_RESULTS - in_turn)
         result_idx = [i for i, m in enumerate(history) if isinstance(m, dict) and "result" in m]
@@ -648,14 +632,12 @@ class AgentOrchestrator(Events):
         return [full_by_idx.get(i, short[i]) for i in range(len(history))]
 
     def _capped_messages(self, messages: List[Dict[str, Any]], limit: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Messages for the payload, with oversized tool results cut (memory keeps them whole)."""
         if limit is not None:
             return [({**m, "result": cap_tool_result(m["result"], limit)} if isinstance(m, dict) and "result" in m else m)
                     for m in messages]
         limit = self._int_setting(self._current_config(), ProgramSetting.AGENT_TOOL_RESULT_MAX_CHARS,
                                   DEFAULT_TOOL_RESULT_MAX_CHARS)
         if limit > 0:
-            # never more than RESULT_PROMPT_SHARE of the current model's prompt room (~3.2 chars/token)
             try:
                 window, reserve = self.context_sentinel.current_limits()
                 if window > reserve:
@@ -672,7 +654,6 @@ class AgentOrchestrator(Events):
         return out
 
     def _prompt_overhead(self, agent_config: Dict[str, Any]) -> int:
-        """Characters sent besides the payload: the agent's prompt file, output rules and tool descriptions."""
         cache = self.__dict__.setdefault("_prompt_sizes", {})
         size = len(agent_config.get("tool_descriptions") or "")
         paths = [agent_config.get("prompt_file_path")]
@@ -693,10 +674,6 @@ class AgentOrchestrator(Events):
 
     @staticmethod
     def _labor_objective(mem: AgentMemory) -> str:
-        """
-        The task a non-manager agent is working on: the last message it received from an agent or
-        the user (kept across turns in current_task; tool results never replace it).
-        """
         for msg in reversed(mem.messages_received):
             if msg.get("from") != "SYSTEM" and (msg.get("message") or msg.get("task")):
                 return msg.get("message") or msg.get("task")
@@ -720,11 +697,9 @@ class AgentOrchestrator(Events):
         action = response.get("action", {})
         tool_name, params = action.get("tool_name"), action.get("tool_parameters", {})
         if str(tool_name or "").strip().upper() in NO_TOOL_NAMES:
-            tool_name = None  # "null" (the XML rules), "none" and the like: no tool call
+            tool_name = None
         target = self._resolve_target_alias(str(action.get("agent_target", "")).strip().upper(), agent)
 
-        # Status first: the agent's current priority from THIS response, shown before its
-        # message and before any permission request (it used to lag one step behind).
         manifest = response.get("manifest") or {}
         priority = str(manifest.get("current_priority") or "").strip()
         agent_mem = self.memory.get_agent_memory(agent)
@@ -733,21 +708,19 @@ class AgentOrchestrator(Events):
             self.emit(AgentEventType.STATUS, agent, priority, phase=str(manifest.get("phase") or ""), fresh=True)
 
         if thought := response.get("thought"):
-            if ProgramConfig.get_current().get(ProgramSetting.AGENT_THOUGHT, False): 
+            if ProgramConfig.get_current().get(ProgramSetting.AGENT_THOUGHT, False):
                 self.emit(AgentEventType.THOUGHT, agent, thought)
 
         msg = _strip_wrapper_tags(response.get("response_to_user", ""))
         if msg:
-            # The same answer repeated on a later step is not shown again.
             if msg.strip() != (self._last_message or "").strip():
-                # Said alongside a tool call: progress narration, not an answer to the user.
                 has_tool = bool(tool_name) and str(tool_name).upper() != "NULL"
                 self.emit(AgentEventType.MESSAGE, agent, msg, narration=has_tool and target != USER_TARGET)
             self._last_message = msg
 
         self.memory.update_agent_history_and_notes(agent, response)
 
-        # Small models sometimes put an agent's name in tool_name to delegate: treat it as the target.
+        # Small models sometimes put an agent's name in tool_name to delegate
         named = str(tool_name or "").strip().upper()
         if named and named in self.agents and tool_name not in config.get("tools", []):
             if not target or target == agent:
@@ -765,8 +738,7 @@ class AgentOrchestrator(Events):
             if self.memory.check_stagnation(tool_name, params):
                 repeats = self.memory.context.repeat_count
                 if repeats >= STAGNATION_STOP:
-                    note = (f"Stopped: {agent} called {tool_name} with the same parameters {repeats} times "
-                            f"in a row without progress.")
+                    note = self._t("error.stagnation_stop", agent=agent, tool_name=tool_name, repeats=repeats)
                     self.emit(AgentEventType.ERROR, agent, note)
                     return self._hand_to_user(agent, {}, msg or note, config, expects_reply=True)
                 self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": (
@@ -785,12 +757,13 @@ class AgentOrchestrator(Events):
         msg_to_target = action.get("message_to_target") or action.get("task_for_target")
         if validated_target and validated_target not in [STOP_SIGNAL, agent, USER_TARGET]:
             if not msg_to_target:
-                # Delegated without a task: pass on what the delegating agent is working on,
-                # so the other agent does not start from nothing.
                 own = self.memory.get_agent_memory(agent)
                 parts = [p for p in (getattr(own, "current_task", None), msg) if p]
                 msg_to_target = "\n\n".join(parts) or "Continue the current task."
-            self.memory.add_message_to_agent(validated_target, {"from": agent, "message": msg_to_target, "task": action.get("task_for_target", "")})
+            self.memory.add_message_to_agent(
+                validated_target,
+                {"from": agent, "message": msg_to_target, "task": action.get("task_for_target", "")},
+            )
 
         return validated_target or agent
 
@@ -809,22 +782,17 @@ class AgentOrchestrator(Events):
         if tool_name:
             self._handle_tool_execution(tool_name, params or {}, agent, config)
             if self._approval_stop is not None:
-                return agent  # stopped for approval: that note is what the user needs to see
+                return agent
         question = action.get("message_to_target")
-        prompt = question or msg or "Clarification required."
-        # If the agent only handed control back after answering, its response was
-        # already shown; don't print a generic question on top of it.
+        prompt = question or msg or self._t("prompt.clarification_required")
         if question or not msg:
             self.emit(AgentEventType.QUESTION, agent, prompt)
         reply = self.io.request_user_input(agent, prompt).strip() if self.io.blocking_user_input else ""
         if reply:
             self.memory.add_message_to_agent(agent, {"from": "USER", "message": reply, "task": reply})
         elif expects_reply or question or not msg or self.asks_something(msg):
-            # Non-blocking UIs, or no reply: end the turn; the next user message is the reply.
             self._awaiting_user = prompt
         else:
-            # An answer that asks nothing (a report, the result of the task): the turn is done.
-            # A next message still continues the same session.
             self._final_answer = prompt
         return agent
 
@@ -837,7 +805,7 @@ class AgentOrchestrator(Events):
         lines = [l.strip() for l in (text or "").strip().splitlines() if l.strip()]
         if not lines:
             return False
-        last = re.sub(r"""[\s*_`)\]"'»]+$""", "", lines[-1])  # Markdown emphasis, quotes, brackets
+        last = re.sub(r"""[\s*_`)\]"'»]+$""", "", lines[-1])
         return last.endswith("?")
 
     def _handle_idle_turn(self, agent: str, msg: str, config: Dict[str, Any]) -> str:
@@ -862,7 +830,6 @@ class AgentOrchestrator(Events):
         return agent
 
     def _mcp_server_of_command(self, name: str) -> Optional[str]:
-        """The connected MCP server that has a command with this name (e.g. browser_find -> playwright), or None."""
         bridge = getattr(self, "mcp_bridge", None)
         schemas = getattr(bridge, "server_schemas", None)
         if not isinstance(schemas, dict) or not isinstance(name, str):
@@ -890,22 +857,23 @@ class AgentOrchestrator(Events):
                 return self._open_tools(agent, params if isinstance(params, dict) else {})
             if tool_name not in config.get("tools", []) and \
                     str(tool_name).strip().lower() in ToolCatalog(self.tool_registry).group(config["tools"])[0]:
-                # a category name used as a tool: small models do this, it means "open it"
                 return self._open_tools(agent, {"category": str(tool_name).strip().lower()})
 
         if tool_name not in config.get("tools", []):
             server = self._mcp_server_of_command(tool_name)
             if server and server in config.get("tools", []):
-                # An MCP command called as a tool of its own (small models do this after list_tools):
-                # run it through its server's gateway and say how to call it next time.
+                # Route MCP command called directly as a tool through its server gateway
                 self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": (
                     f"'{tool_name}' is a command of the '{server}' tool, not a tool of its own. It was run as "
                     f"{server}(action='execute', command='{tool_name}', ...); call it that way from now on.")})
                 func.log(f"Routed MCP command {tool_name} to its server tool {server}", level="DEBUG")
-                params = {"action": "execute", "command": tool_name,
-                          "arguments": dict(params) if isinstance(params, dict) else {}}
+                params = {
+                    "action": "execute",
+                    "command": tool_name,
+                    "arguments": dict(params) if isinstance(params, dict) else {},
+                }
                 tool_name = server
-                # fall through to the normal approval and execution path with the server tool
+
         if tool_name not in config.get("tools", []):
             hint = f"Unauthorized tool: {tool_name}"
             server = self._mcp_server_of_command(tool_name)
@@ -913,32 +881,36 @@ class AgentOrchestrator(Events):
                 hint += (f". It is a command of the '{server}' tool: call {server} with action 'execute' "
                          f"and command '{tool_name}'.")
             elif tool_name in FILE_TOOLS_WRITE and not any(t in FILE_TOOLS_WRITE for t in config.get("tools", [])):
-                # Read-only agents (the chat) still reach for write_file when asked to "write tests".
                 hint += (". You cannot change files. Put the file in your response instead, as a fenced code "
                          "block whose info line is the language and the path (e.g. `python tests/test_app.py`) "
                          "or as a `patch <path>` block, and target USER.")
             self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": hint})
             func.debug(f"Agent {agent} attempted to use unauthorized tool: {tool_name} , allowed tools: {config.get('tools', [])}", level="WARN")
-            self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
-                      result={"status": "UNAUTHORIZED", "error": f"'{tool_name}' is not allowed for {agent}"})
+            self.emit(
+                AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
+                result={"status": "UNAUTHORIZED", "error": self._t("tool.unauthorized", tool_name=tool_name, agent=agent)},
+            )
             return False
 
         self._approval_stop = None
         if not self._gatekeeper(tool_name, params, agent):
             if self._approval_stop is not None:
-                note = (f"Stopped before running {tool_name}: in one-shot mode it needs the user's approval "
-                        f"(oneshot_hil_tools in the pipeline). Resume the session interactively to approve it.")
+                note = self._t("info.oneshot_approval_stop", tool_name=tool_name)
                 self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": (
                     f"{tool_name} did not run: the run stopped to wait for the user's approval. "
                     f"When the user resumes, call it again if it is still needed.")})
-                self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
-                          result={"status": "NEEDS_APPROVAL", "error": "waiting for the user's approval"})
+                self.emit(
+                    AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
+                    result={"status": "NEEDS_APPROVAL", "error": self._t("tool.needs_approval")},
+                )
                 self.emit(AgentEventType.INFO, agent, note)
                 self._awaiting_user = note
                 return False
             self.memory.add_message_to_agent(agent, {"from": "USER", "message": "Access Denied."})
-            self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
-                      result={"status": "DENIED", "error": "User denied execution."})
+            self.emit(
+                AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
+                result={"status": "DENIED", "error": self._t("tool.denied")},
+            )
             return False
 
         self._open_category_of(agent, tool_name)
@@ -947,11 +919,13 @@ class AgentOrchestrator(Events):
         self._mark_knowledge_stale(tool_name, params, result)
         if tool_name in ("update_knowledge", "ingest_knowledge") and isinstance(result, dict) \
                 and result.get("status") in ("SUCCESS", "PARTIAL"):
-            self._register_knowledge_query_tools()   # new knowledge is usable in the next step
+            self._register_knowledge_query_tools()
             if self.context_enricher is not None:
                 self.context_enricher.invalidate()
-        self.emit(AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
-                  result=result if isinstance(result, dict) else {"status": "SUCCESS", "result": result})
+        self.emit(
+            AgentEventType.TOOL_RESULT, agent, tool=tool_name, params=params,
+            result=result if isinstance(result, dict) else {"status": "SUCCESS", "result": result},
+        )
         return True
 
     def _initialize_modules(self):
@@ -974,11 +948,11 @@ class AgentOrchestrator(Events):
                 instance = self.vector_memory
             elif module_name == "knowledge":
                 self._initialize_knowledge(mod)
-                continue  # tools registered there, only when sources exist
+                continue
             elif hasattr(mod, "get_instance"):
                 instance = mod.get_instance()
             else:
-                instance = None  # e.g. the voice module (TTS): no tools, no instance to ask
+                instance = None
 
             provider = mod if isinstance(mod, ToolCategory) else getattr(instance, "tools", None) if instance else None
             if provider is not None:
@@ -1016,17 +990,16 @@ class AgentOrchestrator(Events):
             return default
 
     def _initialize_ltm(self, mod: Any, config: Any) -> None:
-        """Opens long-term memory for this session's scope (see resolve_ltm_scope), or every scope."""
         if self.all_projects:
             self._initialize_all_ltm(mod)
             return
         try:
             from ai.modules.vector_memory.vector_memory import resolve_ltm_scope
             from ai.tools.base import get_project_root
-            scope = resolve_ltm_scope(self._setting(config, ProgramSetting.LTM_SCOPE, "project"),
-                                      self.session_id or "default", get_project_root())
-            # The instance initialize returns is this run's own: get_instance() is the module's
-            # latest, which another run may have changed meanwhile (server).
+            scope = resolve_ltm_scope(
+                self._setting(config, ProgramSetting.LTM_SCOPE, "project"),
+                self.session_id or "default", get_project_root(),
+            )
             opened = mod.initialize(self.session_id or "default", getattr(self.llm_connector, "llm", None), scope_key=scope)
             self.vector_memory = opened if opened is not None else mod.get_instance()
         except Exception as e:
@@ -1035,12 +1008,13 @@ class AgentOrchestrator(Events):
         func.log(f"VectorMemory: {'CONNECTED' if self.vector_memory else 'DISABLED'}")
 
     def _initialize_all_ltm(self, mod: Any) -> None:
-        """Opens the memory of every project and the global one (opened once, reused every turn)."""
         if getattr(self, "_all_ltm", None) is None:
             try:
                 from ai.modules.vector_memory.multi_scope import MultiScopeMemory
-                self._all_ltm = MultiScopeMemory(db_path=mod.db_path, session_id=self.session_id or "default",
-                                                 llm=getattr(self.llm_connector, "llm", None), **mod.kwargs)
+                self._all_ltm = MultiScopeMemory(
+                    db_path=mod.db_path, session_id=self.session_id or "default",
+                    llm=getattr(self.llm_connector, "llm", None), **mod.kwargs,
+                )
             except Exception as e:
                 func.error(f"VectorMemory initialization failed: {e}")
                 self._all_ltm = None
@@ -1048,13 +1022,13 @@ class AgentOrchestrator(Events):
         func.log(f"VectorMemory (all projects): {'CONNECTED' if self.vector_memory else 'DISABLED'}")
 
     def _initialize_all_knowledge(self, mod: Any) -> None:
-        """Loads the knowledge of every registered project (once, reused every turn)."""
         if getattr(self, "_all_knowledge", None) is None:
             try:
                 from ai.modules.knowledge.multi import MultiProjectKnowledge
                 self._all_knowledge = MultiProjectKnowledge.from_registry(
                     registry=getattr(mod, "registry", None), db_path=getattr(mod, "db_path", None),
-                    use_vectors=getattr(mod, "use_vectors", False))
+                    use_vectors=getattr(mod, "use_vectors", False),
+                )
             except Exception as e:
                 func.error(f"Knowledge initialization failed: {e}")
                 return
@@ -1077,8 +1051,10 @@ class AgentOrchestrator(Events):
             self._knowledge_module, self._knowledge_root = mod, root
             pipeline_sources = self.pipeline_config.get("knowledge")
             if pipeline_sources and hasattr(mod, "add_sources"):
-                mod.add_sources(pipeline_sources if isinstance(pipeline_sources, list) else [pipeline_sources],
-                                base_dir=root, remember=False)
+                mod.add_sources(
+                    pipeline_sources if isinstance(pipeline_sources, list) else [pipeline_sources],
+                    base_dir=root, remember=False,
+                )
             store = mod.get_instance()
         except Exception as e:
             func.error(f"Knowledge initialization failed: {e}")
@@ -1109,7 +1085,6 @@ class AgentOrchestrator(Events):
         return [s for s in ids if s not in foreign]
 
     def _register_tool_provider(self, module_name: str, provider: Any) -> None:
-        """Registers a module's tools: as a category when it is a ToolCategory, else one by one."""
         if isinstance(provider, ToolCategory) and hasattr(self.tool_registry, "register_category"):
             try:
                 tools = self.tool_registry.register_category(provider)
@@ -1125,7 +1100,6 @@ class AgentOrchestrator(Events):
             func.log(f"Registered tool '{tool_name}' from module '{module_name}'.")
 
     def _register_knowledge_query_tools(self) -> None:
-        """(Re)registers the knowledge tools: build tools always, query tools once a source is loaded."""
         store = self.knowledge
         if store is None:
             return
@@ -1175,16 +1149,21 @@ class AgentOrchestrator(Events):
             from ai.tools.base import get_project_root
             root = get_project_root()
             if not service.registry.build_config(root).get("output"):
-                return  # knowledge not generated by the app for this project: nothing to keep in sync
+                return
             limit = self._int_setting(config, ProgramSetting.KNOWLEDGE_AUTO_UPDATE_MAX, 5)
             if limit <= 0:
                 return
-            self.emit(AgentEventType.INFO, text=f"Updating project knowledge for {min(len(files), limit)} changed file(s)...", status="INFO")
+            self.emit(
+                AgentEventType.INFO,
+                text=self._t("info.knowledge_updating", count=min(len(files), limit)),
+                status="INFO",
+            )
             report = service.build(root, llm=getattr(self.llm_connector, "llm", None), files=files, max_files=limit)
             if report["done"] or report["failed"]:
-                text = f"Knowledge updated: {len(report['done'])} file(s)"
                 if report["failed"]:
-                    text += f", {len(report['failed'])} failed"
+                    text = self._t("info.knowledge_updated_partial", done=len(report["done"]), failed=len(report["failed"]))
+                else:
+                    text = self._t("info.knowledge_updated", done=len(report["done"]))
                 self.emit(AgentEventType.INFO, text=text, status="SUCCESS" if not report["failed"] else "WARN")
                 if self.context_enricher is not None:
                     self.context_enricher.invalidate()
@@ -1213,10 +1192,12 @@ class AgentOrchestrator(Events):
             parts = [f"Task: {task[:500]}", f"Outcome ({reason}): {(message or '').strip()[:700] or 'no message'}"]
             if changed:
                 parts.append("Files changed: " + ", ".join(changed[:15]))
-            ltm.add_memory("\n".join(parts), source=f"EPISODE_{self.session_id or ''}", memory_type="episode",
-                           files=changed or None)
+            ltm.add_memory(
+                "\n".join(parts), source=f"EPISODE_{self.session_id or ''}",
+                memory_type="episode", files=changed or None,
+            )
             if hasattr(ltm, "expire_old") and not getattr(ltm, "_expiry_checked", False):
-                ltm._expiry_checked = True   # once per memory instance (per run)
+                ltm._expiry_checked = True
                 ltm.expire_old()
         except Exception as e:
             func.debug(f"Could not record episode: {e}")
@@ -1225,7 +1206,7 @@ class AgentOrchestrator(Events):
         threshold = self._int_setting(self._current_config(), ProgramSetting.LTM_AUTO_REFLECT_MIN, 15)
         if reason == "done" and threshold > 0 and getattr(ltm, "new_memories", 0) >= threshold:
             try:
-                self.emit(AgentEventType.INFO, text="Consolidating long-term memory...", status="INFO")
+                self.emit(AgentEventType.INFO, text=self._t("info.consolidating_ltm"), status="INFO")
                 ltm.trigger_reflection()
                 self._consolidate_memory()
             except Exception as e:
@@ -1249,7 +1230,6 @@ class AgentOrchestrator(Events):
             formatted.append({"tool": o.get("tool"), "result": json.dumps(result, default=str)})
         return formatted
 
-
     def _response_format(self, agent_config: Dict[str, Any]) -> str:
         """xml or plain for this agent: the agent's response_format, the pipeline's, AGENT_RESPONSE_FORMAT."""
         return response_format.resolve(agent_config, getattr(self, "pipeline_config", None),
@@ -1267,15 +1247,25 @@ class AgentOrchestrator(Events):
             True if the loop should continue (after injecting an error message), False if the loop must halt.
         """
         self.format_error_count += 1
-        
-        if self.format_error_count >= 3:
-            self.emit(AgentEventType.HEADER, agent, "Sentinel loop error!", subtitle=f"{agent} stuck in format loop.")
-            # In a non-interactive test environment, we can't ask for input.
-            # We will log the error and break the loop.
-            self.emit(AgentEventType.ERROR, agent, f"Agent {agent} failed to produce valid output 3 times. Halting loop.")
+        max_attempts = 3
+
+        if self.format_error_count >= max_attempts:
+            self.emit(
+                AgentEventType.HEADER, agent,
+                self._t("header.format_loop_error"),
+                subtitle=self._t("header.format_loop_subtitle", agent=agent),
+            )
+            self.emit(
+                AgentEventType.ERROR, agent,
+                self._t("error.format_loop_halt", agent=agent, max_attempts=max_attempts),
+            )
             return False
 
-        self.emit(AgentEventType.INFO, agent, f"Malformed response from {agent}, retrying ({self.format_error_count}/3)", status="WARN")
+        self.emit(
+            AgentEventType.INFO, agent,
+            self._t("info.malformed_response_retry", agent=agent, attempt=self.format_error_count, max_attempts=max_attempts),
+            status="WARN",
+        )
 
         error_msg = (
             f"PARSING FAILURE: {error}. "
@@ -1299,14 +1289,16 @@ class AgentOrchestrator(Events):
             True if the tool is authorized to run, False otherwise.
         """
         if self.cancel_event.is_set():
-            return False  # turn was interrupted: never prompt or run anything more
+            return False
 
         bridge = getattr(self, "mcp_bridge", None)
         oneshot_tools = self._oneshot_hil_tools()
         gated = oneshot_tools if oneshot_tools is not None else get_hil_tools()
-        needs_approval = (tool in gated or tool in ALWAYS_GATED_TOOLS
-                          or self._declared_hil(tool)
-                          or bool(bridge is not None and bridge.requires_approval(tool)))
+        needs_approval = (
+            tool in gated or tool in ALWAYS_GATED_TOOLS
+            or self._declared_hil(tool)
+            or bool(bridge is not None and bridge.requires_approval(tool))
+        )
         always_asks = tool in ALWAYS_GATED_TOOLS
         if needs_approval and not always_asks and self.full_access:
             self.emit(AgentEventType.TOOL_CALL, agent, tool=tool, params=params, gated=False, full_access=True)
@@ -1316,13 +1308,11 @@ class AgentOrchestrator(Events):
             return True
 
         if oneshot_tools is not None and getattr(self.io, "can_ask_permission", True) is False:
-            # One-shot with nobody to ask: stop here instead of denying and letting the agent carry on.
             self._approval_stop = (tool, params)
             return False
 
         choice = self.io.request_permission(tool, params)
 
-        # "always" covers this command / folder, not the whole tool (see approval_scope)
         if choice == PERMISSION_ALWAYS:
             rule = approval_scope.rule_for(tool, params, never_remember=ALWAYS_GATED_TOOLS)
             if rule:
@@ -1374,7 +1364,6 @@ class AgentOrchestrator(Events):
         """
         if target == USER_TARGET: return USER_TARGET
         allowed = config.get("allowed_targets", [STOP_SIGNAL, "USER"])
-        # An agent may always stay on itself (SELF resolves to it), even if not listed.
         if target and target != agent and target not in allowed:
             self.memory.add_message_to_agent(agent, {"from": "SYSTEM", "message": f"Invalid transition target: {target}"})
             return agent
