@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from typing import Any, Dict, List, Optional, Tuple
 
-from ai.tools.base import tool, resolve_path as _resolve_path, sanitize_output_path as _sanitize_output_path, ensure_list, get_project_root
+from ai.tools.base import tool, resolve_path as _resolve_path, sanitize_output_path as _sanitize_output_path, ensure_list, get_project_root, project_relative
 
 
 @tool
@@ -107,9 +107,10 @@ def smart_search(**kwargs) -> Dict[str, Any]:
             entries = _python_grep_entries(raw_pattern, full_path, is_excluded)
 
         # Only the path is rewritten ('@ROOT/...', '/'): the text is the file's, backslashes included.
-        roots = _root_forms(get_project_root())
+        # The searched folder is under the root's real path (resolve_path): compare with that one.
+        real_root = os.path.realpath(get_project_root())
         all_raw_lines = _format_grep_entries(_without_excluded(entries, is_excluded),
-                                             lambda path: _display_path(path, roots))
+                                             lambda path: _display_path(path, real_root))
 
         total_file_matches = len(all_matched_filenames)
         total_content_matches = len(all_raw_lines)
@@ -188,24 +189,12 @@ def _format_grep_entries(entries: List[GrepEntry], show_path=lambda path: path) 
     return lines
 
 
-def _root_forms(root: str) -> List[str]:
-    """
-    The project root as given and as its real path (a link, or a Windows short name like FABIOA~1):
-    resolve_path searches the real path, so the results are under that one.
-    """
-    return list(dict.fromkeys((os.path.normpath(root), os.path.realpath(root))))
-
-
-def _display_path(path: str, roots: List[str]) -> str:
-    """``path`` as agents see it: '@ROOT/...' inside the project (``roots``: _root_forms), and '/' as the separator."""
-    path = os.path.normpath(path)
-    for base in roots:
-        if os.path.normcase(path) == os.path.normcase(base):
-            return "@ROOT"
-        prefix = base.rstrip(os.sep) + os.sep
-        if os.path.normcase(path).startswith(os.path.normcase(prefix)):
-            return "@ROOT/" + path[len(prefix):].replace(os.sep, "/")
-    return path.replace(os.sep, "/")
+def _display_path(path: str, root: str) -> str:
+    """``path`` as agents see it: '@ROOT/...' inside the project, and '/' as the separator."""
+    relative = project_relative(path, root)
+    if relative is None:
+        return os.path.normpath(path).replace(os.sep, "/")
+    return "@ROOT" if relative == "." else f"@ROOT/{relative}"
 
 
 def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list:
