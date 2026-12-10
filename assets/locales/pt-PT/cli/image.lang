@@ -42,9 +42,6 @@ Servidor a usar: a porta de um servidor local, ou a URL de qualquer servidor
 @[error.server_connection_issue]
 {e} Ou especifique um com --server http://HOST:9999.
 
-@[status.default_output_name]
-image-{stamp}.png
-
 @[error.network_timeout]
 {url} não está a responder: {e}
 

@@ -10,9 +10,6 @@ GEMINI_API_KEY não encontrada!
 @[error.api_key_required]
 Chave de API necessária para modo Gemini direto.
 
-@[error.tool_call_detected]
-____@chamada de ferramenta:{name}{args_str}
-
 @[status.gemini_stream_retry]
 Gemini
 

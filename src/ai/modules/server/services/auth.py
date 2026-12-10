@@ -291,7 +291,7 @@ class AuthService:
         self.check_network(ip)
         self.check_rate(ip)
         bearer = (authorization or "")
-        token = bearer[len((_t("label.bearer_prefix") + " ")):].strip() if bearer.startswith((_t("label.bearer_prefix") + " ")) else ""
+        token = bearer[len("Bearer "):].strip() if bearer.startswith("Bearer ") else ""
         from_cookie = not token and bool(cookie)
         token = token or (cookie or "")
         safe = method.upper() in SAFE_METHODS
@@ -332,7 +332,7 @@ class AuthService:
         ``local`` (see ``is_local_request``) counts as the device ``local`` when no token is valid.
         """
         bearer = authorization or ""
-        token = bearer[len((_t("label.bearer_prefix") + " ")):].strip() if bearer.startswith((_t("label.bearer_prefix") + " ")) else (cookie or "")
+        token = bearer[len("Bearer "):].strip() if bearer.startswith("Bearer ") else (cookie or "")
         device = self.store.by_token(token) if token else None
         if device is not None and device["expires_at"] > self.clock():
             return device

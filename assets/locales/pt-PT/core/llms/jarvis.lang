@@ -1,6 +1,3 @@
-@[status.provider_name]
-Jarvis
-
 @[error.fallback_load_failure]
 O Brain Server está inacessível ({reason}) e o modelo de fallback local '{model}' falhou ao carregar: {e}
 
@@ -19,17 +16,11 @@ As imagens necessitam de uma mensagem de utilizador para acompanhar.
 @[error.http_status_base]
 o servidor respondeu com {status_code} {reason_phrase}
 
-@[error.http_not_found]
-não encontrado
-
 @[error.http_model_config_hint]
 (defina model_properties.server_model nesta configuração jarvis para um dos modelos do servidor)
 
 @[error.unexpected_response]
 resposta inesperada de {endpoint}: {e}
-
-@[status.data_prefix]
-dados:
 
 @[error.server_stream_error]
 erro do servidor: {chunk_data}

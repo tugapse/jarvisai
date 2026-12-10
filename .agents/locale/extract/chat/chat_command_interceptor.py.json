@@ -1,7 +1,7 @@
 {
  "file": "chat/chat_command_interceptor.py",
  "namespace": "chat.chat_command_interceptor",
- "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
+ "sha": "c2d13f6ecac53bfd4ff4ad53b1eb6ddf74befb419f92c6b3d38a2a1db69c315d",
  "strings": [
   {
    "key": "help.usage_save",
@@ -28,16 +28,6 @@
     "command": "command",
     "e": "e"
    }
-  },
-  {
-   "key": "help.command_save",
-   "text": "/save NAME",
-   "source": "\"/save NAME\""
-  },
-  {
-   "key": "help.command_load",
-   "text": "/load NAME",
-   "source": "\"/load NAME\""
   },
   {
    "key": "status.session_saved",

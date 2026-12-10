@@ -1,7 +1,7 @@
 {
  "file": "modules/vector_memory/vector_memory.py",
  "namespace": "modules.vector_memory.vector_memory",
- "sha": "c6265ba53b6dc870d21a1f323b8b7c7c178c09ebb30c4ec6ea3aa6ac772f9aaf",
+ "sha": "984877f0c880f7c18a106cf26c3846577b6189f31caaa0e69829f92a400d2e4e",
  "strings": [
   {
    "key": "warn.embedding_server_unreachable",
@@ -43,16 +43,6 @@
    }
   },
   {
-   "key": "question.synthesis_prompt",
-   "text": "Analyze these memories of past work. Extract durable insights: decisions taken, facts about the project or the user, preferences, and lessons learned (what worked, what failed). Ignore conversational filler and anything already obvious. Output a bulleted list of concise, self-contained insights.",
-   "source": "\"Analyze these memories of past work. Extract durable insights: decisions taken, \"\n                \"facts about the project or the user, preferences, and lessons learned (what worked, what failed). \"\n                \"Ignore conversational filler and anything already obvious. \"\n                \"Output a bulleted list of concise, self-contained insights.\""
-  },
-  {
-   "key": "error.consolidation_output_format",
-   "text": "These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\nRules:\n- When they conflict, the newer one (later date) wins.\n- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\n- Keep every detail that is still true. Never invent anything.\n- A memory that is still correct and not repeated elsewhere: copy it unchanged.\nOutput one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. Nothing else.",
-   "source": "\"These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\\n\"\n                \"Rules:\\n\"\n                \"- When they conflict, the newer one (later date) wins.\\n\"\n                \"- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\\n\"\n                \"- Keep every detail that is still true. Never invent anything.\\n\"\n                \"- A memory that is still correct and not repeated elsewhere: copy it unchanged.\\n\"\n                \"Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. \"\n                \"Nothing else.\""
-  },
-  {
    "key": "error.llm_execution_failed",
    "text": "LLM Execution failed: {e}",
    "source": "f\"LLM Execution failed: {e}\"",
@@ -64,11 +54,6 @@
    "key": "error.chroma_db_not_installed",
    "text": "chromadb is not installed. Run: ai install (Long Term Memory).",
    "source": "\"chromadb is not installed. Run: ai install (Long Term Memory).\""
-  },
-  {
-   "key": "question.reflection_trigger_prompt",
-   "text": "current context and recent interactions",
-   "source": "\"current context and recent interactions\""
   }
  ],
  "injected": true

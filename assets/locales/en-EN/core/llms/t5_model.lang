@@ -34,18 +34,6 @@ CRITICAL ERROR: An unexpected error occurred during T5Model generation: {e}
 @[error.generation_failed]
 generation failed: {e}
 
-@[label.system]
-System
-
-@[label.user]
-User
-
-@[label.assistant]
-Jarvis Ai
-
-@[prompt.system_prefix]
-System: {system_prompt}
-
 @[error.model_not_loaded]
 Model not loaded.
 

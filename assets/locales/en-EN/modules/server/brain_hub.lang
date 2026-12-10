@@ -22,12 +22,6 @@ an agent run
 @[status.busy_state]
 busy: {value1}
 
-@[status.idle_state]
-idle ({loaded})
-
-@[status.idle_no_model]
-idle (no model)
-
 @[status.swap_pending]
 , swap to {_swap_target} pending
 

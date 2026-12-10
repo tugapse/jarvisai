@@ -18,6 +18,3 @@ Shutdown requested over the API by '{device}'.
 
 @[status.frontend_served]
 Frontend {frontend_info} ({frontend_info1}) served from {frontend_dir}
-
-@[label.auth_header]
-Authorization

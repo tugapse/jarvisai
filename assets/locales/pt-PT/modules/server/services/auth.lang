@@ -31,9 +31,6 @@ CLI local
 @[label.this_machine]
 esta máquina
 
-@[label.bearer_prefix]
-Bearer
-
 @[error.not_paired]
 Não emparelhado. Emparelhe este dispositivo primeiro.
 

@@ -18,9 +18,3 @@ document {i}: neither component JSON, symbol JSON nor {{path, content}}
 
 @[error.semantic_index_failed]
 Knowledge: semantic index for '{source_id}' failed: {e}
-
-@[warn.knowledge_outdated]
-This file was modified in this session; the knowledge may be outdated.
-
-@[error.section_not_found]
-No section matching '{section}'.

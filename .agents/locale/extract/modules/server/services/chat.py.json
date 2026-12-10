@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/chat.py",
  "namespace": "modules.server.services.chat",
- "sha": "d5297a12e0339530883eec8618b9242533acbe04cdb9f3131232accbb5f81185",
+ "sha": "986d9ec5cf19ad492bb61fabe81261f3e229f354d597a4e55a53874a54cefb89",
  "strings": [
   {
    "key": "error.llm_not_initialized",
@@ -17,45 +17,12 @@
    "source": "\"LLM not initialized.\""
   },
   {
-   "key": "status.stream_notice_event",
-   "text": "data: {json}",
-   "source": "f\"data: {json.dumps({'notice': notice})}\\n\\n\"",
-   "placeholders": {
-    "json": "json.dumps({'notice': notice})"
-   },
-   "trail": "\n\n"
-  },
-  {
-   "key": "status.stream_chunk_event",
-   "text": "data: {payload}",
-   "source": "f\"data: {json.dumps(payload)}\\n\\n\"",
-   "placeholders": {
-    "payload": "json.dumps(payload)"
-   },
-   "trail": "\n\n"
-  },
-  {
-   "key": "status.stream_done",
-   "text": "data: [DONE]",
-   "source": "\"data: [DONE]\\n\\n\"",
-   "trail": "\n\n"
-  },
-  {
    "key": "error.streaming_error",
    "text": "Streaming Error: {e}",
    "source": "f\"Streaming Error: {e}\"",
    "placeholders": {
     "e": "e"
    }
-  },
-  {
-   "key": "status.stream_error_event",
-   "text": "data: {json}",
-   "source": "f\"data: {json.dumps({'error': str(e)})}\\n\\n\"",
-   "placeholders": {
-    "json": "json.dumps({'error': str(e)})"
-   },
-   "trail": "\n\n"
   },
   {
    "key": "error.agent_run_in_progress",

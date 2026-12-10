@@ -143,7 +143,7 @@ class OpenAIAPIModel(BaseModel):
                     name = call['function']['name']
                     args = call['function']['arguments']
                     args_str = json.dumps(args) if isinstance(args, dict) else args
-                    text = _t("label.tool_call_protocol", name=name, args_str=args_str)
+                    text = f"____@tool call:{name}{args_str}"
                     formatted.append({"role": "assistant", "content": text})
                 continue
 

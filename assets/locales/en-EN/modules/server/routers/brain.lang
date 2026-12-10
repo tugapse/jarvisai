@@ -7,9 +7,6 @@ The Brain Server did not answer: {e}
 @[status.brain_server_no_status]
 The Brain Server sent no status.
 
-@[error.not_relay_server]
-Not a relay server: the fallback only applies in relay mode.
-
 @[error.no_model_hub]
 No model hub on this server.
 

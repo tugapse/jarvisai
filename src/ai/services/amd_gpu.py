@@ -140,7 +140,7 @@ def _dxgi_adapters() -> List[dict]:
                     "vendor_id": desc.VendorId,
                     "dedicated": desc.DedicatedVideoMemory,
                     # As the performance counters name the adapter: luid_0x00000000_0x0001A0B5
-                    "luid": _t("help.list", luid=luid.HighPart & 0xFFFFFFFF, LowPart=luid.LowPart),
+                    "luid": f"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}",
                 })
             finally:
                 release(adapter)

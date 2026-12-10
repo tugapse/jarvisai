@@ -1,8 +1,3 @@
-@[error.critical_generation_failure]
-ERRO CRÍTICO: Ocorreu um erro inesperado durante a geração do modelo: {e}
-Traceback:
-{traceback}
-
 @[error.model_not_loaded]
 Modelo não carregado.
 

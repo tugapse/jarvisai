@@ -22,12 +22,6 @@ uma execução de agente
 @[status.busy_state]
 ocupado: {value1}
 
-@[status.idle_state]
-ocioso ({loaded})
-
-@[status.idle_no_model]
-ocioso (sem modelo)
-
 @[status.swap_pending]
 , troca para {_swap_target} pendente
 

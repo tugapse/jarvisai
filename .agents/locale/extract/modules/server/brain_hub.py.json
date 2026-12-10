@@ -1,7 +1,7 @@
 {
  "file": "modules/server/brain_hub.py",
  "namespace": "modules.server.brain_hub",
- "sha": "bbbc8a16be64538868227c11ab1d5775b29ddd2d53cbb81607fa56888e40c802",
+ "sha": "fca5cc28de085086325a4271c297840fcb250c7300b6b86239ead6b8268d061b",
  "strings": [
   {
    "key": "error.corrupted_session_file",
@@ -61,19 +61,6 @@
    "placeholders": {
     "value1": "self._describe_usage()"
    }
-  },
-  {
-   "key": "status.idle_state",
-   "text": "idle ({loaded})",
-   "source": "f\"idle ({loaded})\"",
-   "placeholders": {
-    "loaded": "loaded"
-   }
-  },
-  {
-   "key": "status.idle_no_model",
-   "text": "idle (no model)",
-   "source": "\"idle (no model)\""
   },
   {
    "key": "status.swap_pending",

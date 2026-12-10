@@ -83,8 +83,10 @@ def build_request(args, ref_b64: Optional[str]) -> dict:
     return {k: v for k, v in body.items() if v is not None}
 
 
-TABLE_BASE_PROMPT = (_t("prompt.table_base"))
-TABLE_FRAME_PROMPT = (_t("prompt.table_frame"))
+TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle "
+                     "facing right, game asset, plain flat white background")
+TABLE_FRAME_PROMPT = ("pixel art sprite, the same character from the image, same outfit, same colours, same weapon, "
+                      "same proportions, {pose}, side view facing right, full body, game asset, plain flat white background")
 TABLE_BASE_SIZE = 768
 TABLE_FRAME_SIZE = 512
 
@@ -154,7 +156,7 @@ def write_table(args, base_png: bytes, frames: dict, out) -> list:
         f.write(base_png)
     for action, images in frames.items():
         for index, image in enumerate(images):
-            image.save(os.path.join(raw_dir, _t("status.frame_name", action=action, index=index)))
+            image.save(os.path.join(raw_dir, f"{action}-{index}.png"))
     png = f"{base}.png"
     sheet.save(png)
     with open(f"{base}.json", "w", encoding="utf-8") as f:
@@ -162,8 +164,8 @@ def write_table(args, base_png: bytes, frames: dict, out) -> list:
     written = [png, f"{base}.json"]
     preview = max(1, args.sprite_preview // 2) if args.sprite_preview else 0
     if preview > 1:
-        sprites.upscale(sheet, preview).save(_t("label.preview_filename", base=base, preview=preview))
-        written.append(_t("label.preview_filename", base=base, preview=preview))
+        sprites.upscale(sheet, preview).save(f"{base}@{preview}x.png")
+        written.append(f"{base}@{preview}x.png")
     sprites.preview_gif(sheet, layout, f"{base}.gif", scale=max(1, preview))
     written += [f"{base}.gif", f"{raw_dir}/"]
     return written, sheet, layout

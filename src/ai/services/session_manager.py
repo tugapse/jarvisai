@@ -66,7 +66,7 @@ class SessionManager:
         if chat_log_folder:
             func.ensure_directory_exists(chat_log_folder)
             session_paths["session_chat_filepath"] = os.path.join(
-                chat_log_folder, _t("status.chat_log_filepath", session_timestamp=session_timestamp)
+                chat_log_folder, f"chat_history_{session_timestamp}.json"
             )
         else:
             func.log(f"Chat log path not configured.", level="WARNING")
@@ -76,7 +76,7 @@ class SessionManager:
         if think_logs_base_dir:
             func.ensure_directory_exists(think_logs_base_dir) 
             session_paths["session_thinking_log_filepath"] = os.path.join(
-                think_logs_base_dir, _t("status.thinking_log_filepath", session_timestamp=session_timestamp)
+                think_logs_base_dir, f"llm_thinking_{session_timestamp}.log"
             )
 
         # --- Workspace setup ---

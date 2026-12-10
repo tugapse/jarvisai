@@ -1,7 +1,7 @@
 {
  "file": "core/llms/gemini.py",
  "namespace": "core.llms.gemini",
- "sha": "3894e90895808ea7bcca856d6e3b8fef247bafe1f637245d213c384a395e907f",
+ "sha": "c6088ce8a711041d36773d5c2237b7162808927c0b2ac250710b9fc344515dea",
  "strings": [
   {
    "key": "error.gcp_auth_not_found",
@@ -22,15 +22,6 @@
    "key": "error.api_key_required",
    "text": "API key required for direct Gemini mode.",
    "source": "\"API key required for direct Gemini mode.\""
-  },
-  {
-   "key": "error.tool_call_detected",
-   "text": "____@tool call:{name}{args_str}",
-   "source": "f\"____@tool call:{name}{args_str}\"",
-   "placeholders": {
-    "name": "name",
-    "args_str": "args_str"
-   }
   },
   {
    "key": "status.gemini_stream_retry",

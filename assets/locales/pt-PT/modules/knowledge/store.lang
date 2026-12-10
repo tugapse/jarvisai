@@ -18,9 +18,3 @@ documento {i}: nem JSON de componente, nem JSON de símbolo nem {{path, content}
 
 @[error.semantic_index_failed]
 Conhecimento: índice semântico para '{source_id}' falhou: {e}
-
-@[warn.knowledge_outdated]
-Este ficheiro foi modificado nesta sessão; o conhecimento pode estar desatualizado.
-
-@[error.section_not_found]
-Nenhuma secção que corresponda a '{section}'.

@@ -1,7 +1,7 @@
 {
  "file": "program.py",
  "namespace": "program",
- "sha": "989589c008a202a3181002020128ca77e924ae13e13097e07588dea10735dd19",
+ "sha": "fb924383ae7795f4b3c0c5543acbbd1f1989eca61482f7564b7ca6fd03ad8b41",
  "strings": [
   {
    "key": "error.llm_not_initialized",
@@ -17,11 +17,6 @@
     "args": "args"
    },
    "lead": "\n"
-  },
-  {
-   "key": "error.user_denied_execution",
-   "text": "User denied execution.",
-   "source": "\"User denied execution.\""
   },
   {
    "key": "label.permission_request_action",

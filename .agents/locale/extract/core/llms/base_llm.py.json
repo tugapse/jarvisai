@@ -1,7 +1,7 @@
 {
  "file": "core/llms/base_llm.py",
  "namespace": "core.llms.base_llm",
- "sha": "6336bb10f710e33f4aa4a88811363df0364ec78219864d7953df2414e807a09e",
+ "sha": "8bd0946861faaff34cb1dd6ecba199eda05dd8c912c27ca6da68544bf6cc7ab0",
  "strings": [
   {
    "key": "status.token_usage_log",
@@ -34,39 +34,6 @@
    "key": "error.tokenizer_not_defined",
    "text": "Tokenizer we not defined",
    "source": "\"Tokenizer we not defined\""
-  },
-  {
-   "key": "label.jarvis_ai_prompt",
-   "text": "Jarvis Ai:",
-   "source": "\"Jarvis Ai:\""
-  },
-  {
-   "key": "error.unknown_time",
-   "text": "Unknown Time",
-   "source": "\"Unknown Time\""
-  },
-  {
-   "key": "error.unknown_os",
-   "text": "Unknown OS",
-   "source": "\"Unknown OS\""
-  },
-  {
-   "key": "status.system_context_info",
-   "text": "System Context: (Time: {current_time_str} | OS: {os_info})",
-   "source": "f\"System Context: (Time: {current_time_str} | OS: {os_info})\"",
-   "placeholders": {
-    "current_time_str": "current_time_str",
-    "os_info": "os_info"
-   }
-  },
-  {
-   "key": "status.data_url_image_prefix",
-   "text": "data:{mime};base64,{base64}",
-   "source": "f\"data:{mime};base64,{base64.b64encode(f.read()).decode()}\"",
-   "placeholders": {
-    "mime": "mime",
-    "base64": "base64.b64encode(f.read()).decode()"
-   }
   },
   {
    "key": "status.unload_message",

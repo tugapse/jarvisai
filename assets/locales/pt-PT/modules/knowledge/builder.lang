@@ -4,21 +4,6 @@ todos os ficheiros de texto
 @[error.export_folder_is_output]
 A pasta de exportação é o próprio resultado da construção.
 
-@[error.empty_output]
-saída vazia
-
-@[error.invalid_json]
-JSON inválido: {e}
-
-@[error.no_component_object]
-JSON não tem objeto 'componente'
-
-@[error.schema_validation_failed]
-esquema: {value1}
-
-@[error.documentation_too_short]
-documentação demasiado curta
-
 @[error.knowledge_could_not_remove_file]
 Conhecimento: não conseguiu remover {path}: {e}
 

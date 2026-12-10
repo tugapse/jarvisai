@@ -10,23 +10,8 @@ Embedding server {base_url} refused ({status_code}): {detail}
 @[error.embedding_server_mismatch]
 Embedding server {base_url} returned {data} vectors for {texts} texts.
 
-@[question.synthesis_prompt]
-Analyze these memories of past work. Extract durable insights: decisions taken, facts about the project or the user, preferences, and lessons learned (what worked, what failed). Ignore conversational filler and anything already obvious. Output a bulleted list of concise, self-contained insights.
-
-@[error.consolidation_output_format]
-These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.
-Rules:
-- When they conflict, the newer one (later date) wins.
-- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).
-- Keep every detail that is still true. Never invent anything.
-- A memory that is still correct and not repeated elsewhere: copy it unchanged.
-Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. Nothing else.
-
 @[error.llm_execution_failed]
 LLM Execution failed: {e}
 
 @[error.chroma_db_not_installed]
 chromadb is not installed. Run: ai install (Long Term Memory).
-
-@[question.reflection_trigger_prompt]
-current context and recent interactions

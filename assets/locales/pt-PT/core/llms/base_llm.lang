@@ -13,20 +13,5 @@ PyTorch não encontrado. Usar CPU.
 @[error.tokenizer_not_defined]
 Tokenizador não definido
 
-@[label.jarvis_ai_prompt]
-Jarvis Ai:
-
-@[error.unknown_time]
-Hora desconhecida
-
-@[error.unknown_os]
-Sistema operativo desconhecido
-
-@[status.system_context_info]
-Contexto do Sistema: (Hora: {current_time_str} | SO: {os_info})
-
-@[status.data_url_image_prefix]
-data:{mime};base64,{base64}
-
 @[status.unload_message]
 {__name__}: nada para descarregar.

@@ -14,7 +14,7 @@ HELP = _t("help.localize")
 DESCRIPTION = (_t("help.localization_steps") + "\n")
 
 DEFAULTS = {
-    "localize_action": None, "localize_status": False, "loc_ignore_file": None, "loc_ignore_keys": [], "loc_files": None, "loc_max": 0, "loc_mode": "changed",
+    "localize_action": None, "localize_status": False, "loc_ignore_file": None, "loc_ignore_keys": [], "loc_revert_file": None, "loc_revert_keys": [], "loc_files": None, "loc_max": 0, "loc_mode": "changed",
     "loc_force": False, "loc_reset": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
 }
 
@@ -39,6 +39,13 @@ def register(subparsers, parent):
     ignore.add_argument("loc_ignore_file", metavar="FILE", help=_t("help.ignore_file_description"))
     ignore.add_argument("loc_ignore_keys", nargs="+", metavar="KEY")
     ignore.set_defaults(localize_status=True)
+
+    revert = add_command(actions, "revert", "Put literals back for keys that must not be localized "
+                         "(protocol tokens, text a model reads, values the code compares), then ignore them",
+                         usage="%(prog)s FILE KEY...")
+    revert.add_argument("loc_revert_file", metavar="FILE", help=_t("help.ignore_file_description"))
+    revert.add_argument("loc_revert_keys", nargs="+", metavar="KEY")
+    revert.set_defaults(localize_status=True)
 
     def common(command, files_help="Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)"):
         command.add_argument("--model", "-md", type=str, help=_t("help.model_config_description"))
@@ -88,12 +95,12 @@ def _engine(llm=None, on_progress=None):
 
 
 def status_command(prog, args, directory_manager) -> None:
-    """``status`` and ``ignore``: no model needed."""
+    """``status``, ``check``, ``ignore`` and ``revert``: no model needed."""
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
     action = getattr(args, "localize_action", None)
-    if action not in ("status", "ignore", "check"):
+    if action not in ("status", "ignore", "check", "revert"):
         return
     try:
         engine = _engine()
@@ -106,6 +113,13 @@ def status_command(prog, args, directory_manager) -> None:
             problems = report["failed"] or report["suspicious"] or any(
                 info["mismatched"] or info["orphans"] for info in report["languages"].values())
             sys.exit(2 if problems else 0)
+        if action == "revert":
+            result = engine.revert(args.loc_revert_file, args.loc_revert_keys)
+            if result["reverted"]:
+                func.out(f"{args.loc_revert_file}: literals back for {', '.join(result['reverted'])}")
+            if result["unknown"]:
+                func.out(f"Not looked up in the file: {', '.join(result['unknown'])}")
+            sys.exit(0 if result["reverted"] and not result["unknown"] else 1)
         result = engine.ignore(args.loc_ignore_file, args.loc_ignore_keys)
     except (ProfileError, ValueError) as e:
         func.error(str(e))

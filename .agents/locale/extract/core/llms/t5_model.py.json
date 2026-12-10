@@ -1,7 +1,7 @@
 {
  "file": "core/llms/t5_model.py",
  "namespace": "core.llms.t5_model",
- "sha": "793594beda01802cda52e7fab37c37277b6b1cceb02131c1a5d94c6a5c1903a5",
+ "sha": "583abe52ab8dfac3d8233f5276354173f9d2c25809496bc0575a72cfa5951048",
  "strings": [
   {
    "key": "error.gated_model_access_required",
@@ -91,29 +91,6 @@
    "source": "f\"generation failed: {e}\"",
    "placeholders": {
     "e": "e"
-   }
-  },
-  {
-   "key": "label.system",
-   "text": "System",
-   "source": "\"System\""
-  },
-  {
-   "key": "label.user",
-   "text": "User",
-   "source": "\"User\""
-  },
-  {
-   "key": "label.assistant",
-   "text": "Jarvis Ai",
-   "source": "\"Jarvis Ai\""
-  },
-  {
-   "key": "prompt.system_prefix",
-   "text": "System: {system_prompt}",
-   "source": "f\"System: {self.system_prompt}\"",
-   "placeholders": {
-    "system_prompt": "self.system_prompt"
    }
   },
   {

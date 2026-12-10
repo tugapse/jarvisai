@@ -1,13 +1,8 @@
 {
  "file": "core/images/sprites.py",
  "namespace": "core.images.sprites",
- "sha": "a661a3d79da1bcaff8d2a0179a3eb8f2324dbe9b42456af2057470e21ed71641",
+ "sha": "b7d119a2a4f66bf202c5a10d71198185b6afa9e4373bc95ac00737ee29dbeac9",
  "strings": [
-  {
-   "key": "help.app_name",
-   "text": "JARVIS ai sprite",
-   "source": "\"JARVIS ai sprite\""
-  },
   {
    "key": "error.no_character_found",
    "text": "No character found in the generated frames (all background).",

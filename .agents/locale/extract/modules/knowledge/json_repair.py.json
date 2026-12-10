@@ -1,18 +1,7 @@
 {
  "file": "modules/knowledge/json_repair.py",
  "namespace": "modules.knowledge.json_repair",
- "sha": "99ccec996ff3fecdbe97053667857496db6bcddc0b41b720e716789a1584e872",
- "strings": [
-  {
-   "key": "error.json_decode_error",
-   "text": "{msg} at line {lineno}, column {colno}",
-   "source": "f\"{e.msg} at line {e.lineno}, column {e.colno}\"",
-   "placeholders": {
-    "msg": "e.msg",
-    "lineno": "e.lineno",
-    "colno": "e.colno"
-   }
-  }
- ],
+ "sha": "4c7a5a1f513d1f267c415392adc9706d633736c43b77fefd6f13da3b3a029ad4",
+ "strings": [],
  "injected": true
 }

@@ -1,7 +1,7 @@
 {
  "file": "system_service/windows_task.py",
  "namespace": "system_service.windows_task",
- "sha": "c7f4abf653434253849ccf52eef6cf2af17bdd25d14f58d8530cf8cc133a3373",
+ "sha": "2d4c25d3372a9dd67294bbbdf2a164fbb82c947124e0c95a66f04fff574febd5",
  "strings": [
   {
    "key": "label.task_scheduler_task",
@@ -32,11 +32,6 @@
    "source": "\"not installed\""
   },
   {
-   "key": "status.task_running",
-   "text": "Running",
-   "source": "\"Running\""
-  },
-  {
    "key": "status.last_run",
    "text": "last run",
    "source": "\"last run\""
@@ -45,11 +40,6 @@
    "key": "status.last_result",
    "text": "last result",
    "source": "\"last result\""
-  },
-  {
-   "key": "status.task_disabled",
-   "text": "Disabled",
-   "source": "\"Disabled\""
   },
   {
    "key": "status.no_log_yet",

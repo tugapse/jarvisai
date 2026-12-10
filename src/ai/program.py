@@ -278,7 +278,7 @@ class Program:
             if not self._request_human_permission(name, args):
                 result_data = {
                     "status": "DENIED", 
-                    "error": _t("error.user_denied_execution")
+                    "error": "User denied execution."
                 }
                 func.log("[ORCHESTRATOR]: Execution blocked by user.", level="WARNING")
             else:

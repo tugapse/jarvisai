@@ -1,7 +1,7 @@
 {
  "file": "cli/server.py",
  "namespace": "cli.server",
- "sha": "1861262f55823e6966f279f8cde88c84a2bfb8cfdde15a69d7307ab617dc5c0d",
+ "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
  "strings": [
   {
    "key": "help.description",
@@ -190,11 +190,6 @@
    "key": "error.fallback_usage",
    "text": "Usage: ai server fallback [status | on [MODEL] | off | model MODEL]",
    "source": "\"Usage: ai server fallback [status | on [MODEL] | off | model MODEL]\""
-  },
-  {
-   "key": "status.relay_mode",
-   "text": "relay mode",
-   "source": "\"relay mode\""
   },
   {
    "key": "error.fallback_not_in_relay_mode",

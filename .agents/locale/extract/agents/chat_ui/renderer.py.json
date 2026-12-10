@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/renderer.py",
  "namespace": "agents.chat_ui.renderer",
- "sha": "a605eb0c5d5b89cfe9a7ce0ac2b7f2231924b69aa5728c646d83ea9a95ee2060",
+ "sha": "2a5ad8db5ac59778048cf651cc68d4995727bec6577c8fdb0c1c34461ce0d3e8",
  "strings": [
   {
    "key": "error.exit_code",
@@ -10,11 +10,6 @@
    "placeholders": {
     "result": "result['returncode']"
    }
-  },
-  {
-   "key": "status.pipeline_finished",
-   "text": "Pipeline execution finished.",
-   "source": "\"Pipeline execution finished.\""
   },
   {
    "key": "status.turn_summary_stats",

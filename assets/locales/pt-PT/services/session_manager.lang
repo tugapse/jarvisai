@@ -1,5 +1,0 @@
-@[status.chat_log_filepath]
-chat_history_{session_timestamp}.json
-
-@[status.thinking_log_filepath]
-llm_thinking_{session_timestamp}.log

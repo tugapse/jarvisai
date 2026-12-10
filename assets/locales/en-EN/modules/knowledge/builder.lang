@@ -4,21 +4,6 @@ all text files
 @[error.export_folder_is_output]
 The export folder is the build output itself.
 
-@[error.empty_output]
-empty output
-
-@[error.invalid_json]
-invalid JSON: {e}
-
-@[error.no_component_object]
-JSON has no 'component' object
-
-@[error.schema_validation_failed]
-schema: {value1}
-
-@[error.documentation_too_short]
-documentation too short
-
 @[error.knowledge_could_not_remove_file]
 Knowledge: could not remove {path}: {e}
 

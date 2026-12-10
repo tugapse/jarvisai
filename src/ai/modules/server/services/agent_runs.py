@@ -566,7 +566,7 @@ class AgentRunService:
         connector = run.orchestrator.llm_connector
         connector.extra_system_prompt = system_prompt or ""
         connector.on_token = run.on_token
-        connector.output_name = _t("status.llm_output_filename", run_id=run.run_id)  # never the file of another run
+        connector.output_name = f"llm_output_run-{run.run_id}.md"  # never the file of another run
         run.put({"type": "run", "run_id": run.run_id, "session_id": run.session_id})
         return run
 

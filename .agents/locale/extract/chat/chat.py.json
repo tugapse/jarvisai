@@ -1,7 +1,7 @@
 {
  "file": "chat/chat.py",
  "namespace": "chat.chat",
- "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
+ "sha": "a6fe121c334ebae6a7eeaab481cfa9caedf81876aaab71e2bb3dbd78284f7145",
  "strings": [
   {
    "key": "label.user_prompt",
@@ -72,16 +72,6 @@
     "pending_display": "pending_display"
    },
    "lead": "  "
-  },
-  {
-   "key": "status.file_in_attachment",
-   "text": "File: {path}\nContent:\n{content}\n---",
-   "source": "f\"File: {path}\\nContent:\\n{content}\\n---\\n\"",
-   "placeholders": {
-    "path": "path",
-    "content": "content"
-   },
-   "trail": "\n"
   },
   {
    "key": "warn.file_staged",

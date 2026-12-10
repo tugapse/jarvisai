@@ -1,35 +1,5 @@
 @[error.knowledge_load_failed]
 Knowledge: could not load '{path}': {e}
 
-@[label.multi_tools_description]
-Knowledge of all your projects: what each file does, symbols, dependencies and docs.
-
-@[error.unknown_project]
-Unknown project '{project}'.
-
-@[error.search_query_required]
-Parameter 'query' is required.
-
 @[error.search_failed]
 search_knowledge failed: {e}
-
-@[status.nothing_found]
-Nothing found for '{query}'. Try other words.
-
-@[error.path_required]
-Parameter 'path' is required.
-
-@[error.not_in_knowledge_base]
-'{path}' is not in the knowledge base. Try search_knowledge.
-
-@[error.not_in_knowledge_base_neighbors]
-'{path}' is not in the knowledge base.
-
-@[error.symbol_name_required]
-Parameter 'name' is required.
-
-@[status.no_symbol_found]
-No symbol '{name}' in the knowledge base.
-
-@[error.no_documentation_found]
-No documentation for '{path}'.

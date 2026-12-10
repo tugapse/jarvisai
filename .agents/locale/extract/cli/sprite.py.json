@@ -1,7 +1,7 @@
 {
  "file": "cli/sprite.py",
  "namespace": "cli.sprite",
- "sha": "ba7c3723a63bb9bfddb44e6d6c902ae6bfa7d37261f24f673b21ef460708bce6",
+ "sha": "0298ec8c01cad8083e017c3a3e0f5cda0adb5dacd050283961b6c0c3d2692ff7",
  "strings": [
   {
    "key": "help.sprite",
@@ -105,16 +105,6 @@
    "source": "\"Server to use: a local server's port, or any server's URL\""
   },
   {
-   "key": "prompt.table_base",
-   "text": "pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle facing right, game asset, plain flat white background",
-   "source": "\"pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle \"\n                     \"facing right, game asset, plain flat white background\""
-  },
-  {
-   "key": "prompt.table_frame",
-   "text": "pixel art sprite, the same character from the image, same outfit, same colours, same weapon, same proportions, {pose}, side view facing right, full body, game asset, plain flat white background",
-   "source": "\"pixel art sprite, the same character from the image, same outfit, same colours, same weapon, \"\n                      \"same proportions, {pose}, side view facing right, full body, game asset, plain flat white background\""
-  },
-  {
    "key": "error.unknown_action",
    "text": "Unknown action(s) {unknown}; use: {ACTIONS}.",
    "source": "f\"Unknown action(s) {', '.join(unknown) or '(none)'}; use: {', '.join(ACTIONS)}.\"",
@@ -127,24 +117,6 @@
    "key": "status.drawing_base",
    "text": "Drawing the base character (the first image also loads the model)...",
    "source": "\"Drawing the base character (the first image also loads the model)...\""
-  },
-  {
-   "key": "status.frame_name",
-   "text": "{action}-{index}.png",
-   "source": "f\"{action}-{index}.png\"",
-   "placeholders": {
-    "action": "action",
-    "index": "index"
-   }
-  },
-  {
-   "key": "label.preview_filename",
-   "text": "{base}@{preview}x.png",
-   "source": "f\"{base}@{preview}x.png\"",
-   "placeholders": {
-    "base": "base",
-    "preview": "preview"
-   }
   },
   {
    "key": "error.cannot_read_ref",

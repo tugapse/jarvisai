@@ -260,7 +260,7 @@ async def _stream(run, after: int):
             if idle >= HEARTBEAT_SECONDS:
                 idle = 0.0
                 yield ": ping\n\n"
-    yield (_t("status.stream_done") + "\n\n")
+    yield "data: [DONE]\n\n"
 
 
 @router.get("/runs")
@@ -433,4 +433,4 @@ async def attached_cancel(attach_id: str, request: Request):
 
 
 def _sse(event: dict) -> str:
-    return (_t("status.sse_data", event=json.dumps(event, ensure_ascii=False)) + "\n\n")
+    return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"

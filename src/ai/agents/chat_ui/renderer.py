@@ -259,7 +259,7 @@ def render_event(event: AgentEvent) -> Optional[str]:
             return None
         return f"    {GREY}{ELBOW}{RESET}  {GREY if ok else RED}{summary}{RESET}"
     if t == AgentEventType.INFO:
-        if event.text == _t("status.pipeline_finished"):
+        if event.text == "Pipeline execution finished.":
             return None  # the turn summary covers this
         return f"{GREY}  · {event.text}{RESET}"
     if t == AgentEventType.ERROR:
@@ -349,7 +349,7 @@ def render_turn_summary(reason: str, state: LiveState, width: Optional[int] = No
         "max_iterations": (RED, _t("error.iteration_budget_exhausted")),
     }
     color, label = labels.get(reason, (GREEN, _t("status.turn_summary_done")))
-    sep = " " if label.endswith(" in") else " · "
+    sep = " · " if reason in labels else " "      # "✓ Done in 12s": the label runs into the stats
     text = f" {color}{label}{RESET}{GREY}{sep}{stats} "
     width = min((width or terminal_width()) - 1, 100)
     rule = "─" * max(3, width - 3 - visible_len(text))

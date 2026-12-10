@@ -114,7 +114,7 @@ class GeminiAPIModel(BaseModel):
                         name = call['function']['name']
                         args = call['function']['arguments']
                         args_str = json.dumps(args) if isinstance(args, dict) else args
-                        parts_to_add.append(_t("error.tool_call_detected", name=name, args_str=args_str))
+                        parts_to_add.append(f"____@tool call:{name}{args_str}")
 
             if not parts_to_add:
                 continue

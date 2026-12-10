@@ -1,9 +1,6 @@
 @[error.llm_not_initialized]
 LLM não inicializada
 
-@[error.user_denied_execution]
-Utilizador recusou a execução.
-
 @[label.permission_request_action]
 Ação: {name}
 Argumentos: {args}

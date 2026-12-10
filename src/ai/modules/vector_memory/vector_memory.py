@@ -441,7 +441,10 @@ class LLMProvider(LanguageModelProvider):
         memories_str = "\n".join(f"- {m}" for m in memories)
         prompt = {
             "instruction": (
-                _t("question.synthesis_prompt")
+                "Analyze these memories of past work. Extract durable insights: decisions taken, "
+                "facts about the project or the user, preferences, and lessons learned (what worked, what failed). "
+                "Ignore conversational filler and anything already obvious. "
+                "Output a bulleted list of concise, self-contained insights."
             ),
             "task_context": memories_str
         }
@@ -485,7 +488,14 @@ class LLMProvider(LanguageModelProvider):
                            for i, e in enumerate(entries, 1))
         prompt = {
             "instruction": (
-                _t("error.consolidation_output_format")
+                "These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\n"
+                "Rules:\n"
+                "- When they conflict, the newer one (later date) wins.\n"
+                "- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\n"
+                "- Keep every detail that is still true. Never invent anything.\n"
+                "- A memory that is still correct and not repeated elsewhere: copy it unchanged.\n"
+                "Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. "
+                "Nothing else."
             ),
             "task_context": listed,
         }
@@ -1261,7 +1271,7 @@ class VectorMemory:
         if not self.llm:
             return 0
 
-        recent = self.retrieve_memories(_t("question.reflection_trigger_prompt"), top_k=lookback_k)
+        recent = self.retrieve_memories("current context and recent interactions", top_k=lookback_k)
 
         if len(recent) < 5:
             return 0

@@ -71,6 +71,7 @@ from the project), which may run without the project on the path.
 | `ai localize extract` | Finds the user-facing strings and adds them to the source catalog (`en-EN`) | yes |
 | `ai localize check` | What to review: failed files, rejected strings, texts that look like model prompts, missing or broken translations | no |
 | `ai localize ignore FILE KEY...` | Drops strings that aren't user-facing; they are never proposed again | no |
+| `ai localize revert FILE KEY...` | Puts the literal back for keys already in the code that must not be translated (protocol tokens, text a model reads, values the code compares), then ignores them. `check` lists such lookups | no |
 | `ai localize inject` | Replaces the strings in the code with lookups (`--dry-run --diff` to look first) | only for leftovers |
 | `ai localize translate --to pt-PT` | Translates the keys missing in a language | yes |
 

@@ -251,7 +251,7 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
                 # truncated reply.
                 error_message = self.error_queue.get()
                 func.log(f"ERROR: Error received from generation thread after streaming: {error_message}")
-                summary = error_message.split(("\n" + _t("error.generation_thread_traceback")))[0].strip()
+                summary = error_message.split("\nTraceback:")[0].strip()
                 raise LLMAPIError(summary, provider=PROVIDER, partial=bool(full_content))
 
         else:

@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/brain.py",
  "namespace": "modules.server.routers.brain",
- "sha": "8cf88458b308951beb07feec944046c373121107384f0b88aecef28bf63d77ca",
+ "sha": "85eb2648920290dfe6f854c78ca4f3a67290ca6daa2224635716f0e73e3ceb6e",
  "strings": [
   {
    "key": "error.brain_server_too_old",
@@ -20,11 +20,6 @@
    "key": "status.brain_server_no_status",
    "text": "The Brain Server sent no status.",
    "source": "\"The Brain Server sent no status.\""
-  },
-  {
-   "key": "error.not_relay_server",
-   "text": "Not a relay server: the fallback only applies in relay mode.",
-   "source": "\"Not a relay server: the fallback only applies in relay mode.\""
   },
   {
    "key": "error.no_model_hub",

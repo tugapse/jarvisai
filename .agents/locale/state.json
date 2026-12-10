@@ -21,7 +21,7 @@
   "agents/agent_orchestrator.py": {
    "at": 1796924784.7785125,
    "namespace": "orchestrator",
-   "sha": "c57134d60200a3bad698a2bd2615b2c7bb9f1428b2cf881c839adb8071d171b0",
+   "sha": "9c2e9cc36c2ae82a5723a5566e67cf28481f396d5c56ad9aff0c012dd9252eea",
    "status": "adopted"
   },
   "agents/approval_scope.py": {
@@ -95,10 +95,10 @@
   "agents/chat_ui/renderer.py": {
    "added": 28,
    "at": 1796921246.5807185,
-   "keys": 28,
+   "keys": 27,
    "namespace": "agents.chat_ui.renderer",
    "rejected": [],
-   "sha": "a605eb0c5d5b89cfe9a7ce0ac2b7f2231924b69aa5728c646d83ea9a95ee2060",
+   "sha": "2a5ad8db5ac59778048cf651cc68d4995727bec6577c8fdb0c1c34461ce0d3e8",
    "status": "ok"
   },
   "agents/chat_ui/screen.py": {
@@ -187,19 +187,19 @@
   "chat/chat.py": {
    "added": 17,
    "at": 1796921304.7904968,
-   "keys": 17,
+   "keys": 16,
    "namespace": "chat.chat",
    "rejected": [],
-   "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
+   "sha": "a6fe121c334ebae6a7eeaab481cfa9caedf81876aaab71e2bb3dbd78284f7145",
    "status": "ok"
   },
   "chat/chat_command_interceptor.py": {
    "added": 10,
    "at": 1796921310.1847584,
-   "keys": 10,
+   "keys": 8,
    "namespace": "chat.chat_command_interceptor",
    "rejected": [],
-   "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
+   "sha": "c2d13f6ecac53bfd4ff4ad53b1eb6ddf74befb419f92c6b3d38a2a1db69c315d",
    "status": "ok"
   },
   "cli/__init__.py": {
@@ -223,10 +223,10 @@
   "cli/image.py": {
    "added": 24,
    "at": 1796921313.1988292,
-   "keys": 24,
+   "keys": 23,
    "namespace": "cli.image",
    "rejected": [],
-   "sha": "0e416e0b2c268d35b495a1aafaaa632561fbfc1f94f9774b4e58e985506b0a72",
+   "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
    "status": "ok"
   },
   "cli/knowledge.py": {
@@ -304,10 +304,10 @@
   "cli/server.py": {
    "added": 28,
    "at": 1796921028.19355,
-   "keys": 28,
+   "keys": 27,
    "namespace": "cli.server",
    "rejected": [],
-   "sha": "1861262f55823e6966f279f8cde88c84a2bfb8cfdde15a69d7307ab617dc5c0d",
+   "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
    "status": "ok"
   },
   "cli/service.py": {
@@ -340,10 +340,10 @@
   "cli/sprite.py": {
    "added": 32,
    "at": 1796921363.143594,
-   "keys": 32,
+   "keys": 28,
    "namespace": "cli.sprite",
    "rejected": [],
-   "sha": "ba7c3723a63bb9bfddb44e6d6c902ae6bfa7d37261f24f673b21ef460708bce6",
+   "sha": "0298ec8c01cad8083e017c3a3e0f5cda0adb5dacd050283961b6c0c3d2692ff7",
    "status": "ok"
   },
   "cli/tools.py": {
@@ -426,11 +426,11 @@
   "core/images/sprites.py": {
    "added": 0,
    "at": 1796927597.1959786,
-   "keys": 2,
+   "keys": 1,
    "namespace": "core.images.sprites",
    "rejected": [],
    "removed": 0,
-   "sha": "a661a3d79da1bcaff8d2a0179a3eb8f2324dbe9b42456af2057470e21ed71641",
+   "sha": "b7d119a2a4f66bf202c5a10d71198185b6afa9e4373bc95ac00737ee29dbeac9",
    "status": "ok"
   },
   "core/lazy_model.py": {
@@ -477,19 +477,19 @@
   "core/llms/base_llm.py": {
    "added": 11,
    "at": 1796921421.6668408,
-   "keys": 11,
+   "keys": 6,
    "namespace": "core.llms.base_llm",
    "rejected": [],
-   "sha": "6336bb10f710e33f4aa4a88811363df0364ec78219864d7953df2414e807a09e",
+   "sha": "8bd0946861faaff34cb1dd6ecba199eda05dd8c912c27ca6da68544bf6cc7ab0",
    "status": "ok"
   },
   "core/llms/gemini.py": {
    "added": 7,
    "at": 1796921426.134441,
-   "keys": 7,
+   "keys": 6,
    "namespace": "core.llms.gemini",
    "rejected": [],
-   "sha": "3894e90895808ea7bcca856d6e3b8fef247bafe1f637245d213c384a395e907f",
+   "sha": "c6088ce8a711041d36773d5c2237b7162808927c0b2ac250710b9fc344515dea",
    "status": "ok"
   },
   "core/llms/generation_slot.py": {
@@ -518,7 +518,7 @@
   "core/llms/hf/hf_engine.py": {
    "added": 4,
    "at": 1796921439.440718,
-   "keys": 4,
+   "keys": 3,
    "namespace": "core.llms.hf.hf_engine",
    "rejected": [
     {
@@ -527,7 +527,7 @@
      "source": ""
     }
    ],
-   "sha": "ae6a610c8a94ae028d1ceecc0de0adfc733c42fe367200942b544e2ea9b7a940",
+   "sha": "d30cc94072ebc67e3a6b6fea266e85ee48bde6b74155873e6f289c07f31a0c5e",
    "status": "ok"
   },
   "core/llms/hf/hf_loader.py": {
@@ -540,28 +540,28 @@
   "core/llms/hf/hf_pipeline.py": {
    "added": 4,
    "at": 1796921446.025486,
-   "keys": 4,
+   "keys": 0,
    "namespace": "core.llms.hf.hf_pipeline",
    "rejected": [],
-   "sha": "22a7f27b2f47836a4a816e7112e2be7876fda78adc7824b284b6e9d8bfef0106",
+   "sha": "b395d28c0d68ea78bb6bdfef12364056e9a52f04d5c0ec8ee99f23f6efe7c788",
    "status": "ok"
   },
   "core/llms/huggingface_model.py": {
    "added": 10,
    "at": 1796921448.548808,
-   "keys": 10,
+   "keys": 9,
    "namespace": "core.llms.huggingface_model",
    "rejected": [],
-   "sha": "32f3445c11a99f4d65b106957eda0a47ef21ad43c1199678e468e1b34d152d26",
+   "sha": "d1094c1582a64c3850784a60d8661c60b32a7435e619b524a387ed61f20326d1",
    "status": "ok"
   },
   "core/llms/jarvis.py": {
    "added": 12,
    "at": 1796921452.3632998,
-   "keys": 12,
+   "keys": 9,
    "namespace": "core.llms.jarvis",
    "rejected": [],
-   "sha": "f9dd4091581df1594c474b94a1852b4fd2df14947f79085a7c5f3b8273adf531",
+   "sha": "fd2486650f59f3bcec9ae145772b999170631f101c22d1dee7baa7f9b3a3b0c3",
    "status": "ok"
   },
   "core/llms/llm_params_configurator.py": {
@@ -592,19 +592,19 @@
   "core/llms/open_ai.py": {
    "added": 2,
    "at": 1796921464.0553217,
-   "keys": 2,
+   "keys": 1,
    "namespace": "core.llms.open_ai",
    "rejected": [],
-   "sha": "d167989217c77fb80a3e8f2b862dc30475aa0afc900fa9b28ec1eab657286056",
+   "sha": "0d5a28c30648f4ae6e8e93ffe65af105940b229401efab2a4b935f1c0fbf80ed",
    "status": "ok"
   },
   "core/llms/t5_model.py": {
    "added": 19,
    "at": 1796921466.3367712,
-   "keys": 19,
+   "keys": 15,
    "namespace": "core.llms.t5_model",
    "rejected": [],
-   "sha": "793594beda01802cda52e7fab37c37277b6b1cceb02131c1a5d94c6a5c1903a5",
+   "sha": "583abe52ab8dfac3d8233f5276354173f9d2c25809496bc0575a72cfa5951048",
    "status": "ok"
   },
   "core/template_injection.py": {
@@ -729,10 +729,10 @@
   "modules/knowledge/builder.py": {
    "added": 19,
    "at": 1796921105.4988627,
-   "keys": 17,
+   "keys": 12,
    "namespace": "modules.knowledge.builder",
    "rejected": [],
-   "sha": "c2794d11002c1c36c7d2c079acbda7f7e9ee578fe9acc21593b8be04f68b88f2",
+   "sha": "0f48bb3671a54979cb7b0c9cee589e6c8afbc25a748ef5fa4c1525bcaa132f31",
    "status": "ok"
   },
   "modules/knowledge/docs_loader.py": {
@@ -765,10 +765,10 @@
   "modules/knowledge/json_repair.py": {
    "added": 1,
    "at": 1796921493.5351977,
-   "keys": 1,
+   "keys": 0,
    "namespace": "modules.knowledge.json_repair",
    "rejected": [],
-   "sha": "99ccec996ff3fecdbe97053667857496db6bcddc0b41b720e716789a1584e872",
+   "sha": "4c7a5a1f513d1f267c415392adc9706d633736c43b77fefd6f13da3b3a029ad4",
    "status": "ok"
   },
   "modules/knowledge/knowledge_module.py": {
@@ -783,10 +783,10 @@
   "modules/knowledge/multi.py": {
    "added": 12,
    "at": 1796921498.6616507,
-   "keys": 12,
+   "keys": 2,
    "namespace": "modules.knowledge.multi",
    "rejected": [],
-   "sha": "70d144a3cb0004bfb6dbb2ec7a64b480a734d62be12922a151c81e28084dc9b2",
+   "sha": "48a8871b59f47441caf6afa64868f60dd73091a2cd5c82c0d6b3775d2fd4083d",
    "status": "ok"
   },
   "modules/knowledge/project_paths.py": {
@@ -824,10 +824,10 @@
   "modules/knowledge/store.py": {
    "added": 9,
    "at": 1796921509.4796696,
-   "keys": 9,
+   "keys": 7,
    "namespace": "modules.knowledge.store",
    "rejected": [],
-   "sha": "d50cf06ca3cc68af47084c9e2b05e6e7655231e2c81f30f3f52eb4404424b671",
+   "sha": "9e3d99be9a0b366b6482f15457af62a0f34e32aa0108777a03fa620b3e7dbaab",
    "status": "ok"
   },
   "modules/knowledge/sync.py": {
@@ -966,19 +966,19 @@
   "modules/server/app.py": {
    "added": 8,
    "at": 1796921562.9068608,
-   "keys": 8,
+   "keys": 7,
    "namespace": "modules.server.app",
    "rejected": [],
-   "sha": "c69bfa54c5ed2c9bf8183cdb17b6e98aa77f1a6cdb64671f313a3095163b49a0",
+   "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
    "status": "ok"
   },
   "modules/server/brain_hub.py": {
    "added": 41,
    "at": 1796921566.514223,
-   "keys": 41,
+   "keys": 39,
    "namespace": "modules.server.brain_hub",
    "rejected": [],
-   "sha": "bbbc8a16be64538868227c11ab1d5775b29ddd2d53cbb81607fa56888e40c802",
+   "sha": "fca5cc28de085086325a4271c297840fcb250c7300b6b86239ead6b8268d061b",
    "status": "ok"
   },
   "modules/server/exceptions.py": {
@@ -1014,10 +1014,10 @@
   "modules/server/routers/agent.py": {
    "added": 7,
    "at": 1796921590.4099545,
-   "keys": 6,
+   "keys": 4,
    "namespace": "modules.server.routers.agent",
    "rejected": [],
-   "sha": "9f4d2ebb03395e79e5ced494a2ce005b8ef2b20a37980fd71c91f46382a12f1e",
+   "sha": "ea7a575f026ca18b304f42aa2e105e168346fefef855724cd24c2d6ad8134eee",
    "status": "ok"
   },
   "modules/server/routers/auth.py": {
@@ -1032,10 +1032,10 @@
   "modules/server/routers/brain.py": {
    "added": 6,
    "at": 1796921595.4158685,
-   "keys": 6,
+   "keys": 5,
    "namespace": "modules.server.routers.brain",
    "rejected": [],
-   "sha": "8cf88458b308951beb07feec944046c373121107384f0b88aecef28bf63d77ca",
+   "sha": "85eb2648920290dfe6f854c78ca4f3a67290ca6daa2224635716f0e73e3ceb6e",
    "status": "ok"
   },
   "modules/server/routers/embeddings.py": {
@@ -1131,10 +1131,10 @@
   "modules/server/services/agent_runs.py": {
    "added": 46,
    "at": 1796921622.9838521,
-   "keys": 46,
+   "keys": 45,
    "namespace": "modules.server.services.agent_runs",
    "rejected": [],
-   "sha": "c042857cdc207e2968a881b707c901e13abd6982a129c35eeb8f373d5b8c9eda",
+   "sha": "71201af7c2868a6d79ef4c34ef1f770b92fdf15b435b9c1119faed9860eccdd9",
    "status": "ok"
   },
   "modules/server/services/attached_sessions.py": {
@@ -1149,19 +1149,19 @@
   "modules/server/services/auth.py": {
    "added": 18,
    "at": 1796921646.040433,
-   "keys": 18,
+   "keys": 17,
    "namespace": "modules.server.services.auth",
    "rejected": [],
-   "sha": "07cc5d3e9b9a996f2085f0023f2bf9aa8fdd0b83838e63041aeb733e80c927e5",
+   "sha": "90ac65755921a8e53a09bb30180f94bf1f97beb84c5d06e7912cc81d4f406d2d",
    "status": "ok"
   },
   "modules/server/services/chat.py": {
    "added": 14,
    "at": 1796921652.7933884,
-   "keys": 14,
+   "keys": 10,
    "namespace": "modules.server.services.chat",
    "rejected": [],
-   "sha": "d5297a12e0339530883eec8618b9242533acbe04cdb9f3131232accbb5f81185",
+   "sha": "986d9ec5cf19ad492bb61fabe81261f3e229f354d597a4e55a53874a54cefb89",
    "status": "ok"
   },
   "modules/server/services/client_access.py": {
@@ -1282,7 +1282,7 @@
   "modules/vector_memory/vector_memory.py": {
    "added": 15,
    "at": 1796921699.0758495,
-   "keys": 9,
+   "keys": 6,
    "namespace": "modules.vector_memory.vector_memory",
    "rejected": [
     {
@@ -1291,7 +1291,7 @@
      "source": ""
     }
    ],
-   "sha": "c6265ba53b6dc870d21a1f323b8b7c7c178c09ebb30c4ec6ea3aa6ac772f9aaf",
+   "sha": "984877f0c880f7c18a106cf26c3846577b6189f31caaa0e69829f92a400d2e4e",
    "status": "ok"
   },
   "modules/vector_memory/vector_memory_module.py": {
@@ -1345,16 +1345,16 @@
   "program.py": {
    "added": 10,
    "at": 1796921730.2800343,
-   "keys": 10,
+   "keys": 9,
    "namespace": "program",
    "rejected": [],
-   "sha": "989589c008a202a3181002020128ca77e924ae13e13097e07588dea10735dd19",
+   "sha": "fb924383ae7795f4b3c0c5543acbbd1f1989eca61482f7564b7ca6fd03ad8b41",
    "status": "ok"
   },
   "services/amd_gpu.py": {
    "added": 1,
    "at": 1796921735.888958,
-   "keys": 1,
+   "keys": 0,
    "namespace": "services.amd_gpu",
    "rejected": [
     {
@@ -1363,7 +1363,7 @@
      "source": ""
     }
    ],
-   "sha": "66d7defe071072ff889bf80c3858694a1f1eb8927bb893afc5fdb056a37240fe",
+   "sha": "043149ece643e632a291176eabf4d6cb2d2d07fb3de97ecb9bd2a2ff35123552",
    "status": "ok"
   },
   "services/config_helper.py": {
@@ -1534,10 +1534,10 @@
   "services/session_manager.py": {
    "added": 2,
    "at": 1796921788.886767,
-   "keys": 2,
+   "keys": 0,
    "namespace": "services.session_manager",
    "rejected": [],
-   "sha": "094dfa6c83e50d208b085f0a1e2fb332125e5ff0409a1bfa925d2c46392fbc72",
+   "sha": "97ecdb410c32c2393812301d44c2bb7df63bbe7d5dca85eefbc4977b228572b1",
    "status": "ok"
   },
   "services/stream_orchestrator.py": {
@@ -1609,10 +1609,10 @@
   "system_service/windows_task.py": {
    "added": 10,
    "at": 1796921801.0890498,
-   "keys": 10,
+   "keys": 8,
    "namespace": "system_service.windows_task",
    "rejected": [],
-   "sha": "c7f4abf653434253849ccf52eef6cf2af17bdd25d14f58d8530cf8cc133a3373",
+   "sha": "2d4c25d3372a9dd67294bbbdf2a164fbb82c947124e0c95a66f04fff574febd5",
    "status": "ok"
   },
   "template_sync.py": {
@@ -1626,11 +1626,37 @@
   }
  },
  "ignored": {
+  "agents/agent_orchestrator.py": [
+   "'Pipeline execution finished.'",
+   "'Unknown parsing error.'"
+  ],
+  "agents/chat_ui/renderer.py": [
+   "\"Pipeline execution finished.\""
+  ],
   "agents/response_format.py": [
    "\"XML Schema\""
   ],
   "agents/terminal_ui.py": [
    "f\"{prefix}\\n{TerminalUI.ACCENT}{TerminalUI.ICON_AGENT} {Color.BOLD}{agent_name}{TerminalUI.RESET} \"\n            f\"{TerminalUI.TEXT}is working on: {TerminalUI.WARN}{message}{TerminalUI.RESET}\""
+  ],
+  "chat/chat.py": [
+   "f\"File: {path}\\nContent:\\n{content}\\n---\\n\""
+  ],
+  "chat/chat_command_interceptor.py": [
+   "\"/save NAME\"",
+   "\"/load NAME\""
+  ],
+  "cli/image.py": [
+   "f\"image-{stamp}.png\""
+  ],
+  "cli/server.py": [
+   "\"relay mode\""
+  ],
+  "cli/sprite.py": [
+   "f\"{action}-{index}.png\"",
+   "f\"{base}@{preview}x.png\"",
+   "\"pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle \"\n                     \"facing right, game asset, plain flat white background\"",
+   "\"pixel art sprite, the same character from the image, same outfit, same colours, same weapon, \"\n                      \"same proportions, {pose}, side view facing right, full body, game asset, plain flat white background\""
   ],
   "core/images/sprites.py": [
    "\"standing relaxed, breathing in, chest slightly raised\"",
@@ -1658,11 +1684,72 @@
    "\"hit hard, falling backwards\"",
    "\"falling, body tilted far back, feet leaving the ground\"",
    "\"lying on the back on the ground\"",
-   "\"lying flat and still on the ground\""
+   "\"lying flat and still on the ground\"",
+   "\"JARVIS ai sprite\""
+  ],
+  "core/llms/base_llm.py": [
+   "\"Jarvis Ai:\"",
+   "f\"System Context: (Time: {current_time_str} | OS: {os_info})\"",
+   "\"Unknown Time\"",
+   "\"Unknown OS\"",
+   "f\"data:{mime};base64,{base64.b64encode(f.read()).decode()}\""
+  ],
+  "core/llms/gemini.py": [
+   "f\"____@tool call:{name}{args_str}\""
+  ],
+  "core/llms/hf/hf_engine.py": [
+   "f\"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\\nTraceback:\\n{traceback.format_exc()}\""
+  ],
+  "core/llms/hf/hf_pipeline.py": [
+   "f\"System: {msg['content']}\\n\"",
+   "f\"User: {msg['content']}\\n\"",
+   "f\"Jarvis Ai: {msg['content']}\\n\"",
+   "\"Jarvis Ai:\""
+  ],
+  "core/llms/huggingface_model.py": [
+   "\"\\nTraceback:\""
+  ],
+  "core/llms/jarvis.py": [
+   "\"data: \"",
+   "\"not found\"",
+   "\"Jarvis\""
+  ],
+  "core/llms/open_ai.py": [
+   "f\"____@tool call:{name}{args_str}\""
+  ],
+  "core/llms/t5_model.py": [
+   "\"System\"",
+   "\"User\"",
+   "\"Jarvis Ai\"",
+   "f\"System: {self.system_prompt}\""
   ],
   "modules/knowledge/builder.py": [
    "\"You are a headless code documentation engine. Output only the requested document.\"",
-   "f\"CURRENT SOURCE: {rel} | CURRENT TARGET: {self.config.target_rel(kind, rel)}\\n\"\n                   f\"MANIFEST (only the entries this file refers to):\\n\" + \"\\n\".join(manifest)"
+   "f\"CURRENT SOURCE: {rel} | CURRENT TARGET: {self.config.target_rel(kind, rel)}\\n\"\n                   f\"MANIFEST (only the entries this file refers to):\\n\" + \"\\n\".join(manifest)",
+   "\"empty output\"",
+   "\"documentation too short\"",
+   "\"JSON has no 'component' object\"",
+   "f\"invalid JSON: {e}\"",
+   "f\"schema: {_schema_error(e)}\""
+  ],
+  "modules/knowledge/json_repair.py": [
+   "f\"{e.msg} at line {e.lineno}, column {e.colno}\""
+  ],
+  "modules/knowledge/multi.py": [
+   "f\"Unknown project '{project}'.\"",
+   "\"Parameter 'query' is required.\"",
+   "f\"Nothing found for '{query}'. Try other words.\"",
+   "\"Parameter 'path' is required.\"",
+   "f\"'{path}' is not in the knowledge base. Try search_knowledge.\"",
+   "f\"'{path}' is not in the knowledge base.\"",
+   "\"Parameter 'name' is required.\"",
+   "f\"No symbol '{name}' in the knowledge base.\"",
+   "f\"No documentation for '{path}'.\"",
+   "\"Knowledge of all your projects: what each file does, symbols, dependencies and docs.\""
+  ],
+  "modules/knowledge/store.py": [
+   "\"This file was modified in this session; the knowledge may be outdated.\"",
+   "f\"No section matching '{section}'.\""
   ],
   "modules/localize/clike_literals.py": [
    "'\"{}\", {lookup}'",
@@ -1700,8 +1787,32 @@
    "f\"{source.count(chr(10)) + 1} lines became {translation.count(chr(10)) + 1}\"",
    "f\"uses '{match.group(0)}': write {instead} instead (language notes)\""
   ],
+  "modules/server/app.py": [
+   "\"Authorization\""
+  ],
+  "modules/server/brain_hub.py": [
+   "f\"idle ({loaded})\"",
+   "\"idle (no model)\""
+  ],
   "modules/server/routers/agent.py": [
-   "\": ping\\n\\n\""
+   "\": ping\\n\\n\"",
+   "f\"data: {json.dumps(event, ensure_ascii=False)}\\n\\n\"",
+   "\"data: [DONE]\\n\\n\""
+  ],
+  "modules/server/routers/brain.py": [
+   "\"Not a relay server: the fallback only applies in relay mode.\""
+  ],
+  "modules/server/services/agent_runs.py": [
+   "f\"llm_output_run-{run.run_id}.md\""
+  ],
+  "modules/server/services/auth.py": [
+   "\"Bearer \""
+  ],
+  "modules/server/services/chat.py": [
+   "f\"data: {json.dumps({'notice': notice})}\\n\\n\"",
+   "\"data: [DONE]\\n\\n\"",
+   "f\"data: {json.dumps({'error': str(e)})}\\n\\n\"",
+   "f\"data: {json.dumps(payload)}\\n\\n\""
   ],
   "modules/vector_memory/vector_memory.py": [
    "\"Rate the importance of this information for long-term retention (1-10). Respond with only an integer.\"",
@@ -1709,11 +1820,28 @@
    "\"/no_think You compare memories. Output only the lines.\"",
    "\"/no_think You consolidate memories. Output only the lines.\"",
    "\"/no_think Response must be a single integer.\"",
-   "\"A NEW memory is about to be saved. For each numbered EXISTING memory, say how the new one \"\n                \"relates to it:\\n\"\n                \"SAME - it says the same thing (maybe in other words).\\n\"\n                \"UPDATES - it is about the same subject but changes, corrects or contradicts it, so the \"\n                \"existing memory is now out of date.\\n\"\n                \"UNRELATED - another subject, or both can be true at the same time.\\n\"\n                \"Answer with one line per existing memory, like '1: UPDATES'. Nothing else.\""
+   "\"A NEW memory is about to be saved. For each numbered EXISTING memory, say how the new one \"\n                \"relates to it:\\n\"\n                \"SAME - it says the same thing (maybe in other words).\\n\"\n                \"UPDATES - it is about the same subject but changes, corrects or contradicts it, so the \"\n                \"existing memory is now out of date.\\n\"\n                \"UNRELATED - another subject, or both can be true at the same time.\\n\"\n                \"Answer with one line per existing memory, like '1: UPDATES'. Nothing else.\"",
+   "\"Analyze these memories of past work. Extract durable insights: decisions taken, \"\n                \"facts about the project or the user, preferences, and lessons learned (what worked, what failed). \"\n                \"Ignore conversational filler and anything already obvious. \"\n                \"Output a bulleted list of concise, self-contained insights.\"",
+   "\"These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\\n\"\n                \"Rules:\\n\"\n                \"- When they conflict, the newer one (later date) wins.\\n\"\n                \"- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\\n\"\n                \"- Keep every detail that is still true. Never invent anything.\\n\"\n                \"- A memory that is still correct and not repeated elsewhere: copy it unchanged.\\n\"\n                \"Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. \"\n                \"Nothing else.\"",
+   "\"current context and recent interactions\""
   ],
   "modules/voice/voice_input.py": [
    "\"Jarvis, abre o terminal.\"",
    "\"/no_think You route voice requests for an assistant. Reply with exactly one word.\\n\"\n    \"agent: the user wants something done on the computer or looked up: open, create, edit, run, \"\n    \"search files or the web, read a project, change settings.\\n\"\n    \"chat: anything else: a question answered from knowledge, conversation, an opinion, a joke.\\n\"\n    \"Reply: agent or chat.\""
+  ],
+  "program.py": [
+   "\"User denied execution.\""
+  ],
+  "services/amd_gpu.py": [
+   "f\"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}\""
+  ],
+  "services/session_manager.py": [
+   "f\"chat_history_{session_timestamp}.json\"",
+   "f\"llm_thinking_{session_timestamp}.log\""
+  ],
+  "system_service/windows_task.py": [
+   "\"Running\"",
+   "\"Disabled\""
   ]
  },
  "inject": {
@@ -1804,7 +1932,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "a605eb0c5d5b89cfe9a7ce0ac2b7f2231924b69aa5728c646d83ea9a95ee2060",
+   "sha": "2a5ad8db5ac59778048cf651cc68d4995727bec6577c8fdb0c1c34461ce0d3e8",
    "status": "ok"
   },
   "agents/chat_ui/server_link.py": {
@@ -1876,7 +2004,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
+   "sha": "a6fe121c334ebae6a7eeaab481cfa9caedf81876aaab71e2bb3dbd78284f7145",
    "status": "ok"
   },
   "chat/chat_command_interceptor.py": {
@@ -1886,7 +2014,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
+   "sha": "c2d13f6ecac53bfd4ff4ad53b1eb6ddf74befb419f92c6b3d38a2a1db69c315d",
    "status": "ok"
   },
   "cli/image.py": {
@@ -1896,7 +2024,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "0e416e0b2c268d35b495a1aafaaa632561fbfc1f94f9774b4e58e985506b0a72",
+   "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
    "status": "ok"
   },
   "cli/knowledge.py": {
@@ -1976,7 +2104,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "1861262f55823e6966f279f8cde88c84a2bfb8cfdde15a69d7307ab617dc5c0d",
+   "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
    "status": "ok"
   },
   "cli/service.py": {
@@ -2016,7 +2144,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "ba7c3723a63bb9bfddb44e6d6c902ae6bfa7d37261f24f673b21ef460708bce6",
+   "sha": "0298ec8c01cad8083e017c3a3e0f5cda0adb5dacd050283961b6c0c3d2692ff7",
    "status": "ok"
   },
   "cli/tools.py": {
@@ -2096,7 +2224,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "a661a3d79da1bcaff8d2a0179a3eb8f2324dbe9b42456af2057470e21ed71641",
+   "sha": "b7d119a2a4f66bf202c5a10d71198185b6afa9e4373bc95ac00737ee29dbeac9",
    "status": "ok"
   },
   "core/lazy_model.py": {
@@ -2122,7 +2250,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "6336bb10f710e33f4aa4a88811363df0364ec78219864d7953df2414e807a09e",
+   "sha": "8bd0946861faaff34cb1dd6ecba199eda05dd8c912c27ca6da68544bf6cc7ab0",
    "status": "ok"
   },
   "core/llms/gemini.py": {
@@ -2132,7 +2260,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "3894e90895808ea7bcca856d6e3b8fef247bafe1f637245d213c384a395e907f",
+   "sha": "c6088ce8a711041d36773d5c2237b7162808927c0b2ac250710b9fc344515dea",
    "status": "ok"
   },
   "core/llms/gguf_model.py": {
@@ -2152,7 +2280,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "ae6a610c8a94ae028d1ceecc0de0adfc733c42fe367200942b544e2ea9b7a940",
+   "sha": "d30cc94072ebc67e3a6b6fea266e85ee48bde6b74155873e6f289c07f31a0c5e",
    "status": "ok"
   },
   "core/llms/hf/hf_pipeline.py": {
@@ -2162,7 +2290,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "22a7f27b2f47836a4a816e7112e2be7876fda78adc7824b284b6e9d8bfef0106",
+   "sha": "b395d28c0d68ea78bb6bdfef12364056e9a52f04d5c0ec8ee99f23f6efe7c788",
    "status": "ok"
   },
   "core/llms/huggingface_model.py": {
@@ -2172,7 +2300,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "32f3445c11a99f4d65b106957eda0a47ef21ad43c1199678e468e1b34d152d26",
+   "sha": "d1094c1582a64c3850784a60d8661c60b32a7435e619b524a387ed61f20326d1",
    "status": "ok"
   },
   "core/llms/jarvis.py": {
@@ -2182,7 +2310,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "f9dd4091581df1594c474b94a1852b4fd2df14947f79085a7c5f3b8273adf531",
+   "sha": "fd2486650f59f3bcec9ae145772b999170631f101c22d1dee7baa7f9b3a3b0c3",
    "status": "ok"
   },
   "core/llms/llm_params_configurator.py": {
@@ -2212,7 +2340,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "d167989217c77fb80a3e8f2b862dc30475aa0afc900fa9b28ec1eab657286056",
+   "sha": "0d5a28c30648f4ae6e8e93ffe65af105940b229401efab2a4b935f1c0fbf80ed",
    "status": "ok"
   },
   "core/llms/t5_model.py": {
@@ -2222,7 +2350,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "793594beda01802cda52e7fab37c37277b6b1cceb02131c1a5d94c6a5c1903a5",
+   "sha": "583abe52ab8dfac3d8233f5276354173f9d2c25809496bc0575a72cfa5951048",
    "status": "ok"
   },
   "direct.py": {
@@ -2302,7 +2430,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c2794d11002c1c36c7d2c079acbda7f7e9ee578fe9acc21593b8be04f68b88f2",
+   "sha": "0f48bb3671a54979cb7b0c9cee589e6c8afbc25a748ef5fa4c1525bcaa132f31",
    "status": "ok"
   },
   "modules/knowledge/graph.py": {
@@ -2318,7 +2446,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "99ccec996ff3fecdbe97053667857496db6bcddc0b41b720e716789a1584e872",
+   "sha": "4c7a5a1f513d1f267c415392adc9706d633736c43b77fefd6f13da3b3a029ad4",
    "status": "ok"
   },
   "modules/knowledge/knowledge_module.py": {
@@ -2338,7 +2466,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "70d144a3cb0004bfb6dbb2ec7a64b480a734d62be12922a151c81e28084dc9b2",
+   "sha": "48a8871b59f47441caf6afa64868f60dd73091a2cd5c82c0d6b3775d2fd4083d",
    "status": "ok"
   },
   "modules/knowledge/registry.py": {
@@ -2368,7 +2496,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "d50cf06ca3cc68af47084c9e2b05e6e7655231e2c81f30f3f52eb4404424b671",
+   "sha": "9e3d99be9a0b366b6482f15457af62a0f34e32aa0108777a03fa620b3e7dbaab",
    "status": "ok"
   },
   "modules/knowledge/sync.py": {
@@ -2460,7 +2588,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c69bfa54c5ed2c9bf8183cdb17b6e98aa77f1a6cdb64671f313a3095163b49a0",
+   "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
    "status": "ok"
   },
   "modules/server/brain_hub.py": {
@@ -2470,7 +2598,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "bbbc8a16be64538868227c11ab1d5775b29ddd2d53cbb81607fa56888e40c802",
+   "sha": "fca5cc28de085086325a4271c297840fcb250c7300b6b86239ead6b8268d061b",
    "status": "ok"
   },
   "modules/server/relay_fallback.py": {
@@ -2490,7 +2618,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "9f4d2ebb03395e79e5ced494a2ce005b8ef2b20a37980fd71c91f46382a12f1e",
+   "sha": "ea7a575f026ca18b304f42aa2e105e168346fefef855724cd24c2d6ad8134eee",
    "status": "ok"
   },
   "modules/server/routers/auth.py": {
@@ -2510,7 +2638,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "8cf88458b308951beb07feec944046c373121107384f0b88aecef28bf63d77ca",
+   "sha": "85eb2648920290dfe6f854c78ca4f3a67290ca6daa2224635716f0e73e3ceb6e",
    "status": "ok"
   },
   "modules/server/routers/embeddings.py": {
@@ -2596,7 +2724,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c042857cdc207e2968a881b707c901e13abd6982a129c35eeb8f373d5b8c9eda",
+   "sha": "71201af7c2868a6d79ef4c34ef1f770b92fdf15b435b9c1119faed9860eccdd9",
    "status": "ok"
   },
   "modules/server/services/attached_sessions.py": {
@@ -2616,7 +2744,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "07cc5d3e9b9a996f2085f0023f2bf9aa8fdd0b83838e63041aeb733e80c927e5",
+   "sha": "90ac65755921a8e53a09bb30180f94bf1f97beb84c5d06e7912cc81d4f406d2d",
    "status": "ok"
   },
   "modules/server/services/chat.py": {
@@ -2626,7 +2754,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "d5297a12e0339530883eec8618b9242533acbe04cdb9f3131232accbb5f81185",
+   "sha": "986d9ec5cf19ad492bb61fabe81261f3e229f354d597a4e55a53874a54cefb89",
    "status": "ok"
   },
   "modules/server/services/client_access.py": {
@@ -2718,7 +2846,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c6265ba53b6dc870d21a1f323b8b7c7c178c09ebb30c4ec6ea3aa6ac772f9aaf",
+   "sha": "984877f0c880f7c18a106cf26c3846577b6189f31caaa0e69829f92a400d2e4e",
    "status": "ok"
   },
   "modules/vector_memory/vector_memory_module.py": {
@@ -2758,7 +2886,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "989589c008a202a3181002020128ca77e924ae13e13097e07588dea10735dd19",
+   "sha": "fb924383ae7795f4b3c0c5543acbbd1f1989eca61482f7564b7ca6fd03ad8b41",
    "status": "ok"
   },
   "services/amd_gpu.py": {
@@ -2768,7 +2896,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "66d7defe071072ff889bf80c3858694a1f1eb8927bb893afc5fdb056a37240fe",
+   "sha": "043149ece643e632a291176eabf4d6cb2d2d07fb3de97ecb9bd2a2ff35123552",
    "status": "ok"
   },
   "services/config_helper.py": {
@@ -2866,7 +2994,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "094dfa6c83e50d208b085f0a1e2fb332125e5ff0409a1bfa925d2c46392fbc72",
+   "sha": "97ecdb410c32c2393812301d44c2bb7df63bbe7d5dca85eefbc4977b228572b1",
    "status": "ok"
   },
   "stdin_reader.py": {
@@ -2926,7 +3054,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c7f4abf653434253849ccf52eef6cf2af17bdd25d14f58d8530cf8cc133a3373",
+   "sha": "2d4c25d3372a9dd67294bbbdf2a164fbb82c947124e0c95a66f04fff574febd5",
    "status": "ok"
   },
   "template_sync.py": {

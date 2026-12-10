@@ -25,12 +25,6 @@ MULTI_LINE MODE ACTIVE | [Alt+Enter] to finish, [Enter] to send.
 @[status.ready_prompt]
 READY | [Enter] to send, or [Alt+Enter] for Multiline.{pending_display}
 
-@[status.file_in_attachment]
-File: {path}
-Content:
-{content}
----
-
 @[warn.file_staged]
 File '{file_path}' staged for next message.
 

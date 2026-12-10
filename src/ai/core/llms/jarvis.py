@@ -16,7 +16,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"core.llms.jarvis.{key}", **kwargs)
 
 
-PROVIDER = _t("status.provider_name")
+PROVIDER = "Jarvis"
 
 
 class JarvisAiModel(BaseModel):
@@ -290,7 +290,7 @@ class JarvisAiModel(BaseModel):
         message = _t("error.http_status_base", status_code=response.status_code, reason_phrase=response.reason_phrase)
         if detail:
             message += f": {detail}"
-            if response.status_code == 404 and _t("error.http_not_found") in str(detail).lower() and "model" in str(detail).lower():
+            if response.status_code == 404 and "not found" in str(detail).lower() and "model" in str(detail).lower():
                 message += (" " + _t("error.http_model_config_hint"))
         raise httpx.HTTPStatusError(message, request=response.request, response=response)
 
@@ -336,7 +336,7 @@ class JarvisAiModel(BaseModel):
             for line in response.iter_lines():
                 if self.stop_generation_event.is_set():
                     return
-                if not line or not line.startswith((_t("status.data_prefix") + " ")):
+                if not line or not line.startswith("data: "):
                     continue
                 data_str = line[6:].strip()  # Strip out 'data: ' prefix
                 if data_str == "[DONE]":

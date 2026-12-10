@@ -387,31 +387,31 @@ def _schema_error(e: Exception) -> str:
 def validate_output(kind: str, text: str) -> Optional[str]:
     """None when valid, else the reason."""
     if not text or not text.strip():
-        return _t("error.empty_output")
+        return "empty output"
     if kind == "knowledge":
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            return _t("error.invalid_json", e=e)
+            return f"invalid JSON: {e}"
         if not looks_like_component(data):
-            return _t("error.no_component_object")
+            return "JSON has no 'component' object"
         try:
             parse_component(data)
         except Exception as e:
-            return _t("error.schema_validation_failed", value1=_schema_error(e))
+            return f"schema: {_schema_error(e)}"
         return None
     if kind == "symbols":
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            return _t("error.invalid_json", e=e)
+            return f"invalid JSON: {e}"
         try:
             parse_symbols(data)
         except Exception as e:
-            return _t("error.schema_validation_failed", value1=_schema_error(e))
+            return f"schema: {_schema_error(e)}"
         return None
     if len(text.split()) < 20:
-        return _t("error.documentation_too_short")
+        return "documentation too short"
     return None
 
 

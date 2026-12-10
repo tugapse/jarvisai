@@ -1,17 +1,8 @@
 {
  "file": "core/llms/hf/hf_engine.py",
  "namespace": "core.llms.hf.hf_engine",
- "sha": "ae6a610c8a94ae028d1ceecc0de0adfc733c42fe367200942b544e2ea9b7a940",
+ "sha": "d30cc94072ebc67e3a6b6fea266e85ee48bde6b74155873e6f289c07f31a0c5e",
  "strings": [
-  {
-   "key": "error.critical_generation_failure",
-   "text": "CRITICAL ERROR: An unexpected error occurred during model generation: {e}\nTraceback:\n{traceback}",
-   "source": "f\"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\\nTraceback:\\n{traceback.format_exc()}\"",
-   "placeholders": {
-    "e": "e",
-    "traceback": "traceback.format_exc()"
-   }
-  },
   {
    "key": "error.model_not_loaded",
    "text": "Model not loaded.",

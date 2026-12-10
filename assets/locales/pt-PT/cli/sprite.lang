@@ -25,23 +25,11 @@ Cancelar o que o modelo de chat está a fazer em vez de esperar por ele
 @[help.sprite_server]
 Servidor a usar: porta de um servidor local, ou URL de qualquer servidor
 
-@[prompt.table_base]
-sprite em pixel art, pixel art detalhado de 32 bits, vista lateral de {prompt}, corpo inteiro, em pé inativo virado para a direita, ativo de jogo, fundo branco plano simples
-
-@[prompt.table_frame]
-sprite em pixel art, o mesmo personagem da imagem, mesmo traje, mesmas cores, mesma arma, mesmas proporções, {pose}, vista lateral virado para a direita, corpo inteiro, ativo de jogo, fundo branco plano simples
-
 @[error.unknown_action]
 Ação(ões) desconhecida(s) {unknown}; usar: {ACTIONS}.
 
 @[status.drawing_base]
 A desenhar o personagem base (a primeira imagem também carrega o modelo)...
-
-@[status.frame_name]
-{action}-{index}.png
-
-@[label.preview_filename]
-{base}@{preview}x.png
 
 @[error.cannot_read_ref]
 Não é possível ler {sprite_ref}: {e}

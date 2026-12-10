@@ -1,7 +1,7 @@
 {
  "file": "modules/server/app.py",
  "namespace": "modules.server.app",
- "sha": "c69bfa54c5ed2c9bf8183cdb17b6e98aa77f1a6cdb64671f313a3095163b49a0",
+ "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
  "strings": [
   {
    "key": "help.app_title",
@@ -45,11 +45,6 @@
     "frontend_info1": "frontend_info['source']",
     "frontend_dir": "frontend_dir"
    }
-  },
-  {
-   "key": "label.auth_header",
-   "text": "Authorization",
-   "source": "\"Authorization\""
   }
  ],
  "injected": true

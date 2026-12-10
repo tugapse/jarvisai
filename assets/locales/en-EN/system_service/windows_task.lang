@@ -13,17 +13,11 @@ unknown (PowerShell unavailable)
 @[status.task_not_installed]
 not installed
 
-@[status.task_running]
-Running
-
 @[status.last_run]
 last run
 
 @[status.last_result]
 last result
-
-@[status.task_disabled]
-Disabled
 
 @[status.no_log_yet]
 No log yet ({path}).

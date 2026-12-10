@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/store.py",
  "namespace": "modules.knowledge.store",
- "sha": "d50cf06ca3cc68af47084c9e2b05e6e7655231e2c81f30f3f52eb4404424b671",
+ "sha": "9e3d99be9a0b366b6482f15457af62a0f34e32aa0108777a03fa620b3e7dbaab",
  "strings": [
   {
    "key": "error.knowledge_source_not_found",
@@ -58,19 +58,6 @@
    "placeholders": {
     "source_id": "source_id",
     "e": "e"
-   }
-  },
-  {
-   "key": "warn.knowledge_outdated",
-   "text": "This file was modified in this session; the knowledge may be outdated.",
-   "source": "\"This file was modified in this session; the knowledge may be outdated.\""
-  },
-  {
-   "key": "error.section_not_found",
-   "text": "No section matching '{section}'.",
-   "source": "f\"No section matching '{section}'.\"",
-   "placeholders": {
-    "section": "section"
    }
   }
  ],

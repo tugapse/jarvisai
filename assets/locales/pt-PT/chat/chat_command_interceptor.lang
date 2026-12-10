@@ -7,12 +7,6 @@ Comando desconhecido: {command}. Comandos: {COMMANDS}
 @[error.command_failed]
 {command} falhou: {e}
 
-@[help.command_save]
-/guardar NOME
-
-@[help.command_load]
-/carregar NOME
-
 @[status.session_saved]
 === Sessão guardada ===
 

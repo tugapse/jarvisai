@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/multi.py",
  "namespace": "modules.knowledge.multi",
- "sha": "70d144a3cb0004bfb6dbb2ec7a64b480a734d62be12922a151c81e28084dc9b2",
+ "sha": "48a8871b59f47441caf6afa64868f60dd73091a2cd5c82c0d6b3775d2fd4083d",
  "strings": [
   {
    "key": "error.knowledge_load_failed",
@@ -13,79 +13,11 @@
    }
   },
   {
-   "key": "label.multi_tools_description",
-   "text": "Knowledge of all your projects: what each file does, symbols, dependencies and docs.",
-   "source": "\"Knowledge of all your projects: what each file does, symbols, dependencies and docs.\""
-  },
-  {
-   "key": "error.unknown_project",
-   "text": "Unknown project '{project}'.",
-   "source": "f\"Unknown project '{project}'.\"",
-   "placeholders": {
-    "project": "project"
-   }
-  },
-  {
-   "key": "error.search_query_required",
-   "text": "Parameter 'query' is required.",
-   "source": "\"Parameter 'query' is required.\""
-  },
-  {
    "key": "error.search_failed",
    "text": "search_knowledge failed: {e}",
    "source": "f\"search_knowledge failed: {e}\"",
    "placeholders": {
     "e": "e"
-   }
-  },
-  {
-   "key": "status.nothing_found",
-   "text": "Nothing found for '{query}'. Try other words.",
-   "source": "f\"Nothing found for '{query}'. Try other words.\"",
-   "placeholders": {
-    "query": "query"
-   }
-  },
-  {
-   "key": "error.path_required",
-   "text": "Parameter 'path' is required.",
-   "source": "\"Parameter 'path' is required.\""
-  },
-  {
-   "key": "error.not_in_knowledge_base",
-   "text": "'{path}' is not in the knowledge base. Try search_knowledge.",
-   "source": "f\"'{path}' is not in the knowledge base. Try search_knowledge.\"",
-   "placeholders": {
-    "path": "path"
-   }
-  },
-  {
-   "key": "error.not_in_knowledge_base_neighbors",
-   "text": "'{path}' is not in the knowledge base.",
-   "source": "f\"'{path}' is not in the knowledge base.\"",
-   "placeholders": {
-    "path": "path"
-   }
-  },
-  {
-   "key": "error.symbol_name_required",
-   "text": "Parameter 'name' is required.",
-   "source": "\"Parameter 'name' is required.\""
-  },
-  {
-   "key": "status.no_symbol_found",
-   "text": "No symbol '{name}' in the knowledge base.",
-   "source": "f\"No symbol '{name}' in the knowledge base.\"",
-   "placeholders": {
-    "name": "name"
-   }
-  },
-  {
-   "key": "error.no_documentation_found",
-   "text": "No documentation for '{path}'.",
-   "source": "f\"No documentation for '{path}'.\"",
-   "placeholders": {
-    "path": "path"
    }
   }
  ],

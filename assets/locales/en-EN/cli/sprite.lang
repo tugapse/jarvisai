@@ -74,23 +74,11 @@ Cancel what the chat model is doing instead of waiting for it
 @[help.sprite_server]
 Server to use: a local server's port, or any server's URL
 
-@[prompt.table_base]
-pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle facing right, game asset, plain flat white background
-
-@[prompt.table_frame]
-pixel art sprite, the same character from the image, same outfit, same colours, same weapon, same proportions, {pose}, side view facing right, full body, game asset, plain flat white background
-
 @[error.unknown_action]
 Unknown action(s) {unknown}; use: {ACTIONS}.
 
 @[status.drawing_base]
 Drawing the base character (the first image also loads the model)...
-
-@[status.frame_name]
-{action}-{index}.png
-
-@[label.preview_filename]
-{base}@{preview}x.png
 
 @[error.cannot_read_ref]
 Cannot read {sprite_ref}: {e}

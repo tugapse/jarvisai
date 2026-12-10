@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/agent_runs.py",
  "namespace": "modules.server.services.agent_runs",
- "sha": "c042857cdc207e2968a881b707c901e13abd6982a129c35eeb8f373d5b8c9eda",
+ "sha": "71201af7c2868a6d79ef4c34ef1f770b92fdf15b435b9c1119faed9860eccdd9",
  "strings": [
   {
    "key": "error.permission_timed_out",
@@ -195,14 +195,6 @@
    "key": "error.no_model_loaded",
    "text": "No model loaded; pass model.",
    "source": "\"No model loaded; pass model.\""
-  },
-  {
-   "key": "status.llm_output_filename",
-   "text": "llm_output_run-{run_id}.md",
-   "source": "f\"llm_output_run-{run.run_id}.md\"",
-   "placeholders": {
-    "run_id": "run.run_id"
-   }
   },
   {
    "key": "error.run_failed",

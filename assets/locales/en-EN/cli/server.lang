@@ -86,8 +86,5 @@ local models: {models}
 @[error.fallback_usage]
 Usage: ai server fallback [status | on [MODEL] | off | model MODEL]
 
-@[status.relay_mode]
-relay mode
-
 @[error.fallback_not_in_relay_mode]
 The server running here is not in relay mode: the fallback applies only with a relay.

@@ -16,9 +16,6 @@ Erro de ciclo no Sentinel!
 @[header.format_loop_subtitle]
 {agent} preso num ciclo de formatação.
 
-@[info.pipeline_finished]
-Execução da pipeline concluída.
-
 @[info.context_distilled]
 Sentinel: Contexto destilado para {agent}
 
@@ -51,9 +48,6 @@ Agente {agent} indefinido.
 
 @[error.session_saved_retry_hint]
 Sessão guardada: envia uma mensagem (ex: 'continuar') para tentar novamente.
-
-@[error.unknown_parsing]
-Erro de parsing desconhecido.
 
 @[error.iteration_budget_exhausted]
 Limite de iterações esgotado ({max_iterations}).

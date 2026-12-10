@@ -7,12 +7,6 @@ Unknown command: {command}. Commands: {COMMANDS}
 @[error.command_failed]
 {command} failed: {e}
 
-@[help.command_save]
-/save NAME
-
-@[help.command_load]
-/load NAME
-
 @[status.session_saved]
 === Session saved ===
 

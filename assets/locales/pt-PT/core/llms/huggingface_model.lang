@@ -16,9 +16,6 @@ Falha ao carregar o modelo durante a inicialização. Verifique os registos para
 @[status.generation_options_info]
 Opções de geração: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}
 
-@[error.generation_thread_traceback]
-Traceback:
-
 @[error.cuda_runtime_failure]
 ERRO: Falha na geração do modelo devido a um erro CUDA/Runtime.
 Detalhes: {e}

@@ -229,7 +229,7 @@ class BaseModel:
             for msg in messages:
                 role = msg.get("role", "user").capitalize()
                 input_text += f"{role}: {msg.get('content', '')}\n"
-            input_text += _t("label.jarvis_ai_prompt")
+            input_text += "Jarvis Ai:"
             return self.tokenizer(input_text, return_tensors="pt")
 
     def add_event(self, event_name: str, listener: Callable) -> None:
@@ -278,9 +278,9 @@ class BaseModel:
             str: A formatted string containing current system time and OS information.
         """
         system_info = functions.get_system_info_prompt_concise()
-        current_time_str = system_info.get("time", _t("error.unknown_time"))
-        os_info = system_info.get("os", _t("error.unknown_os"))
-        return _t("status.system_context_info", current_time_str=current_time_str, os_info=os_info)
+        current_time_str = system_info.get("time", "Unknown Time")
+        os_info = system_info.get("os", "Unknown OS")
+        return f"System Context: (Time: {current_time_str} | OS: {os_info})"
 
     def check_system_prompt(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -376,7 +376,7 @@ class BaseModel:
             mime = mimetypes.guess_type(image)[0] or ""
             if mime in BaseModel.DATA_URL_IMAGE_TYPES:
                 with open(image, "rb") as f:
-                    return _t("status.data_url_image_prefix", mime=mime, base64=base64.b64encode(f.read()).decode())
+                    return f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
             from PIL import Image
             with Image.open(image) as opened:  # e.g. bmp/tiff: re-encoded below
                 image = opened.copy()

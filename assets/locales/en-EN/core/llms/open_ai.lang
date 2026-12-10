@@ -1,5 +1,2 @@
 @[error.openai_package_missing]
 Please install the requirement: pip install openai
-
-@[label.tool_call_protocol]
-____@tool call:{name}{args_str}

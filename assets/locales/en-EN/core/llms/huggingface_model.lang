@@ -16,9 +16,6 @@ Model loading failed during initialization. Check logs for details.
 @[status.generation_options_info]
 Generation options: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}
 
-@[error.generation_thread_traceback]
-Traceback:
-
 @[error.cuda_runtime_failure]
 ERROR: Model generation failed due to a CUDA/Runtime error.
 Details: {e}

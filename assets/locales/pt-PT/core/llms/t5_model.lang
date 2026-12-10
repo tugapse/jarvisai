@@ -34,18 +34,6 @@ ERRO CRÍTICO: Ocorreu um erro inesperado durante a geração T5Model: {e}
 @[error.generation_failed]
 falha na geração: {e}
 
-@[label.system]
-Sistema
-
-@[label.user]
-Utilizador
-
-@[label.assistant]
-Jarvis Ai
-
-@[prompt.system_prefix]
-Sistema: {system_prompt}
-
 @[error.model_not_loaded]
 Modelo não carregado.
 

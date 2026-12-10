@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/auth.py",
  "namespace": "modules.server.services.auth",
- "sha": "07cc5d3e9b9a996f2085f0023f2bf9aa8fdd0b83838e63041aeb733e80c927e5",
+ "sha": "90ac65755921a8e53a09bb30180f94bf1f97beb84c5d06e7912cc81d4f406d2d",
  "strings": [
   {
    "key": "error.unreadable_device_file",
@@ -71,12 +71,6 @@
    "key": "label.this_machine",
    "text": "this machine",
    "source": "\"this machine\""
-  },
-  {
-   "key": "label.bearer_prefix",
-   "text": "Bearer",
-   "source": "\"Bearer \"",
-   "trail": " "
   },
   {
    "key": "error.not_paired",

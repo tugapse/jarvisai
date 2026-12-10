@@ -10,9 +10,6 @@ GEMINI_API_KEY not found!
 @[error.api_key_required]
 API key required for direct Gemini mode.
 
-@[error.tool_call_detected]
-____@tool call:{name}{args_str}
-
 @[status.gemini_stream_retry]
 Gemini
 

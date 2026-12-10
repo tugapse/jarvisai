@@ -1,9 +1,6 @@
 @[error.exit_code]
 exit code {result}
 
-@[status.pipeline_finished]
-Pipeline execution finished.
-
 @[status.turn_summary_stats]
 {state} · {turn_steps} step{state1} · {state2} tokens
 

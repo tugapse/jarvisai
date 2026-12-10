@@ -4,20 +4,8 @@ LLM não inicializado para {context}.
 @[error.llm_not_initialized_generic]
 LLM não inicializado.
 
-@[status.stream_notice_event]
-data: {json}
-
-@[status.stream_chunk_event]
-data: {payload}
-
-@[status.stream_done]
-data: [DONE]
-
 @[error.streaming_error]
 Erro de Streaming: {e}
-
-@[status.stream_error_event]
-data: {json}
 
 @[error.agent_run_in_progress]
 Execução do agente em curso.

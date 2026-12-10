@@ -276,7 +276,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         allow_origins=_allowed_origins(config),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Content-Type", _t("label.auth_header"), CLIENT_HEADER],
+        allow_headers=["Content-Type", "Authorization", CLIENT_HEADER],
     )
     return app
 

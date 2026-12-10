@@ -90,7 +90,7 @@ def _fallback(request: Request):
     hub = getattr(request.app.state, "brain_hub", None)
     fallback = getattr(hub, "fallback", None)
     if fallback is None:
-        raise HTTPException(status_code=409, detail=_t("error.not_relay_server"))
+        raise HTTPException(status_code=409, detail="Not a relay server: the fallback only applies in relay mode.")
     return fallback
 
 

@@ -215,6 +215,168 @@ def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str) -
     return "".join(head + block + rest)
 
 
+# --------------------------------------------------------------------------- revert
+
+_PLACEHOLDER = re.compile(r"\{\{|\}\}|\{(\w+)((?:![rsa])?(?::[^{}]*)?)\}")
+
+
+def _accessor_names(profile: LocaleProfile) -> Set[str]:
+    """The function names of the accessor (``_t`` for ``_t("{key}")``)."""
+    names = set()
+    for prefix in _accessor_prefixes(profile):
+        match = re.search(r"([A-Za-z_]\w*)\(\s*[\"']?$", prefix)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
+def _literal(text: str, args: Dict[str, str]) -> str:
+    """Python source for ``text`` (a catalog value) with its placeholders filled by ``args``
+    (name -> expression source): a plain literal, or an f-string."""
+    exprs = " ".join(args.values())
+    quote = next((q for q in ('"', "'") if q not in exprs), '"""')
+
+    def escape(part: str) -> str:
+        part = part.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
+        return part.replace(quote, "\\" + quote) if len(quote) == 1 else part
+
+    if not args:
+        return quote + escape(text) + quote
+
+    def fill(match: "re.Match[str]") -> str:
+        if not match.group(1):
+            return match.group(0)            # {{ and }} stay escaped in the f-string
+        return "{" + args.get(match.group(1), match.group(1)) + match.group(2) + "}"
+
+    pieces, last = [], 0
+    for match in _PLACEHOLDER.finditer(text):
+        pieces += [escape(text[last:match.start()]), fill(match)]
+        last = match.end()
+    pieces.append(escape(text[last:]))
+    return "f" + quote + "".join(pieces) + quote
+
+
+def _offsets(code: str) -> List[int]:
+    starts, total = [0], 0
+    for line in code.splitlines(True):
+        total += len(line)
+        starts.append(total)
+    return starts
+
+
+def _span(code: str, starts: List[int], node: ast.AST) -> Tuple[int, int]:
+    """Character offsets of a node (ast columns count UTF-8 bytes)."""
+    lines = code.splitlines(True)
+
+    def at(lineno: int, col: int) -> int:
+        return starts[lineno - 1] + len(lines[lineno - 1].encode("utf-8")[:col].decode("utf-8"))
+    return at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset)
+
+
+def revert_python(profile: LocaleProfile, code: str, key: str, text: str) -> Tuple[str, List[str]]:
+    """
+    Puts the literal back where the code looks ``key`` up: ``_t("k", name=expr)`` becomes the
+    catalog text ``text`` as a literal (an f-string with ``{expr}`` when it has placeholders).
+    Edge strings joined to the lookup (``("\\n" + _t("k"))``) are merged into the literal.
+    Returns the new code and the literals written (empty: the key is not looked up).
+    """
+    tree = ast.parse(code)
+    names = _accessor_names(profile)
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    starts = _offsets(code)
+    edits, written = [], []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
+                and node.args[0].value == key):
+            continue
+        func = node.func
+        if not ((isinstance(func, ast.Name) and func.id in names) or
+                (isinstance(func, ast.Attribute) and func.attr in names)):
+            continue
+        args = {kw.arg: ast.get_source_segment(code, kw.value) for kw in node.keywords if kw.arg}
+        target, lead, trail = node, "", ""
+        parent = parents.get(node)
+        # ("lead" + _t(...) + "trail"): constant strings around the lookup join the literal
+        while isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add):
+            other = parent.right if parent.left is target else parent.left
+            if not (isinstance(other, ast.Constant) and isinstance(other.value, str)):
+                break
+            if parent.left is target:
+                trail += other.value
+            else:
+                lead = other.value + lead
+            target, parent = parent, parents.get(parent)
+        escaped = lambda s: s.replace("{", "{{").replace("}", "}}") if args else s
+        literal = _literal(escaped(lead) + text + escaped(trail), args)
+        start, end = _span(code, starts, target)
+        # drop the parentheses the inject put around the joined edges
+        # (not a call's own parentheses: print("\n" + _t(...)))
+        before = code[:start - 1].rstrip()[-1:]
+        if (target is not node and code[start - 1:start] == "(" and code[end:end + 1] == ")"
+                and not (before.isalnum() or before in "_)]\"'")):
+            start, end = start - 1, end + 1
+        edits.append((start, end, literal))
+        written.append(literal)
+    for start, end, literal in sorted(edits, reverse=True):
+        code = code[:start] + literal + code[end:]
+    return code, written
+
+
+_STR_METHODS = {"startswith", "endswith", "split", "rsplit", "partition", "rpartition", "find", "rfind",
+                "index", "rindex", "replace", "removeprefix", "removesuffix", "count"}
+_PATH_CALLS = {"open", "join", "save", "Path", "exists", "isfile", "makedirs", "mkdir", "write_text"}
+
+
+def data_uses(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
+    """
+    Python only: lookups whose value the code uses as data rather than shows, (key, how):
+    compared (``==``, ``in``), searched or split (``startswith``...), or made into a path. The
+    translated text breaks such code in another language. Two lookups compared with each other
+    are left out (the same text on both sides).
+    """
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return []
+    names = _accessor_names(profile)
+
+    def key_of(node: ast.AST) -> Optional[str]:
+        if (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
+                and isinstance(node.args[0].value, str)):
+            func = node.func
+            if (isinstance(func, ast.Name) and func.id in names) or \
+                    (isinstance(func, ast.Attribute) and func.attr in names):
+                return node.args[0].value
+        return None
+
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    found: List[Tuple[str, str]] = []
+    for node in ast.walk(tree):
+        key = key_of(node)
+        if key is None:
+            continue
+        child, parent = node, parents.get(node)
+        while isinstance(parent, (ast.BinOp, ast.JoinedStr, ast.FormattedValue)):
+            child, parent = parent, parents.get(parent)     # "x" + _t(...) is still the same value
+        how = None
+        if isinstance(parent, ast.Compare):
+            sides = [parent.left] + list(parent.comparators)
+            if not all(key_of(side) is not None for side in sides):
+                how = "the code compares it"
+        elif isinstance(parent, ast.Call) and child is not parent.func:
+            func = parent.func
+            name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+            if name in _STR_METHODS:
+                how = f"the code searches text with it ({name})"
+            elif name in _PATH_CALLS:
+                how = f"part of a file path ({name})"
+        elif isinstance(parent, ast.Attribute) and parent.attr in _STR_METHODS:
+            how = f"the code searches text with it ({parent.attr})"
+        if how and (key, how) not in found:
+            found.append((key, how))
+    return found
+
+
 # --------------------------------------------------------------------------- checks
 
 def used_keys(profile: LocaleProfile, code: str) -> List[str]:

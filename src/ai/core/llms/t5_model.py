@@ -198,10 +198,10 @@ class T5Model(BaseModel):
         Returns:
             str: The conversation as one text ("System: ...", "User: ...", "Jarvis Ai: ...").
         """
-        labels = {"system": _t("label.system"), "user": _t("label.user"), "assistant": _t("label.assistant")}
+        labels = {"system": "System", "user": "User", "assistant": "Jarvis Ai"}
         parts = []
         if self.system_prompt:
-            parts.append(_t("prompt.system_prefix", system_prompt=self.system_prompt))
+            parts.append(f"System: {self.system_prompt}")
         for msg in messages:
             role = str(msg.get('role', 'user')).lower()
             content = msg.get('content', '')

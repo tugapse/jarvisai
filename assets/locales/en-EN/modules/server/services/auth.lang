@@ -31,9 +31,6 @@ local CLI
 @[label.this_machine]
 this machine
 
-@[label.bearer_prefix]
-Bearer
-
 @[error.not_paired]
 Not paired. Pair this device first.
 

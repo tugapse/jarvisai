@@ -82,9 +82,6 @@ A knowledge build is using the model; try again when it ends.
 @[error.no_model_loaded]
 No model loaded; pass model.
 
-@[status.llm_output_filename]
-llm_output_run-{run_id}.md
-
 @[error.run_failed]
 Agent API: run {run_id} failed: {e}
 

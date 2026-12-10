@@ -18,6 +18,3 @@ Desligamento solicitado via API por '{device}'.
 
 @[status.frontend_served]
 Frontend {frontend_info} ({frontend_info1}) servido a partir de {frontend_dir}
-
-@[label.auth_header]
-Autorização

@@ -254,6 +254,73 @@ class LocalizeEngine:
             self.save_state()
         return {"dropped": [s["key"] for s in dropped], "unknown": unknown}
 
+    def revert(self, rel: str, keys: Iterable[str]) -> Dict[str, Any]:
+        """
+        Undoes the lookups of keys that should never have been localized (a protocol token, text a
+        model reads, a value the code compares): the code gets its literal back (the original
+        source when the file still has the injected lookup, else the source-language text), and
+        the keys are then ignored like ``ignore`` does. Works on adopted files too.
+        """
+        code = original = self.read(rel)
+        wanted = list(dict.fromkeys(keys))
+        extraction = self.load_extraction(rel) or {}
+        items = {d["key"]: ex.Item.from_dict(d) for d in extraction.get("strings", [])}
+        namespace = extraction.get("namespace") or self._helper_namespace(code) or self.profile.namespace(rel)
+        texts = parse_lang(_read_or_empty(self.profile.catalog_path(namespace)))
+        reverted, unknown, sources = [], [], []
+        for key in wanted:
+            item = items.get(key)
+            expr = inj.lookup_expression(self.profile, item) if item else None
+            if expr and expr in code:
+                code = code.replace(expr, item.source)
+                reverted.append(key)
+                sources.append(item.source)
+                continue
+            if rel.endswith(".py") and key in texts:
+                code, written = inj.revert_python(self.profile, code, key, texts[key])
+                if written:
+                    reverted.append(key)
+                    sources += written
+                    continue
+            unknown.append(key)
+        if not reverted:
+            return {"reverted": [], "unknown": unknown}
+        error = inj.check_code(self.profile, code, rel, texts.keys(), original=original)
+        if error:
+            raise ValueError(error)
+        self.write(rel, code)
+        failure = self._check_after_inject()
+        if failure:
+            self.write(rel, original)
+            raise ValueError(failure)
+        self._remove_keys(namespace, reverted)
+        sha = _sha_text(code)
+        if extraction:
+            extraction["strings"] = [s for s in extraction.get("strings", []) if s["key"] not in reverted]
+            extraction["sha"] = sha
+            with open(self._extraction_path(rel), "w", encoding="utf-8") as f:
+                json.dump(extraction, f, indent=1, ensure_ascii=False)
+        for step in ("extract", "inject"):
+            entry = self.state[step].get(rel)
+            if entry and entry.get("sha") == _sha_text(original):
+                entry["sha"] = sha                  # still up to date: only the reverted keys left
+                if "keys" in entry and extraction:
+                    entry["keys"] = len(extraction["strings"])
+        ignored = self.state["ignored"].setdefault(rel, [])
+        ignored.extend(s for s in sources if s not in ignored)
+        self.save_state()
+        return {"reverted": reverted, "unknown": unknown}
+
+    def _helper_namespace(self, code: str) -> Optional[str]:
+        """The namespace the file's own helper looks keys up in (an adopted file's may differ
+        from the one its path gives)."""
+        template = next((line for line in self.profile.helper_code.splitlines() if "{namespace}" in line), "")
+        if not template:
+            return None
+        before, after = template.strip().split("{namespace}", 1)
+        match = re.search(re.escape(before.split("(")[-1]) + r"([\w.\-]+)" + re.escape(after[:3]), code)
+        return match.group(1) if match else None
+
     def _remove_keys(self, namespace: str, keys: Iterable[str]) -> int:
         """Removes keys from a namespace's catalogs in every language; returns how many entries went."""
         keys = set(keys)
@@ -634,6 +701,19 @@ class LocalizeEngine:
                 reason = _suspicious(text)
                 if reason:
                     suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:80]})
+        for rel in self.scan():
+            if not rel.endswith(".py"):
+                continue
+            code = self.read(rel)
+            uses = inj.data_uses(self.profile, code)
+            if not uses:
+                continue
+            namespace = (self.load_extraction(rel) or {}).get("namespace") or self._helper_namespace(code) \
+                or self.profile.namespace(rel)
+            for key, how in uses:
+                text = catalogs.get(namespace, {}).get(key, "")
+                suspicious.append({"key": f"{namespace}.{key}", "reason": f"{how}: revert it in {rel}",
+                                   "text": text[:80]})
         languages = {}
         for lang in self.profile.languages:
             missing = 0
@@ -698,12 +778,17 @@ _PROMPT_HINTS = re.compile(r"^(/no_think\s+)?(you|you're)\s|/no_think|\boutput o
 LONG_TEXT_LINES = 20
 
 
+_PROTOCOL = re.compile(r"^(data|event|id|retry):|^Bearer\b|^Authorization$|____@|^[\w{}@.\-]+\.(png|jpe?g|json|log|md|txt|lang|py)$")
+
+
 def _suspicious(text: str) -> Optional[str]:
     """Why an extracted text may not be for the user to read, or None."""
     if _PROMPT_HINTS.search(text):
         return _t("warn.looks_like_model_prompt")
     if text.startswith(":"):
         return "starts with ':' (a protocol line, e.g. an SSE comment)"
+    if _PROTOCOL.search(text):
+        return "looks like a protocol token, a header or a file name"
     if text.count("\n") + 1 > LONG_TEXT_LINES:
         return _t("warn.text_too_long", LONG_TEXT_LINES=LONG_TEXT_LINES)
     return None

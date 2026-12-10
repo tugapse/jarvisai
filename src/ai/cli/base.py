@@ -22,7 +22,7 @@ class JarvisHelpFormatter(argparse.RawDescriptionHelpFormatter):
     """Keeps descriptions aligned and leaves hand-written text as it is."""
 
     def __init__(self, prog):
-        super().__init__(prog, max_help_position=46, width=110)
+        super().__init__(prog, max_help_position=46, width=150)
 
 
 def title(text: str) -> str:

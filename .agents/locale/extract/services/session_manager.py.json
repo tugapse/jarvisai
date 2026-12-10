@@ -1,24 +1,7 @@
 {
  "file": "services/session_manager.py",
  "namespace": "services.session_manager",
- "sha": "094dfa6c83e50d208b085f0a1e2fb332125e5ff0409a1bfa925d2c46392fbc72",
- "strings": [
-  {
-   "key": "status.chat_log_filepath",
-   "text": "chat_history_{session_timestamp}.json",
-   "source": "f\"chat_history_{session_timestamp}.json\"",
-   "placeholders": {
-    "session_timestamp": "session_timestamp"
-   }
-  },
-  {
-   "key": "status.thinking_log_filepath",
-   "text": "llm_thinking_{session_timestamp}.log",
-   "source": "f\"llm_thinking_{session_timestamp}.log\"",
-   "placeholders": {
-    "session_timestamp": "session_timestamp"
-   }
-  }
- ],
+ "sha": "97ecdb410c32c2393812301d44c2bb7df63bbe7d5dca85eefbc4977b228572b1",
+ "strings": [],
  "injected": true
 }

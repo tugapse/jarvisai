@@ -1,7 +1,7 @@
 {
  "file": "cli/image.py",
  "namespace": "cli.image",
- "sha": "0e416e0b2c268d35b495a1aafaaa632561fbfc1f94f9774b4e58e985506b0a72",
+ "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
  "strings": [
   {
    "key": "help.image_generate",
@@ -80,14 +80,6 @@
    "source": "f\"{e} Or name one with --server http://HOST:9999.\"",
    "placeholders": {
     "e": "e"
-   }
-  },
-  {
-   "key": "status.default_output_name",
-   "text": "image-{stamp}.png",
-   "source": "f\"image-{stamp}.png\"",
-   "placeholders": {
-    "stamp": "stamp"
    }
   },
   {

@@ -115,7 +115,7 @@ class HFEngineMixin:
             error_queue.put(error_message)
         except Exception as e:
             import traceback
-            error_message = _t("error.critical_generation_failure", e=e, traceback=traceback.format_exc())
+            error_message = f"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\nTraceback:\n{traceback.format_exc()}"
             func.error(error_message)
             error_queue.put(error_message)
         finally:

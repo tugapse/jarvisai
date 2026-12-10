@@ -514,7 +514,7 @@ def parse_error(text: str):
         json.loads(text)
         return None
     except json.JSONDecodeError as e:
-        return _t("error.json_decode_error", msg=e.msg, lineno=e.lineno, colno=e.colno)
+        return f"{e.msg} at line {e.lineno}, column {e.colno}"
 
 
 def repair_text(text: str, fixers) -> Tuple[str, Optional[str]]:

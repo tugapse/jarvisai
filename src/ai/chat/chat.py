@@ -262,7 +262,7 @@ class Chat(Events):
                 if self.pending_files:
                     file_context = "\n\n--- Attached Files ---\n"
                     for path, content in self.pending_files.items():
-                        file_context += (_t("status.file_in_attachment", path=path, content=content) + "\n")
+                        file_context += f"File: {path}\nContent:\n{content}\n---\n"
                     final_task_content = file_context + user_input_stripped
                 
                 self.agent_mode_active = False # Reset after capturing task
@@ -281,7 +281,7 @@ class Chat(Events):
                 if self.pending_files:
                     file_context = "\n\n--- Attached Files ---\n"
                     for path, content in self.pending_files.items():
-                        file_context += (_t("status.file_in_attachment", path=path, content=content) + "\n")
+                        file_context += f"File: {path}\nContent:\n{content}\n---\n"
                     final_message_content = file_context + user_input_stripped
                 
                 self.send_chat(final_message_content)

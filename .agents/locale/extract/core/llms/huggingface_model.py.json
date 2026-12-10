@@ -1,7 +1,7 @@
 {
  "file": "core/llms/huggingface_model.py",
  "namespace": "core.llms.huggingface_model",
- "sha": "32f3445c11a99f4d65b106957eda0a47ef21ad43c1199678e468e1b34d152d26",
+ "sha": "d1094c1582a64c3850784a60d8661c60b32a7435e619b524a387ed61f20326d1",
  "strings": [
   {
    "key": "error.gated_repo_load_failed",
@@ -55,12 +55,6 @@
     "temp": "temp",
     "eos_id": "eos_id"
    }
-  },
-  {
-   "key": "error.generation_thread_traceback",
-   "text": "Traceback:",
-   "source": "\"\\nTraceback:\"",
-   "lead": "\n"
   },
   {
    "key": "error.cuda_runtime_failure",

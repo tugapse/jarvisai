@@ -182,7 +182,7 @@ class WindowsTaskBackend(ServiceBackend):
         if not info:
             return ServiceStatus(installed=False)
         state = info.get("state") or "?"
-        active = state == _t("status.task_running")
+        active = state == "Running"
         details = [("log", self.log_path)]
         if info.get("last_run"):
             details.append((_t("status.last_run"), info["last_run"]))
@@ -193,7 +193,7 @@ class WindowsTaskBackend(ServiceBackend):
             details.append(("restarts", str(supervisor["restarts"])))
         return ServiceStatus(
             installed=True,
-            enabled=bool(info.get("enabled", state != _t("status.task_disabled"))),
+            enabled=bool(info.get("enabled", state != "Disabled")),
             active=active,
             state=state,
             pid=supervisor.get("server_pid") if active else None,

@@ -1,35 +1,5 @@
 @[error.knowledge_load_failed]
 Conhecimento: não foi possível carregar '{path}': {e}
 
-@[label.multi_tools_description]
-Conhecimento de todos os seus projetos: o que cada ficheiro faz, símbolos, dependências e documentação.
-
-@[error.unknown_project]
-Projeto desconhecido '{project}'.
-
-@[error.search_query_required]
-O parâmetro 'query' é obrigatório.
-
 @[error.search_failed]
 falha na pesquisa de conhecimento: {e}
-
-@[status.nothing_found]
-Nada encontrado para '{query}'. Tente outras palavras.
-
-@[error.path_required]
-O parâmetro 'path' é obrigatório.
-
-@[error.not_in_knowledge_base]
-'{path}' não está na base de conhecimento. Tente search_knowledge.
-
-@[error.not_in_knowledge_base_neighbors]
-'{path}' não está na base de conhecimento.
-
-@[error.symbol_name_required]
-O parâmetro 'name' é obrigatório.
-
-@[status.no_symbol_found]
-Nenhum símbolo '{name}' na base de conhecimento.
-
-@[error.no_documentation_found]
-Nenhuma documentação para '{path}'.

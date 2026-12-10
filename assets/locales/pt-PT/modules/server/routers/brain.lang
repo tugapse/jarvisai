@@ -7,9 +7,6 @@ O Brain Server não respondeu: {e}
 @[status.brain_server_no_status]
 O Brain Server não enviou estado.
 
-@[error.not_relay_server]
-Não é um servidor de retransmissão: o *fallback* só se aplica em modo de retransmissão.
-
 @[error.no_model_hub]
 Nenhum *model hub* neste servidor.
 

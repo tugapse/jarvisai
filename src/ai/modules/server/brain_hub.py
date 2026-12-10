@@ -363,7 +363,7 @@ class BrainHub:
             text = _t("status.busy_state", value1=self._describe_usage())
         else:
             loaded = self.current_model_id or (self.image_engine.key if self.image_engine is not None else None)
-            text = _t("status.idle_state", loaded=loaded) if loaded else _t("status.idle_no_model")
+            text = f"idle ({loaded})" if loaded else "idle (no model)"
         if self._swap_target:
             text += _t("status.swap_pending", _swap_target=self._swap_target)
         ProcessManager.set_state("activity", text)

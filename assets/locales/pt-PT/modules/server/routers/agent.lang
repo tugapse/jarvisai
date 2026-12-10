@@ -4,14 +4,8 @@ API do Agente não configurada.
 @[error.pipeline_in_use]
 O pipeline '{name}' está em uso por uma execução em curso.
 
-@[status.stream_done]
-data: [DONE]
-
 @[error.attached_sessions_not_configured]
 Sessões anexadas não configuradas.
 
 @[error.only_cli_can_attach]
 Apenas a CLI na máquina do servidor pode anexar uma sessão.
-
-@[status.sse_data]
-data: {event}

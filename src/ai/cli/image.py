@@ -63,7 +63,7 @@ def server_endpoint(target: Optional[str]) -> str:
 
 
 def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:
-    base = output or _t("status.default_output_name", stamp=stamp)
+    base = output or f"image-{stamp}.png"
     if count <= 1:
         return [base]
     root, ext = os.path.splitext(base)

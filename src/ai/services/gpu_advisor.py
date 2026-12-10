@@ -411,8 +411,8 @@ class GpuAdvisor:
 
         if not self.interactive:
             same = [s for s in servers if self.auto_server and s.get("model") and self._same_model(s["model"])]
-            pick = next((c for c in choices if c.label.startswith(_t("choice.auto_server_already_has_model"))),
-                        choices[-1]) if same else choices[-1]
+            labels = {_t("choice.use_server_same_model", current=s["model"]) for s in same}
+            pick = next((c for c in choices if c.label in labels), choices[-1]) if same else choices[-1]
             func.out(("      " + _t("status.no_terminal_prompt", pick=pick.label[0].lower() + pick.label[1:])))
             return self._run(pick)
 

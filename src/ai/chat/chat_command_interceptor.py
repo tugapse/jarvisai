@@ -64,7 +64,7 @@ class ChatCommandInterceptor:
         finally:
             self.chat.terminate_command()
 
-    COMMANDS = (_t("help.command_save"), _t("help.command_load"), "/list", "/clear", "/agent")
+    COMMANDS = ("/save NAME", "/load NAME", "/list", "/clear", "/agent")
 
     @staticmethod
     def _session_name(raw: str) -> str:

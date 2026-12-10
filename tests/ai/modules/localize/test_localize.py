@@ -444,3 +444,68 @@ def test_translate_redoes_translations_the_checks_reject(tmp_path):
     entries = parse_lang(pt.read_text(encoding="utf-8"))
     assert "{name}" in entries["error.agent"] and len(entries) == len(set(entries))
     assert engine.translate_plan("pt-PT") == {}
+
+
+# --------------------------------------------------------------------------- revert
+
+def test_revert_puts_the_original_literal_back_and_ignores_it(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    engine.run("inject")
+    path = tmp_path / "src" / "cli" / "things.py"
+    done, undefined = "help.done", "error.agent"
+    result = engine.revert("cli/things.py", [done, undefined, "nope.key"])
+    assert result == {"reverted": [done, undefined], "unknown": ["nope.key"]}
+    code = path.read_text(encoding="utf-8")
+    assert 'print("\\nDone.")' in code and 'print(f"Agent {name} undefined.")' in code
+    catalog = parse_lang((tmp_path / "locales" / "en-EN" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert done not in catalog and undefined not in catalog
+    assert engine.status("inject", "cli/things.py") == "ok"
+    engine.run("extract", files=["cli/things.py"])        # not proposed again
+    assert done not in parse_lang((tmp_path / "locales" / "en-EN" / "cli" / "things.lang").read_text(encoding="utf-8"))
+
+
+
+
+@pytest.mark.parametrize("code, text, expected", [
+    ('x = _t("k")\n', "data:", 'x = "data:"\n'),
+    ('ok = line.startswith((_t("k") + " "))\n', "data:", 'ok = line.startswith("data: ")\n'),
+    ('print("\\n" + _t("k"))\n', "Done.", 'print("\\nDone.")\n'),
+    ('x = _t("k")\n', 'Keep {{x}} · "q"…', 'x = "Keep {{x}} · \\"q\\"…"\n'),
+    ('self.emit(self._t("k", agent=a.name, n=len(x)))\n', "Agent {agent}: {n:>3} {{raw}}",
+     'self.emit(f"Agent {a.name}: {len(x):>3} {{raw}}")\n'),
+    ('m = _t("k", d=d["x"])\n', "Got {d}", "m = f'Got {d[\"x\"]}'\n"),
+])
+def test_revert_python(tmp_path, code, text, expected):
+    profile = _project(tmp_path)
+    new, written = inj.revert_python(profile, code, "k", text)
+    assert new == expected and written
+    compile(new, "x.py", "exec")
+
+
+def test_data_uses_finds_lookups_the_code_reads_as_data(tmp_path):
+    profile = _project(tmp_path)
+    code = '''
+def f(line, state, label, base):
+    if line.startswith((_t("status.data_prefix") + " ")):
+        pass
+    active = state == _t("status.running")
+    open(os.path.join(base, _t("status.file_name", n=1)))
+    tail = line.split("\\n" + _t("error.traceback"))[0]
+    same = label == _t("status.ok") or _t("status.ok") == _t("status.ok")
+    print(_t("status.shown"))
+'''
+    uses = dict(inj.data_uses(profile, code))
+    assert set(uses) == {"status.data_prefix", "status.running", "status.file_name", "error.traceback", "status.ok"}
+    assert "startswith" in uses["status.data_prefix"] and "path" in uses["status.file_name"]
+
+
+@pytest.mark.parametrize("text, flagged", [
+    ("data:", True), ("data: [DONE]", True), ("Bearer", True), ("Authorization", True),
+    ("____@tool call:{name}", True), ("{action}-{index}.png", True), ("chat_history_{stamp}.json", True),
+    ("Saved to {path}", False), ("Read the file data: it is fine", False),
+])
+def test_suspicious_protocol_texts(text, flagged):
+    from ai.modules.localize.engine import _suspicious
+    assert bool(_suspicious(text)) == flagged

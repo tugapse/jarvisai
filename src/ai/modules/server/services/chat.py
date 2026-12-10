@@ -229,7 +229,7 @@ class ChatResponseHandler:
             while notices:
                 notice = notices.pop(0)
                 notice.setdefault("text", notice_text(notice))
-                yield (_t("status.stream_notice_event", json=json.dumps({'notice': notice})) + "\n\n")
+                yield f"data: {json.dumps({'notice': notice})}\n\n"
 
         async def event_generator():
             chunks, finished = None, False
@@ -259,18 +259,18 @@ class ChatResponseHandler:
                         text = ToolRegistry.as_text(chunk)
                         completed_response += text
                         payload = {"choices": [{"delta": {"content": text}}]}
-                        yield (_t("status.stream_chunk_event", payload=json.dumps(payload)) + "\n\n")
+                        yield f"data: {json.dumps(payload)}\n\n"
                         func.debug(f"Streamed chunk: '{text[:50]}...'")
 
                 func.debug("Streaming response completed.")
                 self.brain_hub.add_history_message("assistant", completed_response)
                 self.brain_hub.save_history_to_json(self.brain_hub.history_file)
                 func.debug("Assistant response saved to history.")
-                yield (_t("status.stream_done") + "\n\n")
+                yield "data: [DONE]\n\n"
 
             except Exception as e:
                 func.error(_t("error.streaming_error", e=e))
-                yield (_t("status.stream_error_event", json=json.dumps({'error': str(e)})) + "\n\n")
+                yield f"data: {json.dumps({'error': str(e)})}\n\n"
             finally:
                 if chunks is not None and not finished:
                     # Client gone mid-stream: stop the generation (unless other work shares the

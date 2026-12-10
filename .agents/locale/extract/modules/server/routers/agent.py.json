@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/agent.py",
  "namespace": "modules.server.routers.agent",
- "sha": "9f4d2ebb03395e79e5ced494a2ce005b8ef2b20a37980fd71c91f46382a12f1e",
+ "sha": "ea7a575f026ca18b304f42aa2e105e168346fefef855724cd24c2d6ad8134eee",
  "strings": [
   {
    "key": "error.agent_api_not_configured",
@@ -17,12 +17,6 @@
    }
   },
   {
-   "key": "status.stream_done",
-   "text": "data: [DONE]",
-   "source": "\"data: [DONE]\\n\\n\"",
-   "trail": "\n\n"
-  },
-  {
    "key": "error.attached_sessions_not_configured",
    "text": "Attached sessions not configured.",
    "source": "\"Attached sessions not configured.\""
@@ -31,15 +25,6 @@
    "key": "error.only_cli_can_attach",
    "text": "Only the CLI on the server's machine can attach a session.",
    "source": "\"Only the CLI on the server's machine can attach a session.\""
-  },
-  {
-   "key": "status.sse_data",
-   "text": "data: {event}",
-   "source": "f\"data: {json.dumps(event, ensure_ascii=False)}\\n\\n\"",
-   "placeholders": {
-    "event": "json.dumps(event, ensure_ascii=False)"
-   },
-   "trail": "\n\n"
   }
  ],
  "injected": true

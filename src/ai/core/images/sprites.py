@@ -166,7 +166,7 @@ def aseprite_json(image_name: str, size: Tuple[int, int], layout: SheetLayout, d
     return {
         "frames": frames,
         "meta": {
-            "app": _t("help.app_name"), "version": "1", "image": image_name, "format": "RGBA8888",
+            "app": "JARVIS ai sprite", "version": "1", "image": image_name, "format": "RGBA8888",
             "size": {"w": width, "h": height}, "scale": "1",
             "frameTags": [{"name": n, "from": s, "to": e, "direction": d} for n, s, e, d in layout.tags],
         },

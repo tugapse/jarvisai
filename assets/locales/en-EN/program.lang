@@ -4,9 +4,6 @@ LLM not initialized
 @[status.tool_called]
 Using tool: {name} Args: {args}
 
-@[error.user_denied_execution]
-User denied execution.
-
 @[label.permission_request_action]
 Action: {name}
 Args: {args}

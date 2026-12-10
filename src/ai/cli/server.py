@@ -228,7 +228,7 @@ def fallback(prog, args, directory_manager) -> None:
     if result is not None and "error" not in result:
         _print_fallback(result, live=True)
         sys.exit(0)
-    if result is not None and _t("status.relay_mode") not in str(result.get("error")):
+    if result is not None and "relay mode" not in str(result.get("error")):
         func.error(str(result["error"]))
         sys.exit(1)
 

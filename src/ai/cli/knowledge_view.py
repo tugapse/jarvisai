@@ -100,9 +100,8 @@ def _reason(item: Dict[str, Any]) -> str:
     """Why a file is planned: the status of the kinds it gets (new, changed, failed before)."""
     labels = []
     for kind in item["kinds"]:
-        label = STATUS_LABEL.get(item["status"].get(kind, ""), "")
-        if label == _t("status.up_to_date"):
-            label = "forced"
+        status = item["status"].get(kind, "")
+        label = "forced" if status == "ok" else STATUS_LABEL.get(status, "")
         if label and label not in labels:
             labels.append(label)
     return ", ".join(labels)
@@ -213,16 +212,16 @@ def render_live(event: Dict[str, Any]) -> str:
 def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:
     """The closing rule, like the end of an agent turn."""
     failed = len(report["failed"])
+    sep = " · "
     if report.get("cancelled"):
         color, label = R.RED, _t("status.interrupted")
     elif failed:
         color, label = R.RED, _t("status.file_failed_count", failed=_plural(failed, 'file'))
     else:
-        color, label = R.GREEN, _t("status.build_completed")
+        color, label, sep = R.GREEN, _t("status.build_completed"), " "   # "✓ Done in 12s"
     stats = [R.format_duration(report["seconds"]), _plural(len(report["done"]), "file")]
     if report.get("remaining"):
         stats.append(f"{report['remaining']} remaining")
-    sep = " " if label.endswith(" in") else " · "
     text = f" {color}{label}{R.RESET}{R.GREY}{sep}{' · '.join(stats)} "
     width = min((width or R.terminal_width()) - 1, 100)
     rule = "─" * max(3, width - 3 - R.visible_len(text))

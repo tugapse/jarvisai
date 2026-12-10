@@ -25,12 +25,6 @@ MODO MULTILINHA ATIVO | [Alt+Enter] para terminar, [Enter] para enviar.
 @[status.ready_prompt]
 PRONTO | [Enter] para enviar, ou [Alt+Enter] para Multilinha.{pending_display}
 
-@[status.file_in_attachment]
-Ficheiro: {path}
-Conteúdo:
-{content}
----
-
 @[warn.file_staged]
 Ficheiro '{file_path}' preparado para a próxima mensagem.
 

@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/builder.py",
  "namespace": "modules.knowledge.builder",
- "sha": "c2794d11002c1c36c7d2c079acbda7f7e9ee578fe9acc21593b8be04f68b88f2",
+ "sha": "0f48bb3671a54979cb7b0c9cee589e6c8afbc25a748ef5fa4c1525bcaa132f31",
  "strings": [
   {
    "key": "help.all_text_files",
@@ -12,37 +12,6 @@
    "key": "error.export_folder_is_output",
    "text": "The export folder is the build output itself.",
    "source": "\"The export folder is the build output itself.\""
-  },
-  {
-   "key": "error.empty_output",
-   "text": "empty output",
-   "source": "\"empty output\""
-  },
-  {
-   "key": "error.invalid_json",
-   "text": "invalid JSON: {e}",
-   "source": "f\"invalid JSON: {e}\"",
-   "placeholders": {
-    "e": "e"
-   }
-  },
-  {
-   "key": "error.no_component_object",
-   "text": "JSON has no 'component' object",
-   "source": "\"JSON has no 'component' object\""
-  },
-  {
-   "key": "error.schema_validation_failed",
-   "text": "schema: {value1}",
-   "source": "f\"schema: {_schema_error(e)}\"",
-   "placeholders": {
-    "value1": "_schema_error(e)"
-   }
-  },
-  {
-   "key": "error.documentation_too_short",
-   "text": "documentation too short",
-   "source": "\"documentation too short\""
   },
   {
    "key": "error.knowledge_could_not_remove_file",

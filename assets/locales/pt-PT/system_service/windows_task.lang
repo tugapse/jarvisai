@@ -13,17 +13,11 @@ desconhecido (PowerShell indisponível)
 @[status.task_not_installed]
 não instalado
 
-@[status.task_running]
-A correr
-
 @[status.last_run]
 última execução
 
 @[status.last_result]
 último resultado
-
-@[status.task_disabled]
-Desativado
 
 @[status.no_log_yet]
 Nenhum registo ainda ({path}).

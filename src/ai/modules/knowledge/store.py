@@ -778,7 +778,7 @@ class KnowledgeStore:
             if siblings:
                 view["same_name"] = siblings
             if view["stale"]:
-                view["note"] = _t("warn.knowledge_outdated")
+                view["note"] = "This file was modified in this session; the knowledge may be outdated."
             return view
 
     def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10) -> List[Dict[str, Any]]:
@@ -851,7 +851,7 @@ class KnowledgeStore:
             parts = [c for c in doc.chunks if wanted in c.heading.lower()]
             if not parts:
                 return {"path": doc.rel_path, "title": doc.title, "sections": doc.headings,
-                        "error": _t("error.section_not_found", section=section)}
+                        "error": f"No section matching '{section}'."}
             text, heading = "", parts[0].heading
             for c in parts:
                 if c.heading != heading:

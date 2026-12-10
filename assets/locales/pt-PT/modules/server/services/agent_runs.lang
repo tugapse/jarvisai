@@ -73,9 +73,6 @@ Uma construção de conhecimento está a usar o modelo; tente novamente quando t
 @[error.no_model_loaded]
 Nenhum modelo carregado; passe o modelo.
 
-@[status.llm_output_filename]
-llm_output_run-{run_id}.md
-
 @[error.run_failed]
 API do Agente: execução {run_id} falhou: {e}
 

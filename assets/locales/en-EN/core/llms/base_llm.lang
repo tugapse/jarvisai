@@ -13,20 +13,5 @@ PyTorch not found. Using CPU.
 @[error.tokenizer_not_defined]
 Tokenizer we not defined
 
-@[label.jarvis_ai_prompt]
-Jarvis Ai:
-
-@[error.unknown_time]
-Unknown Time
-
-@[error.unknown_os]
-Unknown OS
-
-@[status.system_context_info]
-System Context: (Time: {current_time_str} | OS: {os_info})
-
-@[status.data_url_image_prefix]
-data:{mime};base64,{base64}
-
 @[status.unload_message]
 {__name__}: nothing to unload.
