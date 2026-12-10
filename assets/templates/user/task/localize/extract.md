@@ -28,11 +28,12 @@ Go through EVERY candidate, look at the code around its line, and for each user-
 A placeholder with a generic name (`value1`) may get a clearer one: add a line `value1 = memory_id` under the number.
 Do NOT copy the texts: numbers only.
 
-@[help.list]
-4
+@[group.first_key]
+N
 
-@[error.memory_not_found]
-31
-value1 = memory_id
+@[group.second_key]
+M
+value1 = clear_name
 
-When no candidate is user-facing, answer with nothing.
+(N and M are candidate numbers; the keys follow the key style above.)
+When no candidate is user-facing, answer with nothing: an empty answer is a valid answer.

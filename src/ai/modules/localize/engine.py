@@ -528,6 +528,41 @@ class LocalizeEngine:
         return {"step": "translate", "results": results, "seconds": round(time.time() - started, 1),
                 "cancelled": self.cancel_event.is_set()}
 
+    def check(self) -> Dict[str, Any]:
+        """
+        What to review before injecting or committing: failed files, rejected strings, texts that
+        look like model prompts or are unusually long, and per language the missing keys, keys
+        with no source and translations whose placeholders no longer match.
+        """
+        failed, rejected, suspicious = [], [], []
+        for rel, entry in sorted(self.state["extract"].items()):
+            if entry.get("status") == "error":
+                failed.append({"file": rel, "error": entry.get("error")})
+            for r in entry.get("rejected") or []:
+                rejected.append({"file": rel, **r})
+        catalogs = self.source_catalogs()
+        for namespace, entries in sorted(catalogs.items()):
+            for key, text in entries.items():
+                reason = _suspicious(text)
+                if reason:
+                    suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:80]})
+        languages = {}
+        for lang in self.profile.languages:
+            missing = sum(len(v) for v in self.translate_plan(lang).values())
+            orphans, mismatched = [], []
+            for namespace, source in catalogs.items():
+                target = parse_lang(_read_or_empty(self.profile.catalog_path(namespace, lang)))
+                for key, text in target.items():
+                    if key not in source:
+                        orphans.append(f"{namespace}.{key}")
+                    else:
+                        error = tr.check_translation(key, source[key], text)
+                        if error:
+                            mismatched.append({"key": f"{namespace}.{key}", "reason": error})
+            languages[lang] = {"missing": missing, "orphans": orphans, "mismatched": mismatched}
+        return {"failed": failed, "rejected": rejected, "suspicious": suspicious, "languages": languages,
+                "keys": sum(len(v) for v in catalogs.values())}
+
     def summary(self) -> Dict[str, Any]:
         files = self.scan()
         counts: Dict[str, Dict[str, int]] = {}
@@ -567,6 +602,20 @@ def _as_value(text: str) -> str:
         stripped = line.strip()
         lines.append(" " + line if stripped.startswith("//") or (stripped.startswith("@[") and stripped.endswith("]")) else line)
     return "\n".join(lines) or '""'
+
+
+_PROMPT_HINTS = re.compile(r"^(you are|you're)\b|\boutput only\b|\brespond (only )?(with|in)\b|\bjson\b.*\bschema\b",
+                           re.IGNORECASE)
+LONG_TEXT_LINES = 20
+
+
+def _suspicious(text: str) -> Optional[str]:
+    """Why an extracted text may not be for the user to read, or None."""
+    if _PROMPT_HINTS.search(text):
+        return "looks like a model prompt"
+    if text.count("\n") + 1 > LONG_TEXT_LINES:
+        return f"more than {LONG_TEXT_LINES} lines"
+    return None
 
 
 def _debug_dir() -> str:

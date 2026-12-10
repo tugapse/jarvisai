@@ -293,6 +293,23 @@ def test_ignore_drops_keys_and_is_remembered(tmp_path):
         engine.ignore("cli/things.py", ["help.list"])
 
 
+def test_check_report(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    engine.run("translate")
+    pt = tmp_path / "locales" / "pt-PT" / "cli" / "things.lang"
+    pt.write_text(pt.read_text(encoding="utf-8").replace("{name}", "{nome}") + "\n@[old.key]\nVelho\n", encoding="utf-8")
+    en = tmp_path / "locales" / "en-EN" / "cli" / "extra.lang"
+    en.write_text("@[system.prompt]\nYou are a helpful assistant. Output only JSON.\n", encoding="utf-8")
+    report = engine.check()
+    assert [s["key"] for s in report["suspicious"]] == ["cli.extra.system.prompt"]
+    info = report["languages"]["pt-PT"]
+    assert info["orphans"] == ["cli.things.old.key"]
+    assert [m["key"] for m in info["mismatched"]] == ["cli.things.error.agent"]
+    assert info["missing"] == 1
+
+
 def test_inject_refuses_a_file_changed_since_extract(tmp_path):
     profile = _project(tmp_path)
     engine = LocalizeEngine(profile, llm_call=FakeModel())

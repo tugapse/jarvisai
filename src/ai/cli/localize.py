@@ -34,6 +34,10 @@ def register(subparsers, parent):
     status = add_command(actions, "status", "Files per step, keys and translations per language", usage="%(prog)s")
     status.set_defaults(localize_status=True)   # runs without loading a model (main.py maintenance keys)
 
+    check = add_command(actions, "check", "What to review: rejected and suspicious strings, translation problems",
+                        usage="%(prog)s")
+    check.set_defaults(localize_status=True)
+
     ignore = add_command(actions, "ignore", "Drop extracted strings that are not user-facing (before inject)",
                          usage="%(prog)s FILE KEY...")
     ignore.add_argument("loc_ignore_file", metavar="FILE", help="Source file, relative to the profile's src")
@@ -93,13 +97,19 @@ def status_command(prog, args, directory_manager) -> None:
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
     action = getattr(args, "localize_action", None)
-    if action not in ("status", "ignore"):
+    if action not in ("status", "ignore", "check"):
         return
     try:
         engine = _engine()
         if action == "status":
             func.out(render_summary(engine.summary()))
             sys.exit(0)
+        if action == "check":
+            report = engine.check()
+            func.out(render_check(report))
+            problems = report["failed"] or report["suspicious"] or any(
+                info["mismatched"] or info["orphans"] for info in report["languages"].values())
+            sys.exit(2 if problems else 0)
         result = engine.ignore(args.loc_ignore_file, args.loc_ignore_keys)
     except (ProfileError, ValueError) as e:
         func.error(str(e))
@@ -119,6 +129,30 @@ def render_summary(summary) -> str:
         lines.append(f"  {step:<9} {parts}")
     for lang, info in summary["languages"].items():
         lines.append(f"  {lang:<9} {info['translated']} translated, {info['missing']} missing")
+    return "\n".join(lines)
+
+
+def render_check(report) -> str:
+    lines = [f"Check: {report['keys']} keys"]
+
+    def section(title, items, fmt, limit=40):
+        if not items:
+            return
+        lines.append(f"\n{title} ({len(items)}):")
+        lines.extend("  " + fmt(item) for item in items[:limit])
+        if len(items) > limit:
+            lines.append(f"  ... +{len(items) - limit} more")
+
+    section("Failed files", report["failed"], lambda i: f"{i['file']}: {i['error']}")
+    section("Suspicious (ai localize ignore FILE KEY to drop)", report["suspicious"],
+            lambda i: f"{i['key']}: {i['reason']}: {i['text']!r}")
+    section("Rejected while extracting", report["rejected"], lambda i: f"{i['file']} @[{i['key']}]: {i['reason']}")
+    for lang, info in report["languages"].items():
+        lines.append(f"\n{lang}: {info['missing']} missing")
+        section(f"{lang}: translations to fix", info["mismatched"], lambda i: f"{i['key']}: {i['reason']}")
+        section(f"{lang}: keys with no source", info["orphans"], str)
+    if len(lines) == 1:
+        lines.append("Nothing to review.")
     return "\n".join(lines)
 
 
