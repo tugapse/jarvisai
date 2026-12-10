@@ -1,10 +1,3 @@
-from ai.services.locale_service import LocaleService
-
-
-def _t(key: str, /, **kwargs: object) -> str:
-    return LocaleService.get_instance().get(f"modules.localize.inject.{key}", **kwargs)
-
-
 """
 Puts catalog lookups in the code.
 
@@ -16,6 +9,13 @@ Puts catalog lookups in the code.
 3. The helper and its import come from the profile, never from the model. The result must
    compile and use only keys of the catalog, else the file is left untouched.
 """
+
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.inject.{key}", **kwargs)
+
 
 import ast
 import json
@@ -142,12 +142,13 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
     for index, node in enumerate(tree.body):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             break
-        if accessor and accessor in "".join(lines[node.lineno - 1:node.end_lineno]):
-            break
         if index == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
                 and isinstance(node.value.value, str):
-            insert_at = node.end_lineno           # module docstring
-        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            insert_at = node.end_lineno           # module docstring (it may mention the accessor)
+            continue
+        if accessor and accessor in "".join(lines[node.lineno - 1:node.end_lineno]):
+            break
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
             insert_at = import_at = node.end_lineno
         elif any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(node)):
             insert_at = node.end_lineno           # a try/if around imports

@@ -80,6 +80,9 @@ def variables(profile: LocaleProfile, target_lang: str = "") -> Dict[str, str]:
         "ACCESSOR": profile.accessor_description(),
         "GLOSSARY": ", ".join(profile.glossary) or "(none)",
         "LANGUAGE_NOTES": profile.language_notes.get(target_lang, ""),
+        "AVOID": "\n".join(f"- never '{word.replace('|', "' or '")}': write {instead}" for word, instead in
+                           profile.avoid.get(target_lang, {}).items()
+                           if word.replace("|", "").replace(" ", "").isalpha()) or "(none)",
     }
 
 

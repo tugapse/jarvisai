@@ -71,13 +71,13 @@ def render(step: Optional[Step]) -> str:
     if step.waited >= WAIT_SHOWN_FROM:
         text += " " + _t("status.waited", time=duration(step.waited))
     text += " · " + _t("status.elapsed", time=duration(step.elapsed))
-    if step.left:
+    if step.left and step.left >= 1:
         text += " · " + _t("status.left", time=duration(step.left))
     return text
 
 
 def render_left(step: Optional[Step]) -> str:
     """Just the time left, for one-line activity texts (``ai ps``)."""
-    if step is None or not step.left:
+    if step is None or not step.left or step.left < 1:
         return ""
     return _t("status.left", time=duration(step.left))

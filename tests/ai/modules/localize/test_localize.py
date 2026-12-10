@@ -416,3 +416,31 @@ def test_maintenance_after_inject(tmp_path):
     assert "help.done" not in catalog and "help.list" in catalog and "error.agent" in catalog
     assert report["results"][0]["removed"] == 1
     assert engine.status("inject", "cli/things.py") == "ok"
+
+
+def test_helper_goes_after_a_docstring_that_mentions_the_accessor(tmp_path):
+    profile = _project(tmp_path)
+    code = '"""\nUses _t("help.list") everywhere.\n"""\n\nimport os\n\nX = 1\n'
+    out = inj.insert_helper(profile, code, "cli.things")
+    assert out.startswith('"""') and out.index("import os") < out.index("def _t")
+
+
+def test_translation_avoids_words_of_the_profile():
+    avoid = {"padrão": "'predefinição'", r"\w{3,}(?<!com)ando": "'a' + infinitive"}
+    assert "uses 'padrão'" in check_translation("k", "default value", "valor padrão", avoid)
+    assert "uses 'Carregando'" in check_translation("k", "Loading", "Carregando", avoid)
+    assert check_translation("k", "When the command ends", "Quando o comando acabar", avoid) is None
+
+
+def test_translate_redoes_translations_the_checks_reject(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    engine.run("translate")
+    pt = tmp_path / "locales" / "pt-PT" / "cli" / "things.lang"
+    pt.write_text(pt.read_text(encoding="utf-8").replace("{name}", "{nome}"), encoding="utf-8")
+    assert list(engine.translate_plan("pt-PT").get("cli.things", {})) == ["error.agent"]
+    engine.run("translate")
+    entries = parse_lang(pt.read_text(encoding="utf-8"))
+    assert "{name}" in entries["error.agent"] and len(entries) == len(set(entries))
+    assert engine.translate_plan("pt-PT") == {}

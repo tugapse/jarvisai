@@ -169,9 +169,9 @@ def _context(tree: ast.AST) -> Dict[int, Tuple[str, str]]:
             if names:
                 usage = f"{names[0]} = ..."
         elif isinstance(node, ast.Return):
-            usage = _t("error.return_statement")
+            usage = "return ..."
         elif isinstance(node, ast.Raise):
-            usage = _t("error.raise_statement")
+            usage = "raise ..."
         found[id(node)] = (function, usage)
         for child in ast.iter_child_nodes(node):
             visit(child, function, usage)

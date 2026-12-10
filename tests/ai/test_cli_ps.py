@@ -167,18 +167,24 @@ def test_get_state(monkeypatch):
     assert ProcessManager.get_state("session", "-") == "-"
 
 
-@pytest.mark.parametrize("event, eta, expected", [
-    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, {},
+def _step(left):
+    from ai.services.progress_eta import Step
+    return Step(seconds=10, waited=0, elapsed=60, done=3, total=12, left=left)
+
+
+@pytest.mark.parametrize("event, left, expected", [
+    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, None,
      "[3/12] docs src/a.ts"),
-    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, {"files": 6.4, "session": 2.0},
-     "[3/12] docs src/a.ts · ~6m left"),
-    ({"event": "done", "file": "a.ts", "kind": "symbols", "index": 12, "total": 12}, {"files": 0.3, "session": 0.0},
-     "[12/12] symbols a.ts · <1m left"),
+    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, 384,
+     "[3/12] docs src/a.ts · ~6m24s left"),
+    ({"event": "done", "file": "a.ts", "kind": "symbols", "index": 12, "total": 12}, 0,
+     "[12/12] symbols a.ts"),
     ({"event": "failed", "file": "a.ts", "kind": "docs", "index": 1, "total": 2}, None,
      "[1/2] docs a.ts (failed)"),
 ])
-def test_knowledge_activity_line(event, eta, expected):
-    assert view.render_activity(event, eta) == expected
+def test_knowledge_activity_line(event, left, expected):
+    step = _step(left) if left is not None else None
+    assert view.render_activity(event, step) == expected
 
 
 class TestWaiting:

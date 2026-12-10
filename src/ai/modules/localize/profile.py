@@ -57,6 +57,7 @@ class LocaleProfile:
     check_inject: str = ""            # command run in the project after a file is injected (cargo check)
     glossary: List[str] = field(default_factory=list)
     language_notes: Dict[str, str] = field(default_factory=dict)
+    avoid: Dict[str, Dict[str, str]] = field(default_factory=dict)   # per language: word/regex -> use instead
     state_dir: str = DEFAULT_STATE_DIR   # state, extractions and prompt overrides (relative to the project)
 
     # ------------------------------------------------------------------ loading
@@ -98,6 +99,8 @@ class LocaleProfile:
             extract_rules=[str(x) for x in (data.get("rules") or {}).get("extract") or []],
             skip_patterns=[str(x) for x in (data.get("rules") or {}).get("skip_patterns") or []],
             skip_calls=[str(x) for x in (data.get("rules") or {}).get("skip_calls") or []],
+            avoid={str(lang): {str(w): str(i) for w, i in (words or {}).items()}
+                   for lang, words in (data.get("avoid") or {}).items() if isinstance(words, dict)},
             format_calls=[dict(x) for x in (data.get("rules") or {}).get("format_calls") or [] if isinstance(x, dict)],
             accessor_edges=str(accessor.get("edges") or ""),
             helper_after=str(helper.get("after") or ""),

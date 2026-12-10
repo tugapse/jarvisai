@@ -67,5 +67,19 @@
   ],
   "language_notes": {
     "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'pasta' not 'diretório' (for folder), 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar', 'predefinição'/'predefinido' not 'padrão' (default), 'a carregar' not 'carregando' (no gerund). Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
+  },
+  "avoid": {
+    "pt-PT": {
+      "padrão|padrões": "'predefinição'/'predefinido' (or rephrase)",
+      "diretório|diretórios": "'pasta'",
+      "arquivo|arquivos": "'ficheiro'",
+      "tela": "'ecrã'",
+      "usuário|usuários": "'utilizador'",
+      "salvar|salvo": "'guardar'/'guardado'",
+      "deletar|deletado": "'apagar'/'apagado'",
+      "você": "the imperative or an impersonal form",
+      "digite|digitar": "'escreva'/'escrever'",
+      "\\w{3,}(?<!com)ando|\\w{3,}endo|\\w{3,}indo": "'a' + infinitive (a carregar), not a gerund"
+    }
   }
 }

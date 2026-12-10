@@ -20,7 +20,18 @@ def _t(key: str, /, **kwargs: object) -> str:
 _TOKENS_RE = re.compile(r"%\(\w+\)[sdifr]|%[sdifr]|\[/?[a-z][a-z0-9 _#-]*\]")
 
 
-def check_translation(key: str, source: str, translation: Any) -> Optional[str]:
+def avoided(translation: str, avoid: Optional[Dict[str, str]]) -> Optional[str]:
+    """The first word of ``avoid`` (profile: word or regex -> what to write instead) found in the
+    translation, as a reason for the model, or None."""
+    for word, instead in (avoid or {}).items():
+        match = re.search(r"(?<![\w-])(?:" + word + r")(?!\w)", translation, re.IGNORECASE)
+        if match:
+            return f"uses '{match.group(0)}': write {instead} instead (language notes)"
+    return None
+
+
+def check_translation(key: str, source: str, translation: Any,
+                      avoid: Optional[Dict[str, str]] = None) -> Optional[str]:
     if not isinstance(translation, str) or not translation.strip():
         return "missing"
     translation = translation.strip()
@@ -29,15 +40,19 @@ def check_translation(key: str, source: str, translation: Any) -> Optional[str]:
         return problem
     src_fields, tr_fields = field_names(source), field_names(translation)
     if src_fields is not None and Counter(src_fields) != Counter(tr_fields or []):
-        return _t("error.placeholders_differ", src_fields=sorted(set(src_fields)), tr_fields=sorted(set(tr_fields or [])))
+        return f"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}"
     if Counter(_TOKENS_RE.findall(source)) != Counter(_TOKENS_RE.findall(translation)):
-        return _t("error.formatting_tokens_differ")
+        return "formatting tokens differ"
+    problem = avoided(translation, avoid)
+    if problem:
+        return problem
     if source.count("\n") != translation.count("\n"):
-        return _t("error.line_count_mismatch", source=source.count(chr(10)) + 1, translation=translation.count(chr(10)) + 1)
+        return f"{source.count(chr(10)) + 1} lines became {translation.count(chr(10)) + 1}"
     return None
 
 
-def collect(batch: Dict[str, str], data: Any) -> Tuple[Dict[str, str], List[Dict[str, str]]]:
+def collect(batch: Dict[str, str], data: Any,
+            avoid: Optional[Dict[str, str]] = None) -> Tuple[Dict[str, str], List[Dict[str, str]]]:
     """Valid translations of a batch (full key -> text) and the rejected ones."""
     translations = data.get("translations", data) if isinstance(data, dict) else {}
     if not isinstance(translations, dict):
@@ -45,7 +60,7 @@ def collect(batch: Dict[str, str], data: Any) -> Tuple[Dict[str, str], List[Dict
     accepted: Dict[str, str] = {}
     rejected: List[Dict[str, str]] = []
     for key, source in batch.items():
-        error = check_translation(key, source, translations.get(key))
+        error = check_translation(key, source, translations.get(key), avoid)
         if error:
             rejected.append({"key": key, "reason": error})
         else:

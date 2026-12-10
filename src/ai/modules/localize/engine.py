@@ -333,7 +333,7 @@ class LocalizeEngine:
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
                        f"EXISTING KEYS:\n{format_lang(existing.items()) if existing else '(none)'}")
             parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
-                     _t("status.file_source", rel=rel, code=code)]
+                     f"Source file {rel}:\n```\n{code}\n```"]
             if candidates:
                 parts.append("CANDIDATES:\n" + _candidate_list(candidates))
             messages = self._messages(system, *parts)
@@ -472,7 +472,7 @@ class LocalizeEngine:
             blocks.append(f"@[{item.key}]\n" + "\n".join(comments) + "\n" + _as_value(item.text))
         messages = self._messages(system, prompts.task(self.profile, "inject"),
                                   "STRINGS:\n" + "\n\n".join(blocks),
-                                  _t("status.file_source", rel=rel, code=code))
+                                  f"Source file {rel}:\n```\n{code}\n```")
         try:
             answer = self._ask(messages, system)
         except Exception as e:
@@ -499,14 +499,17 @@ class LocalizeEngine:
         return out
 
     def translate_plan(self, lang: str, namespaces: Optional[Iterable[str]] = None) -> Dict[str, Dict[str, str]]:
-        """namespace -> {key: source text} still missing in ``lang``."""
+        """namespace -> {key: source text} to translate in ``lang``: missing, or translated in a
+        way the checks now reject (placeholders, tokens, the profile's words to avoid)."""
         wanted = set(namespaces) if namespaces else None
         plan = {}
         for namespace, entries in sorted(self.source_catalogs().items()):
             if wanted is not None and namespace not in wanted:
                 continue
             target = parse_lang(_read_or_empty(self.profile.catalog_path(namespace, lang)))
-            missing = {k: v for k, v in entries.items() if k not in target}
+            avoid = self.profile.avoid.get(lang)
+            missing = {k: v for k, v in entries.items()
+                       if k not in target or tr.check_translation(k, v, target[k], avoid)}
             if missing:
                 plan[namespace] = missing
         return plan
@@ -544,7 +547,7 @@ class LocalizeEngine:
             except Exception as e:
                 error = _t("error.model_call_failed", e=e)
                 break
-            ok, rejected = tr.collect(pending, data)
+            ok, rejected = tr.collect(pending, data, self.profile.avoid.get(lang))
             accepted.update(ok)
             pending = {r["key"]: batch[r["key"]] for r in rejected}
             if not pending:
@@ -560,7 +563,7 @@ class LocalizeEngine:
             namespace = next(n for n in known if full_key.startswith(n + "."))
             by_namespace.setdefault(namespace, []).append((full_key[len(namespace) + 1:], text))
         for namespace, entries in by_namespace.items():
-            _append_catalog(self.profile.catalog_path(namespace, lang), entries)
+            _merge_catalog(self.profile.catalog_path(namespace, lang), entries)
             self.state["translate"].setdefault(lang, {})[namespace] = {"at": time.time(), "status": "ok"}
         self.save_state()
         return {"translated": len(accepted), "rejected": rejected, "error": error}
@@ -633,15 +636,16 @@ class LocalizeEngine:
                     suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:80]})
         languages = {}
         for lang in self.profile.languages:
-            missing = sum(len(v) for v in self.translate_plan(lang).values())
+            missing = 0
             orphans, mismatched = [], []
             for namespace, source in catalogs.items():
                 target = parse_lang(_read_or_empty(self.profile.catalog_path(namespace, lang)))
+                missing += sum(1 for key in source if key not in target)
                 for key, text in target.items():
                     if key not in source:
                         orphans.append(f"{namespace}.{key}")
                     else:
-                        error = tr.check_translation(key, source[key], text)
+                        error = tr.check_translation(key, source[key], text, self.profile.avoid.get(lang))
                         if error:
                             mismatched.append({"key": f"{namespace}.{key}", "reason": error})
             languages[lang] = {"missing": missing, "orphans": orphans, "mismatched": mismatched}
@@ -726,6 +730,17 @@ def _read_or_empty(path: str) -> str:
             return f.read()
     except OSError:
         return ""
+
+
+def _merge_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
+    """Translations: new keys are appended, keys already there get the new text in place."""
+    current = parse_lang(_read_or_empty(path))
+    if not any(key in current for key, _ in entries):
+        _append_catalog(path, entries)
+        return
+    current.update(dict(entries))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(format_lang(current.items()))
 
 
 def _append_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
