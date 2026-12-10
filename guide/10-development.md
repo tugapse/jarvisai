@@ -141,6 +141,9 @@ There's no CI for tests yet; run them before a release.
 - **Branches**: git-flow. Work happens on `develop`; `master` holds releases.
 - **Docstrings** of `@tool` functions are read by the model: write them for it (see
   [Tools](04-tools.md#writing-your-own-tools)).
+- **User-facing strings** come from the catalogs through the module's `_t` helper. Write new ones
+  in English as literals and run `ai localize extract`, `inject` and `translate` (see
+  [Localization](12-localization.md)); text a model reads stays a plain English literal.
 - Prefer config over hard-coded values: new settings go in `ProgramSetting` (`config.py`) and in
   the settings reference in [Configuration](08-configuration.md#settings-reference).
 

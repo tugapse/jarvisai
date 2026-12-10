@@ -33,6 +33,7 @@ start; this is where the details live.
    9. Installation  — build scripts, optional engines, Windows executable
   10. Development   — tests, releases, changelog
   11. Images        — image models, ai image, ai sprite, images API
+  12. Localization  — interface language, catalogs, ai localize
 ```
 
 A typical agent run: you type a message (1) → the program loads the config, the model and the
@@ -55,6 +56,7 @@ it's risky (4) → the result goes back to the model → repeat until it answers
 | 9 | [Installation](09-installation.md) | Linux, Windows, engines, troubleshooting |
 | 10 | [Development](10-development.md) | Code map, tests, releases |
 | 11 | [Images](11-images.md) | Image generation: install, `ai image`, `ai sprite`, API, configs, roadmap |
+| 12 | [Localization](12-localization.md) | Interface language, catalogs, `ai localize` (extract, translate, inject), the profile |
 
 ## Other documentation in the repo
 
