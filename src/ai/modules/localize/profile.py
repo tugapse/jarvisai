@@ -51,6 +51,10 @@ class LocaleProfile:
     extract_rules: List[str] = field(default_factory=list)
     skip_patterns: List[str] = field(default_factory=list)   # regexes: texts never asked about
     skip_calls: List[str] = field(default_factory=list)      # strings inside these calls (logs, LLM messages)
+    format_calls: List[Dict[str, Any]] = field(default_factory=list)   # C-like: println!("{} files", n)...
+    accessor_edges: str = ""          # joins kept edge whitespace: {lead} {lookup} {trail}; default Python
+    helper_after: str = ""            # regex: the helper goes after the last leading line matching it
+    check_inject: str = ""            # command run in the project after a file is injected (cargo check)
     glossary: List[str] = field(default_factory=list)
     language_notes: Dict[str, str] = field(default_factory=dict)
     state_dir: str = DEFAULT_STATE_DIR   # state, extractions and prompt overrides (relative to the project)
@@ -94,6 +98,10 @@ class LocaleProfile:
             extract_rules=[str(x) for x in (data.get("rules") or {}).get("extract") or []],
             skip_patterns=[str(x) for x in (data.get("rules") or {}).get("skip_patterns") or []],
             skip_calls=[str(x) for x in (data.get("rules") or {}).get("skip_calls") or []],
+            format_calls=[dict(x) for x in (data.get("rules") or {}).get("format_calls") or [] if isinstance(x, dict)],
+            accessor_edges=str(accessor.get("edges") or ""),
+            helper_after=str(helper.get("after") or ""),
+            check_inject=str((data.get("checks") or {}).get("inject") or ""),
             glossary=[str(x) for x in data.get("glossary") or []],
             language_notes={str(k): str(v) for k, v in (data.get("language_notes") or {}).items()},
             state_dir=str(data.get("state_dir") or DEFAULT_STATE_DIR),

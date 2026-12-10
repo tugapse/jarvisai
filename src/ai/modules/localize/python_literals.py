@@ -34,6 +34,7 @@ class Literal:
     line: int = 0
     function: str = ""          # the enclosing function or class, for context
     usage: str = ""             # the call or assignment the literal is part of, for context
+    wrap: str = ""              # C-like format calls: what replaces source, around {lookup}
 
 
 class NotText(Exception):

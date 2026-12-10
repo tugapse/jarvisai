@@ -26,6 +26,7 @@ class Item:
     placeholders: Dict[str, str] = field(default_factory=dict)   # name -> original expression
     lead: str = ""            # whitespace / line breaks before the text, kept in the code
     trail: str = ""           # ... and after it
+    wrap: str = ""            # C-like format calls: what replaces source, around {lookup}
 
     def to_dict(self) -> Dict[str, Any]:
         data = asdict(self)
@@ -35,10 +36,25 @@ class Item:
     def from_dict(cls, data: Dict[str, Any]) -> "Item":
         return cls(key=data["key"], text=data["text"], source=data["source"],
                    placeholders=dict(data.get("placeholders") or {}),
-                   lead=data.get("lead", ""), trail=data.get("trail", ""))
+                   lead=data.get("lead", ""), trail=data.get("trail", ""), wrap=data.get("wrap", ""))
 
 
 # --------------------------------------------------------------------------- candidates
+
+def index_literals(profile, code: str, ext: str) -> Optional[List[pl.Literal]]:
+    """The file's string literals (Python: syntax tree; C-like: scanner), or None when the
+    language isn't supported here (the model then copies the texts)."""
+    skip = list(profile.skip_calls) + profile.accessor_calls()
+    if ext == "py":
+        return pl.index(code, skip)
+    from ai.modules.localize import clike_literals as cl
+    if ext in cl.CLIKE:
+        calls = [cl.FormatCall(names=list(c.get("names") or []), arg=int(c.get("arg", 0)),
+                               wrap=str(c.get("wrap") or cl.FormatCall.wrap), style=str(c.get("style") or "rust"))
+                 for c in profile.format_calls]
+        return cl.index(code, ext, skip, calls)
+    return None
+
 
 def _docstring_nodes(tree: ast.AST) -> set:
     ids = set()
@@ -139,7 +155,8 @@ def _render_literal(key: str, literal: pl.Literal, rename: Dict[str, str]) -> Tu
     problem = lang_problem(key, core)
     if problem:
         return None, problem
-    return Item(key=key, text=core, source=literal.source, placeholders=found, lead=lead, trail=trail), None
+    return Item(key=key, text=core, source=literal.source, placeholders=found, lead=lead, trail=trail,
+                wrap=getattr(literal, "wrap", "")), None
 
 
 def _quoted(key: str, text: str, code: str) -> Tuple[Optional[Item], Optional[str]]:

@@ -36,19 +36,42 @@ class InjectResult:
 
 
 def lookup_expression(profile: LocaleProfile, item: Item) -> str:
+    """The code that replaces ``item.source``: the accessor, with the kept edge whitespace joined
+    around it (``accessor.edges``, default Python's ``("\\n" + expr)``), inside the format call's
+    ``wrap`` when the literal was a format string (``"{}", expr``)."""
     expr = profile.accessor(item.key, item.placeholders)
-    if not (item.lead or item.trail):
-        return expr
-    parts = ([json.dumps(item.lead)] if item.lead else []) + [expr] + ([json.dumps(item.trail)] if item.trail else [])
-    return "(" + " + ".join(parts) + ")"
+    if item.wrap and ("{lead}" in item.wrap or "{trail}" in item.wrap):
+        # the format call's own format string keeps the edges: "{lead}{}{trail}", expr
+        return (item.wrap.replace("{lead}", json.dumps(item.lead)[1:-1])
+                .replace("{trail}", json.dumps(item.trail)[1:-1]).replace("{lookup}", expr))
+    if item.lead or item.trail:
+        if profile.accessor_edges:
+            expr = (profile.accessor_edges.replace("{lead}", json.dumps(item.lead)[1:-1])
+                    .replace("{trail}", json.dumps(item.trail)[1:-1]).replace("{lookup}", expr))
+        else:
+            parts = ([json.dumps(item.lead)] if item.lead else []) + [expr] + \
+                    ([json.dumps(item.trail)] if item.trail else [])
+            expr = "(" + " + ".join(parts) + ")"
+    if item.wrap:
+        expr = item.wrap.replace("{lookup}", expr)
+    return expr
+
+
+def _accessor_prefixes(profile: LocaleProfile) -> List[str]:
+    prefixes = []
+    for template in (profile.accessor_plain, profile.accessor_with_args):
+        prefix = (template or "").split("{key}")[0]
+        if prefix and prefix not in prefixes:
+            prefixes.append(prefix)
+    return prefixes
 
 
 def _key_used(profile: LocaleProfile, code: str, key: str) -> bool:
-    return profile.accessor_plain.split("{key}")[0] + key + '"' in code or \
-        profile.accessor_plain.split("{key}")[0] + key + "'" in code
+    return any(prefix + key + quote in code for prefix in _accessor_prefixes(profile) for quote in "\"'")
 
 
-def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], python: bool = False) -> InjectResult:
+def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], python: bool = False,
+                  ext: str = "") -> InjectResult:
     """
     Replaces each item's exact source by its lookup. A source found more than once is replaced
     everywhere only in Python, when every occurrence is a string literal the extraction could pick
@@ -58,7 +81,8 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     # longest first: a short literal may be part of a longer one
     for item in sorted(items, key=lambda i: len(i.source), reverse=True):
         count = result.code.count(item.source)
-        if count == 1 or (count > 1 and python and _all_literals(profile, result.code, item.source, count)):
+        ext = ext or ("py" if python else "")
+        if count == 1 or (count > 1 and ext and _all_literals(profile, result.code, item.source, count, ext)):
             result.code = result.code.replace(item.source, lookup_expression(profile, item))
             result.applied.append(item.key)
         elif count == 0 and _key_used(profile, result.code, item.key):
@@ -68,11 +92,13 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     return result
 
 
-def _all_literals(profile: LocaleProfile, code: str, source: str, count: int) -> bool:
-    from ai.modules.localize import python_literals as pl
+def _all_literals(profile: LocaleProfile, code: str, source: str, count: int, ext: str = "py") -> bool:
+    from ai.modules.localize.extract import index_literals
     try:
-        literals = pl.index(code, profile.skip_calls)
+        literals = index_literals(profile, code, ext)
     except SyntaxError:
+        return False
+    if literals is None:
         return False
     return sum(1 for lit in literals if lit.source == source) == count
 
@@ -106,7 +132,10 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
     """
     if profile.has_helper(code) or not profile.helper_code:
         return code
-    tree = ast.parse(code)
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:                         # not Python: place it by lines
+        return _insert_helper_by_lines(profile, code, namespace)
     lines = code.splitlines(keepends=True)
     accessor = profile.accessor_plain.split("{key}")[0]
     insert_at = import_at = 0
@@ -143,11 +172,55 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
     return "".join(head + block + rest)
 
 
+_LEADING_RE = re.compile(r"^\s*(use |import |using |#include|package |mod |extern crate |#!\[|from \S+ import )")
+
+
+def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str) -> str:
+    """Languages without a syntax tree here: after the last leading import-like line (``use``,
+    ``import``, ``using``...; ``helper.after`` in the profile to choose), before the first other
+    code. Comments and blank lines between imports are skipped over."""
+    lines = code.splitlines(keepends=True)
+    rx = re.compile(profile.helper_after) if profile.helper_after else _LEADING_RE
+    insert_at, in_block = 0, False
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if in_block:
+            if "*/" in stripped:
+                in_block = False
+            continue
+        if stripped.startswith("/*"):
+            in_block = "*/" not in stripped
+            continue
+        if not stripped or stripped.startswith("//") or stripped.startswith("#["):
+            continue
+        if rx.match(line):
+            insert_at = idx + 1
+            while insert_at < len(lines) and lines[insert_at - 1].rstrip().endswith((",", "{")) \
+                    and not lines[insert_at - 1].rstrip().endswith(";"):
+                insert_at += 1                  # a use/import spanning several lines
+            continue
+        break
+    head, rest = lines[:insert_at], lines[insert_at:]
+    block = []
+    if profile.helper_import and profile.helper_import not in code:
+        block.append(profile.helper_import + "\n")
+    while rest and not rest[0].strip():
+        rest = rest[1:]
+    if head or block:
+        block.append("\n")
+    block.append(profile.helper_for(namespace) + "\n")
+    if rest:
+        block.append("\n")
+    return "".join(head + block + rest)
+
+
 # --------------------------------------------------------------------------- checks
 
 def used_keys(profile: LocaleProfile, code: str) -> List[str]:
-    prefix = profile.accessor_plain.split("{key}")[0]
-    return re.findall(re.escape(prefix) + r"([A-Za-z0-9_.]+)[\"']", code)
+    keys: List[str] = []
+    for prefix in _accessor_prefixes(profile):
+        keys += [k for k in re.findall(r"(?<![\w.])" + re.escape(prefix) + r"([A-Za-z0-9_.]+)[\"']", code) if k not in keys]
+    return keys
 
 
 def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str],

@@ -307,14 +307,14 @@ class LocalizeEngine:
         kept = {d["key"]: ex.Item.from_dict(d) for d in previous.get("strings", []) if d["key"] in used}
 
         literals = candidates = None
-        if ext == "py":
+        try:
+            literals = ex.index_literals(self.profile, code, ext)
+        except SyntaxError:
+            literals = None
+        if literals is not None:
             from ai.modules.localize import python_literals as pl
-            try:
-                literals = pl.index(code, list(self.profile.skip_calls) + self.profile.accessor_calls())
-                ignored = set(self.state["ignored"].get(rel, []))
-                candidates = [c for c in pl.candidates(literals, self.profile.skip_patterns) if c.source not in ignored]
-            except SyntaxError:
-                literals = candidates = None
+            ignored = set(self.state["ignored"].get(rel, []))
+            candidates = [c for c in pl.candidates(literals, self.profile.skip_patterns) if c.source not in ignored]
         no_candidates = (candidates is not None and not candidates) or not ex.has_candidates(code, ext)
         if self.profile.has_helper(code) and not injected and not force:
             entry.update(status="adopted")          # localized by hand
@@ -401,7 +401,7 @@ class LocalizeEngine:
             return self._finish_inject(rel, entry, dry_run)
         keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
 
-        result = inj.deterministic(self.profile, code, items, python=rel.endswith(".py"))
+        result = inj.deterministic(self.profile, code, items, ext=os.path.splitext(rel)[1].lstrip(".").lower())
         new_code, problems, skipped = result.code, [], []
         if result.leftovers:
             new_code, problems, skipped = self._inject_with_model(rel, new_code, result.leftovers)
@@ -418,6 +418,11 @@ class LocalizeEngine:
                                                      f"a/{rel}", f"b/{rel}"))
         if not dry_run:
             self.write(rel, new_code)
+            failure = self._check_after_inject()
+            if failure:
+                self.write(rel, code)               # the project must keep building: put it back
+                entry.update(status="error", error=failure)
+                return self._finish_inject(rel, entry, dry_run)
             entry["sha"] = _sha_text(new_code)
             # the remaining literals were seen by extract: the injected file is up to date for it
             extract_entry = self.state["extract"].get(rel)
@@ -425,6 +430,25 @@ class LocalizeEngine:
                 extract_entry["sha"] = entry["sha"]
             self._update_extraction_sha(rel, entry["sha"])
         return self._finish_inject(rel, entry, dry_run)
+
+    def _check_after_inject(self) -> Optional[str]:
+        """Runs the profile's ``checks.inject`` command (e.g. ``cargo check``) in the project;
+        why it failed (the end of its output), or None."""
+        command = self.profile.check_inject
+        if not command:
+            return None
+        import subprocess
+        try:
+            done = subprocess.run(command, shell=True, cwd=self.profile.project, capture_output=True,
+                                  text=True, timeout=900)
+        except subprocess.TimeoutExpired:
+            return f"'{command}' took too long"
+        if done.returncode == 0:
+            return None
+        output = (done.stderr or "") + (done.stdout or "")
+        lines = [line for line in output.splitlines() if line.strip()]
+        errors = [line for line in lines if "error" in line.lower()]
+        return f"'{command}' failed: " + " | ".join((errors or lines)[:6])[:600]
 
     def _update_extraction_sha(self, rel: str, sha: str) -> None:
         data = self.load_extraction(rel)
