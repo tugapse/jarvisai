@@ -357,3 +357,24 @@ def test_profile_namespaces(tmp_path):
     assert profile.namespace("modules/knowledge/__init__.py") == "modules.knowledge"
     assert profile.namespace("cli/__init__.py") == "cli.main"
     assert profile.catalog_path("cli.memory", "pt-PT") == os.path.join(str(tmp_path), "locales", "pt-PT", "cli", "memory.lang")
+
+
+def test_helper_goes_after_the_last_leading_import(tmp_path):
+    profile = _project(tmp_path)
+    code = ('import os\nimport sys\n\nsys.path.insert(0, "x")\n\nfrom pkg import thing\n\n'
+            'def run():\n    return _t("help.list")\n')
+    out = inj.insert_helper(profile, code, "cli.things")
+    assert out.index("sys.path.insert") < out.index("from pkg import thing") < out.index("def _t")
+    compile(out, "x.py", "exec")
+
+
+def test_helper_dependencies_are_not_localized(tmp_path):
+    profile = _project(tmp_path)
+    src = tmp_path / "src"
+    (src / "__init__.py").write_text("", encoding="utf-8")
+    (src / "loc.py").write_text("from src import util\n\ndef get(key):\n    from src import late\n", encoding="utf-8")
+    (src / "util.py").write_text("print('Hello there, user.')\n", encoding="utf-8")
+    (src / "late.py").write_text("print('Hello there, user.')\n", encoding="utf-8")
+    profile.helper_import = "from src.loc import get"
+    assert inj.helper_dependencies(profile) == {"__init__.py", "loc.py", "util.py"}
+    assert "util.py" not in LocalizeEngine(profile, llm_call=FakeModel()).scan()

@@ -12,9 +12,10 @@ Puts catalog lookups in the code.
 
 import ast
 import json
+import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from ai.modules.localize.extract import Item
 from ai.modules.localize.profile import LocaleProfile
@@ -77,20 +78,34 @@ def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
 # --------------------------------------------------------------------------- helper
 
 def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
-    """Adds the import and the lookup helper after the file's leading imports (Python)."""
+    """
+    Adds the import and the lookup helper after the file's last import that comes before the first
+    def or class, or before the first statement that already uses the accessor (Python). Code
+    between imports, like a sys.path change the later imports need, stays above the helper.
+    """
     if profile.has_helper(code) or not profile.helper_code:
         return code
     tree = ast.parse(code)
-    insert_at = 0
+    lines = code.splitlines(keepends=True)
+    accessor = profile.accessor_plain.split("{key}")[0]
+    insert_at = import_at = 0
     for index, node in enumerate(tree.body):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            insert_at = node.end_lineno
-        elif index == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            break
+        if accessor and accessor in "".join(lines[node.lineno - 1:node.end_lineno]):
+            break
+        if index == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
                 and isinstance(node.value.value, str):
             insert_at = node.end_lineno           # module docstring
-        else:
-            break
-    lines = code.splitlines(keepends=True)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            insert_at = import_at = node.end_lineno
+        elif any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(node)):
+            insert_at = node.end_lineno           # a try/if around imports
+    if profile.helper_import and profile.helper_import not in code and import_at and import_at < insert_at:
+        # the import joins the plain imports; the helper still goes after the try/if
+        lines.insert(import_at, profile.helper_import + "\n")
+        code = "".join(lines)
+        insert_at += 1
     head, rest = lines[:insert_at], lines[insert_at:]
     if head and not head[-1].endswith("\n"):
         head[-1] += "\n"
@@ -126,3 +141,66 @@ def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str])
     if unknown:
         return f"uses keys that are not in the catalog: {', '.join(unknown[:5])}"
     return None
+
+
+def helper_dependencies(profile) -> Set[str]:
+    """
+    Python only: the files (relative to the profile's src) that the helper's imports load at import
+    time, the helper's own module included. Such a file can't use the helper: importing it would
+    go round in a circle (the locale service needs it to start). Empty for other languages.
+    """
+    if "py" not in profile.ext:
+        return set()
+    root = profile.source_root
+    base = os.path.dirname(root)                  # where the top package (src's folder) is importable
+    found: Set[str] = set()
+
+    def module_files(module: str) -> List[str]:
+        files, parts = [], module.split(".")
+        for i in range(1, len(parts) + 1):        # importing a.b.c runs a/__init__ and a/b/__init__ first
+            stem = os.path.join(base, *parts[:i])
+            for candidate in (os.path.join(stem, "__init__.py"), stem + ".py"):
+                if os.path.isfile(candidate):
+                    files.append(candidate)
+                    break
+        return files
+
+    def top_level_imports(path: str) -> Iterable[str]:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+        except (OSError, SyntaxError, ValueError):
+            return
+        package = os.path.relpath(os.path.dirname(path), base).replace(os.sep, ".")
+        stack = list(tree.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue                              # runs later, not at import time
+            if isinstance(node, ast.Import):
+                yield from (a.name for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    parts = package.split(".")
+                    prefix = ".".join(parts[:len(parts) - node.level + 1])
+                    module = f"{prefix}.{node.module}" if node.module else prefix
+                else:
+                    module = node.module or ""
+                yield module
+                yield from (f"{module}.{a.name}" for a in node.names)   # submodules imported by name
+            else:
+                stack.extend(ast.iter_child_nodes(node))
+
+    todo = []
+    for line in (profile.helper_import or "").splitlines():
+        match = re.match(r"\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))", line)
+        if match:
+            todo.extend(module_files(match.group(1) or match.group(2)))
+    while todo:
+        path = os.path.abspath(todo.pop())
+        if path in found or not path.startswith(os.path.abspath(root) + os.sep):
+            continue
+        found.add(path)
+        for module in top_level_imports(path):
+            todo.extend(module_files(module))
+    return {os.path.relpath(p, root).replace(os.sep, "/") for p in found}

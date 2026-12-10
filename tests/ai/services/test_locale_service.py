@@ -170,3 +170,12 @@ def test_bad_format_never_raises(service):
 
 def test_multiline_values_keep_indentation_and_paragraphs(service):
     assert service.get("cli.x.help.block") == "Usage:\n  ai x list      list them\n\n  ai x show ID   show one"
+
+
+def test_placeholders_named_like_parameters(tmp_path):
+    lang = tmp_path / "en-EN"
+    lang.mkdir()
+    (lang / "x.lang").write_text("@[msg]\nModel {key} in {locale}\n", encoding="utf-8")
+    service = LocaleService(str(tmp_path))
+    service.load()
+    assert service.get("x.msg", key="a", locale="b") == "Model a in b"

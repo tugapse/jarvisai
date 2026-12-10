@@ -117,13 +117,15 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ files
     def scan(self) -> List[str]:
+        """The profile's files, minus those the helper depends on (see inj.helper_dependencies)."""
         root = self.profile.source_root
+        blocked = inj.helper_dependencies(self.profile)
         out = []
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
             for name in filenames:
                 rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
-                if self.profile.wanted(rel):
+                if self.profile.wanted(rel) and rel not in blocked:
                     out.append(rel)
         return sorted(out)
 
@@ -150,9 +152,12 @@ class LocalizeEngine:
     def plan(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
              force: bool = False) -> List[str]:
         if files:
-            wanted = [f.replace("\\", "/") for f in files]
-            known = set(self.scan())
-            return [f for f in wanted if f in known]
+            import fnmatch
+            patterns = [f.replace("\\", "/") for f in files]
+            selected = [rel for rel in self.scan() if any(rel == p or fnmatch.fnmatch(rel, p) for p in patterns)]
+            if step == "inject":
+                selected = [rel for rel in selected if self.status("extract", rel) == "ok"]
+            return selected
         mode = (mode or "changed").lower()
         if mode not in MODES:
             raise ValueError(f"unknown mode '{mode}' (use {', '.join(MODES)})")
