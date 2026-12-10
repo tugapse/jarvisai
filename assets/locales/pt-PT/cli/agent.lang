@@ -1,0 +1,35 @@
+// Ajuda do comando
+@[help.summary]
+Trabalhar com os agentes: chat, tarefa única ou retomar uma sessão
+
+@[help.description]
+Executa a pipeline de agentes nesta pasta.
+
+  ai agent                         chat interativo com agente
+  ai agent -m "Find the TODOs"     uma interação e sair
+  ai agent -t release/start        uma tarefa como primeira mensagem
+  ai agent --resume [ID]           continuar uma sessão guardada desta pasta
+  ai agent --pipeline small        outra pipeline
+
+// Grupos de argumentos
+@[group.agent]
+AGENTE
+
+// Opções da CLI
+@[options.resume]
+Retomar uma sessão desta pasta: escolher de uma lista ou indicar um id/prefixo
+
+@[options.pipeline]
+Pipeline a utilizar (predefinição: default)
+
+@[options.session_id]
+Iniciar ou continuar a sessão com este id
+
+@[options.full_access]
+Executar ferramentas sem pedir permissão (ativar um servidor MCP continua a pedir)
+
+@[options.no_share]
+Não partilhar este chat com o servidor JARVIS em execução aqui (a interface web não o consegue ver)
+
+@[options.knowledge]
+Pasta de conhecimento (JSON de componentes e/ou documentos Markdown); repetível, memorizada para esta pasta

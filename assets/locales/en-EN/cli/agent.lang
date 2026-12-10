@@ -1,0 +1,35 @@
+// Command help
+@[help.summary]
+Work with the agents: chat, one-shot task or resume a session
+
+@[help.description]
+Run the agent pipeline in this folder.
+
+  ai agent                         interactive agent chat
+  ai agent -m "Find the TODOs"     one turn, then exit
+  ai agent -t release/start        a task as the first message
+  ai agent --resume [ID]           continue a saved session of this folder
+  ai agent --pipeline small        another pipeline
+
+// Argument groups
+@[group.agent]
+AGENT
+
+// CLI options
+@[options.resume]
+Resume a session of this folder: pick from a list, or pass an id/prefix
+
+@[options.pipeline]
+Pipeline to use (default: default)
+
+@[options.session_id]
+Start or continue the session with this id
+
+@[options.full_access]
+Run tools without asking for permission (enabling an MCP server still asks)
+
+@[options.no_share]
+Do not share this chat with the JARVIS server running here (the web UI cannot see it)
+
+@[options.knowledge]
+Knowledge folder (component JSON and/or Markdown docs); repeatable, remembered for this folder
