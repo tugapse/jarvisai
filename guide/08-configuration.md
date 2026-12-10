@@ -203,6 +203,7 @@ that is already there keeps its value.
 |---------|---------|-------------|
 | `MODEL_CONFIG_NAME` | `default.json` *auto* | Model config to use (see [Where JARVIS looks](#where-jarvis-looks-for-each-thing)). |
 | `SYSTEM_PROMPT_FILE` | `default` *auto* | Chat system prompt. |
+| `LOCALE` | the machine's language | Interface language: `en-EN`, `pt-PT`, … (a folder in `assets/locales/`). Unset: the language of the machine (`LANGUAGE`/`LC_ALL`/`LC_MESSAGES`/`LANG`, or the Windows display language), else `en-EN`. A language without files uses another of the same language (`en-US` → `en-EN`), else `en-EN`. The `JARVIS_LOCALE` environment variable wins over this setting. |
 | `PATHS_SYSTEM_TEMPLATES` | `<root>/system/system-prompt` | Folder used by `--system` and `SYSTEM_PROMPT_FILE`. |
 | `PATHS_LOGS` | `<root>/logs` *auto* | Log folder. |
 | `PATHS_WORKSPACES` | `<root>/workspaces` *auto* | Workspaces folder. |

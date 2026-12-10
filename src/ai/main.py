@@ -11,8 +11,6 @@ import gc
 import re
 from pathlib import Path
 
-from ai.services.locale_service import LocaleService
-
 # Before any 'ai.' import: lets 'python <src>/ai/main.py' run without PYTHONPATH (the service does).
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -25,9 +23,6 @@ from ai.entities.model_enums import ModelType
 import ai.functions as func
 from ai.color import Color
 
-locale_service = LocaleService.get_instance()
-locale_service.set_locale("pt-PT")
-    
 
 def get_project_version() -> str:
     """

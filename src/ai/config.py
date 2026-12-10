@@ -25,6 +25,7 @@ class ProgramSetting(Enum):
     MODEL_CONFIG_NAME = "MODEL_CONFIG_NAME"
     ROOT_DIRECTORY = "ROOT_DIRECTORY"
     SYSTEM_PROMPT_FILE = "SYSTEM_PROMPT_FILE"
+    LOCALE = "LOCALE"  # Interface language, e.g. pt-PT (default: the machine's language; JARVIS_LOCALE env wins)
 
     PATHS_LOGS = "PATHS_LOGS"
     PATHS_SYSTEM_TEMPLATES = "PATHS_SYSTEM_TEMPLATES"
