@@ -41,19 +41,33 @@ def _key_used(profile: LocaleProfile, code: str, key: str) -> bool:
         profile.accessor_plain.split("{key}")[0] + key + "'" in code
 
 
-def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item]) -> InjectResult:
+def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], python: bool = False) -> InjectResult:
+    """
+    Replaces each item's exact source by its lookup. A source found more than once is replaced
+    everywhere only in Python, when every occurrence is a string literal the extraction could pick
+    (none inside a log call, a docstring or a longer literal): the same text gets the same key.
+    """
     result = InjectResult(code=code)
     # longest first: a short literal may be part of a longer one
     for item in sorted(items, key=lambda i: len(i.source), reverse=True):
         count = result.code.count(item.source)
-        if count == 1:
-            result.code = result.code.replace(item.source, lookup_expression(profile, item), 1)
+        if count == 1 or (count > 1 and python and _all_literals(profile, result.code, item.source, count)):
+            result.code = result.code.replace(item.source, lookup_expression(profile, item))
             result.applied.append(item.key)
         elif count == 0 and _key_used(profile, result.code, item.key):
             result.applied.append(item.key)       # done already (same key for two literals)
         else:
             result.leftovers.append(item)
     return result
+
+
+def _all_literals(profile: LocaleProfile, code: str, source: str, count: int) -> bool:
+    from ai.modules.localize import python_literals as pl
+    try:
+        literals = pl.index(code, profile.skip_calls)
+    except SyntaxError:
+        return False
+    return sum(1 for lit in literals if lit.source == source) == count
 
 
 def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
@@ -129,14 +143,16 @@ def used_keys(profile: LocaleProfile, code: str) -> List[str]:
     return re.findall(re.escape(prefix) + r"([A-Za-z0-9_.]+)[\"']", code)
 
 
-def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str]) -> Optional[str]:
-    """Why the injected code can't be written, or None."""
+def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str],
+               original: str = "") -> Optional[str]:
+    """Why the injected code can't be written, or None. Keys the original code already named
+    (an example in a docstring, say) are not checked."""
     if rel.endswith(".py"):
         try:
             compile(code, rel, "exec")
         except SyntaxError as e:
             return f"does not compile: {e.msg} (line {e.lineno})"
-    known = set(keys)
+    known = set(keys) | set(used_keys(profile, original))
     unknown = sorted({k for k in used_keys(profile, code) if k not in known})
     if unknown:
         return f"uses keys that are not in the catalog: {', '.join(unknown[:5])}"
@@ -204,3 +220,27 @@ def helper_dependencies(profile) -> Set[str]:
         for module in top_level_imports(path):
             todo.extend(module_files(module))
     return {os.path.relpath(p, root).replace(os.sep, "/") for p in found}
+
+
+def standalone_script(profile, code: str) -> bool:
+    """
+    Python: a file with a ``__main__`` block that imports nothing from the project (src's package,
+    or a relative import). It may run on its own, as a child process without the project on the
+    path: the helper's import would be its first dependency on the project, so it is left alone.
+    """
+    if "__main__" not in code:
+        return False
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return False
+    package = os.path.basename(os.path.normpath(profile.source_root))
+    has_main = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and (node.level or (node.module or "").split(".")[0] == package):
+            return False
+        if isinstance(node, ast.Import) and any(a.name.split(".")[0] == package for a in node.names):
+            return False
+        if isinstance(node, ast.Compare) and isinstance(node.left, ast.Name) and node.left.id == "__name__":
+            has_main = True
+    return has_main

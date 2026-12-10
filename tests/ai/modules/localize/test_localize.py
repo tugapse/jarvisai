@@ -378,3 +378,23 @@ def test_helper_dependencies_are_not_localized(tmp_path):
     profile.helper_import = "from src.loc import get"
     assert inj.helper_dependencies(profile) == {"__init__.py", "loc.py", "util.py"}
     assert "util.py" not in LocalizeEngine(profile, llm_call=FakeModel()).scan()
+
+
+def test_repeated_literal_is_replaced_everywhere_when_all_are_literals(tmp_path):
+    profile = _project(tmp_path)
+    profile.skip_calls = ["func.log"]
+    item = ex.Item(key="error.missing", text="Path is required.", source='"Path is required."', placeholders=[])
+    code = 'def a():\n    raise ValueError("Path is required.")\n\ndef b():\n    raise ValueError("Path is required.")\n'
+    out = inj.deterministic(profile, code, [item], python=True)
+    assert out.applied == ["error.missing"] and out.code.count('_t("error.missing")') == 2
+    logged = code + '\ndef c():\n    func.log("Path is required.")\n'
+    assert inj.deterministic(profile, logged, [item], python=True).leftovers == [item]
+
+
+def test_standalone_scripts_are_left_alone(tmp_path):
+    profile = _project(tmp_path)
+    script = 'import sys\n\ndef main():\n    print("Hello there, user.")\n\nif __name__ == "__main__":\n    main()\n'
+    assert inj.standalone_script(profile, script)
+    assert not inj.standalone_script(profile, "from src import x\n" + script)
+    assert not inj.standalone_script(profile, "from . import x\n" + script)
+    assert not inj.standalone_script(profile, 'print("Hello there, user.")\n')

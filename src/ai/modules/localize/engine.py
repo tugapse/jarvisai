@@ -117,7 +117,7 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ files
     def scan(self) -> List[str]:
-        """The profile's files, minus those the helper depends on (see inj.helper_dependencies)."""
+        """The profile's files, minus those the helper depends on and standalone scripts (see inject)."""
         root = self.profile.source_root
         blocked = inj.helper_dependencies(self.profile)
         out = []
@@ -126,6 +126,8 @@ class LocalizeEngine:
             for name in filenames:
                 rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
                 if self.profile.wanted(rel) and rel not in blocked:
+                    if name.endswith(".py") and inj.standalone_script(self.profile, _read_or_empty(os.path.join(dirpath, name))):
+                        continue
                     out.append(rel)
         return sorted(out)
 
@@ -368,12 +370,12 @@ class LocalizeEngine:
             return self._finish_inject(rel, entry, dry_run)
         keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
 
-        result = inj.deterministic(self.profile, code, items)
+        result = inj.deterministic(self.profile, code, items, python=rel.endswith(".py"))
         new_code, problems, skipped = result.code, [], []
         if result.leftovers:
             new_code, problems, skipped = self._inject_with_model(rel, new_code, result.leftovers)
         new_code = inj.insert_helper(self.profile, new_code, namespace) if new_code != code else new_code
-        error = inj.check_code(self.profile, new_code, rel, keys)
+        error = inj.check_code(self.profile, new_code, rel, keys, original=code)
         if error:
             entry.update(status="error", error=error)
             return self._finish_inject(rel, entry, dry_run)
