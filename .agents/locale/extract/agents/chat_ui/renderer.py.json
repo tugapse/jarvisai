@@ -1,0 +1,232 @@
+{
+ "file": "agents/chat_ui/renderer.py",
+ "namespace": "agents.chat_ui.renderer",
+ "sha": "24da23d91f9fcbeb79de68a133cdbe1bb0e36d299729e0d6c6d85cca557b3214",
+ "strings": [
+  {
+   "key": "error.exit_code",
+   "text": "exit code {result}",
+   "source": "f\"exit code {result['returncode']}\"",
+   "placeholders": {
+    "result": "result['returncode']"
+   }
+  },
+  {
+   "key": "status.pipeline_finished",
+   "text": "Pipeline execution finished.",
+   "source": "\"Pipeline execution finished.\""
+  },
+  {
+   "key": "status.turn_summary_stats",
+   "text": "{state} · {turn_steps} step{state1} · {state2} tokens",
+   "source": "f\"{format_duration(state.elapsed())} · {state.turn_steps} step{'s' if state.turn_steps != 1 else ''} · {format_tokens(state.turn_tokens)} tokens\"",
+   "placeholders": {
+    "state": "format_duration(state.elapsed())",
+    "turn_steps": "state.turn_steps",
+    "state1": "'s' if state.turn_steps != 1 else ''",
+    "state2": "format_tokens(state.turn_tokens)"
+   }
+  },
+  {
+   "key": "error.interrupted",
+   "text": "✗ Interrupted",
+   "source": "\"✗ Interrupted\""
+  },
+  {
+   "key": "status.waiting_for_reply",
+   "text": "? Waiting for your reply",
+   "source": "\"? Waiting for your reply\""
+  },
+  {
+   "key": "error.turn_ended_with_error",
+   "text": "✗ Turn ended with an error",
+   "source": "\"✗ Turn ended with an error\""
+  },
+  {
+   "key": "error.model_api_unavailable",
+   "text": "✗ Model API unavailable",
+   "source": "\"✗ Model API unavailable\""
+  },
+  {
+   "key": "error.iteration_budget_exhausted",
+   "text": "✗ Iteration budget exhausted",
+   "source": "\"✗ Iteration budget exhausted\""
+  },
+  {
+   "key": "status.turn_summary_done",
+   "text": "✓ Done in",
+   "source": "\"✓ Done in\""
+  },
+  {
+   "key": "help.jarvis_agent_title",
+   "text": "{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}agent{RESET}",
+   "source": "f\" {TerminalUI.PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}agent{RESET} \"",
+   "placeholders": {
+    "PRIMARY": "TerminalUI.PRIMARY",
+    "RESET": "RESET",
+    "BOLD": "BOLD",
+    "GREY": "GREY"
+   },
+   "lead": " ",
+   "trail": " "
+  },
+  {
+   "key": "help.banner_hint",
+   "text": "{GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}",
+   "source": "f\"  {GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.interrupting",
+   "text": "Interrupting…",
+   "source": "\"Interrupting…\""
+  },
+  {
+   "key": "status.iteration_progress",
+   "text": "step {iteration}/{max_iterations}",
+   "source": "f\"step {state.iteration}/{state.max_iterations}\"",
+   "placeholders": {
+    "iteration": "state.iteration",
+    "max_iterations": "state.max_iterations"
+   }
+  },
+  {
+   "key": "status.interrupt_prompt",
+   "text": "esc to interrupt",
+   "source": "\"esc to interrupt\""
+  },
+  {
+   "key": "status.queued_items",
+   "text": "{GREY}queued: {state}{state1}{RESET}",
+   "source": "f\"\\n  {GREY}queued: {_truncate(state.queued[0], 80)}{' (+' + str(len(state.queued) - 1) + ')' if len(state.queued) > 1 else ''}{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "state": "_truncate(state.queued[0], 80)",
+    "state1": "' (+' + str(len(state.queued) - 1) + ')' if len(state.queued) > 1 else ''",
+    "RESET": "RESET"
+   },
+   "lead": "\n  "
+  },
+  {
+   "key": "status.no_model_selected",
+   "text": "no model",
+   "source": "\"no model\""
+  },
+  {
+   "key": "help.status_bar_hint",
+   "text": "/help · ctrl+j newline · ctrl+c exit",
+   "source": "\"/help · ctrl+j newline · ctrl+c exit\""
+  },
+  {
+   "key": "status.resumed_session_header",
+   "text": "{GREY}── resumed session {session_id}{request} ──{RESET}",
+   "source": "f\"\\n{GREY}── resumed session {session_id[:8]}{(' · ' + _truncate(request, 60)) if request else ''} ──{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "session_id": "session_id[:8]",
+    "request": "(' · ' + _truncate(request, 60)) if request else ''",
+    "RESET": "RESET"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.no_messages_in_history",
+   "text": "{GREY}  (no messages to show){RESET}",
+   "source": "f\"{GREY}  (no messages to show){RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "status.end_of_history",
+   "text": "{GREY}── end of history ──{RESET}",
+   "source": "f\"\\n{GREY}── end of history ──{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "permission.always_allowed_label",
+   "text": "{GREEN}a{RESET} always {GREY}({scope}){RESET}",
+   "source": "f\"   {GREEN}a{RESET} always {GREY}({_display_path(scope)}){RESET}\"",
+   "placeholders": {
+    "GREEN": "GREEN",
+    "RESET": "RESET",
+    "GREY": "GREY",
+    "scope": "_display_path(scope)"
+   },
+   "lead": "   "
+  },
+  {
+   "key": "permission.allow_deny_choices",
+   "text": "{GREEN}y{RESET} allow{always}   {RED}n{RESET} deny{keys}",
+   "source": "f\"  {GREEN}y{RESET} allow{always}   {RED}n{RESET} deny\" + (f\" {GREY}(esc){RESET}\" if keys else \"\")",
+   "placeholders": {
+    "GREEN": "GREEN",
+    "RESET": "RESET",
+    "always": "always",
+    "RED": "RED",
+    "keys": "f\" {GREY}(esc){RESET}\" if keys else \"\""
+   },
+   "lead": "  "
+  },
+  {
+   "key": "permission.choice_allow",
+   "text": "Allow",
+   "source": "\"Allow\""
+  },
+  {
+   "key": "permission.choice_always",
+   "text": "Always · {scope}",
+   "source": "f\"Always · {_truncate(_display_path(scope), 40)}\"",
+   "placeholders": {
+    "scope": "_truncate(_display_path(scope), 40)"
+   }
+  },
+  {
+   "key": "permission.choice_deny",
+   "text": "Deny",
+   "source": "\"Deny\""
+  },
+  {
+   "key": "permission.required_title",
+   "text": "{warn}{BOLD}⚠ Permission required{RESET}",
+   "source": "f\" {warn}{BOLD}⚠ Permission required{RESET} \"",
+   "placeholders": {
+    "warn": "warn",
+    "BOLD": "BOLD",
+    "RESET": "RESET"
+   },
+   "lead": " ",
+   "trail": " "
+  },
+  {
+   "key": "permission.selection_hint",
+   "text": "{GREY}←/→ choose · enter confirm · esc deny{RESET}",
+   "source": "f\"  {GREY}←/→ choose · enter confirm · esc deny{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "permission.always_allowed_transcript",
+   "text": "{GREY}✓ always allowed: {scope}{RESET}",
+   "source": "f\"  {GREY}✓ always allowed: {_display_path(scope)}{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "scope": "_display_path(scope)",
+    "RESET": "RESET"
+   },
+   "lead": "  "
+  }
+ ]
+}

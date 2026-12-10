@@ -1,0 +1,20 @@
+@[error.program_not_initialized]
+ProgramConfig not initialized. Call load() first.
+
+@[error.config_write_failed]
+Could not write {values} to {filename}: {e}
+
+@[error.config_save_failed]
+Error saving configuration: {e}
+
+@[warn.user_dir_not_specified]
+User directory not specified for template copy.
+
+@[warn.templates_dir_not_found]
+Source templates directory not found: {project_root_templates_dir}. Skipping template copy.
+
+@[error.template_copy_failed]
+Error copying templates: {e}
+
+@[error.system_template_update_failed]
+Error updating system templates: {e}

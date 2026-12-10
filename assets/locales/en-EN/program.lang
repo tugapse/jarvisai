@@ -1,0 +1,30 @@
+@[error.llm_not_initialized]
+LLM not initialized
+
+@[status.tool_called]
+Using tool: {name} Args: {args}
+
+@[error.user_denied_execution]
+User denied execution.
+
+@[label.permission_request_action]
+Action: {name}
+Args: {args}
+
+@[question.permission_prompt]
+{CYAN}Proceed? (y/n): {RESET}
+
+@[warn.agent_step_limit_reached]
+SYSTEM WARNING: Autonomous loop has reached {step_count} steps. If you haven't found a solution, summarize your progress and ask the user for guidance.
+
+@[error.agent_execution_failed]
+Agent execution failed: {e}
+
+@[error.llm_not_initialized_on_run]
+LLM failed to initialize. Cannot start chat loop.
+
+@[error.llm_shutdown_failed]
+Program: Error during LLM shutdown: {e}
+
+@[label.chat_mode_description]
+chat · /agent runs a task

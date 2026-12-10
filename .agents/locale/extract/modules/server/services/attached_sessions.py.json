@@ -1,0 +1,61 @@
+{
+ "file": "modules/server/services/attached_sessions.py",
+ "namespace": "modules.server.services.attached_sessions",
+ "sha": "0452d31828f0a7175d57a3e8c48d09fcf83f5d35990f3c0d359cbe3e4fc131fa",
+ "strings": [
+  {
+   "key": "error.session_not_found",
+   "text": "Attached session '{attach_id}' not found.",
+   "source": "f\"Attached session '{attach_id}' not found.\"",
+   "placeholders": {
+    "attach_id": "attach_id"
+   }
+  },
+  {
+   "key": "error.missing_session_info",
+   "text": "session_id and cwd are required.",
+   "source": "\"session_id and cwd are required.\""
+  },
+  {
+   "key": "error.too_many_events",
+   "text": "At most {MAX_BATCH} events per push.",
+   "source": "f\"At most {MAX_BATCH} events per push.\"",
+   "placeholders": {
+    "MAX_BATCH": "MAX_BATCH"
+   }
+  },
+  {
+   "key": "error.send_message_empty",
+   "text": "Send a message.",
+   "source": "\"Send a message.\""
+  },
+  {
+   "key": "error.session_busy",
+   "text": "The terminal session is busy; wait for the turn to end or cancel it.",
+   "source": "\"The terminal session is busy; wait for the turn to end or cancel it.\""
+  },
+  {
+   "key": "error.permission_request_not_found",
+   "text": "Permission request '{request_id}' not found.",
+   "source": "f\"Permission request '{request_id}' not found.\"",
+   "placeholders": {
+    "request_id": "request_id"
+   }
+  },
+  {
+   "key": "error.invalid_decision",
+   "text": "decision must be yes, no or always.",
+   "source": "\"decision must be yes, no or always.\""
+  },
+  {
+   "key": "error.totp_required",
+   "text": "This tool needs an authenticator code (totp).",
+   "source": "\"This tool needs an authenticator code (totp).\""
+  },
+  {
+   "key": "error.invalid_totp",
+   "text": "Wrong or already used authenticator code.",
+   "source": "\"Wrong or already used authenticator code.\""
+  }
+ ]
+}

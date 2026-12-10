@@ -1,0 +1,32 @@
+{
+ "file": "modules/voice/speech_bridge.py",
+ "namespace": "modules.voice.speech_bridge",
+ "sha": "9b37c415b63d3c647ae7a5058661fdb979010d72090c9d49c372b5757ce88521",
+ "strings": [
+  {
+   "key": "label.code_announcement_1",
+   "text": "I've updated the console with the code.",
+   "source": "\"I've updated the console with the code.\""
+  },
+  {
+   "key": "label.code_announcement_2",
+   "text": "Technical details are on screen.",
+   "source": "\"Technical details are on screen.\""
+  },
+  {
+   "key": "label.code_announcement_3",
+   "text": "Displaying the script now.",
+   "source": "\"Displaying the script now.\""
+  },
+  {
+   "key": "label.code_announcement_4",
+   "text": "Visualizing the logic for you.",
+   "source": "\"Visualizing the logic for you.\""
+  },
+  {
+   "key": "label.code_announcement_5",
+   "text": "The data is on your monitor.",
+   "source": "\"The data is on your monitor.\""
+  }
+ ]
+}

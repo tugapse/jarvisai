@@ -1,0 +1,220 @@
+{
+ "file": "cli/sprite.py",
+ "namespace": "cli.sprite",
+ "sha": "ef0dc1cae7947e123160e61abe9cef1e9ad52fd47b04790e932956fccc909d6e",
+ "strings": [
+  {
+   "key": "help.sprite",
+   "text": "Generate pixel-art sprite tables, walk sheets or single sprites",
+   "source": "\"Generate pixel-art sprite tables, walk sheets or single sprites\""
+  },
+  {
+   "key": "description.sprite",
+   "text": "The Brain Server draws the sprite (FLUX.2 klein with a pixel-art LoRA); this machine turns\nit into real pixel art: k-centroid downscale to the art's pixel grid, transparent background,\nreduced palette, and an Aseprite-style JSON with the frames and animations (Godot, Unity...).\n\n  ai sprite \"a knight in metal armor with a red plume\"         4-direction walk sheet (4x4 frames of 32x32)\n  ai sprite \"a witch\" --ref witch.png                         the same, for the character in an image\n  ai sprite \"a slime monster\" --single --pixels 64            one 64x64 sprite\n  ai sprite \"a knight\" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png\n\n  ai sprite \"a young warrior with a sword\" --table             side-view table: idle, run, attack, jump\n  ai sprite \"a warrior\" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120\n  ai sprite \"my hero\" --table --ref hero.png                   the table for the character in an image\n\nWalk sheet rows: walk down + arms up, walk left + jump left, walk right + jump right, walk up + lying.\nTable: a base character is drawn first (or --ref), then every frame of every action from it, one pose\nper image (4 per action, ~6 s each); frames share one scale, ground line and palette. Actions:\nidle, walk, run, attack, jump, hurt, die. --mirror adds the rows facing left (tags <action>_left).",
+   "source": "\"\"\"The Brain Server draws the sprite (FLUX.2 klein with a pixel-art LoRA); this machine turns\nit into real pixel art: k-centroid downscale to the art's pixel grid, transparent background,\nreduced palette, and an Aseprite-style JSON with the frames and animations (Godot, Unity...).\n\n  ai sprite \"a knight in metal armor with a red plume\"         4-direction walk sheet (4x4 frames of 32x32)\n  ai sprite \"a witch\" --ref witch.png                         the same, for the character in an image\n  ai sprite \"a slime monster\" --single --pixels 64            one 64x64 sprite\n  ai sprite \"a knight\" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png\n\n  ai sprite \"a young warrior with a sword\" --table             side-view table: idle, run, attack, jump\n  ai sprite \"a warrior\" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120\n  ai sprite \"my hero\" --table --ref hero.png                   the table for the character in an image\n\nWalk sheet rows: walk down + arms up, walk left + jump left, walk right + jump right, walk up + lying.\nTable: a base character is drawn first (or --ref), then every frame of every action from it, one pose\nper image (4 per action, ~6 s each); frames share one scale, ground line and palette. Actions:\nidle, walk, run, attack, jump, hurt, die. --mirror adds the rows facing left (tags <action>_left).\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "question.sprite_prompt",
+   "text": "The character (or object, with --single)",
+   "source": "\"The character (or object, with --single)\""
+  },
+  {
+   "key": "label.output",
+   "text": "Output base name (default: from the description); writes BASE.png, BASE.json, BASE@Nx.png and BASE-raw.png",
+   "source": "\"Output base name (default: from the description); writes BASE.png, BASE.json, \"\n                             \"BASE@Nx.png and BASE-raw.png\""
+  },
+  {
+   "key": "help.sprite_single",
+   "text": "One sprite instead of a walk sheet",
+   "source": "\"One sprite instead of a walk sheet\""
+  },
+  {
+   "key": "help.sprite_table",
+   "text": "Side-view sprite table: one row per action (see --actions)",
+   "source": "\"Side-view sprite table: one row per action (see --actions)\""
+  },
+  {
+   "key": "help.sprite_actions",
+   "text": "Table actions, comma separated (default idle,run,attack,jump)",
+   "source": "\"Table actions, comma separated (default idle,run,attack,jump)\""
+  },
+  {
+   "key": "help.sprite_cell",
+   "text": "Table frame size (default 128)",
+   "source": "\"Table frame size (default 128)\""
+  },
+  {
+   "key": "help.sprite_height",
+   "text": "Table: standing character height in pixels (default 100)",
+   "source": "\"Table: standing character height in pixels (default 100)\""
+  },
+  {
+   "key": "help.sprite_mirror",
+   "text": "Table: add the rows facing left",
+   "source": "\"Table: add the rows facing left\""
+  },
+  {
+   "key": "help.sprite_ref",
+   "text": "Reference image of the character (walk sheet or table)",
+   "source": "\"Reference image of the character (walk sheet or table)\""
+  },
+  {
+   "key": "help.sprite_pixels",
+   "text": "Single sprite size in art pixels (default 64)",
+   "source": "\"Single sprite size in art pixels (default 64)\""
+  },
+  {
+   "key": "help.sprite_palette",
+   "text": "Maximum colours (default 24; 0 keeps them all)",
+   "source": "\"Maximum colours (default 24; 0 keeps them all)\""
+  },
+  {
+   "key": "help.sprite_preview",
+   "text": "Also write an N-times enlarged preview (default 4; 0 for none)",
+   "source": "\"Also write an N-times enlarged preview (default 4; 0 for none)\""
+  },
+  {
+   "key": "help.sprite_tolerance",
+   "text": "How close to the background colour a pixel must be to turn transparent (default 48)",
+   "source": "\"How close to the background colour a pixel must be to turn transparent (default 48)\""
+  },
+  {
+   "key": "help.sprite_seed",
+   "text": "Seed, for repeatable results",
+   "source": "\"Seed, for repeatable results\""
+  },
+  {
+   "key": "help.sprite_steps",
+   "text": "Sampling steps (default: the model's)",
+   "source": "\"Sampling steps (default: the model's)\""
+  },
+  {
+   "key": "help.sprite_model",
+   "text": "Image model config to use instead",
+   "source": "\"Image model config to use instead\""
+  },
+  {
+   "key": "help.sprite_force",
+   "text": "Cancel what the chat model is doing instead of waiting for it",
+   "source": "\"Cancel what the chat model is doing instead of waiting for it\""
+  },
+  {
+   "key": "help.sprite_server",
+   "text": "Server to use: a local server's port, or any server's URL",
+   "source": "\"Server to use: a local server's port, or any server's URL\""
+  },
+  {
+   "key": "prompt.table_base",
+   "text": "pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle facing right, game asset, plain flat white background",
+   "source": "\"pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle \"\n                     \"facing right, game asset, plain flat white background\""
+  },
+  {
+   "key": "prompt.table_frame",
+   "text": "pixel art sprite, the same character from the image, same outfit, same colours, same weapon, same proportions, {pose}, side view facing right, full body, game asset, plain flat white background",
+   "source": "\"pixel art sprite, the same character from the image, same outfit, same colours, same weapon, \"\n                      \"same proportions, {pose}, side view facing right, full body, game asset, plain flat white background\""
+  },
+  {
+   "key": "error.unknown_action",
+   "text": "Unknown action(s) {unknown}; use: {ACTIONS}.",
+   "source": "f\"Unknown action(s) {', '.join(unknown) or '(none)'}; use: {', '.join(ACTIONS)}.\"",
+   "placeholders": {
+    "unknown": "', '.join(unknown) or '(none)'",
+    "ACTIONS": "', '.join(ACTIONS)"
+   }
+  },
+  {
+   "key": "status.drawing_base",
+   "text": "Drawing the base character (the first image also loads the model)...",
+   "source": "\"Drawing the base character (the first image also loads the model)...\""
+  },
+  {
+   "key": "status.frame_name",
+   "text": "{action}-{index}.png",
+   "source": "f\"{action}-{index}.png\"",
+   "placeholders": {
+    "action": "action",
+    "index": "index"
+   }
+  },
+  {
+   "key": "label.preview_filename",
+   "text": "{base}@{preview}x.png",
+   "source": "f\"{base}@{preview}x.png\"",
+   "placeholders": {
+    "base": "base",
+    "preview": "preview"
+   }
+  },
+  {
+   "key": "error.cannot_read_ref",
+   "text": "Cannot read {sprite_ref}: {e}",
+   "source": "f\"Cannot read {args.sprite_ref}: {e}\"",
+   "placeholders": {
+    "sprite_ref": "args.sprite_ref",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.table_on_endpoint",
+   "text": "Sprite table on {endpoint}: {args}",
+   "source": "f\"Sprite table on {endpoint}: {', '.join(table_actions(args.sprite_actions))}\"",
+   "placeholders": {
+    "endpoint": "endpoint",
+    "args": "', '.join(table_actions(args.sprite_actions))"
+   }
+  },
+  {
+   "key": "status.saved_files",
+   "text": "{GREEN}Saved {written}{RESET}",
+   "source": "f\"{Color.GREEN}Saved {', '.join(written)}{Color.RESET}\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "written": "', '.join(written)",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.table_summary",
+   "text": "{DIM}table {sheet}x{sheet1} · {rows} rows x {cols} frames of {sprite_cell}x{sprite_cell} · {sheet2} colours · generate {seconds:.0f}s{RESET}",
+   "source": "f\"{Color.DIM}table {sheet.size[0]}x{sheet.size[1]} · {layout.rows} rows x {layout.cols} frames of \"\n                 f\"{args.sprite_cell}x{args.sprite_cell} · {sprites.count_colors(sheet)} colours · \"\n                 f\"generate {seconds:.0f}s{Color.RESET}\"",
+   "placeholders": {
+    "DIM": "Color.DIM",
+    "sheet": "sheet.size[0]",
+    "sheet1": "sheet.size[1]",
+    "rows": "layout.rows",
+    "cols": "layout.cols",
+    "sprite_cell": "args.sprite_cell",
+    "sheet2": "sprites.count_colors(sheet)",
+    "seconds": "seconds",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.drawing_single",
+   "text": "Drawing on {endpoint} (the first sprite also loads the model)...",
+   "source": "f\"Drawing on {endpoint} (the first sprite also loads the model)...\"",
+   "placeholders": {
+    "endpoint": "endpoint"
+   }
+  },
+  {
+   "key": "status.single_summary",
+   "text": "{DIM}{result} · seed {result1} · sheet {sheet}x{sheet1} · {layout} frame(s) of {fw}x{fh} · {sheet2} colours · total {start:.1f}s{RESET}",
+   "source": "f\"{Color.DIM}{result.get('model')} · seed {result['data'][0].get('seed')} · sheet {sheet.size[0]}x{sheet.size[1]} · \"\n             f\"{layout.rows * layout.cols} frame(s) of {fw}x{fh} · {sprites.count_colors(sheet)} colours · \"\n             f\"total {time.time() - start:.1f}s{Color.RESET}\"",
+   "placeholders": {
+    "DIM": "Color.DIM",
+    "result": "result.get('model')",
+    "result1": "result['data'][0].get('seed')",
+    "sheet": "sheet.size[0]",
+    "sheet1": "sheet.size[1]",
+    "layout": "layout.rows * layout.cols",
+    "fw": "fw",
+    "fh": "fh",
+    "sheet2": "sprites.count_colors(sheet)",
+    "start": "time.time() - start",
+    "RESET": "Color.RESET"
+   }
+  }
+ ]
+}

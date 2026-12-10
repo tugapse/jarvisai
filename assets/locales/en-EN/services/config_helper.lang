@@ -1,0 +1,5 @@
+@[error.system_prompt_not_found]
+System prompt '{system}' not found: {filepath}
+
+@[error.system_prompt_file_not_found]
+System prompt file not found: {filepath}

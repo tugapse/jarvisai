@@ -1,0 +1,30 @@
+{
+ "file": "modules/localize/translate.py",
+ "namespace": "modules.localize.translate",
+ "sha": "ea14704e39183354df7f4bd74f2a3c28a691c921d02cdc016c0d9beca318a385",
+ "strings": [
+  {
+   "key": "error.placeholders_differ",
+   "text": "placeholders differ: {src_fields} -> {tr_fields}",
+   "source": "f\"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}\"",
+   "placeholders": {
+    "src_fields": "sorted(set(src_fields))",
+    "tr_fields": "sorted(set(tr_fields or []))"
+   }
+  },
+  {
+   "key": "error.formatting_tokens_differ",
+   "text": "formatting tokens differ",
+   "source": "\"formatting tokens differ\""
+  },
+  {
+   "key": "error.line_count_mismatch",
+   "text": "{source} lines became {translation}",
+   "source": "f\"{source.count(chr(10)) + 1} lines became {translation.count(chr(10)) + 1}\"",
+   "placeholders": {
+    "source": "source.count(chr(10)) + 1",
+    "translation": "translation.count(chr(10)) + 1"
+   }
+  }
+ ]
+}

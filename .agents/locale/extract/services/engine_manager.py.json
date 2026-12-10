@@ -1,0 +1,93 @@
+{
+ "file": "services/engine_manager.py",
+ "namespace": "services.engine_manager",
+ "sha": "56d7e709c3c7eebcc9e1236f5c8300d22dacdf8b57a6b68ec33317b62b3ebd00",
+ "strings": [
+  {
+   "key": "error.config_file_not_found",
+   "text": "Model configuration file '{filepath}' not found.",
+   "source": "f\"Model configuration file '{filepath}' not found.\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "error.invalid_json",
+   "text": "Invalid JSON in '{filepath}'. Please check its format. Error: {e}",
+   "source": "f\"Invalid JSON in '{filepath}'. Please check its format. Error: {e}\"",
+   "placeholders": {
+    "filepath": "filepath",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.invalid_json_format",
+   "text": "Invalid JSON in '{filepath}'",
+   "source": "f\"Invalid JSON in '{filepath}'\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "error.load_config_failed",
+   "text": "Failed to load model config from {filepath}: {e}",
+   "source": "f\"Failed to load model config from {filepath}: {e}\"",
+   "placeholders": {
+    "filepath": "filepath",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.save_config_failed",
+   "text": "Failed to save model config to {filepath}: {e}",
+   "source": "f\"Failed to save model config to {filepath}: {e}\"",
+   "placeholders": {
+    "filepath": "filepath",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.config_missing_fields",
+   "text": "Invalid model configuration: missing 'model_name' or 'model_type'.",
+   "source": "\"Invalid model configuration: missing 'model_name' or 'model_type'.\""
+  },
+  {
+   "key": "error.config_unknown_type",
+   "text": "Invalid model configuration: unknown 'model_type'.",
+   "source": "\"Invalid model configuration: unknown 'model_type'.\""
+  },
+  {
+   "key": "warn.engine_not_installed",
+   "text": "The engine for {YELLOW}{value1}{RESET} is not installed.\nRun '{CYAN}ai install{RESET}' to configure it.",
+   "source": "f\"The engine for {Color.YELLOW}{model_type.value}{Color.RESET} is not installed.\\n\"\n                f\"Run '{Color.CYAN}ai install{Color.RESET}' to configure it.\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "value1": "model_type.value",
+    "RESET": "Color.RESET",
+    "CYAN": "Color.CYAN"
+   }
+  },
+  {
+   "key": "error.engine_not_installed",
+   "text": "engine not installed: {value1}",
+   "source": "f\"engine not installed: {model_type.value}\"",
+   "placeholders": {
+    "value1": "model_type.value"
+   }
+  },
+  {
+   "key": "error.model_instantiation_failed",
+   "text": "Failed to instantiate model '{model_name}': {e}",
+   "source": "f\"Failed to instantiate model '{model_name}': {e}\"",
+   "placeholders": {
+    "model_name": "model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.gguf_filename_missing",
+   "text": "Invalid model configuration: missing 'gguf_filename'.",
+   "source": "\"Invalid model configuration: missing 'gguf_filename'.\""
+  }
+ ]
+}

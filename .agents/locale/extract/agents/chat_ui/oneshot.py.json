@@ -1,0 +1,73 @@
+{
+ "file": "agents/chat_ui/oneshot.py",
+ "namespace": "agents.chat_ui.oneshot",
+ "sha": "c490f916db0e09f4ad11a962b85dbecc39485a0c6f5bfea5eb2c641ac063154d",
+ "strings": [
+  {
+   "key": "status.auto_reply_message",
+   "text": "{GREY}  › {auto_reply}  (oneshot_auto_reply){RESET}",
+   "source": "f\"{R.GREY}  › {self.auto_reply}  (oneshot_auto_reply){R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "auto_reply": "self.auto_reply",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.prompt_continuation_message",
+   "text": "{GREY}  reply to continue, Ctrl+C to finish{RESET}",
+   "source": "f\"{R.GREY}  reply to continue, Ctrl+C to finish{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "error.permission_denied_no_tty",
+   "text": "{RED}denied: no terminal to ask for permission{RESET}",
+   "source": "f\"  {R.RED}denied: no terminal to ask for permission{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.prompt_preview_truncated",
+   "text": "… (+{MAX_PROMPT_LINES} lines)",
+   "source": "f\"… (+{len(lines) - MAX_PROMPT_LINES} lines)\"",
+   "placeholders": {
+    "MAX_PROMPT_LINES": "len(lines) - MAX_PROMPT_LINES"
+   }
+  },
+  {
+   "key": "status.full_access_warning",
+   "text": "{RED}  full access: tools run without asking for permission{RESET}",
+   "source": "f\"{R.RED}  full access: tools run without asking for permission{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.resume_hint_approve",
+   "text": "{GREY}  approve and continue: {resume}{RESET}",
+   "source": "f\"{R.GREY}  approve and continue: {resume}{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "resume": "resume",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.resume_hint_continue",
+   "text": "{GREY}  continue: {resume} --msg \"...\"{RESET}",
+   "source": "f\"{R.GREY}  continue: {resume} --msg \\\"...\\\"{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "resume": "resume",
+    "RESET": "R.RESET"
+   }
+  }
+ ]
+}

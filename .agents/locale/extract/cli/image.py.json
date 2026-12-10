@@ -1,0 +1,163 @@
+{
+ "file": "cli/image.py",
+ "namespace": "cli.image",
+ "sha": "b769bf8a1485c70f334a653d3ce2c4a8b721e48bf6a46a29739fc46895ea988c",
+ "strings": [
+  {
+   "key": "help.image_generate",
+   "text": "Generate images with the Brain Server's image models",
+   "source": "\"Generate images with the Brain Server's image models\""
+  },
+  {
+   "key": "help.image_description",
+   "text": "Sends the prompt to a JARVIS server: the one running on this machine (a relay forwards\nit to its Brain Server), or the one given with --server. The image model takes the GPU from the\nchat model while it works; the next chat request swaps them back.\n\n  ai image \"a red fox in the snow\"                    image-<time>.png in this folder\n  ai image \"a red fox\" -o fox.png --size 768x1024 --seed 42\n  ai image \"a red fox\" --model images/flux2-klein-4b -n 2\n  ai image \"a red fox\" --server http://server-x:9999\n  ai image --list                                     the image models",
+   "source": "\"\"\"Sends the prompt to a JARVIS server: the one running on this machine (a relay forwards\nit to its Brain Server), or the one given with --server. The image model takes the GPU from the\nchat model while it works; the next chat request swaps them back.\n\n  ai image \"a red fox in the snow\"                    image-<time>.png in this folder\n  ai image \"a red fox\" -o fox.png --size 768x1024 --seed 42\n  ai image \"a red fox\" --model images/flux2-klein-4b -n 2\n  ai image \"a red fox\" --server http://server-x:9999\n  ai image --list                                     the image models\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "label.prompt",
+   "text": "What to draw",
+   "source": "\"What to draw\""
+  },
+  {
+   "key": "label.output",
+   "text": "Output PNG (default image-<time>.png; -1, -2... are added for -n > 1)",
+   "source": "\"Output PNG (default image-<time>.png; -1, -2... are added for -n > 1)\""
+  },
+  {
+   "key": "label.model",
+   "text": "Image model config (see --list)",
+   "source": "\"Image model config (see --list)\""
+  },
+  {
+   "key": "label.size",
+   "text": "Image size, e.g. 1024x1024",
+   "source": "\"Image size, e.g. 1024x1024\""
+  },
+  {
+   "key": "label.steps",
+   "text": "Sampling steps (default: the model's)",
+   "source": "\"Sampling steps (default: the model's)\""
+  },
+  {
+   "key": "label.cfg_scale",
+   "text": "CFG scale (default: the model's)",
+   "source": "\"CFG scale (default: the model's)\""
+  },
+  {
+   "key": "label.seed",
+   "text": "Seed, for repeatable images",
+   "source": "\"Seed, for repeatable images\""
+  },
+  {
+   "key": "label.negative_prompt",
+   "text": "Negative prompt",
+   "source": "\"Negative prompt\""
+  },
+  {
+   "key": "label.image_count",
+   "text": "How many images (1-4)",
+   "source": "\"How many images (1-4)\""
+  },
+  {
+   "key": "label.force",
+   "text": "Cancel what the chat model is doing instead of waiting for it",
+   "source": "\"Cancel what the chat model is doing instead of waiting for it\""
+  },
+  {
+   "key": "label.list_models",
+   "text": "List the image models",
+   "source": "\"List the image models\""
+  },
+  {
+   "key": "label.server",
+   "text": "Server to use: a local server's port, or any server's URL",
+   "source": "\"Server to use: a local server's port, or any server's URL\""
+  },
+  {
+   "key": "error.server_connection_issue",
+   "text": "{e} Or name one with --server http://HOST:9999.",
+   "source": "f\"{e} Or name one with --server http://HOST:9999.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.default_output_name",
+   "text": "image-{stamp}.png",
+   "source": "f\"image-{stamp}.png\"",
+   "placeholders": {
+    "stamp": "stamp"
+   }
+  },
+  {
+   "key": "error.network_timeout",
+   "text": "{url} is not answering: {e}",
+   "source": "f\"{url} is not answering: {e}\"",
+   "placeholders": {
+    "url": "url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.no_image_generation_support",
+   "text": "this server has no image generation (update it)",
+   "source": "\"this server has no image generation (update it)\""
+  },
+  {
+   "key": "status.no_models_found",
+   "text": "No image models on {endpoint}.",
+   "source": "f\"No image models on {endpoint}.\"",
+   "placeholders": {
+    "endpoint": "endpoint"
+   }
+  },
+  {
+   "key": "error.missing_prompt",
+   "text": "Give a prompt: ai image \"a red fox in the snow\"",
+   "source": "'Give a prompt: ai image \"a red fox in the snow\"'"
+  },
+  {
+   "key": "status.image_saved",
+   "text": "{GREEN}Saved {path}{RESET}  seed {image}",
+   "source": "f\"{Color.GREEN}Saved {path}{Color.RESET}  seed {image.get('seed')}\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "path": "path",
+    "RESET": "Color.RESET",
+    "image": "image.get('seed')"
+   }
+  },
+  {
+   "key": "status.load_time_suffix",
+   "text": ", load {timings:g}s",
+   "source": "f\", load {timings['load_s']:g}s\"",
+   "placeholders": {
+    "timings": "timings['load_s']"
+   }
+  },
+  {
+   "key": "status.vae_tiling_indicator",
+   "text": "· VAE tiled",
+   "source": "\" · VAE tiled\"",
+   "lead": " "
+  },
+  {
+   "key": "status.generation_summary",
+   "text": "{DIM}{result} · {result1}x{result2} · {result3} steps{tiled} · generate {timings}s{load} · total {start:.1f}s{RESET}",
+   "source": "f\"{Color.DIM}{result.get('model')} · {result.get('width')}x{result.get('height')} · \"\n             f\"{result.get('steps')} steps{tiled} · generate {timings.get('generate_s')}s{load} · \"\n             f\"total {time.time() - start:.1f}s{Color.RESET}\"",
+   "placeholders": {
+    "DIM": "Color.DIM",
+    "result": "result.get('model')",
+    "result1": "result.get('width')",
+    "result2": "result.get('height')",
+    "result3": "result.get('steps')",
+    "tiled": "tiled",
+    "timings": "timings.get('generate_s')",
+    "load": "load",
+    "start": "time.time() - start",
+    "RESET": "Color.RESET"
+   }
+  }
+ ]
+}

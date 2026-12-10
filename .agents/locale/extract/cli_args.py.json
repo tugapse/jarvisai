@@ -1,0 +1,187 @@
+{
+ "file": "cli_args.py",
+ "namespace": "cli_args",
+ "sha": "e618899caadc72c0840d60247008fa70e6edef076aea5be147d0da37e574be10",
+ "strings": [
+  {
+   "key": "error.relay_self_check",
+   "text": "Relay URL {relay} is this server ({host}:{port}): it would send requests to itself. Point --relay at the Brain Server machine.",
+   "source": "f\"Relay URL {relay} is this server ({host}:{port}): it would send requests to itself. \"\n                               f\"Point --relay at the Brain Server machine.\"",
+   "placeholders": {
+    "relay": "relay",
+    "host": "host",
+    "port": "port"
+   }
+  },
+  {
+   "key": "status.relay_mode_active",
+   "text": "{CYAN}[*] Relay mode: agents and tools run here, inference -> {relay}{RESET}",
+   "source": "f\"{Color.CYAN}[*] Relay mode: agents and tools run here, inference -> {relay}{Color.RESET}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "relay": "relay",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "warn.api_level_mismatch",
+   "text": "Brain Server api_level {remote_level} differs from this one ({API_LEVEL}).",
+   "source": "f\"Brain Server api_level {remote_level} differs from this one ({API_LEVEL}).\"",
+   "placeholders": {
+    "remote_level": "remote_level",
+    "API_LEVEL": "API_LEVEL"
+   }
+  },
+  {
+   "key": "status.brain_server_online",
+   "text": "Brain Server online (model: {health}, available: {health1}).",
+   "source": "f\"Brain Server online (model: {health.get('model')}, \"\n                                 f\"available: {', '.join(health.get('available') or []) or 'none'}).\"",
+   "placeholders": {
+    "health": "health.get('model')",
+    "health1": "', '.join(health.get('available') or []) or 'none'"
+   }
+  },
+  {
+   "key": "warn.server_unreachable",
+   "text": "Brain Server at {relay} is not reachable yet ({e}); requests will retry it.",
+   "source": "f\"Brain Server at {relay} is not reachable yet ({e}); requests will retry it.\"",
+   "placeholders": {
+    "relay": "relay",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.neural_load_failed",
+   "text": "Neural Load Failed: {e}. Starting in STANDBY.",
+   "source": "f\"Neural Load Failed: {e}. Starting in STANDBY.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.neural_hub_standby",
+   "text": "{CYAN}[*] Neural Hub: Standby Mode. Awaiting Neural Link...{RESET}",
+   "source": "f\"{Color.CYAN}[*] Neural Hub: Standby Mode. Awaiting Neural Link...{Color.RESET}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "error.module_loading_failed",
+   "text": "Server: loading modules failed, agent runs will lack their tools: {e}",
+   "source": "f\"Server: loading modules failed, agent runs will lack their tools: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.server_manual_override",
+   "text": "{YELLOW}[ * ] Manual override engaged. Terminating JARVIS server.{RESET}",
+   "source": "f\"\\n{Color.YELLOW}[ * ] Manual override engaged. Terminating JARVIS server.{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "RESET": "Color.RESET"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.task_template_not_found",
+   "text": "Task template '{task}' not found in {user_tasks_dir}.",
+   "source": "f\"Task template '{args.task}' not found in {user_tasks_dir}.\"",
+   "placeholders": {
+    "task": "args.task",
+    "user_tasks_dir": "user_tasks_dir"
+   }
+  },
+  {
+   "key": "error.agent_requires_prompt",
+   "text": "Agent mode requires a prompt. Use --msg, --task, or pipe input.",
+   "source": "\"Agent mode requires a prompt. Use --msg, --task, or pipe input.\""
+  },
+  {
+   "key": "error.agent_run_aborted",
+   "text": "{e} Aborting.",
+   "source": "f\"{e} Aborting.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.orchestrator_error",
+   "text": "Orchestrator Error: {e}",
+   "source": "f\"Orchestrator Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_not_found",
+   "text": "No agent session matching '{query}' in {os}. Use 'ai sessions list' to see them.",
+   "source": "f\"No agent session matching '{query}' in {os.getcwd()}. Use 'ai sessions list' to see them.\"",
+   "placeholders": {
+    "query": "query",
+    "os": "os.getcwd()"
+   }
+  },
+  {
+   "key": "status.no_sessions_found",
+   "text": "No agent sessions found for {os}.",
+   "source": "f\"No agent sessions found for {os.getcwd()}.\"",
+   "placeholders": {
+    "os": "os.getcwd()"
+   }
+  },
+  {
+   "key": "error.interactive_terminal_required",
+   "text": "'ai agent --resume' without an id needs an interactive terminal. Use 'ai sessions list' and 'ai agent --resume <id>'.",
+   "source": "\"'ai agent --resume' without an id needs an interactive terminal. Use 'ai sessions list' and 'ai agent --resume <id>'.\""
+  },
+  {
+   "key": "status.resume_cancelled",
+   "text": "Resume cancelled.",
+   "source": "\"Resume cancelled.\""
+  },
+  {
+   "key": "error.agent_chat_error",
+   "text": "Agent chat error: {e}",
+   "source": "f\"Agent chat error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.chat_file_not_found",
+   "text": "Chat file not found: {print_chat}",
+   "source": "f\"Chat file not found: {args.print_chat}\"",
+   "placeholders": {
+    "print_chat": "args.print_chat"
+   }
+  },
+  {
+   "key": "error.image_not_found",
+   "text": "Error: Image not found > {path}",
+   "source": "f\"Error: Image not found > {path}\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "status.session_id_ignored",
+   "text": "{YELLOW}[ * ] --session-id only applies to 'ai agent'; ignored here.{RESET}",
+   "source": "f\"{Color.YELLOW}[ * ] --session-id only applies to 'ai agent'; ignored here.{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "error.vision_model_required",
+   "text": "Model '{model_name}' cannot read images (-i needs a vision model).",
+   "source": "f\"Model '{prog.llm.model_name}' cannot read images (-i needs a vision model).\"",
+   "placeholders": {
+    "model_name": "prog.llm.model_name"
+   }
+  }
+ ]
+}

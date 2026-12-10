@@ -1,0 +1,345 @@
+{
+ "file": "modules/server/brain_hub.py",
+ "namespace": "modules.server.brain_hub",
+ "sha": "4930e301dd1162a803c16dbf720afbe8eff0309986388f83d22da5eac45a2fac",
+ "strings": [
+  {
+   "key": "error.corrupted_session_file",
+   "text": "BrainHub: Corrupted session file at {filepath}. Starting fresh.",
+   "source": "f\"BrainHub: Corrupted session file at {filepath}. Starting fresh.\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "label.agent_run",
+   "text": "an agent run",
+   "source": "\"an agent run\""
+  },
+  {
+   "key": "label.multiple_agent_runs",
+   "text": "{_agent_runs} agent runs",
+   "source": "f\"{self._agent_runs} agent runs\"",
+   "placeholders": {
+    "_agent_runs": "self._agent_runs"
+   }
+  },
+  {
+   "key": "label.queued_requests",
+   "text": ", {usage} queued",
+   "source": "f\", {usage['queued']} queued\"",
+   "placeholders": {
+    "usage": "usage['queued']"
+   }
+  },
+  {
+   "key": "label.single_image_request",
+   "text": "1 image request",
+   "source": "\"1 image request\""
+  },
+  {
+   "key": "label.multiple_image_requests",
+   "text": "{_image_jobs} image requests",
+   "source": "f\"{self._image_jobs} image requests\"",
+   "placeholders": {
+    "_image_jobs": "self._image_jobs"
+   }
+  },
+  {
+   "key": "label.activity_for_clients",
+   "text": "· for {clients}",
+   "source": "f\" · for {'; '.join(clients)}\"",
+   "placeholders": {
+    "clients": "'; '.join(clients)"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.busy_state",
+   "text": "busy: {value1}",
+   "source": "f\"busy: {self._describe_usage()}\"",
+   "placeholders": {
+    "value1": "self._describe_usage()"
+   }
+  },
+  {
+   "key": "status.idle_state",
+   "text": "idle ({loaded})",
+   "source": "f\"idle ({loaded})\"",
+   "placeholders": {
+    "loaded": "loaded"
+   }
+  },
+  {
+   "key": "status.idle_no_model",
+   "text": "idle (no model)",
+   "source": "\"idle (no model)\""
+  },
+  {
+   "key": "status.swap_pending",
+   "text": ", swap to {_swap_target} pending",
+   "source": "f\", swap to {self._swap_target} pending\"",
+   "placeholders": {
+    "_swap_target": "self._swap_target"
+   }
+  },
+  {
+   "key": "error.unknown_on_busy_policy",
+   "text": "Unknown on_busy '{on_busy}'. Use one of: {ON_BUSY_POLICIES}.",
+   "source": "f\"Unknown on_busy '{on_busy}'. Use one of: {', '.join(ON_BUSY_POLICIES)}.\"",
+   "placeholders": {
+    "on_busy": "on_busy",
+    "ON_BUSY_POLICIES": "', '.join(ON_BUSY_POLICIES)"
+   }
+  },
+  {
+   "key": "error.model_busy_not_swapping",
+   "text": "Model '{current}' is in use by {value1}; not swapping to '{key}'.",
+   "source": "f\"Model '{current}' is in use by {self._describe_usage()}; not swapping to '{key}'.\"",
+   "placeholders": {
+    "current": "current",
+    "value1": "self._describe_usage()",
+    "key": "key"
+   }
+  },
+  {
+   "key": "warn.forced_swap_cancellation",
+   "text": "BrainHub: Forced swap {current} -> {key}: cancelling {value1}.",
+   "source": "f\"BrainHub: Forced swap {current} -> {key}: cancelling {self._describe_usage()}.\"",
+   "placeholders": {
+    "current": "current",
+    "key": "key",
+    "value1": "self._describe_usage()"
+   }
+  },
+  {
+   "key": "error.cancel_hook_failed",
+   "text": "BrainHub: cancel hook failed: {e}",
+   "source": "f\"BrainHub: cancel hook failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.waiting_for_swap",
+   "text": "BrainHub: {current} is in use by {value1}; swap to {key} waits.",
+   "source": "f\"BrainHub: {current} is in use by {self._describe_usage()}; swap to {key} waits.\"",
+   "placeholders": {
+    "current": "current",
+    "value1": "self._describe_usage()",
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.model_busy_timeout",
+   "text": "Model '{current}' is still in use by {value1} after {timeout}s; not swapping to '{key}'.",
+   "source": "f\"Model '{current}' is still in use by {self._describe_usage()} after {int(timeout)}s; \"\n                    f\"not swapping to '{key}'.\"",
+   "placeholders": {
+    "current": "current",
+    "value1": "self._describe_usage()",
+    "timeout": "int(timeout)",
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.model_not_found",
+   "text": "Model '{key}' not found. Available: {value1}",
+   "source": "f\"Model '{key}' not found. Available: {', '.join(self.list_available_models()) or 'none'}\"",
+   "placeholders": {
+    "key": "key",
+    "value1": "', '.join(self.list_available_models()) or 'none'"
+   }
+  },
+  {
+   "key": "error.invalid_model_config",
+   "text": "Invalid model config '{path}': {e}",
+   "source": "f\"Invalid model config '{path}': {e}\"",
+   "placeholders": {
+    "path": "path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.jarvis_client_config",
+   "text": "Model '{key}' is a Jarvis client config; the server needs a local engine (e.g. gguf).",
+   "source": "f\"Model '{key}' is a Jarvis client config; the server needs a local engine (e.g. gguf).\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "status.model_swapping",
+   "text": "BrainHub: Swapping {current_model_id} -> {key}",
+   "source": "f\"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key}\"",
+   "placeholders": {
+    "current_model_id": "self.current_model_id or 'unknown'",
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.model_load_failed",
+   "text": "Failed to load model '{key}': {e}",
+   "source": "f\"Failed to load model '{key}': {e}\"",
+   "placeholders": {
+    "key": "key",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.model_is_hot",
+   "text": "BrainHub: {key} is now HOT.",
+   "source": "f\"BrainHub: {key} is now HOT.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "status.unloading_model",
+   "text": "BrainHub: Unloading {model_id}...",
+   "source": "f\"BrainHub: Unloading {model_id or 'unknown'}...\"",
+   "placeholders": {
+    "model_id": "model_id or 'unknown'"
+   }
+  },
+  {
+   "key": "error.unload_failed",
+   "text": "BrainHub: Unload of {model_id} failed: {e}",
+   "source": "f\"BrainHub: Unload of {model_id or 'unknown'} failed: {e}\"",
+   "placeholders": {
+    "model_id": "model_id or 'unknown'",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.image_model_not_found",
+   "text": "Image model '{key}' not found. Available: {available}",
+   "source": "f\"Image model '{key}' not found. Available: {available}\"",
+   "placeholders": {
+    "key": "key",
+    "available": "available"
+   }
+  },
+  {
+   "key": "status.unloading_image_model",
+   "text": "BrainHub: Unloading image model {key}...",
+   "source": "f\"BrainHub: Unloading image model {engine.key}...\"",
+   "placeholders": {
+    "key": "engine.key"
+   }
+  },
+  {
+   "key": "error.image_model_unload_failed",
+   "text": "BrainHub: Unload of image model {key} failed: {e}",
+   "source": "f\"BrainHub: Unload of image model {engine.key} failed: {e}\"",
+   "placeholders": {
+    "key": "engine.key",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.relay_image_requests_not_supported",
+   "text": "A relay server sends image requests to its Brain Server.",
+   "source": "\"A relay server sends image requests to its Brain Server.\""
+  },
+  {
+   "key": "error.image_engine_not_installed",
+   "text": "The image engine (stable-diffusion.cpp) is not installed on this server: run 'ai install' and pick 'Image generation'.",
+   "source": "\"The image engine (stable-diffusion.cpp) is not installed on this server: \"\n                                 \"run 'ai install' and pick 'Image generation'.\""
+  },
+  {
+   "key": "status.image_model_swapping",
+   "text": "BrainHub: Swapping {current_model_id} -> {key} (image)",
+   "source": "f\"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key} (image)\"",
+   "placeholders": {
+    "current_model_id": "self.current_model_id or 'unknown'",
+    "key": "key"
+   }
+  },
+  {
+   "key": "status.loading_image_model",
+   "text": "BrainHub: Loading image model {key}...",
+   "source": "f\"BrainHub: Loading image model {key}...\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "status.image_model_is_hot",
+   "text": "BrainHub: image model {key} is now HOT ({load_s:g}s).",
+   "source": "f\"BrainHub: image model {key} is now HOT ({load_s:g}s).\"",
+   "placeholders": {
+    "key": "key",
+    "load_s": "load_s"
+   }
+  },
+  {
+   "key": "error.invalid_idle_setting",
+   "text": "BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value1}'; using {IDLE_UNLOAD_DEFAULT_MINUTES}.",
+   "source": "f\"BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value}'; \"\n                       f\"using {self.IDLE_UNLOAD_DEFAULT_MINUTES}.\"",
+   "placeholders": {
+    "value1": "value",
+    "IDLE_UNLOAD_DEFAULT_MINUTES": "self.IDLE_UNLOAD_DEFAULT_MINUTES"
+   }
+  },
+  {
+   "key": "status.model_unloaded_idle",
+   "text": "BrainHub: idle {idle} min, unloaded {key}.",
+   "source": "f\"BrainHub: idle {int(idle // 60)} min, unloaded {key}.\"",
+   "placeholders": {
+    "idle": "int(idle // 60)",
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.idle_unload_check_failed",
+   "text": "BrainHub: idle unload check failed: {e}",
+   "source": "f\"BrainHub: idle unload check failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.idle_unloader_started",
+   "text": "BrainHub: the model is unloaded after {limit:g} idle minutes.",
+   "source": "f\"BrainHub: the model is unloaded after {limit / 60:g} idle minutes.\"",
+   "placeholders": {
+    "limit": "limit / 60"
+   }
+  },
+  {
+   "key": "error.remote_model_list_format_error",
+   "text": "expected a list, got {data}",
+   "source": "f\"expected a list, got {type(data).__name__}\"",
+   "placeholders": {
+    "data": "type(data).__name__"
+   }
+  },
+  {
+   "key": "error.brain_server_model_list_failed",
+   "text": "BrainHub: Brain Server {relay_url} model list failed: {e}",
+   "source": "f\"BrainHub: Brain Server {self.relay_url} model list failed: {e}\"",
+   "placeholders": {
+    "relay_url": "self.relay_url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.brain_server_model_list_unavailable",
+   "text": "BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.",
+   "source": "f\"BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.model_not_found_on_brain_server",
+   "text": "Model '{key}' not found on Brain Server {relay_url}. Available: {value1}",
+   "source": "f\"Model '{key}' not found on Brain Server {self.relay_url}. \"\n                f\"Available: {', '.join(self.list_available_models()) or 'none'}\"",
+   "placeholders": {
+    "key": "key",
+    "relay_url": "self.relay_url",
+    "value1": "', '.join(self.list_available_models()) or 'none'"
+   }
+  }
+ ]
+}

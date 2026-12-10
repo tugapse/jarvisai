@@ -1,0 +1,101 @@
+{
+ "file": "modules/server/services/prompt_manager.py",
+ "namespace": "modules.server.services.prompt_manager",
+ "sha": "4875ebf9bdc7a904e2b999adb7248d09b336e3366b8751ad67755edff6888d0a",
+ "strings": [
+  {
+   "key": "error.invalid_path_component",
+   "text": "Invalid path component '..' in prompt path: {prompt_path}",
+   "source": "f\"Invalid path component '..' in prompt path: {prompt_path}\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "error.path_cannot_contain_dot_dot",
+   "text": "Path cannot contain '..'",
+   "source": "\"Path cannot contain '..'\""
+  },
+  {
+   "key": "error.invalid_path_access_attempt",
+   "text": "Invalid path access attempt: {resolved} is outside {base}",
+   "source": "f\"Invalid path access attempt: {resolved} is outside {base}\"",
+   "placeholders": {
+    "resolved": "resolved",
+    "base": "base"
+   }
+  },
+  {
+   "key": "error.access_outside_allowed_prompt_directory",
+   "text": "Access outside allowed prompt directory",
+   "source": "\"Access outside allowed prompt directory\""
+  },
+  {
+   "key": "error.failed_to_read_prompts",
+   "text": "Failed to read prompts: {e}",
+   "source": "f\"Failed to read prompts: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.prompt_not_found",
+   "text": "Prompt not found: {prompt_path}",
+   "source": "f\"Prompt not found: {prompt_path}\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "error.error_reading_prompt",
+   "text": "Error reading prompt {prompt_path}: {e}",
+   "source": "f\"Error reading prompt {prompt_path}: {e}\"",
+   "placeholders": {
+    "prompt_path": "prompt_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.failed_to_save_prompt",
+   "text": "Failed to save prompt {prompt_path}: {e}",
+   "source": "f\"Failed to save prompt {prompt_path}: {e}\"",
+   "placeholders": {
+    "prompt_path": "prompt_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.prompt_created_successfully",
+   "text": "Prompt '{prompt_path}' created successfully.",
+   "source": "f\"Prompt '{prompt_path}' created successfully.\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "status.prompt_saved",
+   "text": "Prompt '{prompt_path}' saved.",
+   "source": "f\"Prompt '{prompt_path}' saved.\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "error.built_in_prompt_cannot_be_deleted",
+   "text": "'{prompt_path}' is a built-in prompt and can't be deleted; save it to make your own copy.",
+   "source": "f\"'{prompt_path}' is a built-in prompt and can't be deleted; save it to make your own copy.\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "error.failed_to_delete_prompt",
+   "text": "Failed to delete prompt {prompt_path}: {e}",
+   "source": "f\"Failed to delete prompt {prompt_path}: {e}\"",
+   "placeholders": {
+    "prompt_path": "prompt_path",
+    "e": "e"
+   }
+  }
+ ]
+}

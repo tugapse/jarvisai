@@ -1,0 +1,14 @@
+@[error.systemctl_not_found]
+systemctl was not found (this Linux doesn't use systemd).
+
+@[error.systemd_manager_unreachable]
+the systemd user manager isn't reachable ({result}).
+
+@[help.service_description]
+Description=JARVIS Brain Server (standby, no model preloaded)
+
+@[help.service_install_note]
+# Written by `ai service install`. Regenerate with `ai service install --force`.
+
+@[error.journalctl_not_found]
+journalctl was not found.

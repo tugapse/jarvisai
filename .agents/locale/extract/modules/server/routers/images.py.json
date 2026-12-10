@@ -1,0 +1,64 @@
+{
+ "file": "modules/server/routers/images.py",
+ "namespace": "modules.server.routers.images",
+ "sha": "0f00041a55f5de6c0cdaf3d1a3574bf13b363edb64712e980a4cf0f1a5d3b455",
+ "strings": [
+  {
+   "key": "error.no_model_hub",
+   "text": "This server has no model hub.",
+   "source": "\"This server has no model hub.\""
+  },
+  {
+   "key": "error.request_relayed_twice",
+   "text": "Image request relayed twice: check SERVER_RELAY_URL.",
+   "source": "\"Image request relayed twice: check SERVER_RELAY_URL.\""
+  },
+  {
+   "key": "error.brain_server_timeout",
+   "text": "The Brain Server {relay_url} did not answer: {e}",
+   "source": "f\"The Brain Server {hub.relay_url} did not answer: {e}\"",
+   "placeholders": {
+    "relay_url": "hub.relay_url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.brain_server_error",
+   "text": "Brain Server {relay_url}: {detail}",
+   "source": "f\"Brain Server {hub.relay_url}: {detail or f'HTTP {response.status_code}'}\"",
+   "placeholders": {
+    "relay_url": "hub.relay_url",
+    "detail": "detail or f'HTTP {response.status_code}'"
+   }
+  },
+  {
+   "key": "error.unsupported_response_format",
+   "text": "Only response_format 'b64_json' is supported.",
+   "source": "\"Only response_format 'b64_json' is supported.\""
+  },
+  {
+   "key": "error.invalid_on_busy_policy",
+   "text": "on_busy must be one of: {ON_BUSY_POLICIES}.",
+   "source": "f\"on_busy must be one of: {', '.join(ON_BUSY_POLICIES)}.\"",
+   "placeholders": {
+    "ON_BUSY_POLICIES": "', '.join(ON_BUSY_POLICIES)"
+   }
+  },
+  {
+   "key": "status.activity_line",
+   "text": "{client}: image",
+   "source": "f\"{client}: image\"",
+   "placeholders": {
+    "client": "client"
+   }
+  },
+  {
+   "key": "error.generation_failed",
+   "text": "Image generation failed: {e}",
+   "source": "f\"Image generation failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

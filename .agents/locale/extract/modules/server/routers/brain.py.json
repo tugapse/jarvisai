@@ -1,0 +1,43 @@
+{
+ "file": "modules/server/routers/brain.py",
+ "namespace": "modules.server.routers.brain",
+ "sha": "3ff4fcf288db2fd1c4910d405fffebe1e5a1ecec9cc5f6de43fdfb3c678bba9c",
+ "strings": [
+  {
+   "key": "error.brain_server_too_old",
+   "text": "The Brain Server is too old to report its status: update it.",
+   "source": "\"The Brain Server is too old to report its status: update it.\""
+  },
+  {
+   "key": "error.brain_server_did_not_answer",
+   "text": "The Brain Server did not answer: {e}",
+   "source": "f\"The Brain Server did not answer: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.brain_server_no_status",
+   "text": "The Brain Server sent no status.",
+   "source": "\"The Brain Server sent no status.\""
+  },
+  {
+   "key": "error.not_relay_server",
+   "text": "Not a relay server: the fallback only applies in relay mode.",
+   "source": "\"Not a relay server: the fallback only applies in relay mode.\""
+  },
+  {
+   "key": "error.no_model_hub",
+   "text": "No model hub on this server.",
+   "source": "\"No model hub on this server.\""
+  },
+  {
+   "key": "error.model_in_use",
+   "text": "The model is in use: {hub}.",
+   "source": "f\"The model is in use: {hub._describe_usage()}.\"",
+   "placeholders": {
+    "hub": "hub._describe_usage()"
+   }
+  }
+ ]
+}

@@ -1,5 +1,277 @@
 {
  "extract": {
+  "__init__.py": {
+   "at": 1796921198.8363981,
+   "keys": 0,
+   "namespace": "__init__",
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "empty"
+  },
+  "agents/agent.py": {
+   "added": 6,
+   "at": 1796921198.837221,
+   "keys": 6,
+   "namespace": "agents.agent",
+   "rejected": [],
+   "sha": "5b5902376e2ce64a548c912e14e493251665698bee146220e04d7fd64e55c815",
+   "status": "ok"
+  },
+  "agents/agent_io.py": {
+   "added": 1,
+   "at": 1796921203.2058516,
+   "keys": 1,
+   "namespace": "agents.agent_io",
+   "rejected": [],
+   "sha": "148215755434012af791ce21ffde8b1afc96c0fdd9a43d5b3eb96a1bbbc381a7",
+   "status": "ok"
+  },
+  "agents/agent_orchestrator.py": {
+   "at": 1796921205.3911893,
+   "namespace": "orchestrator",
+   "sha": "881a9ef40d4651aafbdffd12ba83552074a49508f5327a298ddd610aa8bc534d",
+   "status": "adopted"
+  },
+  "agents/approval_scope.py": {
+   "added": 3,
+   "at": 1796921205.981905,
+   "keys": 3,
+   "namespace": "agents.approval_scope",
+   "rejected": [],
+   "sha": "4dbe336ee4da338f47665814254ea3423f5a84f21da8434e70d8799464f63b42",
+   "status": "ok"
+  },
+  "agents/chat_ui/__init__.py": {
+   "at": 1796921208.8148167,
+   "keys": 0,
+   "namespace": "agents.chat_ui",
+   "sha": "4a45d89ffcd4d8d1079ca72693c6bf578f32d7a516b7cf35cef669ad761197e4",
+   "status": "empty"
+  },
+  "agents/chat_ui/app.py": {
+   "added": 26,
+   "at": 1796921208.822548,
+   "keys": 26,
+   "namespace": "agents.chat_ui.app",
+   "rejected": [],
+   "sha": "3c6b19a7dd66b28bfed6c4a80393774f7eaae21a5aabff8f5c116e0eba5a6a36",
+   "status": "ok"
+  },
+  "agents/chat_ui/bridge.py": {
+   "added": 1,
+   "at": 1796921221.6067677,
+   "keys": 1,
+   "namespace": "agents.chat_ui.bridge",
+   "rejected": [],
+   "sha": "0336220fea4355c1c37360261a1217638f880755dbc0d726be136c8560cf36da",
+   "status": "ok"
+  },
+  "agents/chat_ui/commands.py": {
+   "added": 44,
+   "at": 1796921222.7673376,
+   "keys": 44,
+   "namespace": "agents.chat_ui.commands",
+   "rejected": [],
+   "sha": "7d1f784a77e74790d707487c9aab8db8c1e451dc2dd19213613fe3c5fb44a92b",
+   "status": "ok"
+  },
+  "agents/chat_ui/header.py": {
+   "added": 25,
+   "at": 1796921234.6262746,
+   "keys": 25,
+   "namespace": "agents.chat_ui.header",
+   "rejected": [],
+   "sha": "884f0cce472e33b54c54d2bc68475089d07f4ad1afc71f8a52f84616f7c3d990",
+   "status": "ok"
+  },
+  "agents/chat_ui/markdown.py": {
+   "at": 1796921241.152086,
+   "keys": 0,
+   "namespace": "agents.chat_ui.markdown",
+   "sha": "9f92ee92a48381c523db2aad39e7d0c81e3519e102b3dd57cd19ac209e80e6a7",
+   "status": "empty"
+  },
+  "agents/chat_ui/oneshot.py": {
+   "added": 7,
+   "at": 1796921241.2690132,
+   "keys": 7,
+   "namespace": "agents.chat_ui.oneshot",
+   "rejected": [],
+   "sha": "c490f916db0e09f4ad11a962b85dbecc39485a0c6f5bfea5eb2c641ac063154d",
+   "status": "ok"
+  },
+  "agents/chat_ui/renderer.py": {
+   "added": 28,
+   "at": 1796921246.5807185,
+   "keys": 28,
+   "namespace": "agents.chat_ui.renderer",
+   "rejected": [],
+   "sha": "24da23d91f9fcbeb79de68a133cdbe1bb0e36d299729e0d6c6d85cca557b3214",
+   "status": "ok"
+  },
+  "agents/chat_ui/screen.py": {
+   "at": 1796921256.824754,
+   "keys": 0,
+   "namespace": "agents.chat_ui.screen",
+   "sha": "15b3155a756027ab0581a6af62b3ea4eb1bb1d4a004d1ca0730ac3374d5ee8ce",
+   "status": "empty"
+  },
+  "agents/chat_ui/server_link.py": {
+   "added": 0,
+   "at": 1796921256.8614573,
+   "keys": 0,
+   "namespace": "agents.chat_ui.server_link",
+   "rejected": [
+    {
+     "key": "error.memory_not_found",
+     "reason": "unknown candidate number 31",
+     "source": ""
+    }
+   ],
+   "sha": "a67a7ffe184cc94c1f87e7d6874279ff8d15d6ae30d35cd882972434e3bf7e4c",
+   "status": "ok"
+  },
+  "agents/chat_ui/session_picker.py": {
+   "added": 6,
+   "at": 1796921259.9939642,
+   "keys": 6,
+   "namespace": "agents.chat_ui.session_picker",
+   "rejected": [],
+   "sha": "ca1f3eedb28276babcb2cc332044b6c9fe3def0434c62fea69759d0634f78d95",
+   "status": "ok"
+  },
+  "agents/chat_ui/transcript.py": {
+   "added": 1,
+   "at": 1796921262.4841814,
+   "keys": 1,
+   "namespace": "agents.chat_ui.transcript",
+   "rejected": [],
+   "sha": "1ba1e4e676674d32ea94658feddd11a7b52fb1a05c14acf2a7b2d0864cdce80f",
+   "status": "ok"
+  },
+  "agents/response_format.py": {
+   "added": 2,
+   "at": 1796921276.483872,
+   "keys": 1,
+   "namespace": "agents.response_format",
+   "rejected": [],
+   "sha": "81a88935ad9dc883a59f9b8f18cba063a4c25911d9b184e2e559f5fc04ee38b4",
+   "status": "ok"
+  },
+  "agents/response_stream.py": {
+   "at": 1796921283.5908983,
+   "keys": 0,
+   "namespace": "agents.response_stream",
+   "sha": "e1ad5bc173a585ba19c81e6f82c53feb294fa0a7054a4d372a5916535e7dd9c4",
+   "status": "empty"
+  },
+  "agents/session_manager.py": {
+   "added": 4,
+   "at": 1796921283.5984092,
+   "keys": 4,
+   "namespace": "agents.session_manager",
+   "rejected": [],
+   "sha": "9787c06a33fce636ccbdf6b073c5054e4b7f79be73434d3afb2ae0aca7f3a080",
+   "status": "ok"
+  },
+  "agents/terminal_ui.py": {
+   "added": 1,
+   "at": 1796921289.7207005,
+   "keys": 0,
+   "namespace": "agents.terminal_ui",
+   "rejected": [],
+   "sha": "3d71531d4292f5513781a342ee6d26e3c70ad79995bccdf4377d1b79e118930e",
+   "status": "ok"
+  },
+  "agents/tool_preview.py": {
+   "added": 5,
+   "at": 1796921295.4609003,
+   "keys": 5,
+   "namespace": "agents.tool_preview",
+   "rejected": [],
+   "sha": "90876a5a2124f8b62a2ba8764d07700759b62f33bf5da63ab2960bbbabc0e91f",
+   "status": "ok"
+  },
+  "chat/chat.py": {
+   "added": 17,
+   "at": 1796921304.7904968,
+   "keys": 17,
+   "namespace": "chat.chat",
+   "rejected": [],
+   "sha": "362f26c2a819d1977c56195d926ba8cb162a2ca7a41e73e5d3c782693d8717d5",
+   "status": "ok"
+  },
+  "chat/chat_command_interceptor.py": {
+   "added": 10,
+   "at": 1796921310.1847584,
+   "keys": 10,
+   "namespace": "chat.chat_command_interceptor",
+   "rejected": [],
+   "sha": "2cd4b3296c54355c8c88e57349b292314e0f4d08a830aa1cc10373c1ba95eac2",
+   "status": "ok"
+  },
+  "cli/__init__.py": {
+   "at": 1796921313.1667266,
+   "namespace": "cli.main",
+   "sha": "300dc97523cb51ca63208074aabe88aa7151f978cb6aaf7c56f45bb504b05ed3",
+   "status": "adopted"
+  },
+  "cli/agent.py": {
+   "at": 1796921313.1806607,
+   "namespace": "cli.agent",
+   "sha": "3b9d4da9632576a69e7dd556ffd26f7bffd6431c61d2e8f6592795394d11efbe",
+   "status": "adopted"
+  },
+  "cli/base.py": {
+   "at": 1796921313.1865435,
+   "namespace": "cli.base",
+   "sha": "87835c98ff01930cd47c204100c3f89a5cdcfd43265d07ee7a108796ed1cac3d",
+   "status": "adopted"
+  },
+  "cli/image.py": {
+   "added": 24,
+   "at": 1796921313.1988292,
+   "keys": 24,
+   "namespace": "cli.image",
+   "rejected": [],
+   "sha": "b769bf8a1485c70f334a653d3ce2c4a8b721e48bf6a46a29739fc46895ea988c",
+   "status": "ok"
+  },
+  "cli/knowledge.py": {
+   "added": 45,
+   "at": 1796920981.5099626,
+   "keys": 45,
+   "namespace": "cli.knowledge",
+   "rejected": [],
+   "sha": "c314202456d0ca46d802e34f520f541731221d76be9d59556f58395f5011d196",
+   "status": "ok"
+  },
+  "cli/knowledge_view.py": {
+   "added": 38,
+   "at": 1796921117.0416684,
+   "keys": 38,
+   "namespace": "cli.knowledge_view",
+   "rejected": [],
+   "sha": "ffa44239eb1b66cd649b2ba15a7735e97629391fef1a6c5a8289af631f56c417",
+   "status": "ok"
+  },
+  "cli/localize.py": {
+   "added": 0,
+   "at": 1796923160.7779262,
+   "keys": 45,
+   "namespace": "cli.localize",
+   "rejected": [],
+   "sha": "4c98926259168b167ce34f2f84513b7173680ddc959f07625b5dd9325ec5fb38",
+   "status": "ok"
+  },
+  "cli/mcp.py": {
+   "added": 10,
+   "at": 1796921332.3180728,
+   "keys": 10,
+   "namespace": "cli.mcp",
+   "rejected": [],
+   "sha": "f310717775c5ad835c827ea93b36d72cb2192567d3d5281243b8b76357960220",
+   "status": "ok"
+  },
   "cli/memory.py": {
    "added": 25,
    "at": 1796919078.1266582,
@@ -8,7 +280,1425 @@
    "rejected": [],
    "sha": "f72b94f5969d29d02a1ef8062e496a3f32ad82db8ceb3be296ec0ee69e7085e8",
    "status": "ok"
+  },
+  "cli/models.py": {
+   "added": 30,
+   "at": 1796921335.2969332,
+   "keys": 30,
+   "namespace": "cli.models",
+   "rejected": [],
+   "sha": "4affa1a1ff143ec2269b0fa35412ec342bd58a3c92f1aaa9df85a674d6413a57",
+   "status": "ok"
+  },
+  "cli/ps.py": {
+   "added": 6,
+   "at": 1796921344.4602711,
+   "keys": 6,
+   "namespace": "cli.ps",
+   "rejected": [],
+   "sha": "abab1d9bda2ebef665991a4a4430f2983928fcf50fd729b056aaefbc197f47e3",
+   "status": "ok"
+  },
+  "cli/server.py": {
+   "added": 28,
+   "at": 1796921028.19355,
+   "keys": 28,
+   "namespace": "cli.server",
+   "rejected": [],
+   "sha": "b4e8b542b72ae0c9299dc67c52172d87daabe08c0b7090223481ad46f6afc4a0",
+   "status": "ok"
+  },
+  "cli/service.py": {
+   "added": 46,
+   "at": 1796921346.6620317,
+   "keys": 46,
+   "namespace": "cli.service",
+   "rejected": [],
+   "sha": "b8f0ecce8d9033975a19669d58a4b359cb81da982567350a15d79fc4be2c0935",
+   "status": "ok"
+  },
+  "cli/sessions.py": {
+   "added": 7,
+   "at": 1796921358.7779653,
+   "keys": 7,
+   "namespace": "cli.sessions",
+   "rejected": [],
+   "sha": "51b095be11f57549f536b3e7b48d70965adc1b31903dc34d6d2260cdbe685839",
+   "status": "ok"
+  },
+  "cli/setup.py": {
+   "added": 8,
+   "at": 1796921360.7251427,
+   "keys": 8,
+   "namespace": "cli.setup",
+   "rejected": [],
+   "sha": "18881b1cc84d09b3aa74ece874c4425391e20108111d1ff7e929df28fcb1cbb9",
+   "status": "ok"
+  },
+  "cli/sprite.py": {
+   "added": 32,
+   "at": 1796921363.143594,
+   "keys": 32,
+   "namespace": "cli.sprite",
+   "rejected": [],
+   "sha": "ef0dc1cae7947e123160e61abe9cef1e9ad52fd47b04790e932956fccc909d6e",
+   "status": "ok"
+  },
+  "cli/tools.py": {
+   "added": 9,
+   "at": 1796921372.3435712,
+   "keys": 9,
+   "namespace": "cli.tools",
+   "rejected": [],
+   "sha": "1b225054668cd7bf6ccbf02466fd6f744724072d39ef472ef193b019d5d916d0",
+   "status": "ok"
+  },
+  "cli/voice.py": {
+   "added": 10,
+   "at": 1796921375.3985076,
+   "keys": 10,
+   "namespace": "cli.voice",
+   "rejected": [],
+   "sha": "fd9458f4edc62360b7e46dfda39d915a56b67da328ea5d558341d6c75555b03c",
+   "status": "ok"
+  },
+  "cli_args.py": {
+   "added": 22,
+   "at": 1796921378.2560413,
+   "keys": 22,
+   "namespace": "cli_args",
+   "rejected": [],
+   "sha": "e618899caadc72c0840d60247008fa70e6edef076aea5be147d0da37e574be10",
+   "status": "ok"
+  },
+  "color.py": {
+   "at": 1796921386.3067696,
+   "keys": 0,
+   "namespace": "color",
+   "sha": "85bfd9584acd9feba913af1a0003901b2f0c74cec03f44aba1fae61ceeff9530",
+   "status": "empty"
+  },
+  "config.py": {
+   "added": 7,
+   "at": 1796921386.3317041,
+   "keys": 7,
+   "namespace": "config",
+   "rejected": [],
+   "sha": "44a0c46a5823902d589e670e15c753c9acf48444121b65a0b391c11c2a2d38ac",
+   "status": "ok"
+  },
+  "core/__init__.py": {
+   "at": 1796921391.0997753,
+   "keys": 0,
+   "namespace": "core",
+   "sha": "1edf3058c8805f72351062dd6a8bf6e4029224ebb0e058c08f6e86c700660b1c",
+   "status": "empty"
+  },
+  "core/context_file.py": {
+   "added": 2,
+   "at": 1796921391.1070974,
+   "keys": 2,
+   "namespace": "core.context_file",
+   "rejected": [],
+   "sha": "ddc35db62fea5e79d8a0d8967eda751d02345597ff51ef548279408cdcca2228",
+   "status": "ok"
+  },
+  "core/events.py": {
+   "at": 1796921392.0909934,
+   "keys": 0,
+   "namespace": "core.events",
+   "sha": "8c4fa04f88bc7f91584e2e3ee24215162e6329a23456f8a211959e9023c44e0a",
+   "status": "empty"
+  },
+  "core/hf_cache.py": {
+   "added": 1,
+   "at": 1796921392.1084142,
+   "keys": 1,
+   "namespace": "core.hf_cache",
+   "rejected": [],
+   "sha": "66f95879e0c0cc532f4921c2168afde22ce781cdf75d5f0c922f7dc0ff5dbad2",
+   "status": "ok"
+  },
+  "core/images/__init__.py": {
+   "at": 1796921393.6264791,
+   "keys": 0,
+   "namespace": "core.images",
+   "sha": "7ec9967dba1e4755606c198df9ef7ef3798b3f05cc809127b06249e205bbc98a",
+   "status": "empty"
+  },
+  "core/images/image_config.py": {
+   "added": 25,
+   "at": 1796921393.633893,
+   "keys": 25,
+   "namespace": "core.images.image_config",
+   "rejected": [],
+   "sha": "7de2990f6470d02fa60fc8c3ed38d05551b3611bd02022222d8803a0c34521b6",
+   "status": "ok"
+  },
+  "core/images/sd_cpp_engine.py": {
+   "added": 6,
+   "at": 1796921401.9636912,
+   "keys": 6,
+   "namespace": "core.images.sd_cpp_engine",
+   "rejected": [],
+   "sha": "388ad1702de884481b33d6cf789f17f97fc3e2a93d3fa7c736d89cbfe086eabe",
+   "status": "ok"
+  },
+  "core/images/sd_worker.py": {
+   "added": 2,
+   "at": 1796921404.2556605,
+   "keys": 2,
+   "namespace": "core.images.sd_worker",
+   "rejected": [],
+   "sha": "4d0f2ced3619e6e375ff13f0b7d73fca36b5575b1a8f957785c20100604dbf76",
+   "status": "ok"
+  },
+  "core/images/sprites.py": {
+   "added": 28,
+   "at": 1796921407.3155963,
+   "keys": 28,
+   "namespace": "core.images.sprites",
+   "rejected": [],
+   "sha": "dc9c54857f3e2a6bbb611479ec5ef349742f4132549c71e53b73311904cdc48f",
+   "status": "ok"
+  },
+  "core/lazy_model.py": {
+   "added": 1,
+   "at": 1796921416.3840098,
+   "keys": 1,
+   "namespace": "core.lazy_model",
+   "rejected": [],
+   "sha": "df9c74d158b1aa644806510f26958b25d979a79a40529a4c68c3deb5de31bcd9",
+   "status": "ok"
+  },
+  "core/llms/__init__.py": {
+   "at": 1796921417.097093,
+   "keys": 0,
+   "namespace": "core.llms",
+   "sha": "d28aa2b37b5524faaf5c93f6be031612f11263dde3c1befdb85dc45eab9f2df6",
+   "status": "empty"
+  },
+  "core/llms/api_retry.py": {
+   "added": 0,
+   "at": 1796921417.099413,
+   "keys": 0,
+   "namespace": "core.llms.api_retry",
+   "rejected": [
+    {
+     "key": "2",
+     "reason": "invalid key '2' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "3",
+     "reason": "invalid key '3' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "4",
+     "reason": "invalid key '4' (use group.name)",
+     "source": ""
+    }
+   ],
+   "sha": "45b196210ab278e2348b08e5b4e670e5a549fea0058625647c12ecc82c9f9fdb",
+   "status": "ok"
+  },
+  "core/llms/base_llm.py": {
+   "added": 11,
+   "at": 1796921421.6668408,
+   "keys": 11,
+   "namespace": "core.llms.base_llm",
+   "rejected": [],
+   "sha": "aaf0a88382bfa95af25e22b380a33817165f0bcb0a919fe9779c6df55aa03428",
+   "status": "ok"
+  },
+  "core/llms/gemini.py": {
+   "added": 7,
+   "at": 1796921426.134441,
+   "keys": 7,
+   "namespace": "core.llms.gemini",
+   "rejected": [],
+   "sha": "935c94ad3b8abcc63b0baa53101de2e70a1a5ea3e3b811b7d84ee362b91719af",
+   "status": "ok"
+  },
+  "core/llms/generation_slot.py": {
+   "at": 1796921429.4717958,
+   "keys": 0,
+   "namespace": "core.llms.generation_slot",
+   "sha": "19018cb46916be60c78491a07212e5a570702eda88eabef6772fe99fe14ff8a3",
+   "status": "empty"
+  },
+  "core/llms/gguf_model.py": {
+   "added": 9,
+   "at": 1796921429.4863644,
+   "keys": 9,
+   "namespace": "core.llms.gguf_model",
+   "rejected": [],
+   "sha": "8ad8ec0d1fe6394399adc533e7883962f0c6533f42661a2994ebb980ce0a0059",
+   "status": "ok"
+  },
+  "core/llms/gguf_probe.py": {
+   "added": 6,
+   "at": 1796921436.2802033,
+   "keys": 6,
+   "namespace": "core.llms.gguf_probe",
+   "rejected": [],
+   "sha": "ecf9bfe10205caa098b12f429fd579e25b3617dbc177085dcc078ced07eda0ca",
+   "status": "ok"
+  },
+  "core/llms/hf/__init__.py": {
+   "at": 1796921439.4333205,
+   "keys": 0,
+   "namespace": "core.llms.hf",
+   "sha": "e999e6470822f285a171960cbde17b38619a1201c961178ef5f75ea9151396fb",
+   "status": "empty"
+  },
+  "core/llms/hf/hf_engine.py": {
+   "added": 4,
+   "at": 1796921439.440718,
+   "keys": 4,
+   "namespace": "core.llms.hf.hf_engine",
+   "rejected": [
+    {
+     "key": "error.cuda_runtime_failure",
+     "reason": "a line ends with spaces",
+     "source": ""
+    }
+   ],
+   "sha": "98adc046463b511a638551f31e476b24b561e070b4e8b467623e3c9a87fbb63c",
+   "status": "ok"
+  },
+  "core/llms/hf/hf_loader.py": {
+   "at": 1796921446.0018854,
+   "keys": 0,
+   "namespace": "core.llms.hf.hf_loader",
+   "sha": "77b239c76a64490c5e59921d952773897b890ca8bf7dc92c047628081fb10de7",
+   "status": "empty"
+  },
+  "core/llms/hf/hf_pipeline.py": {
+   "added": 4,
+   "at": 1796921446.025486,
+   "keys": 4,
+   "namespace": "core.llms.hf.hf_pipeline",
+   "rejected": [],
+   "sha": "2eb5296639bc067411b87800a4b1051f125e728fa0cd82471f9fa03dd219124e",
+   "status": "ok"
+  },
+  "core/llms/huggingface_model.py": {
+   "added": 10,
+   "at": 1796921448.548808,
+   "keys": 10,
+   "namespace": "core.llms.huggingface_model",
+   "rejected": [],
+   "sha": "19a847d0a2f38609cfdac52f3110ff5ae61a2ffe7b9676e29a3be164bc17e950",
+   "status": "ok"
+  },
+  "core/llms/jarvis.py": {
+   "added": 12,
+   "at": 1796921452.3632998,
+   "keys": 12,
+   "namespace": "core.llms.jarvis",
+   "rejected": [],
+   "sha": "e796a9d4a99bbdf257162d42e83ca516c78275486bedaf428718aaa125b00f79",
+   "status": "ok"
+  },
+  "core/llms/llm_params_configurator.py": {
+   "added": 3,
+   "at": 1796921457.7024655,
+   "keys": 3,
+   "namespace": "core.llms.llm_params_configurator",
+   "rejected": [],
+   "sha": "9d278502595ee8a6b84193a6073cd5fcf6a9d55de70ecf96170e1ef8c75c703b",
+   "status": "ok"
+  },
+  "core/llms/load_errors.py": {
+   "at": 1796921461.0786996,
+   "keys": 0,
+   "namespace": "core.llms.load_errors",
+   "sha": "30fd1812c2664a3c7fd7bed11e9c3454348c0f9f6ab4e0978ecb010fd5c50fa4",
+   "status": "empty"
+  },
+  "core/llms/ollama_model.py": {
+   "added": 2,
+   "at": 1796921461.088056,
+   "keys": 2,
+   "namespace": "core.llms.ollama_model",
+   "rejected": [],
+   "sha": "39aa83f478dbee7686a453da59e13baadc7559e6b4e707de5c0252b97452f73f",
+   "status": "ok"
+  },
+  "core/llms/open_ai.py": {
+   "added": 2,
+   "at": 1796921464.0553217,
+   "keys": 2,
+   "namespace": "core.llms.open_ai",
+   "rejected": [],
+   "sha": "eea41ac70a239f23797f74409716410b0f307ff1ab08576a279692de6645fca9",
+   "status": "ok"
+  },
+  "core/llms/t5_model.py": {
+   "added": 19,
+   "at": 1796921466.3367712,
+   "keys": 19,
+   "namespace": "core.llms.t5_model",
+   "rejected": [],
+   "sha": "ee620fe4bf900741e2acf758815ee568d8d406c227529958ae21882d77182020",
+   "status": "ok"
+  },
+  "core/template_injection.py": {
+   "at": 1796921472.6357112,
+   "keys": 0,
+   "namespace": "core.template_injection",
+   "sha": "ec79690cf06d322392789c90784c4f20c1e8abe991007950cb0fc1c666378b8e",
+   "status": "empty"
+  },
+  "direct.py": {
+   "added": 1,
+   "at": 1796921472.6429825,
+   "keys": 1,
+   "namespace": "direct",
+   "rejected": [],
+   "sha": "2678e3bc3f04e7d39d55dcb8891e4028cfe493ed4740efbe1d7b0afc6d714663",
+   "status": "ok"
+  },
+  "entities/__init__.py": {
+   "at": 1796921473.654829,
+   "keys": 0,
+   "namespace": "entities",
+   "sha": "4108677013e726b43c6e7a36ba77c252e7fe3cbbf370a8438261bb4ab2fc0167",
+   "status": "empty"
+  },
+  "entities/model_enums.py": {
+   "at": 1796921473.6624005,
+   "keys": 0,
+   "namespace": "entities.model_enums",
+   "sha": "67ac1a9eb09598d5d4f86d0eeb299d9076c6f7a28492501593aa338daa324208",
+   "status": "empty"
+  },
+  "extras/__init__.py": {
+   "at": 1796921473.665956,
+   "keys": 0,
+   "namespace": "extras",
+   "sha": "1cbfdb446433a3323325b6d0b2ec247080796cb4b0ad1a14b73d01c9279aa625",
+   "status": "empty"
+  },
+  "extras/console.py": {
+   "added": 2,
+   "at": 1796921473.667517,
+   "keys": 2,
+   "namespace": "extras.console",
+   "rejected": [],
+   "sha": "bd623bdd318704a100f109a7c79980b65ace75da8832e716c89e646668216d38",
+   "status": "ok"
+  },
+  "extras/handler_manager.py": {
+   "at": 1796921475.7325115,
+   "keys": 0,
+   "namespace": "extras.handler_manager",
+   "sha": "58e6439399dd684c483bc5a2be71673e1446462acae5f3d785f9220b88cd270f",
+   "status": "empty"
+  },
+  "extras/output_printer.py": {
+   "at": 1796921475.7468705,
+   "keys": 0,
+   "namespace": "extras.output_printer",
+   "sha": "d9b595116633e365b4978f2ba33ee6dc8dfb13ba58df1dad005d414ee37cf858",
+   "status": "empty"
+  },
+  "extras/think_parser.py": {
+   "added": 1,
+   "at": 1796921475.769557,
+   "keys": 1,
+   "namespace": "extras.think_parser",
+   "rejected": [],
+   "sha": "121d7fc8e8e1691eee34dc713e38962eac1158a2418c7f553d7a78eabcda0d64",
+   "status": "ok"
+  },
+  "extras/thinking_log_manager.py": {
+   "added": 1,
+   "at": 1796921477.0061536,
+   "keys": 1,
+   "namespace": "extras.thinking_log_manager",
+   "rejected": [],
+   "sha": "12851f2ccbbc7d34846df24dcb5e842df3b4c06dec8472b311360abd131dd3e3",
+   "status": "ok"
+  },
+  "functions.py": {
+   "added": 9,
+   "at": 1796921478.254672,
+   "keys": 9,
+   "namespace": "functions",
+   "rejected": [],
+   "sha": "9afa2df3d542dbc22f71c007ec8812a29cba586d65523f4fe3035e50ff5f7907",
+   "status": "ok"
+  },
+  "main.py": {
+   "added": 9,
+   "at": 1796921482.6096046,
+   "keys": 9,
+   "namespace": "main",
+   "rejected": [],
+   "sha": "8d0995e77a31e7ba0998708c8e0ac118d1f0f21d7e7b8c253f0a596a9a404d75",
+   "status": "ok"
+  },
+  "model_config_manager.py": {
+   "added": 5,
+   "at": 1796921486.2774088,
+   "keys": 5,
+   "namespace": "model_config_manager",
+   "rejected": [],
+   "sha": "73b732dcd10f5cea4b931bc9e75a71a5a01c5379d24f080a19ef8502479588b2",
+   "status": "ok"
+  },
+  "modules/__init__.py": {
+   "at": 1796921490.258327,
+   "keys": 0,
+   "namespace": "modules",
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "empty"
+  },
+  "modules/base_module.py": {
+   "added": 1,
+   "at": 1796921490.2659466,
+   "keys": 1,
+   "namespace": "modules.base_module",
+   "rejected": [],
+   "sha": "1fffde337fc7bc305b277336a9b3881518b2bcba621a46c6d61df7a6747c1359",
+   "status": "ok"
+  },
+  "modules/knowledge/__init__.py": {
+   "at": 1796921491.3512173,
+   "keys": 0,
+   "namespace": "modules.knowledge",
+   "sha": "b1a7b9592c8189aee78907a7344a9279fda1808492b78c2ca9bc3a6907c869b4",
+   "status": "empty"
+  },
+  "modules/knowledge/builder.py": {
+   "added": 19,
+   "at": 1796921105.4988627,
+   "keys": 17,
+   "namespace": "modules.knowledge.builder",
+   "rejected": [],
+   "sha": "94a790f078b2e028018746d84355817ee93205cf8b800ec7ecafe25c8f7e9402",
+   "status": "ok"
+  },
+  "modules/knowledge/docs_loader.py": {
+   "at": 1796921491.3608057,
+   "keys": 0,
+   "namespace": "modules.knowledge.docs_loader",
+   "sha": "d66b3d9a753559ca65fe05e68bbfda9834c30d2a04cef6d2266278f7e2586075",
+   "status": "empty"
+  },
+  "modules/knowledge/graph.py": {
+   "added": 0,
+   "at": 1796921491.3822398,
+   "keys": 0,
+   "namespace": "modules.knowledge.graph",
+   "rejected": [
+    {
+     "key": "1",
+     "reason": "invalid key '1' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "2",
+     "reason": "invalid key '2' (use group.name)",
+     "source": ""
+    }
+   ],
+   "sha": "f6dd726d79419ee7f8fe5d0217089bee2038ccb8c7b6c44d230da4bdd9bcaa78",
+   "status": "ok"
+  },
+  "modules/knowledge/json_repair.py": {
+   "added": 1,
+   "at": 1796921493.5351977,
+   "keys": 1,
+   "namespace": "modules.knowledge.json_repair",
+   "rejected": [],
+   "sha": "032b074d8de55a6a025d4676140280a3258639aa46d5ea83317e06ee27a96f9b",
+   "status": "ok"
+  },
+  "modules/knowledge/knowledge_module.py": {
+   "added": 2,
+   "at": 1796921496.1173887,
+   "keys": 2,
+   "namespace": "modules.knowledge.knowledge_module",
+   "rejected": [],
+   "sha": "5133324a30fa8664fe5631168a2d3783578615628537aa51d6868b33b824a21c",
+   "status": "ok"
+  },
+  "modules/knowledge/multi.py": {
+   "added": 12,
+   "at": 1796921498.6616507,
+   "keys": 12,
+   "namespace": "modules.knowledge.multi",
+   "rejected": [],
+   "sha": "21ece705fd27385453368854aa02ebcdadea2d24008b3b89a799cf1dc100537a",
+   "status": "ok"
+  },
+  "modules/knowledge/project_paths.py": {
+   "at": 1796921503.8033352,
+   "keys": 0,
+   "namespace": "modules.knowledge.project_paths",
+   "sha": "6c7e630c45d7d73046a07dc55c6ca04bb75d30f17f2d101ff15abbba72c50ce8",
+   "status": "empty"
+  },
+  "modules/knowledge/registry.py": {
+   "added": 1,
+   "at": 1796921503.8315935,
+   "keys": 1,
+   "namespace": "modules.knowledge.registry",
+   "rejected": [],
+   "sha": "d4972bcd0e405184f85e123ca3a2bb0b78b920c06024954248fa48fd333b3064",
+   "status": "ok"
+  },
+  "modules/knowledge/schema.py": {
+   "added": 3,
+   "at": 1796921506.1449647,
+   "keys": 3,
+   "namespace": "modules.knowledge.schema",
+   "rejected": [],
+   "sha": "803462f0c8e903a98687c1f4c0a6e94b0999c15bb539da7be939ab87500077fa",
+   "status": "ok"
+  },
+  "modules/knowledge/sources.py": {
+   "at": 1796921509.448135,
+   "keys": 0,
+   "namespace": "modules.knowledge.sources",
+   "sha": "eb5130e71b62bda89eab5373be7cbeb345ba67f2e0e0512b60d36f456e565410",
+   "status": "empty"
+  },
+  "modules/knowledge/store.py": {
+   "added": 9,
+   "at": 1796921509.4796696,
+   "keys": 9,
+   "namespace": "modules.knowledge.store",
+   "rejected": [],
+   "sha": "138da7f9772fce4cfcdd8496ddef6b228d10a03fcdadde3348059179eff67a41",
+   "status": "ok"
+  },
+  "modules/knowledge/sync.py": {
+   "added": 13,
+   "at": 1796921518.5737152,
+   "keys": 13,
+   "namespace": "modules.knowledge.sync",
+   "rejected": [],
+   "sha": "ea8746aebf02cea2166e80655dfbe4c9f225d71511877dfad1af049b35b86db6",
+   "status": "ok"
+  },
+  "modules/localize/__init__.py": {
+   "at": 1796921524.6354325,
+   "keys": 0,
+   "namespace": "modules.localize",
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "empty"
+  },
+  "modules/localize/engine.py": {
+   "added": 0,
+   "at": 1796923266.9269261,
+   "keys": 11,
+   "namespace": "modules.localize.engine",
+   "rejected": [
+    {
+     "key": "status.candidate_function_info",
+     "reason": "key already used in the catalog for another text",
+     "source": ""
+    }
+   ],
+   "removed": 1,
+   "sha": "73d5214e3a902e549ef516f212cb59f5b1e2ecde9fec0505d492caf124a13bac",
+   "status": "ok"
+  },
+  "modules/localize/extract.py": {
+   "added": 0,
+   "at": 1796921542.047474,
+   "keys": 0,
+   "namespace": "modules.localize.extract",
+   "rejected": [
+    {
+     "key": "error.memory_not_found",
+     "reason": "unknown candidate number 31",
+     "source": ""
+    }
+   ],
+   "sha": "f3ae5920793383b353dcb9f55239e368f87eec86eeac00befe785b1517d4b459",
+   "status": "ok"
+  },
+  "modules/localize/inject.py": {
+   "added": 4,
+   "at": 1796921545.5212626,
+   "keys": 4,
+   "namespace": "modules.localize.inject",
+   "rejected": [],
+   "sha": "585d714471a92f492476c4d84e5c8f7abe72c3179ddbed94ddfb97144ed6d849",
+   "status": "ok"
+  },
+  "modules/localize/profile.py": {
+   "added": 1,
+   "at": 1796921549.6144001,
+   "keys": 1,
+   "namespace": "modules.localize.profile",
+   "rejected": [
+    {
+     "key": "status.no_profile",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.read_profile_fail",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "label.accessor_description",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "sha": "774023e36fc3c152b66394917c9d8c04a51acb3d0bac6b8336f5b24dcd8f4eb9",
+   "status": "ok"
+  },
+  "modules/localize/prompts.py": {
+   "added": 1,
+   "at": 1796921554.6810365,
+   "keys": 1,
+   "namespace": "modules.localize.prompts",
+   "rejected": [],
+   "sha": "1eaae448f47897c504a99cb4a550b05c330982da3df75c73cef8a4e1f4246a2c",
+   "status": "ok"
+  },
+  "modules/localize/python_literals.py": {
+   "added": 6,
+   "at": 1796921556.5350456,
+   "keys": 6,
+   "namespace": "modules.localize.python_literals",
+   "rejected": [],
+   "sha": "125299a0ebb090286c617a40eb4fcf991aa5a4b22ad519a6dcaedbb56fdb43e2",
+   "status": "ok"
+  },
+  "modules/localize/translate.py": {
+   "added": 3,
+   "at": 1796921561.5779583,
+   "keys": 3,
+   "namespace": "modules.localize.translate",
+   "rejected": [],
+   "sha": "ea14704e39183354df7f4bd74f2a3c28a691c921d02cdc016c0d9beca318a385",
+   "status": "ok"
+  },
+  "modules/server/app.py": {
+   "added": 8,
+   "at": 1796921562.9068608,
+   "keys": 8,
+   "namespace": "modules.server.app",
+   "rejected": [],
+   "sha": "87f8a11bee8a03ce855bd91e8c5b379efde41457dc202d6b511523d40832d0d2",
+   "status": "ok"
+  },
+  "modules/server/brain_hub.py": {
+   "added": 41,
+   "at": 1796921566.514223,
+   "keys": 41,
+   "namespace": "modules.server.brain_hub",
+   "rejected": [],
+   "sha": "4930e301dd1162a803c16dbf720afbe8eff0309986388f83d22da5eac45a2fac",
+   "status": "ok"
+  },
+  "modules/server/exceptions.py": {
+   "at": 1796921585.3103755,
+   "keys": 0,
+   "namespace": "modules.server.exceptions",
+   "sha": "dbff092f6a5dd4428ed9806f61c2e1faab031a81110e9f092af09582b39d2c75",
+   "status": "empty"
+  },
+  "modules/server/middleware.py": {
+   "at": 1796921585.3160164,
+   "keys": 0,
+   "namespace": "modules.server.middleware",
+   "sha": "9ab458a570a0a842fa583a6303b5abdf1a44120a67180b375262347251b780d5",
+   "status": "empty"
+  },
+  "modules/server/relay.py": {
+   "at": 1796921585.3263173,
+   "keys": 0,
+   "namespace": "modules.server.relay",
+   "sha": "c0dc0a20e47631b7513a38b056412b9b8781bfb51658a266efa489a597018af4",
+   "status": "empty"
+  },
+  "modules/server/relay_fallback.py": {
+   "added": 12,
+   "at": 1796921585.3318205,
+   "keys": 12,
+   "namespace": "modules.server.relay_fallback",
+   "rejected": [],
+   "sha": "f48d8d67d9077bdf2ed4edd0bf80564a234a50876c60bc5573c79fa2a986a1c7",
+   "status": "ok"
+  },
+  "modules/server/routers/agent.py": {
+   "added": 7,
+   "at": 1796921590.4099545,
+   "keys": 6,
+   "namespace": "modules.server.routers.agent",
+   "rejected": [],
+   "sha": "3162ecc0a1cd62e9e7d385d9f8c7fb5aef5f5fa8d07fb1d8680865846ce0ba95",
+   "status": "ok"
+  },
+  "modules/server/routers/auth.py": {
+   "added": 1,
+   "at": 1796921594.3188016,
+   "keys": 1,
+   "namespace": "modules.server.routers.auth",
+   "rejected": [],
+   "sha": "e8b472f8bee5d4de9a7b31304bb65db01d6a89a2580bcb697350721f9ea0d44e",
+   "status": "ok"
+  },
+  "modules/server/routers/brain.py": {
+   "added": 6,
+   "at": 1796921595.4158685,
+   "keys": 6,
+   "namespace": "modules.server.routers.brain",
+   "rejected": [],
+   "sha": "3ff4fcf288db2fd1c4910d405fffebe1e5a1ecec9cc5f6de43fdfb3c678bba9c",
+   "status": "ok"
+  },
+  "modules/server/routers/embeddings.py": {
+   "added": 4,
+   "at": 1796921597.8886845,
+   "keys": 4,
+   "namespace": "modules.server.routers.embeddings",
+   "rejected": [],
+   "sha": "509f3040d38603f4c0a90f9f7f05170538cd4fc0294231a60f2e10c8e68fd97e",
+   "status": "ok"
+  },
+  "modules/server/routers/images.py": {
+   "added": 8,
+   "at": 1796921599.487246,
+   "keys": 8,
+   "namespace": "modules.server.routers.images",
+   "rejected": [],
+   "sha": "0f00041a55f5de6c0cdaf3d1a3574bf13b363edb64712e980a4cf0f1a5d3b455",
+   "status": "ok"
+  },
+  "modules/server/routers/instances.py": {
+   "at": 1796921602.3567433,
+   "keys": 0,
+   "namespace": "modules.server.routers.instances",
+   "sha": "aeace62f2084940f1b092465dcbd42e78df86e98c1184c0a9a96ea702c739504",
+   "status": "empty"
+  },
+  "modules/server/routers/knowledge.py": {
+   "added": 8,
+   "at": 1796921602.3742502,
+   "keys": 8,
+   "namespace": "modules.server.routers.knowledge",
+   "rejected": [],
+   "sha": "c29e39f54c1c15d161b87d414bb72b607c27ceeab07c886d590ee7839385858c",
+   "status": "ok"
+  },
+  "modules/server/routers/model_configs.py": {
+   "added": 0,
+   "at": 1796921605.804636,
+   "keys": 0,
+   "namespace": "modules.server.routers.model_configs",
+   "rejected": [
+    {
+     "key": "error.relay_not_paired",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.brain_server_unresponsive",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "sha": "34a8eb780a0e93844f4de0bcd11fd9625976a2f851e3ba292f86c780de91ce04",
+   "status": "ok"
+  },
+  "modules/server/routers/prompts.py": {
+   "added": 12,
+   "at": 1796921609.4205625,
+   "keys": 12,
+   "namespace": "modules.server.routers.prompts",
+   "rejected": [],
+   "sha": "691947db9d535e54df0691b83db403497322eaf8baee91298b6cc2e022a2a059",
+   "status": "ok"
+  },
+  "modules/server/routers/sessions.py": {
+   "added": 14,
+   "at": 1796921613.490845,
+   "keys": 14,
+   "namespace": "modules.server.routers.sessions",
+   "rejected": [],
+   "sha": "ab38e0649622a01cfcaaa439d2a7c85f3313f0f221d72de45660359275c70dac",
+   "status": "ok"
+  },
+  "modules/server/schemas.py": {
+   "added": 3,
+   "at": 1796921618.318595,
+   "keys": 3,
+   "namespace": "modules.server.schemas",
+   "rejected": [],
+   "sha": "3a937b7b263541495359ea7b596c640efec4cb46d0d59b62f2c5ff5c2696397c",
+   "status": "ok"
+  },
+  "modules/server/server_module.py": {
+   "added": 3,
+   "at": 1796921621.3616045,
+   "keys": 3,
+   "namespace": "modules.server.server_module",
+   "rejected": [],
+   "sha": "1959aa0d5910794187d66693eb86be4b5a34040dc81ac1db1ce0b94ce4eb3051",
+   "status": "ok"
+  },
+  "modules/server/services/agent_runs.py": {
+   "added": 46,
+   "at": 1796921622.9838521,
+   "keys": 46,
+   "namespace": "modules.server.services.agent_runs",
+   "rejected": [],
+   "sha": "464741f13f643c15bfd0b13049f8b8297d03f99f7644df445cb0bef4ad5fe433",
+   "status": "ok"
+  },
+  "modules/server/services/attached_sessions.py": {
+   "added": 9,
+   "at": 1796921642.506559,
+   "keys": 9,
+   "namespace": "modules.server.services.attached_sessions",
+   "rejected": [],
+   "sha": "0452d31828f0a7175d57a3e8c48d09fcf83f5d35990f3c0d359cbe3e4fc131fa",
+   "status": "ok"
+  },
+  "modules/server/services/auth.py": {
+   "added": 18,
+   "at": 1796921646.040433,
+   "keys": 18,
+   "namespace": "modules.server.services.auth",
+   "rejected": [],
+   "sha": "178f1aaf9c4d99050b09dda2e9863a15ce5ca288a132624fcd3b879503c82b93",
+   "status": "ok"
+  },
+  "modules/server/services/chat.py": {
+   "added": 14,
+   "at": 1796921652.7933884,
+   "keys": 14,
+   "namespace": "modules.server.services.chat",
+   "rejected": [],
+   "sha": "eeaa297cedc2c9fb43ea4ca8225049cddc0bc8bfa2eb923d852bcf0e365e0a13",
+   "status": "ok"
+  },
+  "modules/server/services/client_access.py": {
+   "added": 0,
+   "at": 1796921659.192725,
+   "keys": 0,
+   "namespace": "modules.server.services.client_access",
+   "rejected": [
+    {
+     "key": "client_label",
+     "reason": "invalid key 'client_label' (use group.name)",
+     "source": ""
+    }
+   ],
+   "sha": "b681bd0ab129391a78a20ca26831beab8ec9b378961ce9bc0e7d526691523899",
+   "status": "ok"
+  },
+  "modules/server/services/frontend.py": {
+   "added": 12,
+   "at": 1796921660.927128,
+   "keys": 12,
+   "namespace": "modules.server.services.frontend",
+   "rejected": [],
+   "sha": "1c5488b4da69f2823033b71e86342191db90a4250d1bbbc93773fca740b0dbcb",
+   "status": "ok"
+  },
+  "modules/server/services/knowledge_builds.py": {
+   "added": 5,
+   "at": 1796921665.1603582,
+   "keys": 5,
+   "namespace": "modules.server.services.knowledge_builds",
+   "rejected": [],
+   "sha": "ff4c5d99f24637b34577bd1588728c3fe78375139d9215d76f99c5c3d99ea452",
+   "status": "ok"
+  },
+  "modules/server/services/model_configs.py": {
+   "added": 12,
+   "at": 1796921668.9135559,
+   "keys": 12,
+   "namespace": "modules.server.services.model_configs",
+   "rejected": [],
+   "sha": "254f75165139e2bf3aac497fea4d290b5e0af0169e24f325ddbc6c23141f350f",
+   "status": "ok"
+  },
+  "modules/server/services/pipelines.py": {
+   "added": 23,
+   "at": 1796921673.0142233,
+   "keys": 23,
+   "namespace": "modules.server.services.pipelines",
+   "rejected": [],
+   "sha": "eacdd1b727f5f06bec8a8e68d3b0d0ed30366684e4a987edc997cb405f46ce21",
+   "status": "ok"
+  },
+  "modules/server/services/prompt_manager.py": {
+   "added": 12,
+   "at": 1796921680.349616,
+   "keys": 12,
+   "namespace": "modules.server.services.prompt_manager",
+   "rejected": [],
+   "sha": "4875ebf9bdc7a904e2b999adb7248d09b336e3366b8751ad67755edff6888d0a",
+   "status": "ok"
+  },
+  "modules/server/services/session_manager.py": {
+   "added": 14,
+   "at": 1796921684.8235087,
+   "keys": 14,
+   "namespace": "modules.server.services.session_manager",
+   "rejected": [],
+   "sha": "461dc78340d1dee29077fb3f8a831ae8c5c370cbf64ef89631e926d2e16d80fa",
+   "status": "ok"
+  },
+  "modules/server/services/totp.py": {
+   "at": 1796921689.8075747,
+   "keys": 0,
+   "namespace": "modules.server.services.totp",
+   "sha": "aba30f20801942d565d4d599adc769846049e53e27d26c015895dfcebd1e8446",
+   "status": "empty"
+  },
+  "modules/vector_memory/memory_view.py": {
+   "added": 8,
+   "at": 1796921689.8352492,
+   "keys": 8,
+   "namespace": "modules.vector_memory.memory_view",
+   "rejected": [],
+   "sha": "41c955c072a38b78ceba6373d89fae9ed1fc9ec9932b470f06e75cb0a391fbaa",
+   "status": "ok"
+  },
+  "modules/vector_memory/multi_scope.py": {
+   "added": 0,
+   "at": 1796921692.581047,
+   "keys": 0,
+   "namespace": "modules.vector_memory.multi_scope",
+   "rejected": [
+    {
+     "key": "group.memory_description",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.query_missing",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "status.no_memories_found",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.fact_missing",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "sha": "92456be8160168aab2dcda559705689c954a69545a73a1fd8c3a4e073d6cdb4d",
+   "status": "ok"
+  },
+  "modules/vector_memory/vector_memory.py": {
+   "added": 15,
+   "at": 1796921699.0758495,
+   "keys": 9,
+   "namespace": "modules.vector_memory.vector_memory",
+   "rejected": [
+    {
+     "key": "error.memory_not_found",
+     "reason": "unknown candidate number 31",
+     "source": ""
+    }
+   ],
+   "sha": "5da655670c91a5950fa303865d4c4750e4fa0e7cdf1a1b26fe67df02bbd987df",
+   "status": "ok"
+  },
+  "modules/vector_memory/vector_memory_module.py": {
+   "added": 1,
+   "at": 1796921722.1057382,
+   "keys": 1,
+   "namespace": "modules.vector_memory.vector_memory_module",
+   "rejected": [],
+   "sha": "857fe5b97ae90432e9ec7972de0af743fea3f07036a830ae377aea2d9653cc76",
+   "status": "ok"
+  },
+  "modules/voice/__init__.py": {
+   "at": 1796921723.1955621,
+   "keys": 0,
+   "namespace": "modules.voice",
+   "sha": "74d6c81d4badcba50300c024cc5246737f42e3f27f553d4dcf387308d1dda228",
+   "status": "empty"
+  },
+  "modules/voice/base_module.py": {
+   "at": 1796921723.208271,
+   "keys": 0,
+   "namespace": "modules.voice.base_module",
+   "sha": "6d2a7bbcbb493ef9092836e5b0d23f07865394d61f549be3306694ffcba9d8d5",
+   "status": "empty"
+  },
+  "modules/voice/speech_bridge.py": {
+   "added": 5,
+   "at": 1796921723.2293313,
+   "keys": 5,
+   "namespace": "modules.voice.speech_bridge",
+   "rejected": [],
+   "sha": "9b37c415b63d3c647ae7a5058661fdb979010d72090c9d49c372b5757ce88521",
+   "status": "ok"
+  },
+  "modules/voice/vibe_module.py": {
+   "at": 1796921725.3192186,
+   "keys": 0,
+   "namespace": "modules.voice.vibe_module",
+   "sha": "6e01d924fa24eb9c1c677cf22d687285d5b29a7f230f0ad239fe11f088765209",
+   "status": "empty"
+  },
+  "modules/voice/voice_input.py": {
+   "added": 14,
+   "at": 1796921725.3531942,
+   "keys": 12,
+   "namespace": "modules.voice.voice_input",
+   "rejected": [],
+   "sha": "1a6e9fb572625bf6ae2deaee27cc9a724668a41e2226012f235f9432d78283b3",
+   "status": "ok"
+  },
+  "program.py": {
+   "added": 10,
+   "at": 1796921730.2800343,
+   "keys": 10,
+   "namespace": "program",
+   "rejected": [],
+   "sha": "4a7e0a9ce2b8cc38a434597b1d6e8ed613f0fae643e0bb7d92cf8b1c8cad3920",
+   "status": "ok"
+  },
+  "services/__init__.py": {
+   "at": 1796921735.8788097,
+   "keys": 0,
+   "namespace": "services",
+   "sha": "ddca3ecd71328ccdb4f9ff9ca33060ca8f95a03ff709af31c06ca08e23e872fe",
+   "status": "empty"
+  },
+  "services/amd_gpu.py": {
+   "added": 1,
+   "at": 1796921735.888958,
+   "keys": 1,
+   "namespace": "services.amd_gpu",
+   "rejected": [
+    {
+     "key": "error.memory_not_found",
+     "reason": "unknown candidate number 31",
+     "source": ""
+    }
+   ],
+   "sha": "91d94f568b72df4654b0326da21e89ee973d59caa3ea9d962a61624ef5c49f63",
+   "status": "ok"
+  },
+  "services/config_helper.py": {
+   "added": 2,
+   "at": 1796921740.066034,
+   "keys": 2,
+   "namespace": "services.config_helper",
+   "rejected": [],
+   "sha": "1b88357128abfe9636fda9d82139e70151bf4580113e088e3d80f9f60c32e829",
+   "status": "ok"
+  },
+  "services/directory_manager.py": {
+   "at": 1796921741.3484452,
+   "keys": 0,
+   "namespace": "services.directory_manager",
+   "sha": "6d085408757d74cf79224ae63c2d27c04cd29bb5df60fa77a1e23206406573e2",
+   "status": "empty"
+  },
+  "services/engine_manager.py": {
+   "added": 11,
+   "at": 1796921741.391587,
+   "keys": 11,
+   "namespace": "services.engine_manager",
+   "rejected": [],
+   "sha": "56d7e709c3c7eebcc9e1236f5c8300d22dacdf8b57a6b68ec33317b62b3ebd00",
+   "status": "ok"
+  },
+  "services/event_binder.py": {
+   "at": 1796921750.473405,
+   "keys": 0,
+   "namespace": "services.event_binder",
+   "sha": "60a09519c98aaeb163021f57a7a32d5d5758960d38e4fd3090fb89009303e666",
+   "status": "empty"
+  },
+  "services/gpu_advisor.py": {
+   "added": 25,
+   "at": 1796921750.4869232,
+   "keys": 25,
+   "namespace": "services.gpu_advisor",
+   "rejected": [],
+   "sha": "7aaca7e1f1391dce2f98ed4b41b84a0afa80b57f985edc4024358a026218c392",
+   "status": "ok"
+  },
+  "services/history_manager.py": {
+   "at": 1796921759.8548048,
+   "keys": 0,
+   "namespace": "services.history_manager",
+   "sha": "ff4fd3006db758ba39bc21fc17af8ad4298582806a3d3012d11fa61ab8d264a7",
+   "status": "empty"
+  },
+  "services/lang_format.py": {
+   "added": 7,
+   "at": 1796921759.8799007,
+   "keys": 7,
+   "namespace": "services.lang_format",
+   "rejected": [],
+   "sha": "6f2ab109fa6e1df73a0d5c3b14aa84ab9f7f185171c958710031a9dc5d9bff25",
+   "status": "ok"
+  },
+  "services/local_server.py": {
+   "added": 0,
+   "at": 1796921761.9525692,
+   "keys": 0,
+   "namespace": "services.local_server",
+   "rejected": [
+    {
+     "key": "error.invalid_server_mode",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "label.session_id",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "status.server_route_switch",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "status.server_route_direct",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "sha": "d604bafbbbbff4a169a3883b53d73f750d9f00b00a03a943122ebafdf4d56ddc",
+   "status": "ok"
+  },
+  "services/locale_service.py": {
+   "added": 0,
+   "at": 1796921767.574061,
+   "keys": 0,
+   "namespace": "services.locale_service",
+   "rejected": [],
+   "sha": "4e6524337e3fced1dcb2c52aa1c6fac0a2a5c08f65d0a5d78edd2e8cdb7e065e",
+   "status": "ok"
+  },
+  "services/model_orchestrator.py": {
+   "added": 0,
+   "at": 1796921769.0013921,
+   "keys": 0,
+   "namespace": "services.model_orchestrator",
+   "rejected": [
+    {
+     "key": "error.load_failed",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "label.no_name_found",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.model_manager_returned_none",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "error.load_model_failed",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "sha": "6494da27ccf2e61c35e86c4f7ee8b3644af10723eea003baa0893c9f32e8538c",
+   "status": "ok"
+  },
+  "services/module_registry.py": {
+   "added": 4,
+   "at": 1796921773.996833,
+   "keys": 4,
+   "namespace": "services.module_registry",
+   "rejected": [],
+   "sha": "6a4e3c13a3e30528d43cd4a276730ca31dd9f9dd658320e0c9477b9f342df19d",
+   "status": "ok"
+  },
+  "services/process_manager.py": {
+   "added": 3,
+   "at": 1796921778.377925,
+   "keys": 3,
+   "namespace": "services.process_manager",
+   "rejected": [],
+   "sha": "0a4a112528b209c7f1bd15a48b9c64a1c638b7406736427c888824561c769846",
+   "status": "ok"
+  },
+  "services/prompt_loader.py": {
+   "added": 0,
+   "at": 1796921780.613759,
+   "keys": 0,
+   "namespace": "services.prompt_loader",
+   "rejected": [
+    {
+     "key": "default_system_prompt",
+     "reason": "invalid key 'default_system_prompt' (use group.name)",
+     "source": ""
+    }
+   ],
+   "sha": "91987060761289b6ed020660c790b998efeefcaa6815d58cb95fc43696b083a7",
+   "status": "ok"
+  },
+  "services/remote_server.py": {
+   "added": 11,
+   "at": 1796921782.651931,
+   "keys": 11,
+   "namespace": "services.remote_server",
+   "rejected": [],
+   "sha": "e14e904d71b5a93303992b79b552a3ff5d61fc17e9fd386b92209b5c05b02123",
+   "status": "ok"
+  },
+  "services/server_control.py": {
+   "added": 8,
+   "at": 1796921786.1166325,
+   "keys": 8,
+   "namespace": "services.server_control",
+   "rejected": [],
+   "sha": "25ba30a17ab2cdcc13c00518ebf67fdc03dec14982db78ce3d275d46e825a22a",
+   "status": "ok"
+  },
+  "services/session_manager.py": {
+   "added": 2,
+   "at": 1796921788.886767,
+   "keys": 2,
+   "namespace": "services.session_manager",
+   "rejected": [],
+   "sha": "49dbbf8fff506b05e2049bd3567e990e548a2b96da9554125cf91bd430f72bd4",
+   "status": "ok"
+  },
+  "services/stream_orchestrator.py": {
+   "at": 1796921791.2772264,
+   "keys": 0,
+   "namespace": "services.stream_orchestrator",
+   "sha": "613c6d923c4060e1467e9451f6dfbf4b389dd83062fbcfcd862236c0e7ebe8f8",
+   "status": "empty"
+  },
+  "services/system_locale.py": {
+   "at": 1796921791.304119,
+   "keys": 0,
+   "namespace": "services.system_locale",
+   "sha": "3cf09fbaa51e6635f1dbd6cf0a74cd7a5a3abda9155c919a2b253942373717b9",
+   "status": "empty"
+  },
+  "services/ui_orchestrator.py": {
+   "at": 1796921791.314294,
+   "keys": 0,
+   "namespace": "services.ui_orchestrator",
+   "sha": "0483d56f07d2f04f7d4a6a0d8ed1bc570e0c59e621df05f37b40240bea6520e1",
+   "status": "empty"
+  },
+  "stdin_reader.py": {
+   "added": 1,
+   "at": 1796921791.3195417,
+   "keys": 1,
+   "namespace": "stdin_reader",
+   "rejected": [],
+   "sha": "c365693fb64cd588e3129c1c1ab25bc17c64d600afb6a5bcc8d2d65b39a06da3",
+   "status": "ok"
+  },
+  "system_service/__init__.py": {
+   "added": 1,
+   "at": 1796921792.2035131,
+   "keys": 1,
+   "namespace": "system_service",
+   "rejected": [],
+   "sha": "8463358848b892d691452da9ecc75413721c8c170940738be03df7a447b38992",
+   "status": "ok"
+  },
+  "system_service/base.py": {
+   "added": 2,
+   "at": 1796921792.956179,
+   "keys": 2,
+   "namespace": "system_service.base",
+   "rejected": [],
+   "sha": "0eb9b6f289d349152b75154ceeffd41e0d19f0ff08f9b9fff5e0b2f844404e43",
+   "status": "ok"
+  },
+  "system_service/launcher.py": {
+   "at": 1796921794.1441998,
+   "keys": 0,
+   "namespace": "system_service.launcher",
+   "sha": "041b09c5b264d9e94d97a44c84d57a9c9fa00daedf6869822d738c9b749eaad1",
+   "status": "empty"
+  },
+  "system_service/runner.py": {
+   "added": 4,
+   "at": 1796921794.1551979,
+   "keys": 4,
+   "namespace": "system_service.runner",
+   "rejected": [],
+   "sha": "94c91c8cd33d499f7f366655287c0deee5606df8c3da1b8c7b20aebc243fdb43",
+   "status": "ok"
+  },
+  "system_service/systemd.py": {
+   "added": 5,
+   "at": 1796921798.353834,
+   "keys": 5,
+   "namespace": "system_service.systemd",
+   "rejected": [],
+   "sha": "95268706b4f940bff37ed553dda29b36b8b7e64f6b22cb22c401141385266f96",
+   "status": "ok"
+  },
+  "system_service/windows_task.py": {
+   "added": 10,
+   "at": 1796921801.0890498,
+   "keys": 10,
+   "namespace": "system_service.windows_task",
+   "rejected": [],
+   "sha": "e8e055d3a5cd845c9a2ed6cf9c9ad7f7d2e7a5c3b13a2b3e1eabe0b336a27e5c",
+   "status": "ok"
+  },
+  "template_sync.py": {
+   "added": 3,
+   "at": 1796921804.751247,
+   "keys": 3,
+   "namespace": "template_sync",
+   "rejected": [],
+   "sha": "a8ceb40d980c98e65fb791476e0a3bbcc2b01f7a51a586c38e2b267ff3875213",
+   "status": "ok"
   }
+ },
+ "ignored": {
+  "agents/response_format.py": [
+   "\"XML Schema\""
+  ],
+  "agents/terminal_ui.py": [
+   "f\"{prefix}\\n{TerminalUI.ACCENT}{TerminalUI.ICON_AGENT} {Color.BOLD}{agent_name}{TerminalUI.RESET} \"\n            f\"{TerminalUI.TEXT}is working on: {TerminalUI.WARN}{message}{TerminalUI.RESET}\""
+  ],
+  "modules/knowledge/builder.py": [
+   "\"You are a headless code documentation engine. Output only the requested document.\"",
+   "f\"CURRENT SOURCE: {rel} | CURRENT TARGET: {self.config.target_rel(kind, rel)}\\n\"\n                   f\"MANIFEST (only the entries this file refers to):\\n\" + \"\\n\".join(manifest)"
+  ],
+  "modules/server/routers/agent.py": [
+   "\": ping\\n\\n\""
+  ],
+  "modules/vector_memory/vector_memory.py": [
+   "\"Rate the importance of this information for long-term retention (1-10). Respond with only an integer.\"",
+   "\"You are a memory synthesis engine. Output only the list.\"",
+   "\"/no_think You compare memories. Output only the lines.\"",
+   "\"/no_think You consolidate memories. Output only the lines.\"",
+   "\"/no_think Response must be a single integer.\"",
+   "\"A NEW memory is about to be saved. For each numbered EXISTING memory, say how the new one \"\n                \"relates to it:\\n\"\n                \"SAME - it says the same thing (maybe in other words).\\n\"\n                \"UPDATES - it is about the same subject but changes, corrects or contradicts it, so the \"\n                \"existing memory is now out of date.\\n\"\n                \"UNRELATED - another subject, or both can be true at the same time.\\n\"\n                \"Answer with one line per existing memory, like '1: UPDATES'. Nothing else.\""
+  ],
+  "modules/voice/voice_input.py": [
+   "\"Jarvis, abre o terminal.\"",
+   "\"/no_think You route voice requests for an assistant. Reply with exactly one word.\\n\"\n    \"agent: the user wants something done on the computer or looked up: open, create, edit, run, \"\n    \"search files or the web, read a project, change settings.\\n\"\n    \"chat: anything else: a question answered from knowledge, conversation, an opinion, a joke.\\n\"\n    \"Reply: agent or chat.\""
+  ]
  },
  "inject": {
   "cli/memory.py": {

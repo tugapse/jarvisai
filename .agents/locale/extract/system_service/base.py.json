@@ -1,0 +1,26 @@
+{
+ "file": "system_service/base.py",
+ "namespace": "system_service.base",
+ "sha": "0eb9b6f289d349152b75154ceeffd41e0d19f0ff08f9b9fff5e0b2f844404e43",
+ "strings": [
+  {
+   "key": "error.command_not_found",
+   "text": "'{command}' was not found: {e}",
+   "source": "f\"'{command[0]}' was not found: {e}\"",
+   "placeholders": {
+    "command": "command[0]",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.command_failed",
+   "text": "{command} failed ({returncode}): {message}",
+   "source": "f\"{' '.join(command[:3])} failed ({result.returncode}): {message}\"",
+   "placeholders": {
+    "command": "' '.join(command[:3])",
+    "returncode": "result.returncode",
+    "message": "message"
+   }
+  }
+ ]
+}

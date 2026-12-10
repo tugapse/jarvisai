@@ -1,0 +1,2 @@
+@[error.unknown_response_format]
+Unknown agent response format '{value1}'; use one of: {FORMATS}.

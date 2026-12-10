@@ -1,0 +1,90 @@
+{
+ "file": "core/llms/huggingface_model.py",
+ "namespace": "core.llms.huggingface_model",
+ "sha": "19a847d0a2f38609cfdac52f3110ff5ae61a2ffe7b9676e29a3be164bc17e950",
+ "strings": [
+  {
+   "key": "error.gated_repo_load_failed",
+   "text": "Failed to load gated model '{model_name}'. Access denied or not authenticated. Details: {e}",
+   "source": "f\"Failed to load gated model '{self.model_name}'. Access denied or not authenticated. Details: {e}\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.model_not_found",
+   "text": "Model '{model_name}' not found on Hugging Face Hub. Check spelling.",
+   "source": "f\"Model '{self.model_name}' not found on Hugging Face Hub. Check spelling.\"",
+   "placeholders": {
+    "model_name": "self.model_name"
+   }
+  },
+  {
+   "key": "error.download_failed",
+   "text": "Could not download model files for '{model_name}'. Check network, disk space, or proxy settings. Details: {e}",
+   "source": "f\"Could not download model files for '{self.model_name}'. Check network, disk space, or proxy settings. Details: {e}\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.model_init_critical",
+   "text": "CRITICAL ERROR: Model initialization failed for {model_name}: {e}",
+   "source": "f\"CRITICAL ERROR: Model initialization failed for {self.model_name}: {e}\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.model_loading_failed",
+   "text": "Model loading failed during initialization. Check logs for details.",
+   "source": "\"Model loading failed during initialization. Check logs for details.\""
+  },
+  {
+   "key": "status.generation_options_info",
+   "text": "Generation options: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}",
+   "source": "f\"Generation options: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}\"",
+   "placeholders": {
+    "max_tokens": "max_tokens",
+    "sample": "sample",
+    "tk": "tk",
+    "tp": "tp",
+    "temp": "temp",
+    "eos_id": "eos_id"
+   }
+  },
+  {
+   "key": "error.generation_thread_traceback",
+   "text": "Traceback:",
+   "source": "\"\\nTraceback:\"",
+   "lead": "\n"
+  },
+  {
+   "key": "error.cuda_runtime_failure",
+   "text": "ERROR: Model generation failed due to a CUDA/Runtime error.\nDetails: {e}\nSuggestion: Try reducing 'temperature', disable sampling (`do_sample=False`), or ensure bitsandbytes is correctly installed.",
+   "source": "f\"ERROR: Model generation failed due to a CUDA/Runtime error.\"\n                    f\"\\nDetails: {e}\"\n                    f\"\\nSuggestion: Try reducing 'temperature', disable sampling (`do_sample=False`), or ensure bitsandbytes is correctly installed.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.generation_unexpected_critical",
+   "text": "CRITICAL ERROR: An unexpected error occurred during model generation: {e}",
+   "source": "f\"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.generation_failed",
+   "text": "generation failed: {e}",
+   "source": "f\"generation failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

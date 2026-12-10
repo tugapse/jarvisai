@@ -1,0 +1,326 @@
+{
+ "file": "modules/server/services/agent_runs.py",
+ "namespace": "modules.server.services.agent_runs",
+ "sha": "464741f13f643c15bfd0b13049f8b8297d03f99f7644df445cb0bef4ad5fe433",
+ "strings": [
+  {
+   "key": "error.permission_timed_out",
+   "text": "Permission for {tool} timed out: denied.",
+   "source": "f\"Permission for {tool} timed out: denied.\"",
+   "placeholders": {
+    "tool": "tool"
+   }
+  },
+  {
+   "key": "error.task_not_found",
+   "text": "Task '{name}' not found.",
+   "source": "f\"Task '{name}' not found.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.workspace_path_out_of_bounds",
+   "text": "Path must stay inside the agent workspace ({root}).",
+   "source": "f\"Path must stay inside the agent workspace ({root}).\"",
+   "placeholders": {
+    "root": "root"
+   }
+  },
+  {
+   "key": "error.folder_not_found",
+   "text": "Folder '{relative}' not found.",
+   "source": "f\"Folder '{relative or '.'}' not found.\"",
+   "placeholders": {
+    "relative": "relative or '.'"
+   }
+  },
+  {
+   "key": "error.create_folder_prompt_missing",
+   "text": "Send the folder path to create.",
+   "source": "\"Send the folder path to create.\""
+  },
+  {
+   "key": "error.folder_already_exists",
+   "text": "'{relative}' already exists.",
+   "source": "f\"'{relative}' already exists.\"",
+   "placeholders": {
+    "relative": "relative"
+   }
+  },
+  {
+   "key": "error.cwd_out_of_workspace",
+   "text": "A relative cwd must stay inside the default workspace.",
+   "source": "\"A relative cwd must stay inside the default workspace.\""
+  },
+  {
+   "key": "error.not_a_directory",
+   "text": "'{path}' is not an existing directory.",
+   "source": "f\"'{path}' is not an existing directory.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.filesystem_root_forbidden",
+   "text": "The filesystem root can't be an agent folder.",
+   "source": "\"The filesystem root can't be an agent folder.\""
+  },
+  {
+   "key": "error.system_folder_forbidden",
+   "text": "'{path}' is a system folder.",
+   "source": "f\"'{path}' is a system folder.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.data_folder_forbidden",
+   "text": "'{path}' is inside the server's data folder ({data}).",
+   "source": "f\"'{path}' is inside the server's data folder ({data}).\"",
+   "placeholders": {
+    "path": "path",
+    "data": "data"
+   }
+  },
+  {
+   "key": "error.path_must_be_absolute",
+   "text": "path must be absolute.",
+   "source": "\"path must be absolute.\""
+  },
+  {
+   "key": "error.folder_not_found_absolute",
+   "text": "'{path}' not found.",
+   "source": "f\"'{path}' not found.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.not_a_directory_absolute",
+   "text": "'{path}' is not a directory.",
+   "source": "f\"'{path}' is not a directory.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.permission_denied_read",
+   "text": "'{path}' can't be read.",
+   "source": "f\"'{path}' can't be read.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.folder_already_exists_absolute",
+   "text": "'{path}' already exists.",
+   "source": "f\"'{path}' already exists.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.permission_denied_create",
+   "text": "No permission to create '{path}'.",
+   "source": "f\"No permission to create '{path}'.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.session_id_invalid",
+   "text": "Invalid session id.",
+   "source": "\"Invalid session id.\""
+  },
+  {
+   "key": "error.session_not_found",
+   "text": "Session '{session_id}' not found.",
+   "source": "f\"Session '{session_id}' not found.\"",
+   "placeholders": {
+    "session_id": "session_id"
+   }
+  },
+  {
+   "key": "error.session_already_in_use",
+   "text": "This session is open in the terminal (ai agent); send the message there through /attached, or close the terminal session first.",
+   "source": "\"This session is open in the terminal (ai agent); send the message there \"\n                                     \"through /attached, or close the terminal session first.\""
+  },
+  {
+   "key": "error.unknown_action",
+   "text": "Unknown action '{action}'.",
+   "source": "f\"Unknown action '{action}'.\"",
+   "placeholders": {
+    "action": "action"
+   }
+  },
+  {
+   "key": "error.compact_requires_session_id",
+   "text": "Compacting needs the session_id of the session to compact.",
+   "source": "\"Compacting needs the session_id of the session to compact.\""
+  },
+  {
+   "key": "error.prompt_or_task_missing",
+   "text": "Send a prompt or a task.",
+   "source": "\"Send a prompt or a task.\""
+  },
+  {
+   "key": "error.pipeline_not_found",
+   "text": "Pipeline '{pipeline}' not found.",
+   "source": "f\"Pipeline '{pipeline}' not found.\"",
+   "placeholders": {
+    "pipeline": "pipeline"
+   }
+  },
+  {
+   "key": "error.run_already_in_progress",
+   "text": "This session already has a run in progress; wait for it or cancel it.",
+   "source": "\"This session already has a run in progress; wait for it or cancel it.\""
+  },
+  {
+   "key": "error.max_runs_exceeded",
+   "text": "{active} agent runs are already in progress (SERVER_AGENT_MAX_RUNS = {value1}).",
+   "source": "f\"{len(active)} agent runs are already in progress \"\n                                         f\"(SERVER_AGENT_MAX_RUNS = {self.max_runs()}).\"",
+   "placeholders": {
+    "active": "len(active)",
+    "value1": "self.max_runs()"
+   }
+  },
+  {
+   "key": "error.knowledge_build_in_progress",
+   "text": "A knowledge build is using the model; try again when it ends.",
+   "source": "\"A knowledge build is using the model; try again when it ends.\""
+  },
+  {
+   "key": "error.no_model_loaded",
+   "text": "No model loaded; pass model.",
+   "source": "\"No model loaded; pass model.\""
+  },
+  {
+   "key": "status.llm_output_filename",
+   "text": "llm_output_run-{run_id}.md",
+   "source": "f\"llm_output_run-{run.run_id}.md\"",
+   "placeholders": {
+    "run_id": "run.run_id"
+   }
+  },
+  {
+   "key": "error.run_failed",
+   "text": "Agent API: run {run_id} failed: {e}",
+   "source": "f\"Agent API: run {run.run_id} failed: {e}\"",
+   "placeholders": {
+    "run_id": "run.run_id",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.compacting_context",
+   "text": "Compacting context and memory…",
+   "source": "\"Compacting context and memory…\""
+  },
+  {
+   "key": "error.compact_failed",
+   "text": "Agent API: compact {run_id} failed: {e}",
+   "source": "f\"Agent API: compact {run.run_id} failed: {e}\"",
+   "placeholders": {
+    "run_id": "run.run_id",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.compact_failed_message",
+   "text": "Compact failed: {e}",
+   "source": "f\"Compact failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.run_not_found",
+   "text": "Run '{run_id}' not found.",
+   "source": "f\"Run '{run_id}' not found.\"",
+   "placeholders": {
+    "run_id": "run_id"
+   }
+  },
+  {
+   "key": "error.permission_request_not_found",
+   "text": "Permission request '{request_id}' not found.",
+   "source": "f\"Permission request '{request_id}' not found.\"",
+   "placeholders": {
+    "request_id": "request_id"
+   }
+  },
+  {
+   "key": "error.invalid_permission_decision",
+   "text": "decision must be yes, no or always.",
+   "source": "\"decision must be yes, no or always.\""
+  },
+  {
+   "key": "error.totp_required",
+   "text": "This tool needs an authenticator code (totp).",
+   "source": "\"This tool needs an authenticator code (totp).\""
+  },
+  {
+   "key": "error.totp_invalid",
+   "text": "Wrong or already used authenticator code.",
+   "source": "\"Wrong or already used authenticator code.\""
+  },
+  {
+   "key": "status.compact_context_empty",
+   "text": "Context: nothing saved in this session yet.",
+   "source": "\"Context: nothing saved in this session yet.\""
+  },
+  {
+   "key": "status.context_compacted",
+   "text": "Context compacted: {report} tool result(s) summarized, {pruned} history entr{pruned1} dropped.",
+   "source": "f\"Context compacted: {report.get('summarized', 0)} tool result(s) summarized, \"\n                   f\"{pruned} history entr{'y' if pruned == 1 else 'ies'} dropped.\"",
+   "placeholders": {
+    "report": "report.get('summarized', 0)",
+    "pruned": "pruned",
+    "pruned1": "'y' if pruned == 1 else 'ies'"
+   }
+  },
+  {
+   "key": "status.context_lean",
+   "text": "Context: already lean.",
+   "source": "\"Context: already lean.\""
+  },
+  {
+   "key": "status.memory_disabled",
+   "text": "Memory: long-term memory is disabled.",
+   "source": "\"Memory: long-term memory is disabled.\""
+  },
+  {
+   "key": "status.memory_reflection_failed",
+   "text": "Memory: reflection failed: {report}",
+   "source": "f\"Memory: reflection failed: {report['reflection_error']}\"",
+   "placeholders": {
+    "report": "report['reflection_error']"
+   }
+  },
+  {
+   "key": "status.memory_consolidated",
+   "text": "Memory consolidated: {report} insight(s) stored.",
+   "source": "f\"Memory consolidated: {report['insights']} insight(s) stored.\"",
+   "placeholders": {
+    "report": "report['insights']"
+   }
+  },
+  {
+   "key": "status.memory_needs_consolidation",
+   "text": "Memory: nothing to consolidate yet (needs at least 5 recent memories).",
+   "source": "\"Memory: nothing to consolidate yet (needs at least 5 recent memories).\""
+  },
+  {
+   "key": "status.memory_cleaned_up",
+   "text": "Cleaned up {report} group(s) of similar memories, {report1} out of date.",
+   "source": "f\" Cleaned up {report['consolidated']} group(s) of similar memories, \"\n                   f\"{report.get('superseded', 0)} out of date.\"",
+   "placeholders": {
+    "report": "report['consolidated']",
+    "report1": "report.get('superseded', 0)"
+   },
+   "lead": " "
+  }
+ ]
+}

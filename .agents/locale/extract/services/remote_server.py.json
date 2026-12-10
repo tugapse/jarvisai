@@ -1,0 +1,86 @@
+{
+ "file": "services/remote_server.py",
+ "namespace": "services.remote_server",
+ "sha": "e14e904d71b5a93303992b79b552a3ff5d61fc17e9fd386b92209b5c05b02123",
+ "strings": [
+  {
+   "key": "error.no_server_given",
+   "text": "No server given (e.g. server-x:9999).",
+   "source": "\"No server given (e.g. server-x:9999).\""
+  },
+  {
+   "key": "error.server_not_answering",
+   "text": "{url} is not answering: {e}",
+   "source": "f\"{self.url} is not answering: {e}\"",
+   "placeholders": {
+    "url": "self.url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.token_expired",
+   "text": "{url} no longer accepts this machine ({response}). Pairing again.",
+   "source": "f\"{self.url} no longer accepts this machine ({self._detail(response)}). Pairing again.\"",
+   "placeholders": {
+    "url": "self.url",
+    "response": "self._detail(response)"
+   }
+  },
+  {
+   "key": "error.pairing_refused",
+   "text": "{url}: pairing refused: {started}",
+   "source": "f\"{self.url}: pairing refused: {self._detail(started)}\"",
+   "placeholders": {
+    "url": "self.url",
+    "started": "self._detail(started)"
+   }
+  },
+  {
+   "key": "status.pairing_started",
+   "text": "Pairing '{device_name}' with {url}. The server printed a 6-digit code in its terminal (as a service: 'ai service logs' on that machine).",
+   "source": "f\"Pairing '{self.device_name}' with {self.url}. The server printed a 6-digit code in its \"\n                 f\"terminal (as a service: 'ai service logs' on that machine).\"",
+   "placeholders": {
+    "device_name": "self.device_name",
+    "url": "self.url"
+   }
+  },
+  {
+   "key": "question.code_prompt",
+   "text": "Code:",
+   "source": "\"Code: \"",
+   "trail": " "
+  },
+  {
+   "key": "error.pairing_requires_input",
+   "text": "Pairing needs the code typed in a terminal.",
+   "source": "\"Pairing needs the code typed in a terminal.\""
+  },
+  {
+   "key": "status.pairing_successful",
+   "text": "Paired with {url}.",
+   "source": "f\"Paired with {self.url}.\"",
+   "placeholders": {
+    "url": "self.url"
+   }
+  },
+  {
+   "key": "error.pairing_failed",
+   "text": "{url}: pairing failed: {finished}",
+   "source": "f\"{self.url}: pairing failed: {self._detail(finished)}\"",
+   "placeholders": {
+    "url": "self.url",
+    "finished": "self._detail(finished)"
+   }
+  },
+  {
+   "key": "warn.wrong_code",
+   "text": "Wrong code, try again.",
+   "source": "\"Wrong code, try again.\""
+  },
+  {
+   "key": "error.pairing_failed_max_attempts",
+   "text": "Pairing failed: too many wrong codes.",
+   "source": "\"Pairing failed: too many wrong codes.\""
+  }
+ ]
+}

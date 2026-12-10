@@ -1,0 +1,45 @@
+{
+ "file": "modules/server/routers/agent.py",
+ "namespace": "modules.server.routers.agent",
+ "sha": "3162ecc0a1cd62e9e7d385d9f8c7fb5aef5f5fa8d07fb1d8680865846ce0ba95",
+ "strings": [
+  {
+   "key": "error.agent_api_not_configured",
+   "text": "Agent API not configured.",
+   "source": "\"Agent API not configured.\""
+  },
+  {
+   "key": "error.pipeline_in_use",
+   "text": "Pipeline '{name}' is used by a run in progress.",
+   "source": "f\"Pipeline '{name}' is used by a run in progress.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "status.stream_done",
+   "text": "data: [DONE]",
+   "source": "\"data: [DONE]\\n\\n\"",
+   "trail": "\n\n"
+  },
+  {
+   "key": "error.attached_sessions_not_configured",
+   "text": "Attached sessions not configured.",
+   "source": "\"Attached sessions not configured.\""
+  },
+  {
+   "key": "error.only_cli_can_attach",
+   "text": "Only the CLI on the server's machine can attach a session.",
+   "source": "\"Only the CLI on the server's machine can attach a session.\""
+  },
+  {
+   "key": "status.sse_data",
+   "text": "data: {event}",
+   "source": "f\"data: {json.dumps(event, ensure_ascii=False)}\\n\\n\"",
+   "placeholders": {
+    "event": "json.dumps(event, ensure_ascii=False)"
+   },
+   "trail": "\n\n"
+  }
+ ]
+}

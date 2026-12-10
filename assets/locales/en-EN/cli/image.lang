@@ -1,0 +1,79 @@
+@[help.image_generate]
+Generate images with the Brain Server's image models
+
+@[help.image_description]
+Sends the prompt to a JARVIS server: the one running on this machine (a relay forwards
+it to its Brain Server), or the one given with --server. The image model takes the GPU from the
+chat model while it works; the next chat request swaps them back.
+
+  ai image "a red fox in the snow"                    image-<time>.png in this folder
+  ai image "a red fox" -o fox.png --size 768x1024 --seed 42
+  ai image "a red fox" --model images/flux2-klein-4b -n 2
+  ai image "a red fox" --server http://server-x:9999
+  ai image --list                                     the image models
+
+@[label.prompt]
+What to draw
+
+@[label.output]
+Output PNG (default image-<time>.png; -1, -2... are added for -n > 1)
+
+@[label.model]
+Image model config (see --list)
+
+@[label.size]
+Image size, e.g. 1024x1024
+
+@[label.steps]
+Sampling steps (default: the model's)
+
+@[label.cfg_scale]
+CFG scale (default: the model's)
+
+@[label.seed]
+Seed, for repeatable images
+
+@[label.negative_prompt]
+Negative prompt
+
+@[label.image_count]
+How many images (1-4)
+
+@[label.force]
+Cancel what the chat model is doing instead of waiting for it
+
+@[label.list_models]
+List the image models
+
+@[label.server]
+Server to use: a local server's port, or any server's URL
+
+@[error.server_connection_issue]
+{e} Or name one with --server http://HOST:9999.
+
+@[status.default_output_name]
+image-{stamp}.png
+
+@[error.network_timeout]
+{url} is not answering: {e}
+
+@[error.no_image_generation_support]
+this server has no image generation (update it)
+
+@[status.no_models_found]
+No image models on {endpoint}.
+
+@[error.missing_prompt]
+Give a prompt: ai image "a red fox in the snow"
+
+@[status.image_saved]
+{GREEN}Saved {path}{RESET}  seed {image}
+
+@[status.load_time_suffix]
+, load {timings:g}s
+
+@[status.vae_tiling_indicator]
+· VAE tiled
+
+@[status.generation_summary]
+{DIM}{result} · {result1}x{result2} · {result3} steps{tiled} · generate {timings}s{load} · total {start:.1f}s{RESET}

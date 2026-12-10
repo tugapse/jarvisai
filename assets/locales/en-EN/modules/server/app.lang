@@ -1,0 +1,23 @@
+@[help.app_title]
+JARVIS Neural Hub
+
+@[error.chat_service_not_configured]
+Chat service not configured.
+
+@[error.agent_run_in_progress]
+Agent run in progress.
+
+@[error.model_in_use]
+Model in use by a chat generation.
+
+@[error.shutdown_not_available]
+Shutdown is not available on this server.
+
+@[status.shutdown_requested]
+Shutdown requested over the API by '{device}'.
+
+@[status.frontend_served]
+Frontend {frontend_info} ({frontend_info1}) served from {frontend_dir}
+
+@[label.auth_header]
+Authorization

@@ -1,0 +1,39 @@
+{
+ "file": "core/llms/hf/hf_pipeline.py",
+ "namespace": "core.llms.hf.hf_pipeline",
+ "sha": "2eb5296639bc067411b87800a4b1051f125e728fa0cd82471f9fa03dd219124e",
+ "strings": [
+  {
+   "key": "label.system_message",
+   "text": "System: {msg}",
+   "source": "f\"System: {msg['content']}\\n\"",
+   "placeholders": {
+    "msg": "msg['content']"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "label.user_message",
+   "text": "User: {msg}",
+   "source": "f\"User: {msg['content']}\\n\"",
+   "placeholders": {
+    "msg": "msg['content']"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "label.assistant_message",
+   "text": "Jarvis Ai: {msg}",
+   "source": "f\"Jarvis Ai: {msg['content']}\\n\"",
+   "placeholders": {
+    "msg": "msg['content']"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "label.prompt_continuation",
+   "text": "Jarvis Ai:",
+   "source": "\"Jarvis Ai:\""
+  }
+ ]
+}

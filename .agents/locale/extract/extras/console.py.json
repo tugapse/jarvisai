@@ -1,0 +1,17 @@
+{
+ "file": "extras/console.py",
+ "namespace": "extras.console",
+ "sha": "bd623bdd318704a100f109a7c79980b65ace75da8832e716c89e646668216d38",
+ "strings": [
+  {
+   "key": "label.user",
+   "text": "User :",
+   "source": "\"User :\""
+  },
+  {
+   "key": "label.assistant",
+   "text": "Assistant",
+   "source": "\"Assistant\""
+  }
+ ]
+}

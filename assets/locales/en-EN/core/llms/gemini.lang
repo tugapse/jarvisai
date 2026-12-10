@@ -1,0 +1,20 @@
+@[error.gcp_auth_not_found]
+Google Cloud Auth not found!
+
+@[error.gcp_auth_required]
+Google Cloud authentication (ADC) required.
+
+@[error.gemini_api_key_not_found]
+GEMINI_API_KEY not found!
+
+@[error.api_key_required]
+API key required for direct Gemini mode.
+
+@[error.tool_call_detected]
+____@tool call:{name}{args_str}
+
+@[status.gemini_stream_retry]
+Gemini
+
+@[error.image_processing_failed]
+Image Error: {e}

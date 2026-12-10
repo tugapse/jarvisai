@@ -1,0 +1,26 @@
+@[error.folder_not_found]
+{RED}Error: Folder not found > {directory}{RESET}
+
+@[error.file_not_found]
+{RED}Error: File not found > {filename}{RESET}
+
+@[error.file_read_error]
+{RED}Error reading file {filename}: {e}{RESET}
+
+@[status.input_resolved_to_user_file]
+Resolved input '{input_value}' to user file: {user_path}
+
+@[status.input_resolved_to_direct_file]
+Resolved input '{input_value}' to direct file path.
+
+@[error.file_write_error]
+{RED}Error writing to file {filename}: {e}{RESET}
+
+@[warn.root_directory_fallback]
+WARNING: '{ROOT_DIRECTORY}' not found in config. Using fallback: {fallback_path}
+
+@[status.directory_created]
+Created directory: {path}
+
+@[error.directory_creation_failed]
+{RED}Error: Failed to create directory: {path} - {e}{RESET}

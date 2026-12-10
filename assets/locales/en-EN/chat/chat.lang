@@ -1,0 +1,53 @@
+@[label.user_prompt]
+User:
+
+@[label.assistant_prompt]
+Jarvis Ai:
+
+@[label.file_pending_status]
+({pending_files} files pending)
+
+@[label.agent_task_prompt]
+Agent Task{file_status}:
+
+@[label.multiline_user_prompt]
+User [Multiline]{file_status}:
+
+@[status.processing]
+PROCESSING... THE ASSISTANT IS THINKING | Please wait.
+
+@[status.command_in_progress]
+COMMAND IN PROGRESS | System is executing task...
+
+@[status.multiline_active]
+MULTI_LINE MODE ACTIVE | [Alt+Enter] to finish, [Enter] to send.
+
+@[status.ready_prompt]
+READY | [Enter] to send, or [Alt+Enter] for Multiline.{pending_display}
+
+@[status.file_in_attachment]
+File: {path}
+Content:
+{content}
+---
+
+@[warn.file_staged]
+File '{file_path}' staged for next message.
+
+@[error.file_read_error]
+Error reading file: {e}
+
+@[error.invalid_file_path]
+Invalid file path.
+
+@[status.chat_cleared]
+Chat history cleared.
+
+@[status.agent_mode_activated]
+Agent mode activated. Enter your task.
+
+@[error.unknown_command]
+Unknown command: {message}. Commands: /clear, /agent.
+
+@[status.chat_terminated]
+Chat terminated.

@@ -1,0 +1,35 @@
+@[status.provider_name]
+Jarvis
+
+@[error.fallback_load_failure]
+the Brain Server is unreachable ({reason}) and the local fallback model '{model}' failed to load: {e}
+
+@[error.fallback_image_unsupported]
+the Brain Server is unreachable ({reason}) and the local fallback model '{model}' cannot read images.
+
+@[warn.context_trimmed]
+[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit its {window}-token context.
+
+@[error.image_limit_exceeded]
+The Jarvis server accepts at most {MAX_IMAGES} images per message; got {images}.
+
+@[error.no_user_message_for_images]
+Images need a user message to go with.
+
+@[error.http_status_base]
+server answered {status_code} {reason_phrase}
+
+@[error.http_not_found]
+not found
+
+@[error.http_model_config_hint]
+(set model_properties.server_model in this jarvis config to one of the server's models)
+
+@[error.unexpected_response]
+unexpected response from {endpoint}: {e}
+
+@[status.data_prefix]
+data:
+
+@[error.server_stream_error]
+server error: {chunk_data}

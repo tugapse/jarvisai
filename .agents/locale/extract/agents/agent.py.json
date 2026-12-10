@@ -1,0 +1,51 @@
+{
+ "file": "agents/agent.py",
+ "namespace": "agents.agent",
+ "sha": "5b5902376e2ce64a548c912e14e493251665698bee146220e04d7fd64e55c815",
+ "strings": [
+  {
+   "key": "error.pipeline_not_found",
+   "text": "Pipeline config '{pipeline_file}' not found. Checked: {potential_paths}",
+   "source": "f\"Pipeline config '{pipeline_file}' not found. Checked: {potential_paths}\"",
+   "placeholders": {
+    "pipeline_file": "pipeline_file",
+    "potential_paths": "potential_paths"
+   }
+  },
+  {
+   "key": "error.prompt_file_missing",
+   "text": "Prompt file missing for agent {agent_name}: {prompt_file} (looked in user/system-prompt/ and system/system-prompt/)",
+   "source": "f\"Prompt file missing for agent {agent_name}: {prompt_file} \"\n                               f\"(looked in user/system-prompt/ and system/system-prompt/)\"",
+   "placeholders": {
+    "agent_name": "agent_name",
+    "prompt_file": "prompt_file"
+   }
+  },
+  {
+   "key": "error.config_parse_failed",
+   "text": "Failed to parse pipeline config: {e}",
+   "source": "f\"Failed to parse pipeline config: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.pipeline_load_failed",
+   "text": "Failed to load pipeline config '{pipeline_file}'.",
+   "source": "f\"Failed to load pipeline config '{pipeline_file}'.\"",
+   "placeholders": {
+    "pipeline_file": "pipeline_file"
+   }
+  },
+  {
+   "key": "error.llm_not_initialized",
+   "text": "LLM not initialized. Cannot proceed with agent mode.",
+   "source": "\"LLM not initialized. Cannot proceed with agent mode.\""
+  },
+  {
+   "key": "error.agent_config_load_failed",
+   "text": "Failed to load agent pipeline configuration.",
+   "source": "\"Failed to load agent pipeline configuration.\""
+  }
+ ]
+}

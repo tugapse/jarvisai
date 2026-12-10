@@ -1,0 +1,24 @@
+{
+ "file": "services/config_helper.py",
+ "namespace": "services.config_helper",
+ "sha": "1b88357128abfe9636fda9d82139e70151bf4580113e088e3d80f9f60c32e829",
+ "strings": [
+  {
+   "key": "error.system_prompt_not_found",
+   "text": "System prompt '{system}' not found: {filepath}",
+   "source": "f\"System prompt '{args.system}' not found: {filepath}\"",
+   "placeholders": {
+    "system": "args.system",
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "error.system_prompt_file_not_found",
+   "text": "System prompt file not found: {filepath}",
+   "source": "f\"System prompt file not found: {filepath}\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  }
+ ]
+}

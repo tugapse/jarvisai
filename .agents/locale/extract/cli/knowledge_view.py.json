@@ -1,0 +1,391 @@
+{
+ "file": "cli/knowledge_view.py",
+ "namespace": "cli.knowledge_view",
+ "sha": "ffa44239eb1b66cd649b2ba15a7735e97629391fef1a6c5a8289af631f56c417",
+ "strings": [
+  {
+   "key": "status.failed_before",
+   "text": "failed before",
+   "source": "\"failed before\""
+  },
+  {
+   "key": "status.up_to_date",
+   "text": "up to date",
+   "source": "\"up to date\""
+  },
+  {
+   "key": "status.knowledge_build_title",
+   "text": "{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}knowledge build{RESET}",
+   "source": "f\" {TerminalUI.PRIMARY}✻{R.RESET} {R.BOLD}JARVIS{R.RESET} {R.GREY}knowledge build{R.RESET} \"",
+   "placeholders": {
+    "PRIMARY": "TerminalUI.PRIMARY",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "GREY": "R.GREY"
+   },
+   "lead": " ",
+   "trail": " "
+  },
+  {
+   "key": "status.knowledge_build_process_start",
+   "text": "{GREEN}{BULLET}{RESET} {BOLD}{files}{RESET} to process {GREY}· {preview}{split}{RESET}",
+   "source": "f\"\\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(files), 'file')}{R.RESET} to process\"\n                     f\" {R.GREY}· {_plural(preview['calls'], 'model call')}{f' ({split})' if split else ''}{R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "files": "_plural(len(files), 'file')",
+    "GREY": "R.GREY",
+    "preview": "_plural(preview['calls'], 'model call')",
+    "split": "f' ({split})' if split else ''"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.file_to_process_count",
+   "text": "{GREY}… +{MAX_LISTED} more{RESET}",
+   "source": "f\"     {R.GREY}… +{len(files) - MAX_LISTED} more{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "MAX_LISTED": "len(files) - MAX_LISTED",
+    "RESET": "R.RESET"
+   },
+   "lead": "     "
+  },
+  {
+   "key": "status.more_files_remaining",
+   "text": "{GREY}{preview} left for a later run (--max).{RESET}",
+   "source": "f\"  {R.GREY}{_plural(preview['remaining'], 'more file')} left for a later run (--max).{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "preview": "_plural(preview['remaining'], 'more file')",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.no_orphans_to_remove",
+   "text": "{GREY}{BULLET} No outputs of deleted or moved sources to remove{RESET}",
+   "source": "f\"\\n{R.GREY}{R.BULLET} No outputs of deleted or moved sources to remove{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.orphans_to_remove_count",
+   "text": "{RED}{BULLET}{RESET} {BOLD}{orphans}{RESET} to remove {GREY}· {sources} deleted or moved{RESET}",
+   "source": "f\"\\n{R.RED}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(orphans), 'output')}{R.RESET} to remove\"\n            f\" {R.GREY}· {_plural(sources, 'source')} deleted or moved{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "orphans": "_plural(len(orphans), 'output')",
+    "GREY": "R.GREY",
+    "sources": "_plural(sources, 'source')"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.pruned_output_summary",
+   "text": "{GREY}removed: {removed} of deleted or moved sources ({split}){RESET}",
+   "source": "f\"  {R.GREY}removed: {_plural(len(removed), 'output')} of deleted or moved sources\"\n            f\" ({split}){R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "removed": "_plural(len(removed), 'output')",
+    "split": "split",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.knowledge_up_to_date_message",
+   "text": "{GREEN}✓{RESET} Knowledge is up to date {GREY}· {preview} (--mode all regenerates it){RESET}",
+   "source": "f\"\\n{R.GREEN}✓{R.RESET} Knowledge is up to date {R.GREY}· {_home(preview.get('output') or '')}\"\n            f\" (--mode all regenerates it){R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "GREY": "R.GREY",
+    "preview": "_home(preview.get('output') or '')"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "question.remove_orphans_prompt",
+   "text": "{WARN}?{RESET} {BOLD}Remove {removed}{RESET} of deleted or moved sources {GREY}(no model calls){RESET}",
+   "source": "f\"\\n{TerminalUI.WARN}?{R.RESET} {R.BOLD}Remove {_plural(removed, 'output')}{R.RESET}\"\n                f\" of deleted or moved sources {R.GREY}(no model calls){R.RESET}\"",
+   "placeholders": {
+    "WARN": "TerminalUI.WARN",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "removed": "_plural(removed, 'output')",
+    "GREY": "R.GREY"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "question.remove_orphans_options",
+   "text": "{head}\n  {GREEN}y{RESET} remove   {RED}n{RESET} cancel",
+   "source": "f\"{head}\\n  {R.GREEN}y{R.RESET} remove   {R.RED}n{R.RESET} cancel\"",
+   "placeholders": {
+    "head": "head",
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "RED": "R.RED"
+   }
+  },
+  {
+   "key": "question.remove_orphans_removal_note",
+   "text": "and remove {removed}",
+   "source": "f\" and remove {_plural(removed, 'output')}\"",
+   "placeholders": {
+    "removed": "_plural(removed, 'output')"
+   },
+   "lead": " "
+  },
+  {
+   "key": "question.build_knowledge_prompt",
+   "text": "{WARN}?{RESET} {BOLD}Build knowledge{RESET} for {files}{also} {GREY}({preview}, writes to the output folder){RESET}",
+   "source": "f\"\\n{TerminalUI.WARN}?{R.RESET} {R.BOLD}Build knowledge{R.RESET} for {_plural(files, 'file')}{also}\"\n            f\" {R.GREY}({_plural(preview['calls'], 'model call')}, writes to the output folder){R.RESET}\"",
+   "placeholders": {
+    "WARN": "TerminalUI.WARN",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "files": "_plural(files, 'file')",
+    "also": "also",
+    "GREY": "R.GREY",
+    "preview": "_plural(preview['calls'], 'model call')"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "question.build_knowledge_options",
+   "text": "{head}\n  {GREEN}y{RESET} build   {RED}n{RESET} cancel",
+   "source": "f\"{head}\\n  {R.GREEN}y{R.RESET} build   {R.RED}n{R.RESET} cancel\"",
+   "placeholders": {
+    "head": "head",
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "RED": "R.RED"
+   }
+  },
+  {
+   "key": "status.eta_files_session",
+   "text": "· ETA {eta:.1f}m · session {eta1:.1f}m",
+   "source": "f\" · ETA {eta['files']:.1f}m · session {eta['session']:.1f}m\"",
+   "placeholders": {
+    "eta": "eta['files']",
+    "eta1": "eta['session']"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.progress_time_left",
+   "text": "· ~{left:.0f}m left",
+   "source": "f\" · ~{left:.0f}m left\"",
+   "placeholders": {
+    "left": "left"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.progress_less_than_one_minute",
+   "text": "· <1m left",
+   "source": "\" · <1m left\"",
+   "lead": " "
+  },
+  {
+   "key": "status.interrupted",
+   "text": "✗ Interrupted",
+   "source": "\"✗ Interrupted\""
+  },
+  {
+   "key": "status.file_failed_count",
+   "text": "✗ {failed} failed",
+   "source": "f\"✗ {_plural(failed, 'file')} failed\"",
+   "placeholders": {
+    "failed": "_plural(failed, 'file')"
+   }
+  },
+  {
+   "key": "status.build_completed",
+   "text": "✓ Done in",
+   "source": "\"✓ Done in\""
+  },
+  {
+   "key": "status.output_path_display",
+   "text": "{GREY}──{text}{rule}{RESET}\n  {GREY}output: {report}{RESET}",
+   "source": "f\"\\n{R.GREY}──{text}{rule}{R.RESET}\\n  {R.GREY}output: {_home(report.get('output') or '')}{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "text": "text",
+    "rule": "rule",
+    "RESET": "R.RESET",
+    "report": "_home(report.get('output') or '')"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.export_failed",
+   "text": "{RED}export to {path} failed: {export}{RESET}",
+   "source": "f\"  {R.RED}export to {path} failed: {export['error']}{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "path": "path",
+    "export": "export['error']",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.copied_to_path",
+   "text": "{GREY}copied to: {path} ({export} copied, {export1} removed){RESET}",
+   "source": "f\"  {R.GREY}copied to: {path} ({_plural(export.get('copied', 0), 'file')} copied, \"\n            f\"{export.get('removed', 0)} removed){R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "path": "path",
+    "export": "_plural(export.get('copied', 0), 'file')",
+    "export1": "export.get('removed', 0)",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.time_ago_just_now",
+   "text": "just now",
+   "source": "\"just now\""
+  },
+  {
+   "key": "status.time_ago_minutes",
+   "text": "{seconds}m ago",
+   "source": "f\"{int(seconds // 60)}m ago\"",
+   "placeholders": {
+    "seconds": "int(seconds // 60)"
+   }
+  },
+  {
+   "key": "status.time_ago_hours",
+   "text": "{seconds}h ago",
+   "source": "f\"{int(seconds // 3600)}h ago\"",
+   "placeholders": {
+    "seconds": "int(seconds // 3600)"
+   }
+  },
+  {
+   "key": "status.time_ago_days",
+   "text": "{seconds}d ago",
+   "source": "f\"{int(seconds // 86400)}d ago\"",
+   "placeholders": {
+    "seconds": "int(seconds // 86400)"
+   }
+  },
+  {
+   "key": "status.knowledge_title",
+   "text": "{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}knowledge{RESET}",
+   "source": "f\" {TerminalUI.PRIMARY}✻{R.RESET} {R.BOLD}JARVIS{R.RESET} {R.GREY}knowledge{R.RESET} \"",
+   "placeholders": {
+    "PRIMARY": "TerminalUI.PRIMARY",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "GREY": "R.GREY"
+   },
+   "lead": " ",
+   "trail": " "
+  },
+  {
+   "key": "status.all_text_files_label",
+   "text": "all text files",
+   "source": "\"all text files\""
+  },
+  {
+   "key": "status.coverage_header",
+   "text": "{GREEN}{BULLET}{RESET} {BOLD}Coverage{RESET}",
+   "source": "f\"\\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}Coverage{R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.knowledge_build_fills_gaps_note",
+   "text": "{GREY}ai knowledge build fills the gaps (only new and changed files).{RESET}",
+   "source": "f\"     {R.GREY}ai knowledge build fills the gaps (only new and changed files).{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   },
+   "lead": "     "
+  },
+  {
+   "key": "status.sources_loaded_by_agents",
+   "text": "{GREEN}{BULLET}{RESET} {BOLD}{sources}{RESET} {GREY}loaded by agents in this folder{RESET}",
+   "source": "f\"\\n{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}{_plural(len(sources), 'source')}{R.RESET}\"\n                     f\" {R.GREY}loaded by agents in this folder{R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "sources": "_plural(len(sources), 'source')",
+    "GREY": "R.GREY"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.no_knowledge_yet_prompt",
+   "text": "{GREY}No knowledge here yet. Build it with: ai knowledge build (or bring it from another machine: ai knowledge sync HOST).{RESET}",
+   "source": "f\"\\n{R.GREY}No knowledge here yet. Build it with: ai knowledge build\"\n                     f\" (or bring it from another machine: ai knowledge sync HOST).{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.no_project_knowledge_yet_prompt",
+   "text": "{GREY}No project has knowledge yet. Build it in a project folder with: ai knowledge build (or: ai knowledge sync HOST).{RESET}",
+   "source": "f\"{R.GREY}No project has knowledge yet. Build it in a project folder with: ai knowledge build\"\n                f\" (or: ai knowledge sync HOST).{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.knowledge_list_title",
+   "text": "{GREEN}{BULLET}{RESET} {BOLD}Knowledge{RESET} {GREY}· {projects}{RESET}",
+   "source": "f\"{R.GREEN}{R.BULLET}{R.RESET} {R.BOLD}Knowledge{R.RESET} {R.GREY}· {_plural(len(projects), 'project')}{R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "BULLET": "R.BULLET",
+    "RESET": "R.RESET",
+    "BOLD": "R.BOLD",
+    "GREY": "R.GREY",
+    "projects": "_plural(len(projects), 'project')"
+   }
+  },
+  {
+   "key": "status.folder_missing",
+   "text": "{RED}folder missing{RESET}",
+   "source": "f\"{R.RED}folder missing{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.project_details_note",
+   "text": "{GREY}  Details for one project: ai knowledge list (in its folder).{RESET}",
+   "source": "f\"{R.GREY}  Details for one project: ai knowledge list (in its folder).{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  }
+ ]
+}

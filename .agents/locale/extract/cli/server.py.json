@@ -1,0 +1,206 @@
+{
+ "file": "cli/server.py",
+ "namespace": "cli.server",
+ "sha": "b4e8b542b72ae0c9299dc67c52172d87daabe08c0b7090223481ad46f6afc4a0",
+ "strings": [
+  {
+   "key": "help.description",
+   "text": "Serve models, agents and the web UI to other devices.\n\n  ai server                        start the Brain Server (SERVER_HOST:SERVER_PORT)\n  ai server --relay URL            run here, send inference to the Brain Server at URL\n  ai server totp-setup             create the authenticator secret for risky web tools\n  ai server frontend list          cached web UI versions\n  ai server frontend use VERSION   pin a version ('bundled' to go back)\n  ai server fallback               relay fallback: local model used while the Brain Server is down\n  ai server fallback on [MODEL]    turn it on (MODEL: a local model config, e.g. agents/gemma4-gguf)\n  ai server fallback off           turn it off (keep it off on a machine without a GPU)\n  ai server fallback model MODEL   choose the local model",
+   "source": "\"\"\"Serve models, agents and the web UI to other devices.\n\n  ai server                        start the Brain Server (SERVER_HOST:SERVER_PORT)\n  ai server --relay URL            run here, send inference to the Brain Server at URL\n  ai server totp-setup             create the authenticator secret for risky web tools\n  ai server frontend list          cached web UI versions\n  ai server frontend use VERSION   pin a version ('bundled' to go back)\n  ai server fallback               relay fallback: local model used while the Brain Server is down\n  ai server fallback on [MODEL]    turn it on (MODEL: a local model config, e.g. agents/gemma4-gguf)\n  ai server fallback off           turn it off (keep it off on a machine without a GPU)\n  ai server fallback model MODEL   choose the local model\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.relay_mode",
+   "text": "Run the server here and send model inference to the Brain Server at URL",
+   "source": "\"Run the server here and send model inference to the Brain Server at URL\""
+  },
+  {
+   "key": "help.totp_setup",
+   "text": "Create the authenticator secret that approves risky web agent tools",
+   "source": "\"Create the authenticator secret that approves risky web agent tools\""
+  },
+  {
+   "key": "help.frontend_versions",
+   "text": "Web UI versions: list, or use VERSION|bundled",
+   "source": "\"Web UI versions: list, or use VERSION|bundled\""
+  },
+  {
+   "key": "help.frontend_action",
+   "text": "'list', or 'use VERSION' / 'use bundled'",
+   "source": "\"'list', or 'use VERSION' / 'use bundled'\""
+  },
+  {
+   "key": "help.fallback_description",
+   "text": "Relay fallback: answer with a local model while the Brain Server is down",
+   "source": "\"Relay fallback: answer with a local model while the Brain Server is down\""
+  },
+  {
+   "key": "help.fallback_action",
+   "text": "'status' (default), 'on [MODEL]', 'off' or 'model MODEL'",
+   "source": "\"'status' (default), 'on [MODEL]', 'off' or 'model MODEL'\""
+  },
+  {
+   "key": "error.totp_already_exists",
+   "text": "A TOTP secret already exists; replacing it breaks the current authenticator entry. Replace? (y/N):",
+   "source": "\"A TOTP secret already exists; replacing it breaks the current authenticator entry. Replace? (y/N): \"",
+   "trail": " "
+  },
+  {
+   "key": "status.totp_enabled",
+   "text": "{GREEN}TOTP enabled.{RESET} Add it to your authenticator app:",
+   "source": "f\"{Color.GREEN}TOTP enabled.{Color.RESET} Add it to your authenticator app:\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.totp_secret",
+   "text": "secret: {secret}",
+   "source": "f\"  secret: {secret}\"",
+   "placeholders": {
+    "secret": "secret"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.totp_uri",
+   "text": "uri:    {secret}",
+   "source": "f\"  uri:    {provisioning_uri(secret)}\"",
+   "placeholders": {
+    "secret": "provisioning_uri(secret)"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.totp_stored",
+   "text": "Stored in {path} (mode 600).",
+   "source": "f\"Stored in {guard.path} (mode 600).\"",
+   "placeholders": {
+    "path": "guard.path"
+   }
+  },
+  {
+   "key": "warn.totp_config_required",
+   "text": "Codes are required only when \"SERVER_TOTP_ENABLED\": true is set in config.json (restart the server after).",
+   "source": "'Codes are required only when \"SERVER_TOTP_ENABLED\": true is set in config.json (restart the server after).'"
+  },
+  {
+   "key": "error.frontend_unreadable",
+   "text": "Bundled frontend unreadable: {e}",
+   "source": "f\"Bundled frontend unreadable: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.frontend_summary",
+   "text": "Bundled: {bundled}   Pinned: {pinned}   Server api_level: {API_LEVEL}",
+   "source": "f\"Bundled: {bundled or 'none'}   Pinned: {pinned}   Server api_level: {fe.API_LEVEL}\"",
+   "placeholders": {
+    "bundled": "bundled or 'none'",
+    "pinned": "pinned",
+    "API_LEVEL": "fe.API_LEVEL"
+   }
+  },
+  {
+   "key": "error.frontend_not_in_cache",
+   "text": "Frontend {version} is not in the cache. See: ai server frontend list",
+   "source": "f\"Frontend {version} is not in the cache. See: ai server frontend list\"",
+   "placeholders": {
+    "version": "version"
+   }
+  },
+  {
+   "key": "error.frontend_api_level_mismatch",
+   "text": "Frontend {version} needs api_level {level}; this server has {API_LEVEL}.",
+   "source": "f\"Frontend {version} needs api_level {level}; this server has {fe.API_LEVEL}.\"",
+   "placeholders": {
+    "version": "version",
+    "level": "level",
+    "API_LEVEL": "fe.API_LEVEL"
+   }
+  },
+  {
+   "key": "status.frontend_set_success",
+   "text": "Frontend set to {version}. Restart the server to apply.",
+   "source": "f\"Frontend set to {version}. Restart the server to apply.\"",
+   "placeholders": {
+    "version": "version"
+   }
+  },
+  {
+   "key": "error.frontend_usage",
+   "text": "Usage: ai server frontend list | ai server frontend use <version>|bundled",
+   "source": "\"Usage: ai server frontend list | ai server frontend use <version>|bundled\""
+  },
+  {
+   "key": "error.fallback_server_too_old",
+   "text": "The server running here is too old for 'ai server fallback': update it and restart.",
+   "source": "\"The server running here is too old for 'ai server fallback': update it and restart.\""
+  },
+  {
+   "key": "status.fallback_state_model",
+   "text": "Relay fallback: {state}   model: {status}{live}",
+   "source": "f\"Relay fallback: {state}   model: {status.get('model') or 'none'}\"\n             + (\"\" if live else \"   (no server running here: config.json only)\")",
+   "placeholders": {
+    "state": "state",
+    "status": "status.get('model') or 'none'",
+    "live": "\"\" if live else \"   (no server running here: config.json only)\""
+   }
+  },
+  {
+   "key": "status.fallback_no_server_info",
+   "text": "(no server running here: config.json only)",
+   "source": "\"   (no server running here: config.json only)\"",
+   "lead": "   "
+  },
+  {
+   "key": "status.fallback_live_details",
+   "text": "Brain Server: {status}   loaded locally: {status1}   calls answered locally: {status2}",
+   "source": "f\"  Brain Server: {status.get('relay')}   loaded locally: {status.get('loaded') or 'no'}   \"\n                 f\"calls answered locally: {status.get('calls', 0)}\"",
+   "placeholders": {
+    "status": "status.get('relay')",
+    "status1": "status.get('loaded') or 'no'",
+    "status2": "status.get('calls', 0)"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.fallback_last_activity",
+   "text": "last: {last} with {last1} ({last2})",
+   "source": "f\"  last: {last.get('at')} with {last.get('model')} ({last.get('reason')})\"",
+   "placeholders": {
+    "last": "last.get('at')",
+    "last1": "last.get('model')",
+    "last2": "last.get('reason')"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.fallback_local_models",
+   "text": "local models: {models}",
+   "source": "f\"  local models: {', '.join(models) or 'none'}\"",
+   "placeholders": {
+    "models": "', '.join(models) or 'none'"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "error.fallback_usage",
+   "text": "Usage: ai server fallback [status | on [MODEL] | off | model MODEL]",
+   "source": "\"Usage: ai server fallback [status | on [MODEL] | off | model MODEL]\""
+  },
+  {
+   "key": "status.relay_mode",
+   "text": "relay mode",
+   "source": "\"relay mode\""
+  },
+  {
+   "key": "error.fallback_not_in_relay_mode",
+   "text": "The server running here is not in relay mode: the fallback applies only with a relay.",
+   "source": "\"  The server running here is not in relay mode: the fallback applies only with a relay.\"",
+   "lead": "  "
+  }
+ ]
+}

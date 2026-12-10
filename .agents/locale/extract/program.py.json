@@ -1,0 +1,79 @@
+{
+ "file": "program.py",
+ "namespace": "program",
+ "sha": "4a7e0a9ce2b8cc38a434597b1d6e8ed613f0fae643e0bb7d92cf8b1c8cad3920",
+ "strings": [
+  {
+   "key": "error.llm_not_initialized",
+   "text": "LLM not initialized",
+   "source": "\"LLM not initialized\""
+  },
+  {
+   "key": "status.tool_called",
+   "text": "Using tool: {name} Args: {args}",
+   "source": "f\"\\nUsing tool: {name} Args: {args}\"",
+   "placeholders": {
+    "name": "name",
+    "args": "args"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.user_denied_execution",
+   "text": "User denied execution.",
+   "source": "\"User denied execution.\""
+  },
+  {
+   "key": "label.permission_request_action",
+   "text": "Action: {name}\nArgs: {args}",
+   "source": "f\"Action: {name}\\nArgs: {json.dumps(args, indent=2)}\"",
+   "placeholders": {
+    "name": "name",
+    "args": "json.dumps(args, indent=2)"
+   }
+  },
+  {
+   "key": "question.permission_prompt",
+   "text": "{CYAN}Proceed? (y/n): {RESET}",
+   "source": "f\"{Color.CYAN}Proceed? (y/n): {Color.RESET}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "warn.agent_step_limit_reached",
+   "text": "SYSTEM WARNING: Autonomous loop has reached {step_count} steps. If you haven't found a solution, summarize your progress and ask the user for guidance.",
+   "source": "f\"SYSTEM WARNING: Autonomous loop has reached {step_count} steps. \"\n            \"If you haven't found a solution, summarize your progress and ask the user for guidance.\"",
+   "placeholders": {
+    "step_count": "step_count"
+   }
+  },
+  {
+   "key": "error.agent_execution_failed",
+   "text": "Agent execution failed: {e}",
+   "source": "f\"Agent execution failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.llm_not_initialized_on_run",
+   "text": "LLM failed to initialize. Cannot start chat loop.",
+   "source": "\"LLM failed to initialize. Cannot start chat loop.\""
+  },
+  {
+   "key": "error.llm_shutdown_failed",
+   "text": "Program: Error during LLM shutdown: {e}",
+   "source": "f\"Program: Error during LLM shutdown: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "label.chat_mode_description",
+   "text": "chat · /agent runs a task",
+   "source": "\"chat · /agent runs a task\""
+  }
+ ]
+}

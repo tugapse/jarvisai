@@ -1,0 +1,56 @@
+@[error.gated_model_access_required]
+To use '{model_name}', you need to:
+
+@[error.gated_model_access_required_url]
+1. Request access on Hugging Face: {url}
+
+@[error.gated_model_access_required_instruction_1]
+2. Log in to Hugging Face from your terminal: `huggingface-cli login`
+
+@[error.gated_model_access_required_instruction_2]
+(Get your token from: https://huggingface.co/settings/tokens)
+
+@[error.gated_model_not_found]
+Model '{model_name}' not found on Hugging Face Hub. Check spelling.
+
+@[error.network_download_failed]
+Could not download model files for '{model_name}'. Check network, disk space, or proxy settings. Details: {e}
+
+@[error.model_initialization_critical]
+CRITICAL ERROR: Model initialization failed for {model_name}: {e}
+
+@[error.quantization_config_error]
+ERROR: Could not create BitsAndBytesConfig for {quantization_bits}-bit quantization: {e}
+
+@[status.model_loading_failed]
+Model loading failed during initialization. Check logs for details.
+
+@[warn.generation_interrupted]
+INFO: Ctrl+C detected. Stopping T5Model generation...
+
+@[error.generation_unexpected_error]
+CRITICAL ERROR: An unexpected error occurred during T5Model generation: {e}
+
+@[error.generation_failed]
+generation failed: {e}
+
+@[label.system]
+System
+
+@[label.user]
+User
+
+@[label.assistant]
+Jarvis Ai
+
+@[prompt.system_prefix]
+System: {system_prompt}
+
+@[error.model_not_loaded]
+Model not loaded.
+
+@[status.model_pulled_success]
+Model {model_name} 'pulled' (downloaded/loaded) successfully.
+
+@[error.model_pulling_failed]
+Error 'pulling' model {model_name}: {e}

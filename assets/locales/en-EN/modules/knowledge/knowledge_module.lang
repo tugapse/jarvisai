@@ -1,0 +1,5 @@
+@[error.knowledge_load_failed]
+Knowledge: could not load '{path}': {e}
+
+@[error.knowledge_remember_failed]
+Knowledge: could not remember sources: {e}

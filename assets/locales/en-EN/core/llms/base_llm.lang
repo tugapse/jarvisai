@@ -1,0 +1,32 @@
+@[status.token_usage_log]
+Tokens: [P: {prompt_count} | T: {total_prompt_count} | Out: {printed_tokens_count}] Window: {max_context_window} ({usage:.1f}%)
+
+@[status.cuda_available]
+PyTorch CUDA available. Set inference device to GPU.
+
+@[status.cuda_unavailable]
+PyTorch CUDA not available. Using CPU.
+
+@[status.pytorch_not_found]
+PyTorch not found. Using CPU.
+
+@[error.tokenizer_not_defined]
+Tokenizer we not defined
+
+@[label.jarvis_ai_prompt]
+Jarvis Ai:
+
+@[error.unknown_time]
+Unknown Time
+
+@[error.unknown_os]
+Unknown OS
+
+@[status.system_context_info]
+System Context: (Time: {current_time_str} | OS: {os_info})
+
+@[status.data_url_image_prefix]
+data:{mime};base64,{base64}
+
+@[status.unload_message]
+{__name__}: nothing to unload.

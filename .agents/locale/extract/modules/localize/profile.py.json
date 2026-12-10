@@ -1,0 +1,12 @@
+{
+ "file": "modules/localize/profile.py",
+ "namespace": "modules.localize.profile",
+ "sha": "774023e36fc3c152b66394917c9d8c04a51acb3d0bac6b8336f5b24dcd8f4eb9",
+ "strings": [
+  {
+   "key": "help.key_style",
+   "text": "group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)",
+   "source": "\"group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, \"\n                     \"status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)\""
+  }
+ ]
+}

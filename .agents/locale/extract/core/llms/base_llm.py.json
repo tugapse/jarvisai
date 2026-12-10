@@ -1,0 +1,80 @@
+{
+ "file": "core/llms/base_llm.py",
+ "namespace": "core.llms.base_llm",
+ "sha": "aaf0a88382bfa95af25e22b380a33817165f0bcb0a919fe9779c6df55aa03428",
+ "strings": [
+  {
+   "key": "status.token_usage_log",
+   "text": "Tokens: [P: {prompt_count} | T: {total_prompt_count} | Out: {printed_tokens_count}] Window: {max_context_window} ({usage:.1f}%)",
+   "source": "f\"Tokens: [P: {self.prompt_count} | T: {self.total_prompt_count} | Out: {self.printed_tokens_count}] \"\n            f\"Window: {self.max_context_window-self.max_output_tokens} ({usage:.1f}%)\"",
+   "placeholders": {
+    "prompt_count": "self.prompt_count",
+    "total_prompt_count": "self.total_prompt_count",
+    "printed_tokens_count": "self.printed_tokens_count",
+    "max_context_window": "self.max_context_window-self.max_output_tokens",
+    "usage": "usage"
+   }
+  },
+  {
+   "key": "status.cuda_available",
+   "text": "PyTorch CUDA available. Set inference device to GPU.",
+   "source": "\"PyTorch CUDA available. Set inference device to GPU.\""
+  },
+  {
+   "key": "status.cuda_unavailable",
+   "text": "PyTorch CUDA not available. Using CPU.",
+   "source": "\"PyTorch CUDA not available. Using CPU.\""
+  },
+  {
+   "key": "status.pytorch_not_found",
+   "text": "PyTorch not found. Using CPU.",
+   "source": "\"PyTorch not found. Using CPU.\""
+  },
+  {
+   "key": "error.tokenizer_not_defined",
+   "text": "Tokenizer we not defined",
+   "source": "\"Tokenizer we not defined\""
+  },
+  {
+   "key": "label.jarvis_ai_prompt",
+   "text": "Jarvis Ai:",
+   "source": "\"Jarvis Ai:\""
+  },
+  {
+   "key": "error.unknown_time",
+   "text": "Unknown Time",
+   "source": "\"Unknown Time\""
+  },
+  {
+   "key": "error.unknown_os",
+   "text": "Unknown OS",
+   "source": "\"Unknown OS\""
+  },
+  {
+   "key": "status.system_context_info",
+   "text": "System Context: (Time: {current_time_str} | OS: {os_info})",
+   "source": "f\"System Context: (Time: {current_time_str} | OS: {os_info})\"",
+   "placeholders": {
+    "current_time_str": "current_time_str",
+    "os_info": "os_info"
+   }
+  },
+  {
+   "key": "status.data_url_image_prefix",
+   "text": "data:{mime};base64,{base64}",
+   "source": "f\"data:{mime};base64,{base64.b64encode(f.read()).decode()}\"",
+   "placeholders": {
+    "mime": "mime",
+    "base64": "base64.b64encode(f.read()).decode()"
+   }
+  },
+  {
+   "key": "status.unload_message",
+   "text": "{__name__}: nothing to unload.",
+   "source": "f\"{type(self).__name__}: nothing to unload.\"",
+   "placeholders": {
+    "__name__": "type(self).__name__"
+   }
+  }
+ ]
+}

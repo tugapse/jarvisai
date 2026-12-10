@@ -1,0 +1,47 @@
+{
+ "file": "cli/sessions.py",
+ "namespace": "cli.sessions",
+ "sha": "51b095be11f57549f536b3e7b48d70965adc1b31903dc34d6d2260cdbe685839",
+ "strings": [
+  {
+   "key": "help.sessions",
+   "text": "List the saved agent sessions of this folder, or the running instances",
+   "source": "\"List the saved agent sessions of this folder, or the running instances\""
+  },
+  {
+   "key": "help.sessions_description",
+   "text": "Saved agent sessions belong to the folder they were started in.\n\n  ai sessions list                 sessions of this folder\n  ai sessions running              JARVIS instances running now, any folder (same as ai ps)\n  ai agent --resume [ID]           continue one",
+   "source": "\"\"\"Saved agent sessions belong to the folder they were started in.\n\n  ai sessions list                 sessions of this folder\n  ai sessions running              JARVIS instances running now, any folder (same as ai ps)\n  ai agent --resume [ID]           continue one\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.sessions_list",
+   "text": "List the sessions of this folder",
+   "source": "\"List the sessions of this folder\""
+  },
+  {
+   "key": "help.sessions_running",
+   "text": "List the JARVIS instances running now (same as ai ps)",
+   "source": "\"List the JARVIS instances running now (same as ai ps)\""
+  },
+  {
+   "key": "status.no_sessions_found",
+   "text": "No agent sessions found.",
+   "source": "\"No agent sessions found.\""
+  },
+  {
+   "key": "status.agent_sessions",
+   "text": "Agent Sessions:",
+   "source": "\"Agent Sessions:\""
+  },
+  {
+   "key": "status.session_details",
+   "text": "Session ID: {session}, User Request: {session1}",
+   "source": "f\"Session ID: {session['session_id']}, User Request: {session.get('user_request', 'N/A')}\"",
+   "placeholders": {
+    "session": "session['session_id']",
+    "session1": "session.get('user_request', 'N/A')"
+   }
+  }
+ ]
+}

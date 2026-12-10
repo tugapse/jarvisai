@@ -1,0 +1,16 @@
+{
+ "file": "agents/agent_io.py",
+ "namespace": "agents.agent_io",
+ "sha": "148215755434012af791ce21ffde8b1afc96c0fdd9a43d5b3eb96a1bbbc381a7",
+ "strings": [
+  {
+   "key": "status.tool_call",
+   "text": "Executing tool: {event} with params: {event1}",
+   "source": "f\"Executing tool: {event.data.get('tool')} with params: {event.data.get('params')}\"",
+   "placeholders": {
+    "event": "event.data.get('tool')",
+    "event1": "event.data.get('params')"
+   }
+  }
+ ]
+}

@@ -1,0 +1,132 @@
+{
+ "file": "chat/chat.py",
+ "namespace": "chat.chat",
+ "sha": "362f26c2a819d1977c56195d926ba8cb162a2ca7a41e73e5d3c782693d8717d5",
+ "strings": [
+  {
+   "key": "label.user_prompt",
+   "text": "User:",
+   "source": "\"\\nUser: \"",
+   "lead": "\n",
+   "trail": " "
+  },
+  {
+   "key": "label.assistant_prompt",
+   "text": "Jarvis Ai:",
+   "source": "\"Jarvis Ai: \"",
+   "trail": " "
+  },
+  {
+   "key": "label.file_pending_status",
+   "text": "({pending_files} files pending)",
+   "source": "f\" ({len(self.pending_files)} files pending)\"",
+   "placeholders": {
+    "pending_files": "len(self.pending_files)"
+   },
+   "lead": " "
+  },
+  {
+   "key": "label.agent_task_prompt",
+   "text": "Agent Task{file_status}:",
+   "source": "f\"Agent Task{file_status}: \"",
+   "placeholders": {
+    "file_status": "file_status"
+   },
+   "trail": " "
+  },
+  {
+   "key": "label.multiline_user_prompt",
+   "text": "User [Multiline]{file_status}:",
+   "source": "f\"User [Multiline]{file_status}: \"",
+   "placeholders": {
+    "file_status": "file_status"
+   },
+   "trail": " "
+  },
+  {
+   "key": "status.processing",
+   "text": "PROCESSING... THE ASSISTANT IS THINKING | Please wait.",
+   "source": "\"  PROCESSING... THE ASSISTANT IS THINKING | Please wait. \"",
+   "lead": "  ",
+   "trail": " "
+  },
+  {
+   "key": "status.command_in_progress",
+   "text": "COMMAND IN PROGRESS | System is executing task...",
+   "source": "\"  COMMAND IN PROGRESS | System is executing task... \"",
+   "lead": "  ",
+   "trail": " "
+  },
+  {
+   "key": "status.multiline_active",
+   "text": "MULTI_LINE MODE ACTIVE | [Alt+Enter] to finish, [Enter] to send.",
+   "source": "\"  MULTI_LINE MODE ACTIVE | [Alt+Enter] to finish, [Enter] to send. \"",
+   "lead": "  ",
+   "trail": " "
+  },
+  {
+   "key": "status.ready_prompt",
+   "text": "READY | [Enter] to send, or [Alt+Enter] for Multiline.{pending_display}",
+   "source": "f\"  READY | [Enter] to send, or [Alt+Enter] for Multiline.{pending_display}\"",
+   "placeholders": {
+    "pending_display": "pending_display"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.file_in_attachment",
+   "text": "File: {path}\nContent:\n{content}\n---",
+   "source": "f\"File: {path}\\nContent:\\n{content}\\n---\\n\"",
+   "placeholders": {
+    "path": "path",
+    "content": "content"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "warn.file_staged",
+   "text": "File '{file_path}' staged for next message.",
+   "source": "f\"File '{os.path.basename(file_path)}' staged for next message.\"",
+   "placeholders": {
+    "file_path": "os.path.basename(file_path)"
+   }
+  },
+  {
+   "key": "error.file_read_error",
+   "text": "Error reading file: {e}",
+   "source": "f\"Error reading file: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.invalid_file_path",
+   "text": "Invalid file path.",
+   "source": "\"Invalid file path.\""
+  },
+  {
+   "key": "status.chat_cleared",
+   "text": "Chat history cleared.",
+   "source": "\"Chat history cleared.\""
+  },
+  {
+   "key": "status.agent_mode_activated",
+   "text": "Agent mode activated. Enter your task.",
+   "source": "\"Agent mode activated. Enter your task.\""
+  },
+  {
+   "key": "error.unknown_command",
+   "text": "Unknown command: {message}. Commands: /clear, /agent.",
+   "source": "f\"Unknown command: {message.split()[0]}. Commands: /clear, /agent.\"",
+   "placeholders": {
+    "message": "message.split()[0]"
+   }
+  },
+  {
+   "key": "status.chat_terminated",
+   "text": "Chat terminated.",
+   "source": "\"\\nChat terminated.\"",
+   "lead": "\n"
+  }
+ ]
+}

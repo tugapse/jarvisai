@@ -1,0 +1,12 @@
+{
+ "file": "modules/server/routers/auth.py",
+ "namespace": "modules.server.routers.auth",
+ "sha": "e8b472f8bee5d4de9a7b31304bb65db01d6a89a2580bcb697350721f9ea0d44e",
+ "strings": [
+  {
+   "key": "error.authentication_not_configured",
+   "text": "Authentication not configured.",
+   "source": "\"Authentication not configured.\""
+  }
+ ]
+}

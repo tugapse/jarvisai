@@ -1,0 +1,29 @@
+@[help.usage_save]
+Usage: {command} NAME
+
+@[help.unknown_command]
+Unknown command: {command}. Commands: {COMMANDS}
+
+@[error.command_failed]
+{command} failed: {e}
+
+@[help.command_save]
+/save NAME
+
+@[help.command_load]
+/load NAME
+
+@[status.session_saved]
+=== Session saved ===
+
+@[warn.session_not_found]
+=== Session not found ===
+
+@[status.session_loaded]
+=== Session loaded ===
+
+@[help.no_sessions]
+No saved chat sessions yet. Save one with /save NAME.
+
+@[label.session_list_header]
+Chat sessions :

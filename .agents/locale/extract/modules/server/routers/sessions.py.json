@@ -1,0 +1,95 @@
+{
+ "file": "modules/server/routers/sessions.py",
+ "namespace": "modules.server.routers.sessions",
+ "sha": "ab38e0649622a01cfcaaa439d2a7c85f3313f0f221d72de45660359275c70dac",
+ "strings": [
+  {
+   "key": "error.session_manager_not_configured",
+   "text": "Session manager not configured.",
+   "source": "\"Session manager not configured.\""
+  },
+  {
+   "key": "error.failed_to_load_sessions",
+   "text": "Failed to load sessions: {e}",
+   "source": "f\"Failed to load sessions: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_not_found",
+   "text": "Session not found",
+   "source": "\"Session not found\""
+  },
+  {
+   "key": "error.invalid_path",
+   "text": "Invalid path",
+   "source": "\"Invalid path\""
+  },
+  {
+   "key": "error.failed_to_load_session",
+   "text": "Failed to load session: {e}",
+   "source": "f\"Failed to load session: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.missing_session_title",
+   "text": "Missing session_title in request.",
+   "source": "\"Missing session_title in request.\""
+  },
+  {
+   "key": "error.failed_to_update_session_title",
+   "text": "Failed to update session title: {e}",
+   "source": "f\"Failed to update session title: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.missing_session_content",
+   "text": "Missing session_content in request.",
+   "source": "\"Missing session_content in request.\""
+  },
+  {
+   "key": "error.invalid_message_format",
+   "text": "Each message needs 'role' and 'content'.",
+   "source": "\"Each message needs 'role' and 'content'.\""
+  },
+  {
+   "key": "error.invalid_session_content_structure",
+   "text": "session_content must be a session object with a 'messages' list, or a list of messages.",
+   "source": "\"session_content must be a session object with a 'messages' list, or a list of messages.\""
+  },
+  {
+   "key": "status.session_content_updated_successfully",
+   "text": "Session content updated successfully",
+   "source": "\"Session content updated successfully\""
+  },
+  {
+   "key": "error.failed_to_update_session",
+   "text": "Failed to update session: {e}",
+   "source": "f\"Failed to update session: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.session_deleted",
+   "text": "Session {session_path} deleted.",
+   "source": "f\"Session {session_path} deleted.\"",
+   "placeholders": {
+    "session_path": "session_path"
+   }
+  },
+  {
+   "key": "error.failed_to_delete_session",
+   "text": "Failed to delete session: {e}",
+   "source": "f\"Failed to delete session: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

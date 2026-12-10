@@ -1,0 +1,98 @@
+{
+ "file": "core/llms/jarvis.py",
+ "namespace": "core.llms.jarvis",
+ "sha": "e796a9d4a99bbdf257162d42e83ca516c78275486bedaf428718aaa125b00f79",
+ "strings": [
+  {
+   "key": "status.provider_name",
+   "text": "Jarvis",
+   "source": "\"Jarvis\""
+  },
+  {
+   "key": "error.fallback_load_failure",
+   "text": "the Brain Server is unreachable ({reason}) and the local fallback model '{model}' failed to load: {e}",
+   "source": "f\"the Brain Server is unreachable ({reason}) and the local fallback model \"\n                              f\"'{fallback.model}' failed to load: {e}\"",
+   "placeholders": {
+    "reason": "reason",
+    "model": "fallback.model",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.fallback_image_unsupported",
+   "text": "the Brain Server is unreachable ({reason}) and the local fallback model '{model}' cannot read images.",
+   "source": "f\"the Brain Server is unreachable ({reason}) and the local fallback model \"\n                              f\"'{fallback.model}' cannot read images.\"",
+   "placeholders": {
+    "reason": "reason",
+    "model": "fallback.model"
+   }
+  },
+  {
+   "key": "warn.context_trimmed",
+   "text": "[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit its {window}-token context.",
+   "source": "f\"[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit \"\n                     f\"its {window}-token context.\"",
+   "placeholders": {
+    "PROVIDER": "PROVIDER",
+    "dropped": "dropped",
+    "window": "window"
+   }
+  },
+  {
+   "key": "error.image_limit_exceeded",
+   "text": "The Jarvis server accepts at most {MAX_IMAGES} images per message; got {images}.",
+   "source": "f\"The Jarvis server accepts at most {self.MAX_IMAGES} images per message; got {len(images)}.\"",
+   "placeholders": {
+    "MAX_IMAGES": "self.MAX_IMAGES",
+    "images": "len(images)"
+   }
+  },
+  {
+   "key": "error.no_user_message_for_images",
+   "text": "Images need a user message to go with.",
+   "source": "\"Images need a user message to go with.\""
+  },
+  {
+   "key": "error.http_status_base",
+   "text": "server answered {status_code} {reason_phrase}",
+   "source": "f\"server answered {response.status_code} {response.reason_phrase}\"",
+   "placeholders": {
+    "status_code": "response.status_code",
+    "reason_phrase": "response.reason_phrase"
+   }
+  },
+  {
+   "key": "error.http_not_found",
+   "text": "not found",
+   "source": "\"not found\""
+  },
+  {
+   "key": "error.http_model_config_hint",
+   "text": "(set model_properties.server_model in this jarvis config to one of the server's models)",
+   "source": "\" (set model_properties.server_model in this jarvis config to one of the server's models)\"",
+   "lead": " "
+  },
+  {
+   "key": "error.unexpected_response",
+   "text": "unexpected response from {endpoint}: {e}",
+   "source": "f\"unexpected response from {self.endpoint}: {e}\"",
+   "placeholders": {
+    "endpoint": "self.endpoint",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.data_prefix",
+   "text": "data:",
+   "source": "\"data: \"",
+   "trail": " "
+  },
+  {
+   "key": "error.server_stream_error",
+   "text": "server error: {chunk_data}",
+   "source": "f\"server error: {chunk_data['error']}\"",
+   "placeholders": {
+    "chunk_data": "chunk_data['error']"
+   }
+  }
+ ]
+}

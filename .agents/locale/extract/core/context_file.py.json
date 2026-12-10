@@ -1,0 +1,20 @@
+{
+ "file": "core/context_file.py",
+ "namespace": "core.context_file",
+ "sha": "ddc35db62fea5e79d8a0d8967eda751d02345597ff51ef548279408cdcca2228",
+ "strings": [
+  {
+   "key": "error.no_filename_provided",
+   "text": "No filename provided",
+   "source": "\"No filename provided\""
+  },
+  {
+   "key": "error.file_not_found",
+   "text": "File not found : {filename}",
+   "source": "f\"File not found : {self.filename}\"",
+   "placeholders": {
+    "filename": "self.filename"
+   }
+  }
+ ]
+}

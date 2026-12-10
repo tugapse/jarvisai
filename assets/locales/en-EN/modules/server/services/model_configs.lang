@@ -1,0 +1,35 @@
+@[error.model_name_invalid]
+A model name may only use lowercase letters, digits, '_', '-', '.' and '/' for subfolders (e.g. chat/small).
+
+@[error.model_not_found]
+Model '{key}' not found.
+
+@[error.model_read_failed]
+Model '{key}' can't be read: {e}
+
+@[error.config_not_json]
+The model config must be a JSON object.
+
+@[error.model_type_missing]
+'model_type' is required (e.g. gguf, hf, ollama, jarvis).
+
+@[error.model_name_invalid_type]
+'model_name' must be text.
+
+@[error.model_properties_invalid_type]
+'model_properties' must be an object.
+
+@[error.property_not_integer]
+'model_properties.{name}' must be a whole number.
+
+@[error.property_not_number]
+'model_properties.{name}' must be a number.
+
+@[warn.jarvis_missing_base_url]
+A 'jarvis' config needs 'model_properties.base_url' (the Brain Server).
+
+@[error.model_already_exists]
+Model '{key}' already exists.
+
+@[error.system_model_cannot_be_deleted]
+'{key}' is a built-in model and can't be deleted; save it to make your own copy.

@@ -1,0 +1,48 @@
+{
+ "file": "model_config_manager.py",
+ "namespace": "model_config_manager",
+ "sha": "73b732dcd10f5cea4b931bc9e75a71a5a01c5379d24f080a19ef8502479588b2",
+ "strings": [
+  {
+   "key": "error.no_config_template",
+   "text": "No config template for model type '{value1}'.",
+   "source": "f\"No config template for model type '{model_type.value}'.\"",
+   "placeholders": {
+    "value1": "model_type.value"
+   }
+  },
+  {
+   "key": "error.file_not_found",
+   "text": "Model configuration file '{filepath}' not found.",
+   "source": "f\"Model configuration file '{filepath}' not found.\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "error.invalid_json",
+   "text": "Invalid JSON in '{filepath}'",
+   "source": "f\"Invalid JSON in '{filepath}'\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "status.config_saved",
+   "text": "INFO: Saved model config to {filepath}",
+   "source": "f\"INFO: Saved model config to {filepath}\"",
+   "placeholders": {
+    "filepath": "filepath"
+   }
+  },
+  {
+   "key": "error.save_failed",
+   "text": "ERROR: Failed to save model config to {filepath}: {e}",
+   "source": "f\"ERROR: Failed to save model config to {filepath}: {e}\"",
+   "placeholders": {
+    "filepath": "filepath",
+    "e": "e"
+   }
+  }
+ ]
+}

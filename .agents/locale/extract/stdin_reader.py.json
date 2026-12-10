@@ -1,0 +1,16 @@
+{
+ "file": "stdin_reader.py",
+ "namespace": "stdin_reader",
+ "sha": "c365693fb64cd588e3129c1c1ab25bc17c64d600afb6a5bcc8d2d65b39a06da3",
+ "strings": [
+  {
+   "key": "status.waiting_for_stdin",
+   "text": "{YELLOW}[ * ] Waiting for input on stdin... (end it with Ctrl+D, or run with < /dev/null){RESET}",
+   "source": "f\"{Color.YELLOW}[ * ] Waiting for input on stdin... \"\n                     f\"(end it with Ctrl+D, or run with < /dev/null){Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "RESET": "Color.RESET"
+   }
+  }
+ ]
+}

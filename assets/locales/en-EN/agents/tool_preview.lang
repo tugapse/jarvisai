@@ -1,0 +1,14 @@
+@[status.more_lines]
+{GREY}… {count} more line{count1}{RESET}
+
+@[status.no_change]
+{GREY}(no change){RESET}
+
+@[status.file_summary]
+{path}  {GREY}({exists} · {n} line{n1}){RESET}
+
+@[status.more_items]
+{GREY}… {items} more{RESET}
+
+@[status.always_scope]
+{GREY}always = {scope}{RESET}

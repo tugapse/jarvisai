@@ -1,0 +1,94 @@
+{
+ "file": "modules/server/services/frontend.py",
+ "namespace": "modules.server.services.frontend",
+ "sha": "1c5488b4da69f2823033b71e86342191db90a4250d1bbbc93773fca740b0dbcb",
+ "strings": [
+  {
+   "key": "error.unsafe_path_in_archive",
+   "text": "Unsafe path in archive: {name}",
+   "source": "f\"Unsafe path in archive: {name}\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.links_and_special_files_not_allowed",
+   "text": "Links and special files are not allowed in the archive: {name}",
+   "source": "f\"Links and special files are not allowed in the archive: {name}\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.version_json_no_version",
+   "text": "version.json has no version.",
+   "source": "\"version.json has no version.\""
+  },
+  {
+   "key": "error.archive_no_version_json",
+   "text": "The archive has no version.json at its root.",
+   "source": "\"The archive has no version.json at its root.\""
+  },
+  {
+   "key": "error.invalid_version",
+   "text": "Invalid version '{version}'.",
+   "source": "f\"Invalid version '{version}'.\"",
+   "placeholders": {
+    "version": "version"
+   }
+  },
+  {
+   "key": "error.archive_no_index_html",
+   "text": "The archive has no index.html at its root.",
+   "source": "\"The archive has no index.html at its root.\""
+  },
+  {
+   "key": "status.frontend_extracted",
+   "text": "Frontend {version} extracted to {target}",
+   "source": "f\"Frontend {version} extracted to {target}\"",
+   "placeholders": {
+    "version": "version",
+    "target": "target"
+   }
+  },
+  {
+   "key": "warn.dir_no_index_html",
+   "text": "SERVER_FRONTEND_DIR '{folder}' has no index.html; ignoring it.",
+   "source": "f\"SERVER_FRONTEND_DIR '{folder}' has no index.html; ignoring it.\"",
+   "placeholders": {
+    "folder": "folder"
+   }
+  },
+  {
+   "key": "error.bundled_frontend_unusable",
+   "text": "Bundled frontend unusable: {e}",
+   "source": "f\"Bundled frontend unusable: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.pinned_frontend_not_in_cache",
+   "text": "Pinned frontend {pinned} is not in the cache; serving the bundled one.",
+   "source": "f\"Pinned frontend {pinned} is not in the cache; serving the bundled one.\"",
+   "placeholders": {
+    "pinned": "pinned"
+   }
+  },
+  {
+   "key": "warn.pinned_frontend_api_level_mismatch",
+   "text": "Pinned frontend {pinned} needs api_level {info} but this server has {API_LEVEL}; serving the bundled one.",
+   "source": "f\"Pinned frontend {pinned} needs api_level {info.get('api_level')} \"\n                     f\"but this server has {API_LEVEL}; serving the bundled one.\"",
+   "placeholders": {
+    "pinned": "pinned",
+    "info": "info.get('api_level')",
+    "API_LEVEL": "API_LEVEL"
+   }
+  },
+  {
+   "key": "warn.no_frontend_found",
+   "text": "No frontend found: serving the API only.",
+   "source": "\"No frontend found: serving the API only.\""
+  }
+ ]
+}

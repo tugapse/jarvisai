@@ -1,0 +1,53 @@
+{
+ "file": "core/llms/gguf_probe.py",
+ "namespace": "core.llms.gguf_probe",
+ "sha": "ecf9bfe10205caa098b12f429fd579e25b3617dbc177085dcc078ced07eda0ca",
+ "strings": [
+  {
+   "key": "error.headroom_not_met",
+   "text": "the load leaves only {free} MB of GPU memory free ({headroom_mb} MB needed to generate)",
+   "source": "f\"the load leaves only {free} MB of GPU memory free \"\n                                         f\"({headroom_mb} MB needed to generate)\"",
+   "placeholders": {
+    "free": "free",
+    "headroom_mb": "headroom_mb"
+   }
+  },
+  {
+   "key": "error.evaluation_failed",
+   "text": "the model loaded but its first evaluation failed: {child}",
+   "source": "f\"the model loaded but its first evaluation failed: {child.get('error', '')}\"",
+   "placeholders": {
+    "child": "child.get('error', '')"
+   }
+  },
+  {
+   "key": "error.load_crashed",
+   "text": "the test load crashed (exit code {child})",
+   "source": "f\"the test load crashed (exit code {child.get('code')})\"",
+   "placeholders": {
+    "child": "child.get('code')"
+   }
+  },
+  {
+   "key": "status.timeout",
+   "text": "no answer in {timeout} s",
+   "source": "f\"no answer in {int(timeout)} s\"",
+   "placeholders": {
+    "timeout": "int(timeout)"
+   }
+  },
+  {
+   "key": "status.cached_fitted",
+   "text": "fitted before with no more free memory",
+   "source": "\"fitted before with no more free memory\""
+  },
+  {
+   "key": "status.cached_not_fitted",
+   "text": "did not fit before with {entry} MB free",
+   "source": "f\"did not fit before with {entry['free_mb']} MB free\"",
+   "placeholders": {
+    "entry": "entry['free_mb']"
+   }
+  }
+ ]
+}

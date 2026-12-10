@@ -1,0 +1,49 @@
+{
+ "file": "core/llms/gemini.py",
+ "namespace": "core.llms.gemini",
+ "sha": "935c94ad3b8abcc63b0baa53101de2e70a1a5ea3e3b811b7d84ee362b91719af",
+ "strings": [
+  {
+   "key": "error.gcp_auth_not_found",
+   "text": "Google Cloud Auth not found!",
+   "source": "\"Google Cloud Auth not found!\""
+  },
+  {
+   "key": "error.gcp_auth_required",
+   "text": "Google Cloud authentication (ADC) required.",
+   "source": "\"Google Cloud authentication (ADC) required.\""
+  },
+  {
+   "key": "error.gemini_api_key_not_found",
+   "text": "GEMINI_API_KEY not found!",
+   "source": "\"GEMINI_API_KEY not found!\""
+  },
+  {
+   "key": "error.api_key_required",
+   "text": "API key required for direct Gemini mode.",
+   "source": "\"API key required for direct Gemini mode.\""
+  },
+  {
+   "key": "error.tool_call_detected",
+   "text": "____@tool call:{name}{args_str}",
+   "source": "f\"____@tool call:{name}{args_str}\"",
+   "placeholders": {
+    "name": "name",
+    "args_str": "args_str"
+   }
+  },
+  {
+   "key": "status.gemini_stream_retry",
+   "text": "Gemini",
+   "source": "\"Gemini\""
+  },
+  {
+   "key": "error.image_processing_failed",
+   "text": "Image Error: {e}",
+   "source": "f\"Image Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+@[error.unsafe_path_in_archive]
+Unsafe path in archive: {name}
+
+@[error.links_and_special_files_not_allowed]
+Links and special files are not allowed in the archive: {name}
+
+@[error.version_json_no_version]
+version.json has no version.
+
+@[error.archive_no_version_json]
+The archive has no version.json at its root.
+
+@[error.invalid_version]
+Invalid version '{version}'.
+
+@[error.archive_no_index_html]
+The archive has no index.html at its root.
+
+@[status.frontend_extracted]
+Frontend {version} extracted to {target}
+
+@[warn.dir_no_index_html]
+SERVER_FRONTEND_DIR '{folder}' has no index.html; ignoring it.
+
+@[error.bundled_frontend_unusable]
+Bundled frontend unusable: {e}
+
+@[warn.pinned_frontend_not_in_cache]
+Pinned frontend {pinned} is not in the cache; serving the bundled one.
+
+@[warn.pinned_frontend_api_level_mismatch]
+Pinned frontend {pinned} needs api_level {info} but this server has {API_LEVEL}; serving the bundled one.
+
+@[warn.no_frontend_found]
+No frontend found: serving the API only.

@@ -1,0 +1,29 @@
+{
+ "file": "modules/server/server_module.py",
+ "namespace": "modules.server.server_module",
+ "sha": "1959aa0d5910794187d66693eb86be4b5a34040dc81ac1db1ce0b94ce4eb3051",
+ "strings": [
+  {
+   "key": "error.server_not_initialized",
+   "text": "Cannot start server: Not initialized.",
+   "source": "\"Cannot start server: Not initialized.\""
+  },
+  {
+   "key": "status.neural_link_starting",
+   "text": "Starting Neural Link on http://{host}:{port}",
+   "source": "f\"Starting Neural Link on http://{self.host}:{self.port}\"",
+   "placeholders": {
+    "host": "self.host",
+    "port": "self.port"
+   }
+  },
+  {
+   "key": "error.local_token_write_failed",
+   "text": "Cannot write the local CLI token: {e}. 'ai models load|unload' will need pairing.",
+   "source": "f\"Cannot write the local CLI token: {e}. 'ai models load|unload' will need pairing.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

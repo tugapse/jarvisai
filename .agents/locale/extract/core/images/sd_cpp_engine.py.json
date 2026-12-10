@@ -1,0 +1,53 @@
+{
+ "file": "core/images/sd_cpp_engine.py",
+ "namespace": "core.images.sd_cpp_engine",
+ "sha": "388ad1702de884481b33d6cf789f17f97fc3e2a93d3fa7c736d89cbfe086eabe",
+ "strings": [
+  {
+   "key": "error.image_generation_needs_source",
+   "text": "Image generation needs JARVIS run from source (run.sh), not a frozen build.",
+   "source": "\"Image generation needs JARVIS run from source (run.sh), not a frozen build.\""
+  },
+  {
+   "key": "error.worker_not_running",
+   "text": "The image worker is not running: {e}{value1}",
+   "source": "f\"The image worker is not running: {e}{self._tail()}\"",
+   "placeholders": {
+    "e": "e",
+    "value1": "self._tail()"
+   }
+  },
+  {
+   "key": "error.worker_stopped",
+   "text": "The image worker stopped (exit code {code}).{value1}",
+   "source": "f\"The image worker stopped (exit code {code}).{self._tail()}\"",
+   "placeholders": {
+    "code": "code",
+    "value1": "self._tail()"
+   }
+  },
+  {
+   "key": "error.image_worker_error",
+   "text": "Image worker error.",
+   "source": "\"Image worker error.\""
+  },
+  {
+   "key": "status.worker_tail",
+   "text": "Last worker output:\n  {_stderr_tail}",
+   "source": "\"\\nLast worker output:\\n  \" + \"\\n  \".join(list(self._stderr_tail)[-8:])",
+   "placeholders": {
+    "_stderr_tail": "\"\\n  \".join(list(self._stderr_tail)[-8:])"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.image_model_not_loaded",
+   "text": "Image model '{key}' is not loaded.{value1}",
+   "source": "f\"Image model '{self.key}' is not loaded.{self._tail()}\"",
+   "placeholders": {
+    "key": "self.key",
+    "value1": "self._tail()"
+   }
+  }
+ ]
+}

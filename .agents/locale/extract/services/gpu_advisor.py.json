@@ -1,0 +1,203 @@
+{
+ "file": "services/gpu_advisor.py",
+ "namespace": "services.gpu_advisor",
+ "sha": "7aaca7e1f1391dce2f98ed4b41b84a0afa80b57f985edc4024358a026218c392",
+ "strings": [
+  {
+   "key": "error.gpu_load_failed",
+   "text": "{YELLOW}[ ! ] The GPU could not load {key} ({e}); loading it on the CPU only.{RESET}",
+   "source": "f\"{Color.YELLOW}[ ! ] The GPU could not load {self.key} ({e}); \"\n                     f\"loading it on the CPU only.{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "key": "self.key",
+    "e": "e",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.finding_gpu_fit",
+   "text": "{CYAN}[ * ] Finding how much of {key} fits on the GPU...{RESET}",
+   "source": "f\"{Color.CYAN}[ * ] Finding how much of {self.key} fits on the GPU...{Color.RESET}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "key": "self.key",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.layers_on_cpu",
+   "text": "with {layers} layers on the GPU and the rest on the CPU",
+   "source": "f\"with {layers} layers on the GPU and the rest on the CPU\"",
+   "placeholders": {
+    "layers": "layers"
+   }
+  },
+  {
+   "key": "status.cpu_only",
+   "text": "on the CPU only",
+   "source": "\"on the CPU only\""
+  },
+  {
+   "key": "status.model_loaded_partial",
+   "text": "{YELLOW}[ * ] Loaded {key} {where}: answers will be slower.{RESET}",
+   "source": "f\"{Color.YELLOW}[ * ] Loaded {self.key} {where}: answers will be slower.{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "key": "self.key",
+    "where": "where",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "error.gpu_memory_low",
+   "text": "{YELLOW}[ ! ] Not enough free GPU memory to load {key}{snapshot}{RESET}",
+   "source": "f\"{Color.YELLOW}[ ! ] Not enough free GPU memory to load {self.key}\"\n                 + (f\" ({_gb(snapshot.free_mb)} free of {_gb(snapshot.total_mb)}).\" if snapshot else \".\")\n                 + Color.RESET",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "key": "self.key",
+    "snapshot": "f\" ({_gb(snapshot.free_mb)} free of {_gb(snapshot.total_mb)}).\" if snapshot else \".\"",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.gpu_memory_info",
+   "text": "({snapshot} free of {snapshot1}).",
+   "source": "f\" ({_gb(snapshot.free_mb)} free of {_gb(snapshot.total_mb)}).\"",
+   "placeholders": {
+    "snapshot": "_gb(snapshot.free_mb)",
+    "snapshot1": "_gb(snapshot.total_mb)"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.gpu_holders_present",
+   "text": "In use by:",
+   "source": "\"      In use by:\"",
+   "lead": "      "
+  },
+  {
+   "key": "status.server_in_use",
+   "text": "• JARVIS server ({s})  PID {s1} - {s2}",
+   "source": "f\"        • JARVIS server ({s.get('model') or 'no model'})  PID {s.get('pid')}\"\n                             f\" - {s.get('activity', '')}\"",
+   "placeholders": {
+    "s": "s.get('model') or 'no model'",
+    "s1": "s.get('pid')",
+    "s2": "s.get('activity', '')"
+   },
+   "lead": "        "
+  },
+  {
+   "key": "choice.use_server_same_model",
+   "text": "Use the running server: it already has this model ({current})",
+   "source": "f\"Use the running server: it already has this model ({current})\"",
+   "placeholders": {
+    "current": "current"
+   }
+  },
+  {
+   "key": "choice.use_server_any_model",
+   "text": "Use the running server with its model ({current})",
+   "source": "f\"Use the running server with its model ({current})\"",
+   "placeholders": {
+    "current": "current"
+   }
+  },
+  {
+   "key": "choice.server_busy_end",
+   "text": "when its current work ends",
+   "source": "\"when its current work ends\""
+  },
+  {
+   "key": "choice.server_idle_now",
+   "text": "now (it is idle)",
+   "source": "\"now (it is idle)\""
+  },
+  {
+   "key": "choice.ask_server_switch",
+   "text": "Ask the server to switch to {key} {when}",
+   "source": "f\"Ask the server to switch to {self.key} {when}\"",
+   "placeholders": {
+    "key": "self.key",
+    "when": "when"
+   }
+  },
+  {
+   "key": "choice.force_server_switch",
+   "text": "Force the server to switch to {key} now (CANCELS its current work)",
+   "source": "f\"Force the server to switch to {self.key} now (CANCELS its current work)\"",
+   "placeholders": {
+    "key": "self.key"
+   }
+  },
+  {
+   "key": "choice.load_partial_gpu",
+   "text": "Load it here, partly on the GPU (slower)",
+   "source": "\"Load it here, partly on the GPU (slower)\""
+  },
+  {
+   "key": "choice.auto_server_already_has_model",
+   "text": "Use the running server: it already has",
+   "source": "\"Use the running server: it already has\""
+  },
+  {
+   "key": "status.no_terminal_prompt",
+   "text": "No terminal to ask: {pick}.",
+   "source": "f\"      No terminal to ask: {pick.label[0].lower() + pick.label[1:]}.\"",
+   "placeholders": {
+    "pick": "pick.label[0].lower() + pick.label[1:]"
+   },
+   "lead": "      "
+  },
+  {
+   "key": "question.what_to_do",
+   "text": "What do you want to do?",
+   "source": "\"      What do you want to do?\"",
+   "lead": "      "
+  },
+  {
+   "key": "question.cancel_option",
+   "text": "{choices}) Cancel",
+   "source": "f\"        {len(choices) + 1}) Cancel\"",
+   "placeholders": {
+    "choices": "len(choices) + 1"
+   },
+   "lead": "        "
+  },
+  {
+   "key": "prompt.choice_input",
+   "text": "Choice [1]:",
+   "source": "f\"Choice [1]: \"",
+   "trail": " "
+  },
+  {
+   "key": "warn.invalid_choice_input",
+   "text": "Type a number from 1 to {choices}.",
+   "source": "f\"      Type a number from 1 to {len(choices) + 1}.\"",
+   "placeholders": {
+    "choices": "len(choices) + 1"
+   },
+   "lead": "      "
+  },
+  {
+   "key": "status.cancelled",
+   "text": "Cancelled.",
+   "source": "\"Cancelled.\""
+  },
+  {
+   "key": "error.cpu_only_failed",
+   "text": "{e} Even CPU only did not fit; free some memory and try again.",
+   "source": "f\"{e} Even CPU only did not fit; free some memory and try again.\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.general_failure",
+   "text": "Could not continue: {e}",
+   "source": "f\"Could not continue: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

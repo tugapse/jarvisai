@@ -1,0 +1,5 @@
+@[error.no_filename_provided]
+No filename provided
+
+@[error.file_not_found]
+File not found : {filename}

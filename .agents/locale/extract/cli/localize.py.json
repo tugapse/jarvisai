@@ -1,0 +1,301 @@
+{
+ "file": "cli/localize.py",
+ "namespace": "cli.localize",
+ "sha": "4c98926259168b167ce34f2f84513b7173680ddc959f07625b5dd9325ec5fb38",
+ "strings": [
+  {
+   "key": "help.localize",
+   "text": "Extract, translate and inject the user-facing strings of this project (catalogs per language)",
+   "source": "\"Extract, translate and inject the user-facing strings of this project (catalogs per language)\""
+  },
+  {
+   "key": "help.localization_steps",
+   "text": "Localization in three steps, driven by the project's profile (.agents/locale.json):\n\n  ai localize status                     files per step, keys, translations per language\n  ai localize extract                    strings of new/changed files -> source language catalog\n  ai localize extract --files cli/x.py   only these files (relative to the profile's src)\n  ai localize inject --dry-run           show the code changes, write nothing\n  ai localize inject                     replace the extracted strings by lookups\n  ai localize translate --to pt-PT       missing keys of the catalogs, in that language\n\nEach step only takes files that need it (--mode missing | changed | all); --max N stops early.",
+   "source": "\"\"\"Localization in three steps, driven by the project's profile (.agents/locale.json):\n\n  ai localize status                     files per step, keys, translations per language\n  ai localize extract                    strings of new/changed files -> source language catalog\n  ai localize extract --files cli/x.py   only these files (relative to the profile's src)\n  ai localize inject --dry-run           show the code changes, write nothing\n  ai localize inject                     replace the extracted strings by lookups\n  ai localize translate --to pt-PT       missing keys of the catalogs, in that language\n\nEach step only takes files that need it (--mode missing | changed | all); --max N stops early.\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.status_command",
+   "text": "Files per step, keys and translations per language",
+   "source": "\"Files per step, keys and translations per language\""
+  },
+  {
+   "key": "help.check_command",
+   "text": "What to review: rejected and suspicious strings, translation problems",
+   "source": "\"What to review: rejected and suspicious strings, translation problems\""
+  },
+  {
+   "key": "help.ignore_command",
+   "text": "Drop extracted strings that are not user-facing (before inject)",
+   "source": "\"Drop extracted strings that are not user-facing (before inject)\""
+  },
+  {
+   "key": "help.ignore_file_description",
+   "text": "Source file, relative to the profile's src",
+   "source": "\"Source file, relative to the profile's src\""
+  },
+  {
+   "key": "help.files_description",
+   "text": "Only these files, comma separated (relative to the profile's src)",
+   "source": "\"Only these files, comma separated (relative to the profile's src)\""
+  },
+  {
+   "key": "help.model_config_description",
+   "text": "Model config to use (default: MODEL_CONFIG_NAME)",
+   "source": "\"Model config to use (default: MODEL_CONFIG_NAME)\""
+  },
+  {
+   "key": "help.load_model_description",
+   "text": "Load the model here even if a JARVIS server on this machine could run it",
+   "source": "\"Load the model here even if a JARVIS server on this machine could run it\""
+  },
+  {
+   "key": "help.max_files_description",
+   "text": "Stop after N files (or batches)",
+   "source": "\"Stop after N files (or batches)\""
+  },
+  {
+   "key": "help.extract_command",
+   "text": "Strings of the source files -> source language catalog",
+   "source": "\"Strings of the source files -> source language catalog\""
+  },
+  {
+   "key": "help.extract_mode_description",
+   "text": "missing | changed (default) | all",
+   "source": "\"missing | changed (default) | all\""
+  },
+  {
+   "key": "help.extract_force_description",
+   "text": "Also files that are up to date or localized by hand",
+   "source": "\"Also files that are up to date or localized by hand\""
+  },
+  {
+   "key": "help.extract_reset_description",
+   "text": "First remove the keys the file's last extraction added (all languages), then extract",
+   "source": "\"First remove the keys the file's last extraction added (all languages), then extract\""
+  },
+  {
+   "key": "help.inject_command",
+   "text": "Replace the extracted strings by catalog lookups",
+   "source": "\"Replace the extracted strings by catalog lookups\""
+  },
+  {
+   "key": "help.inject_dry_run_description",
+   "text": "Show the changes, write nothing",
+   "source": "\"Show the changes, write nothing\""
+  },
+  {
+   "key": "help.inject_diff_description",
+   "text": "Show each file's diff",
+   "source": "\"Show each file's diff\""
+  },
+  {
+   "key": "help.translate_command",
+   "text": "Translate the missing keys of the catalogs",
+   "source": "\"Translate the missing keys of the catalogs\""
+  },
+  {
+   "key": "help.translate_files_description",
+   "text": "Only the catalogs of these source files, comma separated",
+   "source": "\"Only the catalogs of these source files, comma separated\""
+  },
+  {
+   "key": "help.translate_languages_description",
+   "text": "Target languages, comma separated (default: the profile's languages)",
+   "source": "\"Target languages, comma separated (default: the profile's languages)\""
+  },
+  {
+   "key": "status.dropped_message",
+   "text": "Dropped from {loc_ignore_file}: {result} (never proposed again)",
+   "source": "f\"Dropped from {args.loc_ignore_file}: {', '.join(result['dropped'])} (never proposed again)\"",
+   "placeholders": {
+    "loc_ignore_file": "args.loc_ignore_file",
+    "result": "', '.join(result['dropped'])"
+   }
+  },
+  {
+   "key": "status.unknown_message",
+   "text": "Not in its extraction: {result}",
+   "source": "f\"Not in its extraction: {', '.join(result['unknown'])}\"",
+   "placeholders": {
+    "result": "', '.join(result['unknown'])"
+   }
+  },
+  {
+   "key": "status.summary_header",
+   "text": "Localization: {summary} source files, {summary1} keys in {summary2} catalogs ({summary3})",
+   "source": "f\"Localization: {summary['files']} source files, {summary['keys']} keys in \"\n             f\"{summary['catalogs']} catalogs ({summary['source_lang']})\"",
+   "placeholders": {
+    "summary": "summary['files']",
+    "summary1": "summary['keys']",
+    "summary2": "summary['catalogs']",
+    "summary3": "summary['source_lang']"
+   }
+  },
+  {
+   "key": "status.language_summary",
+   "text": "{lang:<9} {info} translated, {info1} missing",
+   "source": "f\"  {lang:<9} {info['translated']} translated, {info['missing']} missing\"",
+   "placeholders": {
+    "lang": "lang",
+    "info": "info['translated']",
+    "info1": "info['missing']"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.check_header",
+   "text": "Check: {report} keys",
+   "source": "f\"Check: {report['keys']} keys\"",
+   "placeholders": {
+    "report": "report['keys']"
+   }
+  },
+  {
+   "key": "status.more_items_indicator",
+   "text": "... +{limit} more",
+   "source": "f\"  ... +{len(items) - limit} more\"",
+   "placeholders": {
+    "limit": "len(items) - limit"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.failed_files_title",
+   "text": "Failed files",
+   "source": "\"Failed files\""
+  },
+  {
+   "key": "status.suspicious_title",
+   "text": "Suspicious (ai localize ignore FILE KEY to drop)",
+   "source": "\"Suspicious (ai localize ignore FILE KEY to drop)\""
+  },
+  {
+   "key": "status.rejected_title",
+   "text": "Rejected while extracting",
+   "source": "\"Rejected while extracting\""
+  },
+  {
+   "key": "status.missing_keys_per_language",
+   "text": "{lang}: {info} missing",
+   "source": "f\"\\n{lang}: {info['missing']} missing\"",
+   "placeholders": {
+    "lang": "lang",
+    "info": "info['missing']"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.translations_to_fix_title",
+   "text": "{lang}: translations to fix",
+   "source": "f\"{lang}: translations to fix\"",
+   "placeholders": {
+    "lang": "lang"
+   }
+  },
+  {
+   "key": "status.keys_with_no_source_title",
+   "text": "{lang}: keys with no source",
+   "source": "f\"{lang}: keys with no source\"",
+   "placeholders": {
+    "lang": "lang"
+   }
+  },
+  {
+   "key": "status.nothing_to_review",
+   "text": "Nothing to review.",
+   "source": "\"Nothing to review.\""
+  },
+  {
+   "key": "status.localized_by_hand_kept",
+   "text": "localized by hand, kept",
+   "source": "\"localized by hand, kept\""
+  },
+  {
+   "key": "status.no_user_facing_strings",
+   "text": "no user-facing strings",
+   "source": "\"no user-facing strings\""
+  },
+  {
+   "key": "status.strings_added_new",
+   "text": "{event} strings, {event1} new",
+   "source": "f\"{event.get('keys', 0)} strings, {event.get('added', 0)} new\"",
+   "placeholders": {
+    "event": "event.get('keys', 0)",
+    "event1": "event.get('added', 0)"
+   }
+  },
+  {
+   "key": "status.rejected_count",
+   "text": ", {rejected} rejected",
+   "source": "f\", {len(rejected)} rejected\"",
+   "placeholders": {
+    "rejected": "len(rejected)"
+   }
+  },
+  {
+   "key": "status.lookups_applied",
+   "text": "{event} lookups ({event1} direct, {event2} via model)",
+   "source": "f\"{event.get('applied', 0)} lookups ({event.get('deterministic', 0)} direct, \"\n                  f\"{event.get('model', 0)} via model)\"",
+   "placeholders": {
+    "event": "event.get('applied', 0)",
+    "event1": "event.get('deterministic', 0)",
+    "event2": "event.get('model', 0)"
+   }
+  },
+  {
+   "key": "status.not_placed_count",
+   "text": ", {event} not placed",
+   "source": "f\", {len(event['missing'])} not placed\"",
+   "placeholders": {
+    "event": "len(event['missing'])"
+   }
+  },
+  {
+   "key": "status.translated_count",
+   "text": "{event}/{event1} translated",
+   "source": "f\"{event.get('translated', 0)}/{event.get('keys', 0)} translated\"",
+   "placeholders": {
+    "event": "event.get('translated', 0)",
+    "event1": "event.get('keys', 0)"
+   }
+  },
+  {
+   "key": "status.rejected_in_result",
+   "text": ", {event} rejected",
+   "source": "f\", {len(event['rejected'])} rejected\"",
+   "placeholders": {
+    "event": "len(event['rejected'])"
+   }
+  },
+  {
+   "key": "error.no_model_loaded",
+   "text": "No model loaded.",
+   "source": "\"No model loaded.\""
+  },
+  {
+   "key": "status.nothing_to_do",
+   "text": "Nothing to do.",
+   "source": "\"Nothing to do.\""
+  },
+  {
+   "key": "status.command_summary",
+   "text": "{action}: {results} ok, {failed} failed in {report}s{args}",
+   "source": "f\"\\n{action}: {len(results) - len(failed)} ok, {len(failed)} failed in {report['seconds']}s\"\n                 + (\" (dry run: nothing written)\" if args.loc_dry_run else \"\")",
+   "placeholders": {
+    "action": "action",
+    "results": "len(results) - len(failed)",
+    "failed": "len(failed)",
+    "report": "report['seconds']",
+    "args": "\" (dry run: nothing written)\" if args.loc_dry_run else \"\""
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.dry_run_note",
+   "text": "(dry run: nothing written)",
+   "source": "\" (dry run: nothing written)\"",
+   "lead": " "
+  }
+ ]
+}

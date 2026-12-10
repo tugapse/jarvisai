@@ -1,0 +1,77 @@
+{
+ "file": "core/llms/gguf_model.py",
+ "namespace": "core.llms.gguf_model",
+ "sha": "8ad8ec0d1fe6394399adc533e7883962f0c6533f42661a2994ebb980ce0a0059",
+ "strings": [
+  {
+   "key": "error.gpu_oom_memory_not_found",
+   "text": "Not enough free GPU memory to load '{gguf_filename}'.",
+   "source": "f\"Not enough free GPU memory to load '{self.gguf_filename}'.\"",
+   "placeholders": {
+    "gguf_filename": "self.gguf_filename"
+   }
+  },
+  {
+   "key": "error.gpu_oom_headroom_not_met",
+   "text": "Loading '{gguf_filename}' leaves only {free_mb} MB of GPU memory free ({headroom_mb} MB needed to generate).",
+   "source": "f\"Loading '{self.gguf_filename}' leaves only {snapshot.free_mb} MB of GPU memory free \"\n            f\"({headroom_mb} MB needed to generate).\"",
+   "placeholders": {
+    "gguf_filename": "self.gguf_filename",
+    "free_mb": "snapshot.free_mb",
+    "headroom_mb": "headroom_mb"
+   }
+  },
+  {
+   "key": "error.llm_load_failed",
+   "text": "Failed to load GGUF '{gguf_filename}': {e}",
+   "source": "f\"Failed to load GGUF '{self.gguf_filename}': {e}\"",
+   "placeholders": {
+    "gguf_filename": "self.gguf_filename",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.llm_chat_not_loaded",
+   "text": "Model not loaded.",
+   "source": "\"Model not loaded.\""
+  },
+  {
+   "key": "warn.no_chat_template",
+   "text": "[GGUF Engine] {model_name}: no chat template in the GGUF; ignoring {extra}.",
+   "source": "f\"[GGUF Engine] {self.model_name}: no chat template in the GGUF; \"\n                     f\"ignoring {', '.join(sorted(extra))}.\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "extra": "', '.join(sorted(extra))"
+   }
+  },
+  {
+   "key": "error.llm_generation_error",
+   "text": "[GGUF Engine] Error: {e}",
+   "source": "f\"[GGUF Engine] Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.vision_not_supported",
+   "text": "Model '{model_name}' cannot read images (no mmproj_filename in its config).",
+   "source": "f\"Model '{self.model_name}' cannot read images (no mmproj_filename in its config).\"",
+   "placeholders": {
+    "model_name": "self.model_name"
+   }
+  },
+  {
+   "key": "error.thread_timeout",
+   "text": "[GGUF Engine] Generation thread did not terminate in time.",
+   "source": "\"[GGUF Engine] Generation thread did not terminate in time.\""
+  },
+  {
+   "key": "error.cuda_cache_clear_failed",
+   "text": "[GGUF Engine] Error clearing CUDA cache: {e}",
+   "source": "f\"[GGUF Engine] Error clearing CUDA cache: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+@[status.info_ollama_no_thread]
+INFO: OllamaModel does not use a separate generation thread for generation. Clearing stop event.
+
+@[error.ctrl_c_detected]
+INFO: Ctrl+C detected. Stopping Ollama generation...

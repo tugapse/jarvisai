@@ -1,0 +1,33 @@
+{
+ "file": "core/llms/llm_params_configurator.py",
+ "namespace": "core.llms.llm_params_configurator",
+ "sha": "9d278502595ee8a6b84193a6073cd5fcf6a9d55de70ecf96170e1ef8c75c703b",
+ "strings": [
+  {
+   "key": "error.unsupported_model_type",
+   "text": "Unsupported model type: '{model_type}'. Supported types are: {model_param_compatibility}",
+   "source": "f\"Unsupported model type: '{model_type}'. \"\n                f\"Supported types are: {list(self.model_param_compatibility.keys())}\"",
+   "placeholders": {
+    "model_type": "model_type",
+    "model_param_compatibility": "list(self.model_param_compatibility.keys())"
+   }
+  },
+  {
+   "key": "warn.param_not_supported",
+   "text": "Warning: Parameter '{user_param_name}' is not typically supported by '{model_type}' models and will be ignored.",
+   "source": "f\"Warning: Parameter '{user_param_name}' is not typically supported by '{model_type}' models and will be ignored.\"",
+   "placeholders": {
+    "user_param_name": "user_param_name",
+    "model_type": "model_type"
+   }
+  },
+  {
+   "key": "warn.unknown_parameter",
+   "text": "Warning: Unknown parameter '{user_param_name}' and will be ignored.",
+   "source": "f\"Warning: Unknown parameter '{user_param_name}' and will be ignored.\"",
+   "placeholders": {
+    "user_param_name": "user_param_name"
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "file": "extras/thinking_log_manager.py",
+ "namespace": "extras.thinking_log_manager",
+ "sha": "12851f2ccbbc7d34846df24dcb5e842df3b4c06dec8472b311360abd131dd3e3",
+ "strings": [
+  {
+   "key": "status.log_write_error",
+   "text": "[!] Log Write Error: {e}",
+   "source": "f\"[!] Log Write Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

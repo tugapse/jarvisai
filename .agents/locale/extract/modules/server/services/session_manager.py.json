@@ -1,0 +1,119 @@
+{
+ "file": "modules/server/services/session_manager.py",
+ "namespace": "modules.server.services.session_manager",
+ "sha": "461dc78340d1dee29077fb3f8a831ae8c5c370cbf64ef89631e926d2e16d80fa",
+ "strings": [
+  {
+   "key": "error.invalid_path_access",
+   "text": "Access outside allowed session directory",
+   "source": "\"Access outside allowed session directory\""
+  },
+  {
+   "key": "status.session_metadata_loaded",
+   "text": "Loaded session metadata from: {file_path}",
+   "source": "f\"Loaded session metadata from: {file_path}\"",
+   "placeholders": {
+    "file_path": "file_path"
+   }
+  },
+  {
+   "key": "warn.corrupted_session_skipped",
+   "text": "Skipping corrupted session file due to JSONDecodeError: {file_path}",
+   "source": "f\"Skipping corrupted session file due to JSONDecodeError: {file_path}\"",
+   "placeholders": {
+    "file_path": "file_path"
+   }
+  },
+  {
+   "key": "error.session_processing_error",
+   "text": "Error processing session file {file_path}: {e}",
+   "source": "f\"Error processing session file {file_path}: {e}\"",
+   "placeholders": {
+    "file_path": "file_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.failed_to_read_sessions",
+   "text": "Failed to read sessions: {e}",
+   "source": "f\"Failed to read sessions: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_not_found",
+   "text": "Session not found: {session_path}",
+   "source": "f\"Session not found: {session_path}\"",
+   "placeholders": {
+    "session_path": "session_path"
+   }
+  },
+  {
+   "key": "error.session_file_corrupted",
+   "text": "Session file corrupted: {session_path}",
+   "source": "f\"Session file corrupted: {session_path}\"",
+   "placeholders": {
+    "session_path": "session_path"
+   }
+  },
+  {
+   "key": "error.session_read_error",
+   "text": "Error reading session {session_path}: {e}",
+   "source": "f\"Error reading session {session_path}: {e}\"",
+   "placeholders": {
+    "session_path": "session_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_save_failed",
+   "text": "Failed to save session {session_path}: {e}",
+   "source": "f\"Failed to save session {session_path}: {e}\"",
+   "placeholders": {
+    "session_path": "session_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.invalid_session_content",
+   "text": "session_content must be a session object with a 'messages' list, or a list of messages.",
+   "source": "\"session_content must be a session object with a 'messages' list, or a list of messages.\""
+  },
+  {
+   "key": "error.session_update_failed",
+   "text": "Failed to update session {session_path}: {e}",
+   "source": "f\"Failed to update session {session_path}: {e}\"",
+   "placeholders": {
+    "session_path": "session_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_title_update_corrupted",
+   "text": "Session file corrupted during title update: {session_path}",
+   "source": "f\"Session file corrupted during title update: {session_path}\"",
+   "placeholders": {
+    "session_path": "session_path"
+   }
+  },
+  {
+   "key": "error.session_title_update_failed",
+   "text": "Failed to update session title for {session_path}: {e}",
+   "source": "f\"Failed to update session title for {session_path}: {e}\"",
+   "placeholders": {
+    "session_path": "session_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.session_delete_failed",
+   "text": "Failed to delete session {session_path}: {e}",
+   "source": "f\"Failed to delete session {session_path}: {e}\"",
+   "placeholders": {
+    "session_path": "session_path",
+    "e": "e"
+   }
+  }
+ ]
+}

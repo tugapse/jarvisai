@@ -1,0 +1,17 @@
+@[error.brain_server_too_old]
+The Brain Server is too old to report its status: update it.
+
+@[error.brain_server_did_not_answer]
+The Brain Server did not answer: {e}
+
+@[status.brain_server_no_status]
+The Brain Server sent no status.
+
+@[error.not_relay_server]
+Not a relay server: the fallback only applies in relay mode.
+
+@[error.no_model_hub]
+No model hub on this server.
+
+@[error.model_in_use]
+The model is in use: {hub}.

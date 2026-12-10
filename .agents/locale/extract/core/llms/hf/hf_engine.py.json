@@ -1,0 +1,38 @@
+{
+ "file": "core/llms/hf/hf_engine.py",
+ "namespace": "core.llms.hf.hf_engine",
+ "sha": "98adc046463b511a638551f31e476b24b561e070b4e8b467623e3c9a87fbb63c",
+ "strings": [
+  {
+   "key": "error.critical_generation_failure",
+   "text": "CRITICAL ERROR: An unexpected error occurred during model generation: {e}\nTraceback:\n{traceback}",
+   "source": "f\"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\\nTraceback:\\n{traceback.format_exc()}\"",
+   "placeholders": {
+    "e": "e",
+    "traceback": "traceback.format_exc()"
+   }
+  },
+  {
+   "key": "error.model_not_loaded",
+   "text": "Model not loaded.",
+   "source": "\"Model not loaded.\""
+  },
+  {
+   "key": "status.model_pulled_success",
+   "text": "Model {model_name} 'pulled' (downloaded/loaded) successfully.",
+   "source": "f\"Model {model_name} 'pulled' (downloaded/loaded) successfully.\"",
+   "placeholders": {
+    "model_name": "model_name"
+   }
+  },
+  {
+   "key": "error.model_pull_failure",
+   "text": "Error 'pulling' model {model_name}: {error_message_log}",
+   "source": "f\"Error 'pulling' model {model_name}: {error_message_log}\"",
+   "placeholders": {
+    "model_name": "model_name",
+    "error_message_log": "error_message_log"
+   }
+  }
+ ]
+}

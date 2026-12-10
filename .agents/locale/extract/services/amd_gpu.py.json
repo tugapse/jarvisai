@@ -1,0 +1,16 @@
+{
+ "file": "services/amd_gpu.py",
+ "namespace": "services.amd_gpu",
+ "sha": "91d94f568b72df4654b0326da21e89ee973d59caa3ea9d962a61624ef5c49f63",
+ "strings": [
+  {
+   "key": "help.list",
+   "text": "luid_0x{luid:08X}_0x{LowPart:08X}",
+   "source": "f\"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}\"",
+   "placeholders": {
+    "luid": "luid.HighPart & 0xFFFFFFFF",
+    "LowPart": "luid.LowPart"
+   }
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+@[help.all_text_files]
+all text files
+
+@[error.export_folder_is_output]
+The export folder is the build output itself.
+
+@[error.empty_output]
+empty output
+
+@[error.invalid_json]
+invalid JSON: {e}
+
+@[error.no_component_object]
+JSON has no 'component' object
+
+@[error.schema_validation_failed]
+schema: {value1}
+
+@[error.documentation_too_short]
+documentation too short
+
+@[error.knowledge_could_not_remove_file]
+Knowledge: could not remove {path}: {e}
+
+@[error.git_diff_failed]
+git diff against '{target}' failed: {e}
+
+@[error.unknown_build_mode]
+Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.
+
+@[help.task_template_not_found]
+Task template '{name}' not found.
+
+@[error.no_llm_available]
+No LLM available to build knowledge.
+
+@[warn.context_too_large]
+too large for the model context (~{est} tokens > {limit})
+
+@[error.llm_call_failed]
+LLM call failed: {e}
+
+@[error.build_already_running]
+A knowledge build is already running.
+
+@[error.knowledge_export_failed]
+Knowledge: could not export to {export_dir}: {e}
+
+@[error.knowledge_load_failed]
+Knowledge: could not load {path}: {e}

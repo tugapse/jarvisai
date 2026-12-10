@@ -1,0 +1,86 @@
+{
+ "file": "modules/localize/engine.py",
+ "namespace": "modules.localize.engine",
+ "sha": "73d5214e3a902e549ef516f212cb59f5b1e2ecde9fec0505d492caf124a13bac",
+ "strings": [
+  {
+   "key": "error.answer_not_in_lang_format",
+   "text": "the answer is not in the .lang format",
+   "source": "\"the answer is not in the .lang format\""
+  },
+  {
+   "key": "error.unknown_mode",
+   "text": "unknown mode '{mode}' (use {MODES})",
+   "source": "f\"unknown mode '{mode}' (use {', '.join(MODES)})\"",
+   "placeholders": {
+    "mode": "mode",
+    "MODES": "', '.join(MODES)"
+   }
+  },
+  {
+   "key": "error.no_model_available",
+   "text": "No model available.",
+   "source": "\"No model available.\""
+  },
+  {
+   "key": "error.model_call_failed",
+   "text": "model call failed: {e}",
+   "source": "f\"model call failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.extraction_not_found",
+   "text": "{rel} has no extraction",
+   "source": "f\"{rel} has no extraction\"",
+   "placeholders": {
+    "rel": "rel"
+   }
+  },
+  {
+   "key": "error.already_injected",
+   "text": "{rel} is already injected: its code uses these keys",
+   "source": "f\"{rel} is already injected: its code uses these keys\"",
+   "placeholders": {
+    "rel": "rel"
+   }
+  },
+  {
+   "key": "status.file_source",
+   "text": "Source file {rel}:\n```\n{code}\n```",
+   "source": "f\"Source file {rel}:\\n```\\n{code}\\n```\"",
+   "placeholders": {
+    "rel": "rel",
+    "code": "code"
+   }
+  },
+  {
+   "key": "status.translation_rejected_prompt",
+   "text": "These translations were rejected:\n{r}\n\nTranslate them again, whole (every line of each value):\n{k}",
+   "source": "\"These translations were rejected:\\n\" +\n                                      \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                                      \"\\n\\nTranslate them again, whole (every line of each value):\\n\" +\n                                      \"\\n\\n\".join(f\"@[{k}]\\n// {v.count(chr(10)) + 1} lines\\n{_as_value(v)}\"\n                                                   for k, v in pending.items())",
+   "placeholders": {
+    "r": "\"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected)",
+    "k": "\"\\n\\n\".join(f\"@[{k}]\\n// {v.count(chr(10)) + 1} lines\\n{_as_value(v)}\"\n                                                   for k, v in pending.items())"
+   }
+  },
+  {
+   "key": "status.changed_since_extract",
+   "text": "changed since extract (or never extracted): extract it again",
+   "source": "\"changed since extract (or never extracted): extract it again\""
+  },
+  {
+   "key": "warn.looks_like_model_prompt",
+   "text": "looks like a model prompt",
+   "source": "\"looks like a model prompt\""
+  },
+  {
+   "key": "warn.text_too_long",
+   "text": "more than {LONG_TEXT_LINES} lines",
+   "source": "f\"more than {LONG_TEXT_LINES} lines\"",
+   "placeholders": {
+    "LONG_TEXT_LINES": "LONG_TEXT_LINES"
+   }
+  }
+ ]
+}

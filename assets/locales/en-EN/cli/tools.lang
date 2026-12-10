@@ -1,0 +1,29 @@
+@[help.tools]
+Create your own agent tools
+
+@[help.tools_description]
+User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a
+ToolCategory. Add the tool names to an agent's "tools" list in a pipeline to use them.
+
+  ai tools create NAME             write a ready-to-load skeleton
+
+@[help.tools_create_description]
+Write a new tool skeleton to user/tools/
+
+@[label.create_tool_name]
+Tool (and file) name
+
+@[status.tool_skeleton_created]
+{GREEN}[+] Tool skeleton created successfully at: {file_path}{RESET}
+
+@[status.add_tool_to_pipeline]
+Add '{function_name}' to an agent's "tools" list in your pipeline to use it.
+
+@[error.invalid_tool_name]
+Invalid tool name. Please use alphanumeric characters, spaces, or hyphens.
+
+@[error.tool_file_exists]
+Tool file already exists: {file_path}
+
+@[error.failed_to_create_tool_file]
+Failed to create tool file: {e}

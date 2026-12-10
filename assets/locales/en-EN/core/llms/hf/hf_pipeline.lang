@@ -1,0 +1,11 @@
+@[label.system_message]
+System: {msg}
+
+@[label.user_message]
+User: {msg}
+
+@[label.assistant_message]
+Jarvis Ai: {msg}
+
+@[label.prompt_continuation]
+Jarvis Ai:

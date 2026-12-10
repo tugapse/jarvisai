@@ -1,0 +1,59 @@
+{
+ "file": "config.py",
+ "namespace": "config",
+ "sha": "44a0c46a5823902d589e670e15c753c9acf48444121b65a0b391c11c2a2d38ac",
+ "strings": [
+  {
+   "key": "error.program_not_initialized",
+   "text": "ProgramConfig not initialized. Call load() first.",
+   "source": "\"ProgramConfig not initialized. Call load() first.\""
+  },
+  {
+   "key": "error.config_write_failed",
+   "text": "Could not write {values} to {filename}: {e}",
+   "source": "f\"Could not write {', '.join(map(str, values))} to {filename}: {e}\"",
+   "placeholders": {
+    "values": "', '.join(map(str, values))",
+    "filename": "filename",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.config_save_failed",
+   "text": "Error saving configuration: {e}",
+   "source": "f\"Error saving configuration: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.user_dir_not_specified",
+   "text": "User directory not specified for template copy.",
+   "source": "\"User directory not specified for template copy.\""
+  },
+  {
+   "key": "warn.templates_dir_not_found",
+   "text": "Source templates directory not found: {project_root_templates_dir}. Skipping template copy.",
+   "source": "f\"Source templates directory not found: {project_root_templates_dir}. Skipping template copy.\"",
+   "placeholders": {
+    "project_root_templates_dir": "project_root_templates_dir"
+   }
+  },
+  {
+   "key": "error.template_copy_failed",
+   "text": "Error copying templates: {e}",
+   "source": "f\"Error copying templates: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.system_template_update_failed",
+   "text": "Error updating system templates: {e}",
+   "source": "f\"Error updating system templates: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "file": "modules/server/app.py",
+ "namespace": "modules.server.app",
+ "sha": "87f8a11bee8a03ce855bd91e8c5b379efde41457dc202d6b511523d40832d0d2",
+ "strings": [
+  {
+   "key": "help.app_title",
+   "text": "JARVIS Neural Hub",
+   "source": "\"JARVIS Neural Hub\""
+  },
+  {
+   "key": "error.chat_service_not_configured",
+   "text": "Chat service not configured.",
+   "source": "\"Chat service not configured.\""
+  },
+  {
+   "key": "error.agent_run_in_progress",
+   "text": "Agent run in progress.",
+   "source": "\"Agent run in progress.\""
+  },
+  {
+   "key": "error.model_in_use",
+   "text": "Model in use by a chat generation.",
+   "source": "\"Model in use by a chat generation.\""
+  },
+  {
+   "key": "error.shutdown_not_available",
+   "text": "Shutdown is not available on this server.",
+   "source": "\"Shutdown is not available on this server.\""
+  },
+  {
+   "key": "status.shutdown_requested",
+   "text": "Shutdown requested over the API by '{device}'.",
+   "source": "f\"Shutdown requested over the API by '{device['name']}'.\"",
+   "placeholders": {
+    "device": "device['name']"
+   }
+  },
+  {
+   "key": "status.frontend_served",
+   "text": "Frontend {frontend_info} ({frontend_info1}) served from {frontend_dir}",
+   "source": "f\"Frontend {frontend_info['version'] or '?'} ({frontend_info['source']}) served from {frontend_dir}\"",
+   "placeholders": {
+    "frontend_info": "frontend_info['version'] or '?'",
+    "frontend_info1": "frontend_info['source']",
+    "frontend_dir": "frontend_dir"
+   }
+  },
+  {
+   "key": "label.auth_header",
+   "text": "Authorization",
+   "source": "\"Authorization\""
+  }
+ ]
+}

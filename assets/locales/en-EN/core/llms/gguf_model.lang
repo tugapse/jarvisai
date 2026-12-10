@@ -1,0 +1,26 @@
+@[error.gpu_oom_memory_not_found]
+Not enough free GPU memory to load '{gguf_filename}'.
+
+@[error.gpu_oom_headroom_not_met]
+Loading '{gguf_filename}' leaves only {free_mb} MB of GPU memory free ({headroom_mb} MB needed to generate).
+
+@[error.llm_load_failed]
+Failed to load GGUF '{gguf_filename}': {e}
+
+@[error.llm_chat_not_loaded]
+Model not loaded.
+
+@[warn.no_chat_template]
+[GGUF Engine] {model_name}: no chat template in the GGUF; ignoring {extra}.
+
+@[error.llm_generation_error]
+[GGUF Engine] Error: {e}
+
+@[error.vision_not_supported]
+Model '{model_name}' cannot read images (no mmproj_filename in its config).
+
+@[error.thread_timeout]
+[GGUF Engine] Generation thread did not terminate in time.
+
+@[error.cuda_cache_clear_failed]
+[GGUF Engine] Error clearing CUDA cache: {e}

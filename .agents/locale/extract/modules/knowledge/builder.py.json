@@ -1,0 +1,127 @@
+{
+ "file": "modules/knowledge/builder.py",
+ "namespace": "modules.knowledge.builder",
+ "sha": "94a790f078b2e028018746d84355817ee93205cf8b800ec7ecafe25c8f7e9402",
+ "strings": [
+  {
+   "key": "help.all_text_files",
+   "text": "all text files",
+   "source": "\"all text files\""
+  },
+  {
+   "key": "error.export_folder_is_output",
+   "text": "The export folder is the build output itself.",
+   "source": "\"The export folder is the build output itself.\""
+  },
+  {
+   "key": "error.empty_output",
+   "text": "empty output",
+   "source": "\"empty output\""
+  },
+  {
+   "key": "error.invalid_json",
+   "text": "invalid JSON: {e}",
+   "source": "f\"invalid JSON: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.no_component_object",
+   "text": "JSON has no 'component' object",
+   "source": "\"JSON has no 'component' object\""
+  },
+  {
+   "key": "error.schema_validation_failed",
+   "text": "schema: {value1}",
+   "source": "f\"schema: {_schema_error(e)}\"",
+   "placeholders": {
+    "value1": "_schema_error(e)"
+   }
+  },
+  {
+   "key": "error.documentation_too_short",
+   "text": "documentation too short",
+   "source": "\"documentation too short\""
+  },
+  {
+   "key": "error.knowledge_could_not_remove_file",
+   "text": "Knowledge: could not remove {path}: {e}",
+   "source": "f\"Knowledge: could not remove {path}: {e}\"",
+   "placeholders": {
+    "path": "path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.git_diff_failed",
+   "text": "git diff against '{target}' failed: {e}",
+   "source": "f\"git diff against '{target}' failed: {e}\"",
+   "placeholders": {
+    "target": "target",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.unknown_build_mode",
+   "text": "Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.",
+   "source": "f\"Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.\"",
+   "placeholders": {
+    "mode": "mode"
+   }
+  },
+  {
+   "key": "help.task_template_not_found",
+   "text": "Task template '{name}' not found.",
+   "source": "f\"Task template '{name}' not found.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.no_llm_available",
+   "text": "No LLM available to build knowledge.",
+   "source": "\"No LLM available to build knowledge.\""
+  },
+  {
+   "key": "warn.context_too_large",
+   "text": "too large for the model context (~{est} tokens > {limit})",
+   "source": "f\"too large for the model context (~{est} tokens > {limit})\"",
+   "placeholders": {
+    "est": "est",
+    "limit": "limit"
+   }
+  },
+  {
+   "key": "error.llm_call_failed",
+   "text": "LLM call failed: {e}",
+   "source": "f\"LLM call failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.build_already_running",
+   "text": "A knowledge build is already running.",
+   "source": "\"A knowledge build is already running.\""
+  },
+  {
+   "key": "error.knowledge_export_failed",
+   "text": "Knowledge: could not export to {export_dir}: {e}",
+   "source": "f\"Knowledge: could not export to {cfg.export_dir}: {e}\"",
+   "placeholders": {
+    "export_dir": "cfg.export_dir",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.knowledge_load_failed",
+   "text": "Knowledge: could not load {path}: {e}",
+   "source": "f\"Knowledge: could not load {spec.path}: {e}\"",
+   "placeholders": {
+    "path": "spec.path",
+    "e": "e"
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "file": "direct.py",
+ "namespace": "direct",
+ "sha": "2678e3bc3f04e7d39d55dcb8891e4028cfe493ed4740efbe1d7b0afc6d714663",
+ "strings": [
+  {
+   "key": "help.thinking_prefix",
+   "text": "Processing request",
+   "source": "\"Processing request\""
+  }
+ ]
+}

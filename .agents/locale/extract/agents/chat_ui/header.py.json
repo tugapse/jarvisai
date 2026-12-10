@@ -1,0 +1,150 @@
+{
+ "file": "agents/chat_ui/header.py",
+ "namespace": "agents.chat_ui.header",
+ "sha": "884f0cce472e33b54c54d2bc68475089d07f4ad1afc71f8a52f84616f7c3d990",
+ "strings": [
+  {
+   "key": "help.greeting_1",
+   "text": "What are we working on?",
+   "source": "\"What are we working on?\""
+  },
+  {
+   "key": "help.greeting_2",
+   "text": "Ready when you are.",
+   "source": "\"Ready when you are.\""
+  },
+  {
+   "key": "help.greeting_3",
+   "text": "What shall we build today?",
+   "source": "\"What shall we build today?\""
+  },
+  {
+   "key": "help.greeting_4",
+   "text": "Tell me what you need.",
+   "source": "\"Tell me what you need.\""
+  },
+  {
+   "key": "help.tip_1",
+   "text": "Tip: @path attaches a file to your message.",
+   "source": "\"Tip: @path attaches a file to your message.\""
+  },
+  {
+   "key": "help.tip_2",
+   "text": "Tip: /help lists the commands.",
+   "source": "\"Tip: /help lists the commands.\""
+  },
+  {
+   "key": "help.tip_3",
+   "text": "Tip: ctrl+j (or alt+enter) adds a new line.",
+   "source": "\"Tip: ctrl+j (or alt+enter) adds a new line.\""
+  },
+  {
+   "key": "help.tip_4",
+   "text": "Tip: esc interrupts me while I work.",
+   "source": "\"Tip: esc interrupts me while I work.\""
+  },
+  {
+   "key": "help.tip_5",
+   "text": "Tip: /compact squeezes the context when it gets full.",
+   "source": "\"Tip: /compact squeezes the context when it gets full.\""
+  },
+  {
+   "key": "help.tip_6",
+   "text": "Tip: /resume picks up an earlier session.",
+   "source": "\"Tip: /resume picks up an earlier session.\""
+  },
+  {
+   "key": "help.tip_7",
+   "text": "Tip: pgup/pgdn or the mouse wheel scroll the conversation.",
+   "source": "\"Tip: pgup/pgdn or the mouse wheel scroll the conversation.\""
+  },
+  {
+   "key": "help.tip_8",
+   "text": "Tip: /model switches the model without leaving.",
+   "source": "\"Tip: /model switches the model without leaving.\""
+  },
+  {
+   "key": "help.greeting_morning",
+   "text": "Good morning.",
+   "source": "\"Good morning.\""
+  },
+  {
+   "key": "help.greeting_afternoon",
+   "text": "Good afternoon.",
+   "source": "\"Good afternoon.\""
+  },
+  {
+   "key": "help.greeting_evening",
+   "text": "Good evening.",
+   "source": "\"Good evening.\""
+  },
+  {
+   "key": "error.permission_required",
+   "text": "I need your approval to run {permission_tool}.",
+   "source": "f\"I need your approval to run {status.permission_tool}.\"",
+   "placeholders": {
+    "permission_tool": "status.permission_tool"
+   }
+  },
+  {
+   "key": "status.loading",
+   "text": "Loading {loading}…",
+   "source": "f\"Loading {status.loading}…\"",
+   "placeholders": {
+    "loading": "status.loading"
+   }
+  },
+  {
+   "key": "status.compacting",
+   "text": "Consolidating context and memory…",
+   "source": "\"Consolidating context and memory…\""
+  },
+  {
+   "key": "status.running",
+   "text": "Running {status}…",
+   "source": "f\"Running {status.phase[len('running '):]}…\"",
+   "placeholders": {
+    "status": "status.phase[len('running '):]"
+   }
+  },
+  {
+   "key": "status.thinking",
+   "text": "Thinking…",
+   "source": "\"Thinking…\""
+  },
+  {
+   "key": "status.turn_cancelled",
+   "text": "Stopped. What next?",
+   "source": "\"Stopped. What next?\""
+  },
+  {
+   "key": "error.turn_failed",
+   "text": "Something went wrong; the details are above.",
+   "source": "\"Something went wrong; the details are above.\""
+  },
+  {
+   "key": "status.turn_steps_info",
+   "text": "· {turn_steps} step{status}",
+   "source": "f\" · {status.turn_steps} step{'s' if status.turn_steps != 1 else ''}\"",
+   "placeholders": {
+    "turn_steps": "status.turn_steps",
+    "status": "'s' if status.turn_steps != 1 else ''"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.turn_complete",
+   "text": "Done in {status}{steps}. Anything else?",
+   "source": "f\"Done in {format_duration(status.turn_elapsed)}{steps}. Anything else?\"",
+   "placeholders": {
+    "status": "format_duration(status.turn_elapsed)",
+    "steps": "steps"
+   }
+  },
+  {
+   "key": "help.idle_after_turn",
+   "text": "Anything else?",
+   "source": "\"Anything else?\""
+  }
+ ]
+}

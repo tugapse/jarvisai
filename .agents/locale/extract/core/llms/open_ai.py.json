@@ -1,0 +1,21 @@
+{
+ "file": "core/llms/open_ai.py",
+ "namespace": "core.llms.open_ai",
+ "sha": "eea41ac70a239f23797f74409716410b0f307ff1ab08576a279692de6645fca9",
+ "strings": [
+  {
+   "key": "error.openai_package_missing",
+   "text": "Please install the requirement: pip install openai",
+   "source": "\"Please install the requirement: pip install openai\""
+  },
+  {
+   "key": "label.tool_call_protocol",
+   "text": "____@tool call:{name}{args_str}",
+   "source": "f\"____@tool call:{name}{args_str}\"",
+   "placeholders": {
+    "name": "name",
+    "args_str": "args_str"
+   }
+  }
+ ]
+}

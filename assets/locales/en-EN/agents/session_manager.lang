@@ -1,0 +1,11 @@
+@[error.migration_failed]
+AgentSessionManager: could not move sessions from {old_root}: {e}
+
+@[error.manifest_write_failed]
+AgentSessionManager: Failed to write manifest: {value1}
+
+@[error.commit_failed]
+AgentSessionManager: Commit failed for {session_id}: {value1}
+
+@[error.hydration_failed]
+AgentSessionManager: Hydration failed: {value1}

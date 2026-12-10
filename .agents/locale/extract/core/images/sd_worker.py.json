@@ -1,0 +1,20 @@
+{
+ "file": "core/images/sd_worker.py",
+ "namespace": "core.images.sd_worker",
+ "sha": "4d0f2ced3619e6e375ff13f0b7d73fca36b5575b1a8f957785c20100604dbf76",
+ "strings": [
+  {
+   "key": "error.no_model_loaded",
+   "text": "No model loaded.",
+   "source": "\"No model loaded.\""
+  },
+  {
+   "key": "error.unknown_op",
+   "text": "Unknown op '{op}'.",
+   "source": "f\"Unknown op '{op}'.\"",
+   "placeholders": {
+    "op": "op"
+   }
+  }
+ ]
+}

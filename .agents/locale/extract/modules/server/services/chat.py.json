@@ -1,0 +1,105 @@
+{
+ "file": "modules/server/services/chat.py",
+ "namespace": "modules.server.services.chat",
+ "sha": "eeaa297cedc2c9fb43ea4ca8225049cddc0bc8bfa2eb923d852bcf0e365e0a13",
+ "strings": [
+  {
+   "key": "error.llm_not_initialized",
+   "text": "LLM not initialized for {context}.",
+   "source": "f\"LLM not initialized for {context}.\"",
+   "placeholders": {
+    "context": "context"
+   }
+  },
+  {
+   "key": "error.llm_not_initialized_generic",
+   "text": "LLM not initialized.",
+   "source": "\"LLM not initialized.\""
+  },
+  {
+   "key": "status.stream_notice_event",
+   "text": "data: {json}",
+   "source": "f\"data: {json.dumps({'notice': notice})}\\n\\n\"",
+   "placeholders": {
+    "json": "json.dumps({'notice': notice})"
+   },
+   "trail": "\n\n"
+  },
+  {
+   "key": "status.stream_chunk_event",
+   "text": "data: {payload}",
+   "source": "f\"data: {json.dumps(payload)}\\n\\n\"",
+   "placeholders": {
+    "payload": "json.dumps(payload)"
+   },
+   "trail": "\n\n"
+  },
+  {
+   "key": "status.stream_done",
+   "text": "data: [DONE]",
+   "source": "\"data: [DONE]\\n\\n\"",
+   "trail": "\n\n"
+  },
+  {
+   "key": "error.streaming_error",
+   "text": "Streaming Error: {e}",
+   "source": "f\"Streaming Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.stream_error_event",
+   "text": "data: {json}",
+   "source": "f\"data: {json.dumps({'error': str(e)})}\\n\\n\"",
+   "placeholders": {
+    "json": "json.dumps({'error': str(e)})"
+   },
+   "trail": "\n\n"
+  },
+  {
+   "key": "error.agent_run_in_progress",
+   "text": "Agent run in progress.",
+   "source": "\"Agent run in progress.\""
+  },
+  {
+   "key": "error.model_cannot_read_images",
+   "text": "Model '{current_model_id}' cannot read images.",
+   "source": "f\"Model '{self.brain_hub.current_model_id}' cannot read images.\"",
+   "placeholders": {
+    "current_model_id": "self.brain_hub.current_model_id"
+   }
+  },
+  {
+   "key": "error.invalid_image",
+   "text": "Invalid image: {e}",
+   "source": "f\"Invalid image: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.orchestrator_not_initialized",
+   "text": "BrainHub not initialized for chat completion.",
+   "source": "\"BrainHub not initialized for chat completion.\""
+  },
+  {
+   "key": "error.orchestrator_not_initialized_generic",
+   "text": "Orchestrator not initialized.",
+   "source": "\"Orchestrator not initialized.\""
+  },
+  {
+   "key": "error.session_not_paired",
+   "text": "This session belongs to another device. Pair this device to use it.",
+   "source": "\"This session belongs to another device. Pair this device to use it.\""
+  },
+  {
+   "key": "error.inference_error",
+   "text": "Inference Error during non-streaming chat completion: {e}",
+   "source": "f\"Inference Error during non-streaming chat completion: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ]
+}

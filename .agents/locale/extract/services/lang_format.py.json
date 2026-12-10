@@ -1,0 +1,45 @@
+{
+ "file": "services/lang_format.py",
+ "namespace": "services.lang_format",
+ "sha": "6f2ab109fa6e1df73a0d5c3b14aa84ab9f7f185171c958710031a9dc5d9bff25",
+ "strings": [
+  {
+   "key": "error.invalid_key",
+   "text": "invalid key '{key}'",
+   "source": "f\"invalid key '{key}'\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.empty_value",
+   "text": "empty value",
+   "source": "\"empty value\""
+  },
+  {
+   "key": "error.whitespace_issue",
+   "text": "starts or ends with whitespace or a line break",
+   "source": "\"starts or ends with whitespace or a line break\""
+  },
+  {
+   "key": "error.line_trailing_spaces",
+   "text": "a line ends with spaces",
+   "source": "\"a line ends with spaces\""
+  },
+  {
+   "key": "error.line_comment",
+   "text": "a line starts with '//'",
+   "source": "\"a line starts with '//'\""
+  },
+  {
+   "key": "error.line_looks_like_key",
+   "text": "a line looks like a key",
+   "source": "\"a line looks like a key\""
+  },
+  {
+   "key": "error.does_not_read_back",
+   "text": "does not read back unchanged",
+   "source": "\"does not read back unchanged\""
+  }
+ ]
+}

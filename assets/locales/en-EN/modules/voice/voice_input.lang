@@ -1,0 +1,35 @@
+@[warn.unknown_wake_target]
+{YELLOW}[ * ] Unknown WAKE_TARGET '{target}' (chat or router); using chat.{RESET}
+
+@[error.voice_input_unavailable]
+Voice input isn't installed. Run `ai install` and pick "Voice input" (it installs jarvis-wake), and run a jarvis-stt service.
+
+@[status.listening]
+listening… say "hey jarvis"
+
+@[status.recording]
+recording…
+
+@[status.no_speech]
+didn't hear anything
+
+@[status.empty]
+didn't catch that
+
+@[status.wake_yes]
+yes?
+
+@[status.transcribing]
+thinking about what you said…
+
+@[warn.stt_warmup_failed]
+speech-to-text warmup failed: {info}
+
+@[status.stt_status_info]
+{DIM}[ * ] speech-to-text: {url} ({health}), language {language}, wake word {wake_model} ≥ {threshold}. Ctrl+C to stop.{RESET}
+
+@[status.user_utterance]
+{CYAN}you ▸{RESET} {text}
+
+@[status.voice_engine_not_loaded]
+{YELLOW}[ * ] The voice engine isn't loaded, so answers are only printed (`ai install` → Voice Module).{RESET}

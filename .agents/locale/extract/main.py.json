@@ -1,0 +1,78 @@
+{
+ "file": "main.py",
+ "namespace": "main",
+ "sha": "8d0995e77a31e7ba0998708c8e0ac118d1f0f21d7e7b8c253f0a596a9a404d75",
+ "strings": [
+  {
+   "key": "error.project_version_not_found",
+   "text": "0.0.0-dev (pyproject.toml not found)",
+   "source": "\"0.0.0-dev (pyproject.toml not found)\""
+  },
+  {
+   "key": "error.project_version_key_not_found",
+   "text": "0.0.0-dev (version key not found)",
+   "source": "\"0.0.0-dev (version key not found)\""
+  },
+  {
+   "key": "error.project_version_fallback",
+   "text": "0.0.0-dev (fallback)",
+   "source": "\"0.0.0-dev (fallback)\""
+  },
+  {
+   "key": "error.missing_dependencies",
+   "text": "Missing Modules : {RED_B}{missing}{WHITE}",
+   "source": "f\"Missing Modules : {RED_B}{', '.join(missing)}{WHITE}\"",
+   "placeholders": {
+    "RED_B": "RED_B",
+    "missing": "', '.join(missing)",
+    "WHITE": "WHITE"
+   }
+  },
+  {
+   "key": "status.resolution_missing_dependencies",
+   "text": "{YLW_B}[*] RESOLUTION: Run 'run.sh install'{WHITE}",
+   "source": "f\"\\n{YLW_B}[*] RESOLUTION: Run 'run.sh install'{WHITE}\"",
+   "placeholders": {
+    "YLW_B": "YLW_B",
+    "WHITE": "WHITE"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "help.program_description",
+   "text": "JUST A REASONING VIRTUAL INTELLIGENT SENTINEL AGENTIC INTERFACE\n  Version: {__version__}\n\n  My own JARVIS: chat, one-shot tasks, agents that work on your files, a Brain Server for\n  your other devices. Run it with no arguments for the chat.\n\n  {CYAN}ai{RESET}                              chat\n  {CYAN}ai -m \"...\"{RESET}                     one message, then exit (add -f FILE, -t TASK, -o OUT...)\n  {CYAN}ai agent{RESET}                        agents in this folder (ai agent --help)",
+   "source": "f\"\"\"\n  JUST A REASONING VIRTUAL INTELLIGENT SENTINEL AGENTIC INTERFACE\n  Version: {__version__}\n\n  My own JARVIS: chat, one-shot tasks, agents that work on your files, a Brain Server for\n  your other devices. Run it with no arguments for the chat.\n\n  {Color.CYAN}ai{Color.RESET}                              chat\n  {Color.CYAN}ai -m \"...\"{Color.RESET}                     one message, then exit (add -f FILE, -t TASK, -o OUT...)\n  {Color.CYAN}ai agent{Color.RESET}                        agents in this folder (ai agent --help)\n\"\"\"",
+   "placeholders": {
+    "__version__": "__version__",
+    "CYAN": "Color.CYAN",
+    "RESET": "Color.RESET"
+   },
+   "lead": "\n  ",
+   "trail": "\n"
+  },
+  {
+   "key": "status.knowledge_build_start",
+   "text": "Preparing the knowledge build",
+   "source": "\"Preparing the knowledge build\""
+  },
+  {
+   "key": "status.server_online",
+   "text": "{GREEN}[  ] Neural Hub is online. Press Ctrl+C to shut down.{RESET}",
+   "source": "f\"{Color.GREEN}[  ] Neural Hub is online. Press Ctrl+C to shut down.{Color.RESET}\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "error.runtime_error",
+   "text": "{RED}[ ! ] Error: {e}{RESET}",
+   "source": "f\"{Color.RED}[ ! ] Error: {e}{Color.RESET}\"",
+   "placeholders": {
+    "RED": "Color.RED",
+    "e": "e",
+    "RESET": "Color.RESET"
+   }
+  }
+ ]
+}

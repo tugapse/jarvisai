@@ -1,0 +1,86 @@
+{
+ "file": "modules/server/services/model_configs.py",
+ "namespace": "modules.server.services.model_configs",
+ "sha": "254f75165139e2bf3aac497fea4d290b5e0af0169e24f325ddbc6c23141f350f",
+ "strings": [
+  {
+   "key": "error.model_name_invalid",
+   "text": "A model name may only use lowercase letters, digits, '_', '-', '.' and '/' for subfolders (e.g. chat/small).",
+   "source": "\"A model name may only use lowercase letters, digits, '_', '-', '.' \"\n                                    \"and '/' for subfolders (e.g. chat/small).\""
+  },
+  {
+   "key": "error.model_not_found",
+   "text": "Model '{key}' not found.",
+   "source": "f\"Model '{key}' not found.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.model_read_failed",
+   "text": "Model '{key}' can't be read: {e}",
+   "source": "f\"Model '{key}' can't be read: {e}\"",
+   "placeholders": {
+    "key": "key",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.config_not_json",
+   "text": "The model config must be a JSON object.",
+   "source": "\"The model config must be a JSON object.\""
+  },
+  {
+   "key": "error.model_type_missing",
+   "text": "'model_type' is required (e.g. gguf, hf, ollama, jarvis).",
+   "source": "\"'model_type' is required (e.g. gguf, hf, ollama, jarvis).\""
+  },
+  {
+   "key": "error.model_name_invalid_type",
+   "text": "'model_name' must be text.",
+   "source": "\"'model_name' must be text.\""
+  },
+  {
+   "key": "error.model_properties_invalid_type",
+   "text": "'model_properties' must be an object.",
+   "source": "\"'model_properties' must be an object.\""
+  },
+  {
+   "key": "error.property_not_integer",
+   "text": "'model_properties.{name}' must be a whole number.",
+   "source": "f\"'model_properties.{name}' must be a whole number.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.property_not_number",
+   "text": "'model_properties.{name}' must be a number.",
+   "source": "f\"'model_properties.{name}' must be a number.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "warn.jarvis_missing_base_url",
+   "text": "A 'jarvis' config needs 'model_properties.base_url' (the Brain Server).",
+   "source": "\"A 'jarvis' config needs 'model_properties.base_url' (the Brain Server).\""
+  },
+  {
+   "key": "error.model_already_exists",
+   "text": "Model '{key}' already exists.",
+   "source": "f\"Model '{key}' already exists.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.system_model_cannot_be_deleted",
+   "text": "'{key}' is a built-in model and can't be deleted; save it to make your own copy.",
+   "source": "f\"'{key}' is a built-in model and can't be deleted; \"\n                                    \"save it to make your own copy.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  }
+ ]
+}

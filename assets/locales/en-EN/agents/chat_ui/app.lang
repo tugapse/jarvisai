@@ -1,0 +1,77 @@
+@[status.hint]
+esc/ctrl+c interrupt · enter queues a message
+
+@[status.loading_model]
+loading {_loading_model}, wait a moment…
+
+@[status.consolidating_memory]
+consolidating memory, wait a moment…
+
+@[error.unknown_command]
+{RED}Unknown command {name}. Try /help.{RESET}
+
+@[warn.agent_busy]
+{name} is unavailable while the agent is working (esc to interrupt)
+
+@[status.waiting_for_interruption]
+waiting for the interrupted request to stop…
+
+@[status.from_web_ui]
+{GREY}  ↳ from the web UI{RESET}
+
+@[error.orchestrator_error]
+{RED}✗ Orchestrator error: {e}{RESET}
+
+@[status.shared_with_web_ui]
+{GREY}  shared with the web UI at {endpoint} (agent mode){RESET}
+
+@[status.terminal_busy_message]
+The terminal is {why}; send it again in a moment.
+
+@[error.no_model_config]
+{RED}No model config '{name}'. See: ai models list{RESET}
+
+@[status.loading_model_prompt]
+loading {name}…
+
+@[error.model_load_failed]
+{RED}Could not load {name}: {error}{RESET}
+
+@[status.model_loaded]
+{GREEN}Model: {name}{RESET} {GREY}({model}){RESET}
+
+@[status.waiting_for_compact]
+waiting for the interrupted request to stop; try again in a moment
+
+@[status.compact_failed]
+{RED}Compact failed: {error}{RESET}
+
+@[status.context_nothing_saved]
+{GREY}context: nothing saved in this session yet{RESET}
+
+@[status.context_compacted]
+{GREEN}context compacted:{RESET} {report} tool result(s) summarized, {report1} history entr{report2} dropped
+
+@[status.context_already_lean]
+{GREY}context: already lean{RESET}
+
+@[status.memory_disabled]
+{GREY}memory: long-term memory is disabled{RESET}
+
+@[status.memory_reflection_failed]
+{RED}memory: reflection failed: {report}{RESET}
+
+@[status.memory_consolidated]
+{GREEN}memory consolidated:{RESET} {report} insight(s) stored
+
+@[status.memory_needs_consolidation]
+{GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){RESET}
+
+@[status.memory_cleaned_up]
+{GREEN}memory cleaned up:{RESET} {report} group(s) of similar memories merged, {report1} out of date
+
+@[status.full_access_warning]
+{RED}  full access: tools run without asking for permission{RESET}
+
+@[status.session_saved_resume]
+{GREY}Session {session_id} saved. Resume with: ai agent --session-id {session_id}{RESET}

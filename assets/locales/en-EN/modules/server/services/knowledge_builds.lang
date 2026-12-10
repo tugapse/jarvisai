@@ -1,0 +1,14 @@
+@[error.build_already_running]
+A knowledge build is already running.
+
+@[error.agent_run_in_progress]
+An agent run is in progress; try again when it ends.
+
+@[error.no_model_loaded]
+No model loaded.
+
+@[error.build_failed]
+Knowledge build {job_id} failed: {e}
+
+@[error.unknown_build]
+Unknown build '{job_id}'.

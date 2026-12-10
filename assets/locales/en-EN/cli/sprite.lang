@@ -1,0 +1,111 @@
+@[help.sprite]
+Generate pixel-art sprite tables, walk sheets or single sprites
+
+@[description.sprite]
+The Brain Server draws the sprite (FLUX.2 klein with a pixel-art LoRA); this machine turns
+it into real pixel art: k-centroid downscale to the art's pixel grid, transparent background,
+reduced palette, and an Aseprite-style JSON with the frames and animations (Godot, Unity...).
+
+  ai sprite "a knight in metal armor with a red plume"         4-direction walk sheet (4x4 frames of 32x32)
+  ai sprite "a witch" --ref witch.png                         the same, for the character in an image
+  ai sprite "a slime monster" --single --pixels 64            one 64x64 sprite
+  ai sprite "a knight" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png
+
+  ai sprite "a young warrior with a sword" --table             side-view table: idle, run, attack, jump
+  ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
+  ai sprite "my hero" --table --ref hero.png                   the table for the character in an image
+
+Walk sheet rows: walk down + arms up, walk left + jump left, walk right + jump right, walk up + lying.
+Table: a base character is drawn first (or --ref), then every frame of every action from it, one pose
+per image (4 per action, ~6 s each); frames share one scale, ground line and palette. Actions:
+idle, walk, run, attack, jump, hurt, die. --mirror adds the rows facing left (tags <action>_left).
+
+@[question.sprite_prompt]
+The character (or object, with --single)
+
+@[label.output]
+Output base name (default: from the description); writes BASE.png, BASE.json, BASE@Nx.png and BASE-raw.png
+
+@[help.sprite_single]
+One sprite instead of a walk sheet
+
+@[help.sprite_table]
+Side-view sprite table: one row per action (see --actions)
+
+@[help.sprite_actions]
+Table actions, comma separated (default idle,run,attack,jump)
+
+@[help.sprite_cell]
+Table frame size (default 128)
+
+@[help.sprite_height]
+Table: standing character height in pixels (default 100)
+
+@[help.sprite_mirror]
+Table: add the rows facing left
+
+@[help.sprite_ref]
+Reference image of the character (walk sheet or table)
+
+@[help.sprite_pixels]
+Single sprite size in art pixels (default 64)
+
+@[help.sprite_palette]
+Maximum colours (default 24; 0 keeps them all)
+
+@[help.sprite_preview]
+Also write an N-times enlarged preview (default 4; 0 for none)
+
+@[help.sprite_tolerance]
+How close to the background colour a pixel must be to turn transparent (default 48)
+
+@[help.sprite_seed]
+Seed, for repeatable results
+
+@[help.sprite_steps]
+Sampling steps (default: the model's)
+
+@[help.sprite_model]
+Image model config to use instead
+
+@[help.sprite_force]
+Cancel what the chat model is doing instead of waiting for it
+
+@[help.sprite_server]
+Server to use: a local server's port, or any server's URL
+
+@[prompt.table_base]
+pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle facing right, game asset, plain flat white background
+
+@[prompt.table_frame]
+pixel art sprite, the same character from the image, same outfit, same colours, same weapon, same proportions, {pose}, side view facing right, full body, game asset, plain flat white background
+
+@[error.unknown_action]
+Unknown action(s) {unknown}; use: {ACTIONS}.
+
+@[status.drawing_base]
+Drawing the base character (the first image also loads the model)...
+
+@[status.frame_name]
+{action}-{index}.png
+
+@[label.preview_filename]
+{base}@{preview}x.png
+
+@[error.cannot_read_ref]
+Cannot read {sprite_ref}: {e}
+
+@[status.table_on_endpoint]
+Sprite table on {endpoint}: {args}
+
+@[status.saved_files]
+{GREEN}Saved {written}{RESET}
+
+@[status.table_summary]
+{DIM}table {sheet}x{sheet1} · {rows} rows x {cols} frames of {sprite_cell}x{sprite_cell} · {sheet2} colours · generate {seconds:.0f}s{RESET}
+
+@[status.drawing_single]
+Drawing on {endpoint} (the first sprite also loads the model)...
+
+@[status.single_summary]
+{DIM}{result} · seed {result1} · sheet {sheet}x{sheet1} · {layout} frame(s) of {fw}x{fh} · {sheet2} colours · total {start:.1f}s{RESET}

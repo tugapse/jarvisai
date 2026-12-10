@@ -1,0 +1,71 @@
+{
+ "file": "cli/mcp.py",
+ "namespace": "cli.mcp",
+ "sha": "f310717775c5ad835c827ea93b36d72cb2192567d3d5281243b8b76357960220",
+ "strings": [
+  {
+   "key": "help.mcp_list",
+   "text": "List the MCP servers (browser, GitHub...) and enable or disable them",
+   "source": "\"List the MCP servers (browser, GitHub...) and enable or disable them\""
+  },
+  {
+   "key": "help.mcp_description",
+   "text": "MCP servers give the agents extra tools. Shipped ones start disabled.\n\n  ai mcp list                      configured servers and whether they're enabled\n  ai mcp enable playwright         start it in every agent run (saved in user/config/mcp_config.json)\n  ai mcp disable playwright\n\nAgents can also see them (list_mcp_servers) and turn one on for a run (enable_mcp_server, which\nasks you first).",
+   "source": "\"\"\"MCP servers give the agents extra tools. Shipped ones start disabled.\n\n  ai mcp list                      configured servers and whether they're enabled\n  ai mcp enable playwright         start it in every agent run (saved in user/config/mcp_config.json)\n  ai mcp disable playwright\n\nAgents can also see them (list_mcp_servers) and turn one on for a run (enable_mcp_server, which\nasks you first).\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.mcp_list_command",
+   "text": "List the configured MCP servers",
+   "source": "\"List the configured MCP servers\""
+  },
+  {
+   "key": "help.mcp_enable_description",
+   "text": "Enable a server in every agent run",
+   "source": "\"Enable a server in every agent run\""
+  },
+  {
+   "key": "help.mcp_disable_description",
+   "text": "Disable a server",
+   "source": "\"Disable a server\""
+  },
+  {
+   "key": "status.no_servers_configured",
+   "text": "No MCP servers configured.",
+   "source": "\"No MCP servers configured.\""
+  },
+  {
+   "key": "status.auto_allow_prompt",
+   "text": "(asks before each call)",
+   "source": "\"  (asks before each call)\"",
+   "lead": "  "
+  },
+  {
+   "key": "status.config_files",
+   "text": "Files: {directory_manager}",
+   "source": "f\"\\nFiles: {', '.join(mcp_config.config_paths(directory_manager))}\"",
+   "placeholders": {
+    "directory_manager": "', '.join(mcp_config.config_paths(directory_manager))"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.mcp_server_not_found",
+   "text": "No MCP server named '{mcp_server}'. See: ai mcp list",
+   "source": "f\"No MCP server named '{args.mcp_server}'. See: ai mcp list\"",
+   "placeholders": {
+    "mcp_server": "args.mcp_server"
+   }
+  },
+  {
+   "key": "status.server_action_success",
+   "text": "MCP server '{mcp_server}' {action}d ({path}). Applies to the next agent run.",
+   "source": "f\"MCP server '{args.mcp_server}' {action}d ({path}). Applies to the next agent run.\"",
+   "placeholders": {
+    "mcp_server": "args.mcp_server",
+    "action": "action",
+    "path": "path"
+   }
+  }
+ ]
+}

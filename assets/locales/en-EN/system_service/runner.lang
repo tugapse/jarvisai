@@ -1,0 +1,11 @@
+@[status.service_starting]
+[{datetime:%Y-%m-%d %H:%M:%S}] [service] starting: {command}
+
+@[status.service_stopped_cleanly]
+{stamp} server stopped cleanly; the service ends.
+
+@[status.service_crashed_too_often]
+{stamp} server exited with {code}; it crashed too often, giving up (see the lines above).
+
+@[status.service_restarting]
+{stamp} server exited with {code}; restarting in {RESTART_DELAY}s.

@@ -1,0 +1,36 @@
+@[help.mcp_list]
+List the MCP servers (browser, GitHub...) and enable or disable them
+
+@[help.mcp_description]
+MCP servers give the agents extra tools. Shipped ones start disabled.
+
+  ai mcp list                      configured servers and whether they're enabled
+  ai mcp enable playwright         start it in every agent run (saved in user/config/mcp_config.json)
+  ai mcp disable playwright
+
+Agents can also see them (list_mcp_servers) and turn one on for a run (enable_mcp_server, which
+asks you first).
+
+@[help.mcp_list_command]
+List the configured MCP servers
+
+@[help.mcp_enable_description]
+Enable a server in every agent run
+
+@[help.mcp_disable_description]
+Disable a server
+
+@[status.no_servers_configured]
+No MCP servers configured.
+
+@[status.auto_allow_prompt]
+(asks before each call)
+
+@[status.config_files]
+Files: {directory_manager}
+
+@[error.mcp_server_not_found]
+No MCP server named '{mcp_server}'. See: ai mcp list
+
+@[status.server_action_success]
+MCP server '{mcp_server}' {action}d ({path}). Applies to the next agent run.

@@ -1,0 +1,28 @@
+{
+ "file": "agents/approval_scope.py",
+ "namespace": "agents.approval_scope",
+ "sha": "4dbe336ee4da338f47665814254ea3423f5a84f21da8434e70d8799464f63b42",
+ "strings": [
+  {
+   "key": "help.describe_no_rule",
+   "text": "this call only",
+   "source": "\"this call only\""
+  },
+  {
+   "key": "help.describe_cmd",
+   "text": "'{scope}' commands",
+   "source": "f\"'{scope[4:]}' commands\"",
+   "placeholders": {
+    "scope": "scope[4:]"
+   }
+  },
+  {
+   "key": "help.describe_all",
+   "text": "every {tool} call",
+   "source": "f\"every {tool} call\"",
+   "placeholders": {
+    "tool": "tool"
+   }
+  }
+ ]
+}

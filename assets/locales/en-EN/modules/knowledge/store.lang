@@ -1,0 +1,26 @@
+@[error.knowledge_source_not_found]
+Knowledge source not found: {path}
+
+@[error.document_not_object]
+document {i}: not an object
+
+@[error.document_type_mismatch]
+document {i}: neither component JSON, symbol JSON nor {{path, content}}
+
+@[error.file_not_component]
+{file_path}: not a component document
+
+@[error.file_not_symbol]
+{file_path}: not a symbol document
+
+@[error.empty_source_path]
+{origin}: empty source_path
+
+@[error.semantic_index_failed]
+Knowledge: semantic index for '{source_id}' failed: {e}
+
+@[warn.knowledge_outdated]
+This file was modified in this session; the knowledge may be outdated.
+
+@[error.section_not_found]
+No section matching '{section}'.
