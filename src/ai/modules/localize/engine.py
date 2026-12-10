@@ -25,6 +25,7 @@ from ai.modules.localize import extract as ex
 from ai.modules.localize import inject as inj
 from ai.modules.localize import prompts
 from ai.modules.localize import translate as tr
+from ai.modules.localize.clike_literals import JS_LIKE
 from ai.modules.localize.profile import LocaleProfile
 from ai.services.lang_format import format_lang, parse_lang
 from ai.services.locale_service import LocaleService
@@ -217,7 +218,7 @@ class LocalizeEngine:
         previous = self.load_extraction(rel)
         if not previous:
             return 0
-        keys = {s["key"] for s in previous.get("strings", [])}
+        keys = {s["key"] for s in previous.get("strings", [])} - self._keys_elsewhere(rel, previous["namespace"])
         removed = self._remove_keys(previous["namespace"], keys)
         os.remove(self._extraction_path(rel))
         _remove_empty_dirs(os.path.dirname(self._extraction_path(rel)), self.profile.state_path("extract"))
@@ -321,6 +322,26 @@ class LocalizeEngine:
         match = re.search(re.escape(before.split("(")[-1]) + r"([\w.\-]+)" + re.escape(after[:3]), code)
         return match.group(1) if match else None
 
+    def _keys_elsewhere(self, rel: str, namespace: str) -> set:
+        """Keys other files' extractions keep in ``namespace`` (a template and its code share one)."""
+        keys = set()
+        for other in self.state["extract"]:
+            if other == rel:
+                continue
+            data = self.load_extraction(other)
+            if data and data.get("namespace") == namespace:
+                keys |= {s["key"] for s in data.get("strings", [])}
+        return keys
+
+    def _companion_injected(self, rel: str) -> bool:
+        """``rel`` is the code of a template this tool injected (so it put the helper there)."""
+        for ext in self.profile.template_ext:
+            for template, entry in self.state["inject"].items():
+                if entry.get("status") == "ok" and os.path.splitext(template)[1].lstrip(".") == ext \
+                        and self.profile.companion(template) == rel:
+                    return True
+        return False
+
     def _remove_keys(self, namespace: str, keys: Iterable[str]) -> int:
         """Removes keys from a namespace's catalogs in every language; returns how many entries went."""
         keys = set(keys)
@@ -383,10 +404,10 @@ class LocalizeEngine:
             ignored = set(self.state["ignored"].get(rel, []))
             candidates = [c for c in pl.candidates(literals, self.profile.skip_patterns) if c.source not in ignored]
         no_candidates = (candidates is not None and not candidates) or not ex.has_candidates(code, ext)
-        if self.profile.has_helper(code) and not injected and not force:
+        if self.profile.has_helper(code) and not injected and not force and not self._companion_injected(rel):
             entry.update(status="adopted")          # localized by hand
         elif no_candidates and injected:
-            stale = {d["key"] for d in previous.get("strings", [])} - used
+            stale = {d["key"] for d in previous.get("strings", [])} - used - self._keys_elsewhere(rel, namespace)
             if stale:
                 self._remove_keys(namespace, stale)
             self._save_extraction(rel, namespace, sha, kept, injected=True)
@@ -425,7 +446,9 @@ class LocalizeEngine:
                 entry.update(status="error", error=error)
             else:
                 accepted = {**kept, **accepted}
-                stale = {s["key"] for s in previous.get("strings", [])} - set(accepted)
+                ex.add_repeats(accepted, candidates)
+                stale = {s["key"] for s in previous.get("strings", [])} - set(accepted) \
+                    - self._keys_elsewhere(rel, namespace)
                 if stale:      # strings gone from the code since the last extraction
                     self._remove_keys(namespace, stale)
                     existing = parse_lang(_read_or_empty(catalog_file))
@@ -467,12 +490,32 @@ class LocalizeEngine:
             entry.update(status="ok", applied=0, sha=_sha_text(code))
             return self._finish_inject(rel, entry, dry_run)
         keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
+        ext = os.path.splitext(rel)[1].lstrip(".").lower()
+        early: List[str] = []
+        if ext in JS_LIKE:
+            # module-level constants run before the texts load: their literals stay, for a hand fix
+            early = [i.key for i in inj.module_level_items(code, items)]
+            items_to_apply = [i for i in items if i.key not in early]
+        else:
+            items_to_apply = items
 
-        result = inj.deterministic(self.profile, code, items, ext=os.path.splitext(rel)[1].lstrip(".").lower())
+        result = inj.deterministic(self.profile, code, items_to_apply, ext=ext)
         new_code, problems, skipped = result.code, [], []
         if result.leftovers:
             new_code, problems, skipped = self._inject_with_model(rel, new_code, result.leftovers)
-        new_code = inj.insert_helper(self.profile, new_code, namespace) if new_code != code else new_code
+        template = self.profile.is_template(rel)
+        companion = companion_code = new_companion = None
+        if template and new_code != code:
+            companion = self.profile.companion(rel)
+            try:
+                companion_code = self.read(companion)
+            except OSError:
+                entry.update(status="error", error=f"no {companion} for the template's helper")
+                return self._finish_inject(rel, entry, dry_run)
+            new_companion = inj.add_member(self.profile, inj.insert_helper(
+                self.profile, companion_code, self.profile.namespace(companion), rel=companion))
+        elif new_code != code:
+            new_code = inj.insert_helper(self.profile, new_code, namespace, rel=rel)
         error = inj.check_code(self.profile, new_code, rel, keys, original=code)
         if error:
             entry.update(status="error", error=error)
@@ -480,16 +523,27 @@ class LocalizeEngine:
         missing = sorted({i.key for i in items} - set(inj.used_keys(self.profile, new_code)))
         entry.update(status="ok", applied=len(items) - len(missing), missing=missing,
                      deterministic=len(result.applied), model=len(result.leftovers),
-                     problems=problems + [f"skipped {k}" for k in skipped])
+                     problems=problems + [f"skipped {k}" for k in skipped] +
+                     [f"{k}: in a module-level constant, which runs before the texts load; "
+                      f"move it into a function or class and inject again" for k in early])
         entry["diff"] = "".join(difflib.unified_diff(code.splitlines(True), new_code.splitlines(True),
                                                      f"a/{rel}", f"b/{rel}"))
+        if new_companion is not None and new_companion != companion_code:
+            entry["diff"] += "".join(difflib.unified_diff(companion_code.splitlines(True), new_companion.splitlines(True),
+                                                          f"a/{companion}", f"b/{companion}"))
         if not dry_run:
             self.write(rel, new_code)
+            if new_companion is not None and new_companion != companion_code:
+                self.write(companion, new_companion)
             failure = self._check_after_inject()
             if failure:
                 self.write(rel, code)               # the project must keep building: put it back
+                if new_companion is not None and new_companion != companion_code:
+                    self.write(companion, companion_code)
                 entry.update(status="error", error=failure)
                 return self._finish_inject(rel, entry, dry_run)
+            if new_companion is not None and new_companion != companion_code:
+                self._carry_sha(companion, _sha_text(companion_code), _sha_text(new_companion))
             entry["sha"] = _sha_text(new_code)
             # the remaining literals were seen by extract: the injected file is up to date for it
             extract_entry = self.state["extract"].get(rel)
@@ -516,6 +570,20 @@ class LocalizeEngine:
         lines = [line for line in output.splitlines() if line.strip()]
         errors = [line for line in lines if "error" in line.lower()]
         return f"'{command}' failed: " + " | ".join((errors or lines)[:6])[:600]
+
+    def _carry_sha(self, rel: str, old: str, new: str) -> None:
+        """A file the tool changed for another one (a template's code got the helper): what was up
+        to date for the old text stays up to date."""
+        data = self.load_extraction(rel)
+        if data and data.get("sha") == old:
+            data["sha"] = new
+            with open(self._extraction_path(rel), "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=1, ensure_ascii=False)
+        for step in ("extract", "inject"):
+            entry = self.state[step].get(rel)
+            if entry and entry.get("sha") == old:
+                entry["sha"] = new
+        self.save_state()
 
     def _update_extraction_sha(self, rel: str, sha: str) -> None:
         data = self.load_extraction(rel)
@@ -702,10 +770,11 @@ class LocalizeEngine:
                 if reason:
                     suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:80]})
         for rel in self.scan():
-            if not rel.endswith(".py"):
+            ext = os.path.splitext(rel)[1].lstrip(".").lower()
+            if ext != "py" and ext not in JS_LIKE and not self.profile.is_template(rel):
                 continue
             code = self.read(rel)
-            uses = inj.data_uses(self.profile, code)
+            uses = inj.data_uses(self.profile, code) if ext == "py" else inj.data_uses_clike(self.profile, code)
             if not uses:
                 continue
             namespace = (self.load_extraction(rel) or {}).get("namespace") or self._helper_namespace(code) \

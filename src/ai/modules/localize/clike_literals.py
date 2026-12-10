@@ -23,6 +23,7 @@ from ai.modules.localize.python_literals import Literal
 CLIKE = {"rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "cs", "java", "go", "kt", "kts", "swift",
          "c", "h", "cc", "cpp", "hpp", "dart", "scala", "php"}
 JS_LIKE = {"ts", "tsx", "js", "jsx", "mjs", "cjs"}
+CONCAT = JS_LIKE | {"cs", "java", "kt", "kts", "dart"}     # 'Paired as ' + name + ' here' is one text
 
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "\\": "\\", "'": "'", '"': '"', "`": "`", "$": "$"}
 _IDENT_RE = re.compile(r"[A-Za-z_][\w.:]*!?$")
@@ -331,6 +332,9 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
         elif tok.kind == "comma":
             if stack:
                 stack[-1]["arg"] += 1
+        elif tok.kind == "str" and tok.plain and not (stack and stack[-1]["skip"]) and _compared(tokens, i):
+            i += 1                       # event.key === 'Enter', case 'idle': a value, not a text
+            continue
         elif tok.kind == "str" and tok.plain and not (stack and stack[-1]["skip"]):
             frame = stack[-1] if stack else None
             line_no = code.count("\n", 0, tok.start) + 1
@@ -340,14 +344,104 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
                 literal, consumed = _format_literal(code, tokens, i, call)
                 if literal is not None:
                     literal.line, literal.function, literal.usage = line_no, _function_at(lines, line_no), usage
+                    literal.start = tok.start
+                    out.append(literal)
+                    i = consumed
+                    continue
+            if ext in CONCAT:
+                literal, consumed = _concatenation(code, tokens, i)
+                if literal is not None:
+                    literal.line, literal.function, literal.usage = line_no, _function_at(lines, line_no), usage
                     out.append(literal)
                     i = consumed
                     continue
             out.append(Literal(source=code[tok.start:tok.end], template=tok.text, exprs=list(tok.exprs),
                                specs=list(tok.specs), line=line_no, function=_function_at(lines, line_no),
-                               usage=usage))
+                               usage=usage, start=tok.start))
         i += 1
     return out
+
+
+def _is(tok: _Token, text: str) -> bool:
+    return tok.kind == "other" and tok.text == text
+
+
+def _compared(tokens: List[_Token], i: int) -> bool:
+    """The string at tokens[i] is an operand of ==, ===, != or !==, or a switch case."""
+    def operator(a: int, b: int) -> bool:          # tokens[a..b] spell ==, ===, != or !==
+        if a < 0 or b >= len(tokens):
+            return False
+        text = "".join(t.text for t in tokens[a:b + 1] if t.kind == "other")
+        adjacent = all(tokens[n + 1].start == tokens[n].end for n in range(a, b))
+        return adjacent and text in ("==", "===", "!=", "!==")
+    if i and tokens[i - 1].kind == "word" and tokens[i - 1].text == "case":
+        return True
+    before = any(operator(i - n, i - 1) for n in (2, 3))
+    after = any(operator(i + 1, i + n) for n in (2, 3))
+    return before or after
+
+
+def _operand_end(tokens: List[_Token], j: int) -> int:
+    """Index after the operand starting at tokens[j]: up to a top-level +, comma, ?, :, ;,
+    comparison or logical operator, or the bracket that closes the enclosing one."""
+    depth, k = 0, j
+    while k < len(tokens):
+        t = tokens[k]
+        if t.kind == "open":
+            depth += 1
+        elif t.kind == "close":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and (t.kind == "comma" or (t.kind == "other" and t.text in "+?:;=|&<>")):
+            break
+        k += 1
+    return k
+
+
+def _concatenation(code: str, tokens: List[_Token], i: int) -> Tuple[Optional[Literal], int]:
+    """
+    A string literal followed by ``+ operand + ...`` (``'Paired as ' + name + ' here'``) as one
+    literal: the strings are its text, the other operands its placeholders. None when no ``+``
+    follows (``++`` and ``+=`` are not concatenations).
+    """
+    def plus_at(k: int) -> bool:
+        return (k + 1 < len(tokens) and _is(tokens[k], "+") and not _is(tokens[k + 1], "+")
+                and not _is(tokens[k + 1], "=") and tokens[k + 1].start > tokens[k].end - 1)
+
+    if not plus_at(i + 1):
+        return None, i + 1
+    first = tokens[i]
+    parts: List[Tuple[str, _Token, str]] = [("str", first, "")]
+    k, end = i + 1, first.end
+    while plus_at(k):
+        j = k + 1
+        if tokens[j].kind == "str" and tokens[j].plain:
+            parts.append(("str", tokens[j], ""))
+            end, k = tokens[j].end, j + 1
+            continue
+        stop = _operand_end(tokens, j)
+        if stop == j:
+            break
+        parts.append(("expr", tokens[j], code[tokens[j].start:tokens[stop - 1].end]))
+        end, k = tokens[stop - 1].end, stop
+    if len(parts) == 1:
+        return None, i + 1
+    has_exprs = any(kind == "expr" or tok.exprs for kind, tok, _ in parts)
+    template, exprs, specs = [], [], []
+    for kind, tok, src in parts:
+        if kind == "expr":
+            template.append("\0")
+            exprs.append(src.strip())
+            specs.append("")
+        elif tok.exprs:
+            template.append(tok.text)              # a template literal: braces already escaped
+            exprs += tok.exprs
+            specs += tok.specs
+        else:
+            template.append(tok.text.replace("{", "{{").replace("}", "}}") if has_exprs else tok.text)
+    return Literal(source=code[first.start:end], template="".join(template), exprs=exprs, specs=specs,
+                   start=first.start), k
 
 
 def _matches(name: str, skip: set) -> bool:

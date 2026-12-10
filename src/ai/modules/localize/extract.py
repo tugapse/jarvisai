@@ -27,6 +27,7 @@ class Item:
     lead: str = ""            # whitespace / line breaks before the text, kept in the code
     trail: str = ""           # ... and after it
     wrap: str = ""            # C-like format calls: what replaces source, around {lookup}
+    also: List[str] = field(default_factory=list)   # templates: other texts, word for word the same
 
     def to_dict(self) -> Dict[str, Any]:
         data = asdict(self)
@@ -36,7 +37,8 @@ class Item:
     def from_dict(cls, data: Dict[str, Any]) -> "Item":
         return cls(key=data["key"], text=data["text"], source=data["source"],
                    placeholders=dict(data.get("placeholders") or {}),
-                   lead=data.get("lead", ""), trail=data.get("trail", ""), wrap=data.get("wrap", ""))
+                   lead=data.get("lead", ""), trail=data.get("trail", ""), wrap=data.get("wrap", ""),
+                   also=list(data.get("also") or []))
 
 
 # --------------------------------------------------------------------------- candidates
@@ -48,6 +50,9 @@ def index_literals(profile, code: str, ext: str) -> Optional[List[pl.Literal]]:
     if ext == "py":
         return pl.index(code, skip)
     from ai.modules.localize import clike_literals as cl
+    from ai.modules.localize import html_literals as hl
+    if ext in hl.HTML:
+        return hl.index(code, skip, profile.template_attributes or None)
     if ext in cl.CLIKE:
         calls = [cl.FormatCall(names=list(c.get("names") or []), arg=int(c.get("arg", 0)),
                                wrap=str(c.get("wrap") or cl.FormatCall.wrap), style=str(c.get("style") or "rust"))
@@ -152,6 +157,7 @@ def _render_literal(key: str, literal: pl.Literal, rename: Dict[str, str]) -> Tu
     names = {expr.strip(): rename.get(name, name) for name, expr in auto.items()}
     rendered, found = pl.render(literal, names)
     lead, core, trail = _split_edges(rendered)
+    core = "\n".join(line.rstrip() for line in core.split("\n"))   # spaces before a line break don't show
     problem = lang_problem(key, core)
     if problem:
         return None, problem
@@ -222,3 +228,23 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
             continue
         accepted.setdefault(item.key, item)
     return accepted, rejected
+
+
+def add_repeats(accepted: Dict[str, Item], candidates: Optional[List[pl.Literal]]) -> int:
+    """
+    Templates: a text or text attribute the model left out that reads exactly like one it picked
+    (a ``title`` and an ``aria-label`` with the same words) gets the same key, as an ``also``
+    source. Returns how many were added.
+    """
+    taken = {i.source for i in accepted.values()} | {s for i in accepted.values() for s in i.also}
+    by_text = {i.text: i for i in accepted.values() if not i.placeholders and not i.lead and not i.trail}
+    added = 0
+    for literal in candidates or []:
+        if not literal.markup or literal.exprs or literal.source in taken:
+            continue
+        item = by_text.get(literal.template.strip())
+        if item is not None:
+            item.also.append(literal.source)
+            taken.add(literal.source)
+            added += 1
+    return added

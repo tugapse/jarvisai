@@ -1,0 +1,171 @@
+import json
+import re
+
+from ai.modules.localize import html_literals as hl
+from ai.modules.localize import inject as inj
+from ai.modules.localize import python_literals as pl
+from ai.modules.localize.engine import LocalizeEngine
+from ai.modules.localize.extract import Item
+from ai.modules.localize.profile import LocaleProfile
+
+TEMPLATE = """<!-- A comment with Text that is not shown -->
+<div class="status" [class.busy]="busy">
+    @if (busy && mode === 'fast') {
+    Processing your request<br>
+    <span class="blink">Hello {{ user.name }}, {{ count() }} left</span>
+    } @else {
+    Ready &amp; waiting
+    }
+    <button (click)="save('Not this')" title="Save the file" aria-label="Save">{{ busy ? 'Saving' : 'Save' }}</button>
+    <input placeholder="Type here..." [title]="'Bound title'" [class.x]="'not text'">
+    <span>{{ s.date | date:'MMM d' }} ago</span>
+    <i>&nbsp;</i> J.A.R.V.I.S.
+    @for (x of items; track x) { <li>{{ x }}</li> } @empty { Nothing yet }
+    <style>.a { content: "No style text"; }</style>
+    {{ t('done.key') }} {{ ok ? 'OK' : 'online' }}
+</div>
+"""
+
+
+def _texts(literals):
+    return [pl.render(lit, {})[0] for lit in literals]
+
+
+def test_template_texts_attributes_and_expression_strings():
+    literals = hl.index(TEMPLATE, ["t"])
+    texts = _texts(literals)
+    assert texts[:3] == ["Processing your request", "Hello {name}, {count} left", "Ready & waiting"]
+    for wanted in ("Save the file", "Save", "Saving", "Type here...", "Bound title", "{date} ago",
+                   "Nothing yet", "J.A.R.V.I.S.", "OK", "online"):
+        assert wanted in texts, wanted
+    for unwanted in ("Not this", "not text", "No style text", "fast", "done.key"):
+        assert not any(unwanted in t for t in texts), unwanted
+    assert not any("comment" in t.lower() for t in texts)
+    hello = next(lit for lit in literals if lit.template.startswith("Hello"))
+    assert hello.exprs == ["user.name", "count()"] and hello.wrap == "{{ {lookup} }}" and hello.markup
+    assert TEMPLATE[hello.start:hello.start + len(hello.source)] == hello.source
+    date = next(lit for lit in literals if "ago" in lit.template)
+    assert date.exprs == ["(s.date | date:'MMM d')"]
+    attr = next(lit for lit in literals if lit.template == "Save" and lit.markup)
+    assert attr.source == 'aria-label="Save"' and attr.wrap == '[attr.aria-label]="{lookup}"'
+    picked = _texts(pl.candidates(literals))
+    assert "OK" in picked and "online" not in picked and "Saving" in picked
+
+
+def test_concatenations_and_pipe_arguments():
+    from ai.modules.localize import clike_literals as cl
+    ts = "a = 'Free ' + m.host + '\\'s memory';\nb = x ? 'Paired as ' + d!.name : 'No';\ni += 1;\n"
+    literals = cl.index(ts, "ts")
+    assert [pl.render(lit, {}) for lit in literals] == [
+        ("Free {host}'s memory", {"host": "m.host"}), ("Paired as {name}", {"name": "d!.name"}), ("No", {})]
+    assert literals[0].source == "'Free ' + m.host + '\\'s memory'"
+    page = "<i>{{ s.d | date:'MMM d, HH:mm' }}</i><b>{{ a ? 'Hello there' : b || 'Fallback text' }}</b>"
+    assert _texts(hl.index(page)) == ["Hello there", "Fallback text"]
+
+
+def _profile(tmp_path, **extra):
+    data = {
+        "src": "src", "ext": ["ts", "html"], "exclude": ["*.spec.ts"], "catalog": {
+            "dir": "public/locales",
+            "namespace_rules": [["^components/", ""], ["\\.component$", ""], ["([^/]+)/\\1$", "\\1"], ["-", "_"]]},
+        "accessor": {"plain": "t('{key}')", "with_args": "t('{key}', { {args} })", "arg": "{name}: {expr}"},
+        "helper": {"detect": "= scoped(", "import": "import { scoped } from '{rel:src/i18n/i18n}';",
+                   "code": "const t = scoped('{namespace}');"},
+        "templates": {"ext": ["html"], "member": "protected readonly t = t;"},
+    }
+    data.update(extra)
+    (tmp_path / ".agents").mkdir(exist_ok=True)
+    (tmp_path / ".agents" / "locale.json").write_text(json.dumps(data), encoding="utf-8")
+    return LocaleProfile.load(str(tmp_path))
+
+
+def test_profile_namespace_rules_companion_and_relative_import(tmp_path):
+    profile = _profile(tmp_path)
+    rel = "components/chat/empty-state/empty-state.component.html"
+    assert profile.namespace(rel) == "chat.empty_state"
+    assert profile.namespace(profile.companion(rel)) == "chat.empty_state"
+    assert profile.companion(rel) == "components/chat/empty-state/empty-state.component.ts"
+    assert profile.namespace("app/app.ts") == "app"
+    assert profile.import_for("components/chat/x.ts") == "import { scoped } from '../../i18n/i18n';"
+    assert profile.import_for("main.ts") == "import { scoped } from './i18n/i18n';"
+
+
+def test_template_lookups_replace_by_position(tmp_path):
+    profile = _profile(tmp_path)
+    code = '<p title="Save">Save</p>\n<b>Hello {{ user.name }}</b>\n<i>{{ a ? \'Save\' : \'Ready now\' }}</i>\n'
+    items = [Item(key="label.save", text="Save", source="Save", wrap="{{ {lookup} }}"),
+             Item(key="label.save_title", text="Save", source='title="Save"', wrap='[title]="{lookup}"'),
+             Item(key="status.hello", text="Hello {name}", source="Hello {{ user.name }}",
+                  placeholders={"name": "user.name"}, wrap="{{ {lookup} }}"),
+             Item(key="status.ready", text="Ready now", source="'Ready now'")]
+    result = inj.deterministic(profile, code, items, ext="html")
+    assert result.code == ('<p [title]="t(\'label.save_title\')">{{ t(\'label.save\') }}</p>\n'
+                           "<b>{{ t('status.hello', { name: user.name }) }}</b>\n"
+                           "<i>{{ a ? 'Save' : t('status.ready') }}</i>\n")
+    assert not result.leftovers
+
+
+def test_repeated_template_texts_share_a_key(tmp_path):
+    from ai.modules.localize.extract import add_repeats
+    profile = _profile(tmp_path)
+    code = '<button title="Rename session" aria-label="Rename session">Rename session</button>\n'
+    candidates = pl.candidates(hl.index(code))
+    picked = {"label.rename": Item(key="label.rename", text="Rename session", source='aria-label="Rename session"',
+                                   wrap='[attr.aria-label]="{lookup}"')}
+    assert add_repeats(picked, candidates) == 2
+    result = inj.deterministic(profile, code, list(picked.values()), ext="html")
+    assert result.code == ('<button [title]="t(\'label.rename\')" [attr.aria-label]="t(\'label.rename\')">'
+                           "{{ t('label.rename') }}</button>\n")
+
+
+def test_module_level_constants_and_ts_data_uses(tmp_path):
+    profile = _profile(tmp_path)
+    code = ("const LABELS = ['Open the file now', 'Close'];\nexport const make = () => 'Lazy text here';\n"
+            "class A { x = 'Field text here'; }\n")
+    items = [Item(key="a.open", text="Open the file now", source="'Open the file now'"),
+             Item(key="a.lazy", text="Lazy text here", source="'Lazy text here'"),
+             Item(key="a.field", text="Field text here", source="'Field text here'")]
+    assert [i.key for i in inj.module_level_items(code, items)] == ["a.open"]
+    uses = inj.data_uses_clike(profile, "if (m === t('a.b')) {}\nlocalStorage.getItem(t('c.d'));\n"
+                                        "if (t('e.f') === t('g.h')) {}\n")
+    assert uses == [("a.b", "the code compares it"), ("c.d", "used as a key, a selector or a URL")]
+
+
+class _PickAll:
+    def __call__(self, messages, system=None, **kwargs):
+        body = messages[-1]["content"].split("CANDIDATES:", 1)[-1]
+        source = next(m["content"] for m in messages if m["content"].startswith("Source file"))
+        name = re.search(r"Source file \S*?([\w-]+)\.component\.(\w+)", source)
+        prefix = f"{name.group(2)}.s" if name else "s.s"
+        return "\n\n".join(f"@[{prefix}{n}]\n{n}" for n in re.findall(r"^@\[(\d+)\]", body, re.M))
+
+
+def test_template_and_code_end_to_end(tmp_path):
+    folder = tmp_path / "src" / "components" / "chat" / "empty-state"
+    folder.mkdir(parents=True)
+    (tmp_path / "src" / "i18n").mkdir()
+    (tmp_path / "src" / "i18n" / "i18n.ts").write_text("export function scoped() {}\n", encoding="utf-8")
+    ts = folder / "empty-state.component.ts"
+    page = folder / "empty-state.component.html"
+    ts.write_text("import { Component } from '@angular/core';\n\n@Component({\n  selector: 'app-empty',\n"
+                  "  templateUrl: './empty-state.component.html',\n})\nexport class EmptyStateComponent {\n"
+                  "  label(): string {\n    return 'Untitled chat';\n  }\n}\n", encoding="utf-8")
+    page.write_text("<p>Awaiting command</p>\n<span title=\"Try this\">{{ label() }}</span>\n", encoding="utf-8")
+    profile = _profile(tmp_path, exclude=["i18n/*"])
+    engine = LocalizeEngine(profile, llm_call=_PickAll())
+    engine.run("extract")
+    catalog = tmp_path / "public" / "locales" / "en-EN" / "chat" / "empty_state.lang"
+    text = catalog.read_text(encoding="utf-8")
+    assert "Awaiting command" in text and "Try this" in text and "Untitled chat" in text
+    engine.run("inject")
+    html_code, ts_code = page.read_text(encoding="utf-8"), ts.read_text(encoding="utf-8")
+    assert "<p>{{ t('html.s1') }}</p>" in html_code and "[title]=\"t('html.s2')\"" in html_code
+    assert "import { scoped } from '../../../i18n/i18n';" in ts_code
+    assert "const t = scoped('chat.empty_state');" in ts_code
+    assert "  protected readonly t = t;\n" in ts_code and "return t('ts.s1');" in ts_code
+    assert ts_code.count("const t = scoped(") == 1
+    # both files stay up to date, and extracting again keeps the shared catalog whole
+    assert engine.status("extract", "components/chat/empty-state/empty-state.component.ts") == "ok"
+    assert engine.status("inject", "components/chat/empty-state/empty-state.component.html") == "ok"
+    engine.run("extract", mode="all")
+    assert catalog.read_text(encoding="utf-8").count("@[") == 3

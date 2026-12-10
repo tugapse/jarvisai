@@ -117,10 +117,12 @@ literals are looked at (no model call when there are none).
 | `src`, `ext`, `exclude` | Which files: a folder, extensions, glob patterns to leave out |
 | `catalog.dir` | Where the catalogs go (one folder per language) |
 | `catalog.namespace_overrides` | A file whose namespace isn't its path (`cli/__init__.py` → `cli.main`) |
+| `catalog.namespace_rules` | `[regex, replacement]` pairs applied in order to the path without its extension, so a template and its code share a namespace (`components/chat/empty-state/empty-state.component` → `chat.empty_state`) |
 | `state_dir` | The tool's state (`state.json`, one extraction per file, prompt overrides); default `.agents/locale`, kept in git |
 | `key_style` | How keys are named, given to the model |
 | `accessor` | The lookup expression, with and without arguments |
-| `helper` | How to detect, import and define the helper; `{namespace}` is filled per file |
+| `helper` | How to detect, import and define the helper; `{namespace}` is filled per file, and `{rel:src/i18n/i18n}` in `import` becomes that path relative to the file (`../../i18n/i18n`) |
+| `templates` | HTML templates (Angular): `ext`, the `companion` code file (`{stem}.ts`), the `member` its class gets (`protected readonly t = t;`), extra text `attributes` |
 | `rules.extract` | Project rules for the model ("func.error messages are shown to the user") |
 | `rules.skip_patterns` | Texts never asked about (regular expressions, whole text) |
 | `rules.skip_calls` | Calls whose strings are never candidates (`func.log`, `create_message`) |
@@ -137,8 +139,10 @@ Set `JARVIS_LOCALIZE_DEBUG=1` to keep each model call in `~/Ai/logs/localize/`.
 
 Python files are read through their syntax tree. C-like sources (Rust, TypeScript/JavaScript, C#,
 Java, Go, Kotlin, C/C++...) go through a scanner that skips comments, knows raw and verbatim
-strings, and turns `${expr}` (JS/TS) and `$"{expr}"` (C#) into placeholders. Other files fall back
-to a copy mode where the model quotes each string (no placeholders).
+strings, and turns `${expr}` (JS/TS) and `$"{expr}"` (C#) into placeholders. A string followed by
+`+ operand + ...` (`'Paired as ' + name + ' here'`) is one text with placeholders. A string that
+is compared (`event.key === 'Enter'`, `case 'idle':`) is a value, never a candidate. Other files
+fall back to a copy mode where the model quotes each string (no placeholders).
 
 The project brings its own lookup at run time (JARVIS's is `LocaleService`). A Rust example, from
 `git-repo-rs`: `src/i18n.rs` reads the same `.lang` catalogs, embedded by `build.rs`, and the
@@ -173,10 +177,51 @@ profile tells the tool how its code looks:
 - `checks.inject`: a command run in the project after each injected file; when it fails the
   file is put back and the error shown.
 
+### Angular templates
+
+HTML templates go through their own scanner. It offers:
+
+- text between tags, cut at every tag, comment and control-flow block (`@if (...) {`, `} @else {`,
+  `@for`, `@switch`, `@defer`, `@let`); interpolations inside a text become placeholders
+  (`Hello {{ user.name }}` → `{{ t('status.hello', { name: user.name }) }}`), and whitespace runs
+  read as one space;
+- the static text attributes `title`, `placeholder`, `aria-label`, `alt`, `label`...
+  (`templates.attributes` to change the list), which become bindings: `[title]="t('title.save')"`,
+  `[attr.aria-label]="..."` for dashed names;
+- strings inside interpolations with no text around them (`{{ busy ? 'Processing' : 'Ready' }}`)
+  and inside property bindings, but not pipe arguments (`date:'MMM d'`), event handlers,
+  structural directives or class/style bindings.
+
+Lookups replace each text where the scanner found it, so nothing else in the template changes.
+A text or attribute the model left out that reads exactly like one it picked gets the same key.
+A template has no helper of its own: injecting it adds the helper to its companion code file
+(`x.component.html` → `x.component.ts`) and `templates.member` to the component class, and the
+two files share one catalog. The jarvis-web profile:
+
+```json
+{
+  "src": "src", "ext": ["ts", "html"], "exclude": ["*.spec.ts", "i18n/*", "main.ts", "index.html"],
+  "catalog": {"dir": "public/locales", "namespace_rules": [
+    ["^components/", ""], ["\\.(component|service|logic)$", ""], ["([^/]+)/\\1$", "\\1"], ["-", "_"]]},
+  "accessor": {"plain": "t('{key}')", "with_args": "t('{key}', { {args} })", "arg": "{name}: {expr}"},
+  "helper": {"detect": "= scoped(", "import": "import { scoped } from '{rel:src/i18n/i18n}';",
+             "code": "const t = scoped('{namespace}');"},
+  "templates": {"ext": ["html"], "member": "protected readonly t = t;"},
+  "checks": {"inject": "npx ng build --configuration development"}
+}
+```
+
+In TypeScript, a lookup in a top-level constant (`const LABELS = ['Open', ...]`) would run when
+the module is imported, before the texts are loaded: inject leaves such literals alone and says
+so, to be moved into a function by hand. `check` also lists TS lookups the code compares,
+searches with or uses as a storage key, a selector or a URL.
+
 ## Known limits
 
 - Rust is the only format-call style so far (`{}`, `{0}`, `{name}`, `{:?}`); C# `string.Format`
   and `printf` strings are offered as plain text.
 - Only the `.lang` catalog format.
+- Templates: a text with inline markup (`Click <b>here</b> to go`) is cut into pieces at the
+  tags; strings inside a parenthesized pipe expression are offered whole.
 - Plurals built in code (`_plural(n, "file")`) stay English inside a translated sentence.
 - Colour codes pass through as placeholders (`{GREY}… {count} more{RESET}`).

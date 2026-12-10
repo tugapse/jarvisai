@@ -109,3 +109,9 @@ def test_rust_end_to_end_and_the_check_command(tmp_path):
     code = main.read_text(encoding="utf-8")
     assert 'println!("{}", _tf("status.s1", &[("value1", (3).to_string())]));' in code
     assert "mod i18n;" in code
+
+
+def test_compared_strings_are_values():
+    ts = ("if (event.key === 'Enter' && 'Escape' !== k) {}\nswitch (s) { case 'idle': x = 'Shown text'; }\n"
+          "const f = () => 'Arrow text';\nif (a == \"Loose\") {}\n")
+    assert _texts(cl.index(ts, "ts")) == ["Shown text", "Arrow text"]

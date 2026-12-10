@@ -21,7 +21,7 @@ import ast
 import json
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from ai.modules.localize.extract import Item
@@ -78,15 +78,41 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     (none inside a log call, a docstring or a longer literal): the same text gets the same key.
     """
     result = InjectResult(code=code)
+    ext = ext or ("py" if python else "")
+    if ext in ("html", "htm"):
+        return _by_position(profile, code, items, ext)
     # longest first: a short literal may be part of a longer one
     for item in sorted(items, key=lambda i: len(i.source), reverse=True):
         count = result.code.count(item.source)
-        ext = ext or ("py" if python else "")
         if count == 1 or (count > 1 and ext and _all_literals(profile, result.code, item.source, count, ext)):
             result.code = result.code.replace(item.source, lookup_expression(profile, item))
             result.applied.append(item.key)
         elif count == 0 and _key_used(profile, result.code, item.key):
             result.applied.append(item.key)       # done already (same key for two literals)
+        else:
+            result.leftovers.append(item)
+    return result
+
+
+def _by_position(profile: LocaleProfile, code: str, items: Iterable[Item], ext: str) -> InjectResult:
+    """Templates: the scanner gives each text's offset, so every literal with an item's source is
+    replaced where it is (the same text gets the same key), and nothing else in the file is touched."""
+    from ai.modules.localize.extract import index_literals
+    result = InjectResult(code=code)
+    by_source = {source: item for item in items for source in [item.source] + list(item.also)}
+    spans = []
+    for literal in index_literals(profile, code, ext) or []:
+        item = by_source.get(literal.source)
+        if item is not None and literal.start >= 0:
+            spans.append((literal.start, literal.start + len(literal.source), item, literal.wrap))
+    for start, end, item, wrap in sorted(spans, key=lambda s: s[0], reverse=True):
+        # each place keeps its own form: {{ lookup }} for a text, [title]="lookup" for an attribute
+        result.code = result.code[:start] + lookup_expression(profile, replace(item, wrap=wrap)) + result.code[end:]
+    done = {item.key for _, _, item, _ in spans}
+    for item in items:
+        if item.key in done or _key_used(profile, code, item.key):
+            if item.key not in result.applied:
+                result.applied.append(item.key)
         else:
             result.leftovers.append(item)
     return result
@@ -124,7 +150,7 @@ def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
 
 # --------------------------------------------------------------------------- helper
 
-def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
+def insert_helper(profile: LocaleProfile, code: str, namespace: str, rel: str = "") -> str:
     """
     Adds the import and the lookup helper after the file's last import that comes before the first
     def or class, or before the first statement that already uses the accessor (Python). Code
@@ -135,7 +161,7 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
     try:
         tree = ast.parse(code)
     except SyntaxError:                         # not Python: place it by lines
-        return _insert_helper_by_lines(profile, code, namespace)
+        return _insert_helper_by_lines(profile, code, namespace, rel)
     lines = code.splitlines(keepends=True)
     accessor = profile.accessor_plain.split("{key}")[0]
     insert_at = import_at = 0
@@ -176,7 +202,7 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
 _LEADING_RE = re.compile(r"^\s*(use |import |using |#include|package |mod |extern crate |#!\[|from \S+ import )")
 
 
-def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str) -> str:
+def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str, rel: str = "") -> str:
     """Languages without a syntax tree here: after the last leading import-like line (``use``,
     ``import``, ``using``...; ``helper.after`` in the profile to choose), before the first other
     code. Comments and blank lines between imports are skipped over."""
@@ -203,8 +229,9 @@ def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str) -
         break
     head, rest = lines[:insert_at], lines[insert_at:]
     block = []
-    if profile.helper_import and profile.helper_import not in code:
-        block.append(profile.helper_import + "\n")
+    helper_import = profile.import_for(rel) if rel else profile.helper_import
+    if helper_import and helper_import not in code:
+        block.append(helper_import + "\n")
     while rest and not rest[0].strip():
         rest = rest[1:]
     if head or block:
@@ -213,6 +240,80 @@ def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str) -
     if rest:
         block.append("\n")
     return "".join(head + block + rest)
+
+
+_CLASS_RE = re.compile(r"^(export\s+)?(default\s+)?(abstract\s+)?class\s+\w+[^{]*\{[ \t]*$", re.M)
+
+
+def add_member(profile: LocaleProfile, code: str) -> str:
+    """
+    Adds ``templates.member`` (``protected readonly t = t;``) as the first member of the file's
+    component class (the first class after ``@Component``, else the first exported class), so
+    its template can call the helper. Unchanged when it is there already or no class is found.
+    """
+    member = profile.template_member
+    if not member or (profile.template_member_detect and profile.template_member_detect in code):
+        return code
+    decorator = code.find("@Component")
+    match = _CLASS_RE.search(code, decorator if decorator >= 0 else 0) or _CLASS_RE.search(code)
+    if not match:
+        return code
+    after = match.end() + 1
+    rest = code[after:]
+    following = next((line for line in rest.splitlines() if line.strip()), "")
+    indent = following[: len(following) - len(following.lstrip())] or "  "
+    if following.strip().startswith("}"):
+        indent += "  "
+    return code[:after] + indent + member + "\n" + ("\n" if following.strip() and not following.strip().startswith("}") else "") + rest
+
+
+# --------------------------------------------------------------------------- module level (TS/JS)
+
+_TOP_DECL_RE = re.compile(r"^(export\s+)?(const|let|var)\s")
+
+
+def module_level_spans(code: str) -> List[Tuple[int, int]]:
+    """
+    TS/JS: the spans of top-level ``const``/``let``/``var`` statements with no function in them.
+    They run when the module is imported, before the texts are loaded, so a lookup there would
+    always give the built-in language.
+    """
+    spans, offset = [], 0
+    lines = code.splitlines(keepends=True)
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not _TOP_DECL_RE.match(line):
+            offset += len(line)
+            i += 1
+            continue
+        start, depth, j, end = offset, 0, i, offset
+        while j < len(lines):
+            text = lines[j]
+            depth += sum(text.count(c) for c in "([{") - sum(text.count(c) for c in ")]}")
+            end += len(text)
+            j += 1
+            if depth <= 0 and (text.rstrip().endswith(";") or j >= len(lines) or not lines[j].startswith((" ", "\t", ")", "]", "}"))):
+                break
+        statement = code[start:end]
+        if "=>" not in statement and not re.search(r"\bfunction\b", statement):
+            spans.append((start, end))
+        offset, i = end, j
+    return spans
+
+
+def module_level_items(code: str, items: Iterable[Item]) -> List[Item]:
+    """The items whose literal sits (somewhere) in a top-level statement: see module_level_spans."""
+    spans = module_level_spans(code)
+    out = []
+    for item in items:
+        at = code.find(item.source)
+        while at >= 0:
+            if any(s <= at < e for s, e in spans):
+                out.append(item)
+                break
+            at = code.find(item.source, at + 1)
+    return out
 
 
 # --------------------------------------------------------------------------- revert
@@ -374,6 +475,37 @@ def data_uses(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
             how = f"the code searches text with it ({parent.attr})"
         if how and (key, how) not in found:
             found.append((key, how))
+    return found
+
+
+_TS_SEARCH = r"(?:startsWith|endsWith|includes|indexOf|lastIndexOf|split|replace|replaceAll|match|search)"
+_TS_STORE = r"(?:setItem|getItem|removeItem|querySelector|querySelectorAll|getElementById|navigate|fetch)"
+
+
+def data_uses_clike(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
+    """
+    TS/JS (by pattern, no syntax tree): lookups whose value the code compares (``=== t('k')``),
+    searches with (``.startsWith(t('k'))``, ``t('k').split``) or uses as a storage key, a selector
+    or a URL. The translated text breaks such code in another language.
+    """
+    found: List[Tuple[str, str]] = []
+    for prefix in _accessor_prefixes(profile):
+        call = re.escape(prefix) + r"([A-Za-z0-9_.]+)['\"][^()]*(?:\([^()]*\)[^()]*)*\)"
+        bare = call.replace("([A-Za-z0-9_.]+)", "[A-Za-z0-9_.]+")
+        text = re.sub(r"(?<![\w.])" + bare + r"\s*(?:===|!==|==|!=)\s*" + bare, "", code)   # lookup vs lookup
+        checks = [
+            (r"(?:===|!==|==|!=)\s*(?<![\w.])" + call, "the code compares it"),
+            (r"(?<![\w.])" + call + r"\s*(?:===|!==|==|!=)", "the code compares it"),
+            (r"\." + _TS_SEARCH + r"\(\s*(?<![\w.])" + call, "the code searches text with it"),
+            (r"(?<![\w.])" + call + r"\s*\.\s*" + _TS_SEARCH + r"\(", "the code searches text with it"),
+            (r"\b" + _TS_STORE + r"\(\s*(?<![\w.])" + call, "used as a key, a selector or a URL"),
+            (r"\bcase\s+(?<![\w.])" + call, "the code compares it"),
+        ]
+        for pattern, how in checks:
+            for match in re.finditer(pattern, text):
+                key = match.group(1)
+                if (key, how) not in found:
+                    found.append((key, how))
     return found
 
 

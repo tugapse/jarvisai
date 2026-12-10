@@ -35,6 +35,8 @@ class Literal:
     function: str = ""          # the enclosing function or class, for context
     usage: str = ""             # the call or assignment the literal is part of, for context
     wrap: str = ""              # C-like format calls: what replaces source, around {lookup}
+    markup: bool = False        # template text or text attribute: shown whenever it has words
+    start: int = -1             # offset of source in the file, when the scanner knows it
 
 
 class NotText(Exception):
@@ -180,7 +182,9 @@ def _context(tree: ast.AST) -> Dict[int, Tuple[str, str]]:
     return found
 
 
-_GENERIC_NAMES = {"self", "cls", "str", "repr", "len", "int", "float", "join", "format", "get", "i", "x", "e"}
+_GENERIC_NAMES = {"self", "cls", "str", "repr", "len", "int", "float", "join", "format", "get", "i", "x", "e",
+                  # TypeScript/JavaScript
+                  "this", "Math", "JSON", "String", "Number", "Object", "Array", "Date", "window", "document"}
 
 
 def _auto_name(expr: str, taken: set) -> str:
@@ -190,8 +194,12 @@ def _auto_name(expr: str, taken: set) -> str:
     """
     expr = expr.strip()
     base = "value"
-    if re.fullmatch(r"[A-Za-z_][\w.]*", expr):
-        base = expr.split(".")[-1]
+    if expr.startswith("(") and expr.endswith(")"):
+        expr = expr[1:-1].strip()
+    head = re.split(r"(?<!\|)\|(?!\|)", expr)[0].strip()       # TypeScript/Angular: x | pipe, count()
+    head = head.replace("?.", ".").replace("!.", ".").rstrip("!")    # optional chaining, non-null
+    if re.fullmatch(r"[A-Za-z_][\w.]*(\(\))?", head):
+        base = head.removesuffix("()").split(".")[-1]
     else:
         try:
             tree = ast.parse(expr, mode="eval")
@@ -288,7 +296,7 @@ def candidates(literals: List[Literal], skip_patterns: Optional[List[str]] = Non
         text = lit.template.replace("\0", "{}").strip()
         if any(p.fullmatch(text) for p in skips):
             continue
-        if lit.source not in seen and looks_like_text(lit):
+        if lit.source not in seen and (lit.markup or looks_like_text(lit)):
             seen.add(lit.source)
             out.append(lit)
     return out

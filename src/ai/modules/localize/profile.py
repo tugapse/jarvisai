@@ -41,6 +41,7 @@ class LocaleProfile:
     exclude: List[str] = field(default_factory=list)
     catalog_dir: str = "locales"
     namespace_overrides: Dict[str, str] = field(default_factory=dict)
+    namespace_rules: List[List[str]] = field(default_factory=list)   # [regex, replacement] on the path
     key_style: str = DEFAULT_KEY_STYLE
     accessor_plain: str = 't("{key}")'
     accessor_with_args: str = 't("{key}", {args})'
@@ -59,6 +60,12 @@ class LocaleProfile:
     language_notes: Dict[str, str] = field(default_factory=dict)
     avoid: Dict[str, Dict[str, str]] = field(default_factory=dict)   # per language: word/regex -> use instead
     state_dir: str = DEFAULT_STATE_DIR   # state, extractions and prompt overrides (relative to the project)
+    # templates (Angular HTML): their lookups need the helper and a member in the component's code
+    template_ext: List[str] = field(default_factory=list)
+    template_companion: str = "{stem}.ts"      # the code file next to a template ({stem}: name without ext)
+    template_member: str = ""                  # added to the companion's class: protected readonly t = t;
+    template_member_detect: str = ""
+    template_attributes: List[str] = field(default_factory=list)   # text attributes; default html_literals'
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -78,6 +85,7 @@ class LocaleProfile:
         catalog = data.get("catalog") or {}
         accessor = data.get("accessor") or {}
         helper = data.get("helper") or {}
+        templates = data.get("templates") or {}
         defaults = cls(project=project)
         return cls(
             project=os.path.abspath(project),
@@ -89,6 +97,8 @@ class LocaleProfile:
             exclude=[str(x) for x in data.get("exclude") or []],
             catalog_dir=str(catalog.get("dir") or defaults.catalog_dir),
             namespace_overrides={str(k): str(v) for k, v in (catalog.get("namespace_overrides") or {}).items()},
+            namespace_rules=[[str(r[0]), str(r[1])] for r in catalog.get("namespace_rules") or []
+                             if isinstance(r, list) and len(r) == 2],
             key_style=str(data.get("key_style") or defaults.key_style),
             accessor_plain=str(accessor.get("plain") or defaults.accessor_plain),
             accessor_with_args=str(accessor.get("with_args") or defaults.accessor_with_args),
@@ -108,6 +118,11 @@ class LocaleProfile:
             glossary=[str(x) for x in data.get("glossary") or []],
             language_notes={str(k): str(v) for k, v in (data.get("language_notes") or {}).items()},
             state_dir=str(data.get("state_dir") or DEFAULT_STATE_DIR),
+            template_ext=[str(x).lstrip(".").lower() for x in templates.get("ext") or []],
+            template_companion=str(templates.get("companion") or defaults.template_companion),
+            template_member=str(templates.get("member") or ""),
+            template_member_detect=str(templates.get("member_detect") or templates.get("member") or ""),
+            template_attributes=[str(x) for x in templates.get("attributes") or []],
         )
 
     # ------------------------------------------------------------------ paths
@@ -125,10 +140,15 @@ class LocaleProfile:
         return not any(fnmatch.fnmatch(rel, pattern) for pattern in self.exclude)
 
     def namespace(self, rel: str) -> str:
-        """'cli/memory.py' -> 'cli.memory'; 'modules/knowledge/__init__.py' -> 'modules.knowledge'."""
+        """'cli/memory.py' -> 'cli.memory'; 'modules/knowledge/__init__.py' -> 'modules.knowledge'.
+        ``namespace_rules`` rewrite the path without its extension first, in order
+        (``["^components/", ""]``, ``["-", "_"]``...), so a template and its code share one."""
         if rel in self.namespace_overrides:
             return self.namespace_overrides[rel]
-        parts = os.path.splitext(rel.replace("\\", "/"))[0].split("/")
+        path = os.path.splitext(rel.replace("\\", "/"))[0]
+        for pattern, replacement in self.namespace_rules:
+            path = re.sub(pattern, replacement, path)
+        parts = [p for p in path.split("/") if p]
         if len(parts) > 1 and parts[-1] == "__init__":
             parts = parts[:-1]
         return ".".join(parts)
@@ -152,6 +172,24 @@ class LocaleProfile:
 
     def helper_for(self, namespace: str) -> str:
         return self.helper_code.replace("{namespace}", namespace)
+
+    def import_for(self, rel: str) -> str:
+        """The helper's import for the file ``rel``: ``{rel:src/i18n/i18n}`` becomes that path
+        (from the project root) relative to the file, as an ES module path (``../../i18n/i18n``)."""
+        def relative(match: "re.Match[str]") -> str:
+            here = os.path.dirname(os.path.join(self.source_root, rel))
+            path = os.path.relpath(os.path.join(self.project, match.group(1)), here).replace(os.sep, "/")
+            return path if path.startswith(".") else "./" + path
+        return re.sub(r"\{rel:([^}]+)\}", relative, self.helper_import)
+
+    def is_template(self, rel: str) -> bool:
+        return os.path.splitext(rel)[1].lstrip(".").lower() in self.template_ext
+
+    def companion(self, rel: str) -> str:
+        """The code file of a template: 'chat/x.component.html' -> 'chat/x.component.ts'."""
+        folder, name = os.path.split(rel)
+        stem = os.path.splitext(name)[0]
+        return os.path.join(folder, self.template_companion.replace("{stem}", stem)).replace(os.sep, "/")
 
     def accessor_calls(self) -> List[str]:
         """The names of the lookup calls (``_t`` for ``_t("{key}")``): their strings are keys, not text."""
