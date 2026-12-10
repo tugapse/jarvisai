@@ -1,0 +1,76 @@
+// Groups
+@[group.message_model]
+MENSAGEM & MODELO
+
+@[group.files_context]
+FICHEIROS & CONTEXTO
+
+@[group.output_debug]
+SAÍDA & DEBUG
+
+// Help - Message & Model
+@[help.msg]
+Envia uma mensagem e imprime a resposta
+
+@[help.model]
+Configuração do modelo a usar (ex: agents/lite)
+
+@[help.local]
+Carrega o modelo aqui mesmo que um servidor JARVIS nesta máquina o possa correr
+
+@[help.system]
+Prompt de sistema por nome (dentro de system/system-prompt/)
+
+@[help.system_file]
+Prompt de sistema a partir de um ficheiro
+
+@[help.task]
+Executa uma tarefa (template de prompt em user/task/)
+
+@[help.task_file]
+Executa uma tarefa a partir de um ficheiro
+
+@[help.output_file]
+Escreve a resposta para um ficheiro
+
+// Help - Files & Context
+@[help.file]
+Adiciona um ficheiro ao contexto
+
+@[help.image]
+Adiciona uma imagem (precisa de um modelo de visão)
+
+@[help.load_folder]
+Adiciona uma pasta ao contexto
+
+@[help.ext]
+Carrega apenas ficheiros com estas extensões
+
+// Help - Output & Debug
+@[help.print_chat]
+Imprime o histórico de um chat guardado
+
+@[help.print_log]
+Mostra os logs
+
+@[help.print_debug]
+Mostra os logs de debug
+
+@[help.no_out]
+Não imprime no terminal
+
+@[help.no_think_anim]
+Desativa a animação de pensamento
+
+@[help.debug_console]
+Não limpa o ecrã
+
+// Commands & Actions
+@[usage.default]
+%(prog)s [OPÇÕES]
+
+@[actions.metavar]
+AÇÃO
+
+@[actions.title]
+ações
