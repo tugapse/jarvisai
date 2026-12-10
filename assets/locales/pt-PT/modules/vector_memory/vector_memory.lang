@@ -1,0 +1,32 @@
+@[warn.embedding_server_unreachable]
+Servidor de embedding {base_url} inacessível: {e}
+
+@[warn.embedding_server_unreachable_fallback]
+Servidor de embedding {base_url} inacessível ({__name__}): a computar o(s) embedding(s) de {texts} nesta máquina (RELAY_FALLBACK_ENABLED).
+
+@[error.embedding_server_refused]
+Servidor de embedding {base_url} recusou ({status_code}): {detail}
+
+@[error.embedding_server_mismatch]
+Servidor de embedding {base_url} devolveu {data} vetores para {texts} textos.
+
+@[question.synthesis_prompt]
+Analise estas memórias de trabalho passado. Extraia perspetivas duradouras: decisões tomadas, factos sobre o projeto ou o utilizador, preferências e lições aprendidas (o que funcionou, o que falhou). Ignore preenchimento conversacional e tudo o que já é óbvio. Apresente uma lista com marcadores de perspetivas concisas e autocontidas.
+
+@[error.consolidation_output_format]
+Estas memórias referem-se ao mesmo assunto. Reescreva-as como o MENOR número de afirmações que são verdadeiras agora.
+Regras:
+- Em caso de conflito, a mais recente (data posterior) prevalece.
+- O que o utilizador afirmou (decisão, user_preference, facto) tem prioridade sobre a reflexão (os próprios resumos do assistente).
+- Mantenha todos os detalhes que ainda são verdadeiros. Nunca invente nada.
+- Uma memória que ainda está correta e não é repetida noutro local: copie-a sem alterações.
+Apresente uma linha por afirmação: 'KIND: texto', sendo KIND decisão, user_preference, facto ou reflection. Nada mais.
+
+@[error.llm_execution_failed]
+Execução da LLM falhou: {e}
+
+@[error.chroma_db_not_installed]
+chromadb não está instalado. Execute: ai install (Memória de Longo Prazo).
+
+@[question.reflection_trigger_prompt]
+contexto atual e interações recentes

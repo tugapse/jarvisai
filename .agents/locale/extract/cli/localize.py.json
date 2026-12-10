@@ -1,7 +1,7 @@
 {
  "file": "cli/localize.py",
  "namespace": "cli.localize",
- "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
+ "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
  "strings": [
   {
    "key": "help.localize",
@@ -291,6 +291,14 @@
    "text": "(dry run: nothing written)",
    "source": "\" (dry run: nothing written)\"",
    "lead": " "
+  },
+  {
+   "key": "help.files_help",
+   "text": "Forgotten (no longer in the profile): {report}",
+   "source": "f\"Forgotten (no longer in the profile): {', '.join(report['pruned'])}\"",
+   "placeholders": {
+    "report": "', '.join(report['pruned'])"
+   }
   }
  ],
  "injected": true

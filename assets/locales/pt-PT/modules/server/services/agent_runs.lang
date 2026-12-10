@@ -1,0 +1,137 @@
+@[error.permission_timed_out]
+A permissão para {tool} expirou: negada.
+
+@[error.task_not_found]
+Tarefa '{name}' não encontrada.
+
+@[error.workspace_path_out_of_bounds]
+O caminho deve permanecer dentro do espaço de trabalho do agente ({root}).
+
+@[error.folder_not_found]
+Pasta '{relative}' não encontrada.
+
+@[error.create_folder_prompt_missing]
+Enviar o caminho da pasta a criar.
+
+@[error.folder_already_exists]
+'{relative}' já existe.
+
+@[error.filesystem_root_forbidden]
+A raiz do sistema de ficheiros não pode ser uma pasta do agente.
+
+@[error.system_folder_forbidden]
+'{path}' é uma pasta do sistema.
+
+@[error.data_folder_forbidden]
+'{path}' está dentro da pasta de dados do servidor ({data}).
+
+@[error.path_must_be_absolute]
+o caminho deve ser absoluto.
+
+@[error.folder_not_found_absolute]
+'{path}' não encontrado.
+
+@[error.permission_denied_read]
+'{path}' não pode ser lido.
+
+@[error.folder_already_exists_absolute]
+'{path}' já existe.
+
+@[error.permission_denied_create]
+Sem permissão para criar '{path}'.
+
+@[error.session_id_invalid]
+ID de sessão inválido.
+
+@[error.session_not_found]
+Sessão '{session_id}' não encontrada.
+
+@[error.session_already_in_use]
+Esta sessão está aberta no terminal (agente ai); envie a mensagem lá através de /attached, ou feche a sessão do terminal primeiro.
+
+@[error.unknown_action]
+Ação desconhecida '{action}'.
+
+@[error.compact_requires_session_id]
+A compactação necessita do session_id da sessão a compactar.
+
+@[error.prompt_or_task_missing]
+Enviar um prompt ou uma tarefa.
+
+@[error.pipeline_not_found]
+Pipeline '{pipeline}' não encontrado.
+
+@[error.run_already_in_progress]
+Esta sessão já tem uma execução em curso; aguarde-a ou cancele-a.
+
+@[error.max_runs_exceeded]
+{active} execuções do agente estão em curso (SERVER_AGENT_MAX_RUNS = {value1}).
+
+@[error.knowledge_build_in_progress]
+Uma construção de conhecimento está a usar o modelo; tente novamente quando terminar.
+
+@[error.no_model_loaded]
+Nenhum modelo carregado; passe o modelo.
+
+@[status.llm_output_filename]
+llm_output_run-{run_id}.md
+
+@[error.run_failed]
+API do Agente: execução {run_id} falhou: {e}
+
+@[status.compacting_context]
+A compactar contexto e memória…
+
+@[error.compact_failed]
+API do Agente: compactação de {run_id} falhou: {e}
+
+@[error.compact_failed_message]
+Compactação falhou: {e}
+
+@[error.run_not_found]
+Execução '{run_id}' não encontrada.
+
+@[error.permission_request_not_found]
+Pedido de permissão '{request_id}' não encontrado.
+
+@[error.invalid_permission_decision]
+a decisão deve ser sim, não ou sempre.
+
+@[error.totp_required]
+Esta ferramenta necessita de um código de autenticador (totp).
+
+@[error.totp_invalid]
+Código de autenticador incorreto ou já utilizado.
+
+@[status.compact_context_empty]
+Contexto: nada guardado nesta sessão ainda.
+
+@[status.context_compacted]
+Contexto compactado: resultados da ferramenta {report} resumidos, {pruned} entradas de histórico {pruned1} descartadas.
+
+@[status.context_lean]
+Contexto: já enxuto.
+
+@[status.memory_disabled]
+Memória: a memória de longo prazo está desativada.
+
+@[status.memory_reflection_failed]
+Memória: falha na reflexão: {report}
+
+@[status.memory_consolidated]
+Memória consolidada: {report} perceção(ões) guardada(s).
+
+@[status.memory_needs_consolidation]
+Memória: nada para consolidar ainda (necessita de pelo menos 5 memórias recentes).
+
+@[status.memory_cleaned_up]
+Limpo {report} grupo(s) de memórias semelhantes, {report1} desatualizadas.
+
+@[error.cwd_out_of_workspace]
+Um cwd relativo deve permanecer dentro do espaço de trabalho predefinido.
+
+@[error.not_a_directory]
+'{path}' não é uma pasta existente.
+
+@[error.not_a_directory_absolute]
+'{path}' não é uma pasta.

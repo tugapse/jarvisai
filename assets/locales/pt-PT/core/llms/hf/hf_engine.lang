@@ -1,0 +1,13 @@
+@[error.critical_generation_failure]
+ERRO CRÍTICO: Ocorreu um erro inesperado durante a geração do modelo: {e}
+Traceback:
+{traceback}
+
+@[error.model_not_loaded]
+Modelo não carregado.
+
+@[status.model_pulled_success]
+Modelo {model_name} 'puxado' (descarregado/carregado) com sucesso.
+
+@[error.model_pull_failure]
+Erro ao 'puxar' o modelo {model_name}: {error_message_log}

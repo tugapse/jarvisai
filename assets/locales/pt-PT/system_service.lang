@@ -1,0 +1,2 @@
+@[error.service_not_supported]
+ai service não é suportado em {platform} (apenas Linux e Windows).

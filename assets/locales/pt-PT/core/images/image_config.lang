@@ -1,0 +1,74 @@
+@[error.model_not_image]
+O modelo '{key}' não é um modelo de imagem (model_type deve ser um dos: {IMAGE_MODEL_TYPES}).
+
+@[error.no_model_properties]
+O modelo de imagem '{key}' não tem propriedades de modelo.files.
+
+@[error.unknown_file_keys]
+Modelo de imagem '{key}': chaves de ficheiro desconhecidas {unknown}; use {FILE_KEYS}.
+
+@[error.missing_model_path]
+O modelo de imagem '{key}' necessita de model_path ou diffusion_model_path.
+
+@[error.missing_repo_or_filename]
+Modelo de imagem '{key}': files.{name} necessita de repo_id e filename.
+
+@[error.invalid_file_spec]
+Modelo de imagem '{key}': files.{name} deve ser um caminho ou {{repo_id, filename}}.
+
+@[error.unknown_engine_options]
+Modelo de imagem '{key}': opções de motor desconhecidas {unknown}.
+
+@[error.loras_not_list]
+Modelo de imagem '{key}': loras devem ser uma lista.
+
+@[error.invalid_lora_spec]
+Modelo de imagem '{key}': cada lora necessita de caminho, ou repo_id e filename.
+
+@[error.lora_strength_not_number]
+Modelo de imagem '{key}': a força da lora deve ser um número.
+
+@[error.template_missing_prompt]
+Modelo de imagem '{key}': {name} necessita de um marcador de posição {{prompt}}.
+
+@[error.invalid_size]
+Tamanho inválido '{size}': use LARGURAxALTURA, ex. 1024x1024.
+
+@[error.side_not_number]
+{name} deve ser um número.
+
+@[error.side_out_of_range]
+{name} deve estar entre {MIN_SIDE} e {MAX_SIDE}.
+
+@[error.prompt_empty]
+O prompt está vazio.
+
+@[error.prompt_too_long]
+O prompt tem mais de {MAX_PROMPT_CHARS} caracteres.
+
+@[error.invalid_request_number]
+Número inválido na solicitação: {e}
+
+@[error.n_out_of_range]
+n deve estar entre 1 e {MAX_IMAGES}.
+
+@[error.steps_out_of_range]
+steps deve estar entre 1 e {MAX_STEPS}.
+
+@[error.invalid_vae_tiling]
+vae_tiling deve ser true, false ou "auto".
+
+@[error.ref_images_list_too_long]
+ref_images deve ser uma lista de no máximo {MAX_REF_IMAGES} imagens base64.
+
+@[error.invalid_base64]
+ref_images[{index}] não é base64 válido.
+
+@[error.ref_image_too_large]
+ref_images[{index}] é maior que {MAX_REF_IMAGE_BYTES} MB.
+
+@[error.invalid_image_format]
+ref_images[{index}] deve ser uma imagem PNG, JPEG ou WebP.
+
+@[error.model_file_not_found]
+Ficheiro do modelo não encontrado: {path}

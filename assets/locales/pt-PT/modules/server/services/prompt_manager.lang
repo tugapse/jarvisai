@@ -1,0 +1,35 @@
+@[error.invalid_path_component]
+Componente de caminho inválido '..' no caminho do prompt: {prompt_path}
+
+@[error.path_cannot_contain_dot_dot]
+O caminho não pode conter '..'
+
+@[error.invalid_path_access_attempt]
+Tentativa de acesso de caminho inválida: {resolved} está fora de {base}
+
+@[error.failed_to_read_prompts]
+Falha ao ler prompts: {e}
+
+@[error.prompt_not_found]
+Prompt não encontrado: {prompt_path}
+
+@[error.error_reading_prompt]
+Erro ao ler o prompt {prompt_path}: {e}
+
+@[error.failed_to_save_prompt]
+Falha ao guardar o prompt {prompt_path}: {e}
+
+@[status.prompt_created_successfully]
+Prompt '{prompt_path}' criado com sucesso.
+
+@[status.prompt_saved]
+Prompt '{prompt_path}' guardado.
+
+@[error.built_in_prompt_cannot_be_deleted]
+'{prompt_path}' é um prompt incorporado e não pode ser apagado; guarde-o para criar a sua cópia.
+
+@[error.failed_to_delete_prompt]
+Falha ao apagar o prompt {prompt_path}: {e}
+
+@[error.access_outside_allowed_prompt_directory]
+Acesso fora da pasta de prompts permitida

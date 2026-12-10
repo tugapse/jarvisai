@@ -13,12 +13,6 @@ model call failed: {e}
 @[error.extraction_not_found]
 {rel} has no extraction
 
-@[status.file_source]
-Source file {rel}:
-```
-{code}
-```
-
 @[status.changed_since_extract]
 changed since extract (or never extracted): extract it again
 

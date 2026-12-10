@@ -1,0 +1,74 @@
+@[help.greeting_1]
+No que estamos a trabalhar?
+
+@[help.greeting_2]
+Pronto quando estiver.
+
+@[help.greeting_3]
+O que vamos construir hoje?
+
+@[help.greeting_4]
+Diga-me o que necessita.
+
+@[help.tip_1]
+Dica: @path anexa um ficheiro à sua mensagem.
+
+@[help.tip_2]
+Dica: /help lista os comandos.
+
+@[help.tip_3]
+Dica: ctrl+j (ou alt+enter) adiciona uma nova linha.
+
+@[help.tip_4]
+Dica: esc interrompe enquanto trabalho.
+
+@[help.tip_5]
+Dica: /compact comprime o contexto quando está cheio.
+
+@[help.tip_6]
+Dica: /resume retoma uma sessão anterior.
+
+@[help.tip_7]
+Dica: pgup/pgdn ou a roda do rato percorrem a conversa.
+
+@[help.tip_8]
+Dica: /model muda o modelo sem sair.
+
+@[help.greeting_morning]
+Bom dia.
+
+@[help.greeting_afternoon]
+Boa tarde.
+
+@[help.greeting_evening]
+Boa noite.
+
+@[error.permission_required]
+É necessária a sua aprovação para executar {permission_tool}.
+
+@[status.loading]
+A carregar {loading}…
+
+@[status.compacting]
+Consolidar contexto e memória…
+
+@[status.running]
+A executar {status}…
+
+@[status.thinking]
+A pensar…
+
+@[status.turn_cancelled]
+Parado. O que a seguir?
+
+@[error.turn_failed]
+Algo correu mal; os detalhes estão acima.
+
+@[status.turn_steps_info]
+· Passo {turn_steps} {status}
+
+@[status.turn_complete]
+Concluído em {status}{steps}. Mais alguma coisa?
+
+@[help.idle_after_turn]
+Mais alguma coisa?

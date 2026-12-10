@@ -1,0 +1,36 @@
+@[help.mcp_list]
+Listar os servidores MCP (navegador, GitHub...) e ativá-los ou desativá-los
+
+@[help.mcp_description]
+Os servidores MCP dão ferramentas extra aos agentes. Os enviados começam desativados.
+
+  ai mcp list                      servidores configurados e se estão ativados
+  ai mcp enable playwright         iniciar em cada execução do agente (guardado em user/config/mcp_config.json)
+  ai mcp disable playwright
+
+Os agentes também podem vê-los (list_mcp_servers) e ativar um para uma execução (enable_mcp_server, que
+pergunta primeiro).
+
+@[help.mcp_list_command]
+Listar os servidores MCP configurados
+
+@[help.mcp_enable_description]
+Ativar um servidor em cada execução do agente
+
+@[help.mcp_disable_description]
+Desativar um servidor
+
+@[status.no_servers_configured]
+Nenhum servidor MCP configurado.
+
+@[status.auto_allow_prompt]
+(pergunta antes de cada chamada)
+
+@[status.config_files]
+Ficheiros: {directory_manager}
+
+@[error.mcp_server_not_found]
+Nenhum servidor MCP chamado '{mcp_server}'. Ver: ai mcp list
+
+@[status.server_action_success]
+Servidor MCP '{mcp_server}' {action}ado ({path}). Aplica-se à próxima execução do agente.

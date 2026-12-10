@@ -1,0 +1,11 @@
+@[error.embedding_model_restricted]
+Apenas o modelo de *embedding* '{DEFAULT_EMBEDDING_MODEL}' é servido.
+
+@[error.request_too_large]
+No máximo {MAX_TEXTS} textos e {MAX_CHARS} caracteres por pedido.
+
+@[error.embeddings_unavailable]
+*Embeddings* indisponíveis neste servidor: {e}
+
+@[error.embedding_relayed_twice]
+Pedido de *embedding* retransmitido duas vezes: verificar SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.

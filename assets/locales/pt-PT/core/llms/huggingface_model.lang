@@ -1,0 +1,31 @@
+@[error.gated_repo_load_failed]
+Falha ao carregar modelo restrito '{model_name}'. Acesso negado ou não autenticado. Detalhes: {e}
+
+@[error.model_not_found]
+Modelo '{model_name}' não encontrado no Hugging Face Hub. Verifique a ortografia.
+
+@[error.download_failed]
+Não foi possível descarregar os ficheiros do modelo para '{model_name}'. Verifique a rede, espaço em disco ou configurações de proxy. Detalhes: {e}
+
+@[error.model_init_critical]
+ERRO CRÍTICO: Falha na inicialização do modelo para {model_name}: {e}
+
+@[status.model_loading_failed]
+Falha ao carregar o modelo durante a inicialização. Verifique os registos para detalhes.
+
+@[status.generation_options_info]
+Opções de geração: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}
+
+@[error.generation_thread_traceback]
+Traceback:
+
+@[error.cuda_runtime_failure]
+ERRO: Falha na geração do modelo devido a um erro CUDA/Runtime.
+Detalhes: {e}
+Sugestão: Tente reduzir a 'temperature', desativar a amostragem (`do_sample=False`) ou assegurar que bitsandbytes está corretamente instalado.
+
+@[error.generation_unexpected_critical]
+ERRO CRÍTICO: Ocorreu um erro inesperado durante a geração do modelo: {e}
+
+@[error.generation_failed]
+geração falhou: {e}

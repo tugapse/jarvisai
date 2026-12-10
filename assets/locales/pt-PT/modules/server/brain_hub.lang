@@ -1,0 +1,122 @@
+@[error.corrupted_session_file]
+BrainHub: Ficheiro de sessão corrompido em {filepath}. Iniciar do zero.
+
+@[label.agent_run]
+uma execução de agente
+
+@[label.multiple_agent_runs]
+{_agent_runs} execuções de agente
+
+@[label.queued_requests]
+, {usage} em fila
+
+@[label.single_image_request]
+1 pedido de imagem
+
+@[label.multiple_image_requests]
+{_image_jobs} pedidos de imagem
+
+@[label.activity_for_clients]
+· para {clients}
+
+@[status.busy_state]
+ocupado: {value1}
+
+@[status.idle_state]
+ocioso ({loaded})
+
+@[status.idle_no_model]
+ocioso (sem modelo)
+
+@[status.swap_pending]
+, troca para {_swap_target} pendente
+
+@[error.unknown_on_busy_policy]
+Polícia on_busy desconhecida '{on_busy}'. Usar uma das: {ON_BUSY_POLICIES}.
+
+@[error.model_busy_not_swapping]
+O modelo '{current}' está em uso por {value1}; não trocar para '{key}'.
+
+@[warn.forced_swap_cancellation]
+BrainHub: Troca forçada {current} -> {key}: cancelar {value1}.
+
+@[error.cancel_hook_failed]
+BrainHub: hook de cancelamento falhou: {e}
+
+@[status.waiting_for_swap]
+BrainHub: {current} está em uso por {value1}; espera por troca para {key}.
+
+@[error.model_busy_timeout]
+O modelo '{current}' ainda está em uso por {value1} após {timeout}s; não trocar para '{key}'.
+
+@[error.model_not_found]
+Modelo '{key}' não encontrado. Disponíveis: {value1}
+
+@[error.invalid_model_config]
+Configuração de modelo inválida '{path}': {e}
+
+@[error.jarvis_client_config]
+O modelo '{key}' é uma configuração de cliente Jarvis; o servidor necessita de um motor local (ex. gguf).
+
+@[status.model_swapping]
+BrainHub: A trocar {current_model_id} -> {key}
+
+@[error.model_load_failed]
+Falha ao carregar o modelo '{key}': {e}
+
+@[status.model_is_hot]
+BrainHub: {key} está agora QUENTE.
+
+@[error.unload_failed]
+BrainHub: Descarregamento de {model_id} falhou: {e}
+
+@[error.image_model_not_found]
+Modelo de imagem '{key}' não encontrado. Disponíveis: {available}
+
+@[error.image_model_unload_failed]
+BrainHub: Descarregamento do modelo de imagem {key} falhou: {e}
+
+@[error.relay_image_requests_not_supported]
+Um servidor de retransmissão envia pedidos de imagem ao seu Brain Server.
+
+@[error.image_engine_not_installed]
+O motor de imagem (stable-diffusion.cpp) não está instalado neste servidor: executar 'ai install' e selecionar 'Geração de Imagem'.
+
+@[status.image_model_swapping]
+BrainHub: A trocar {current_model_id} -> {key} (imagem)
+
+@[status.image_model_is_hot]
+BrainHub: modelo de imagem {key} está agora QUENTE ({load_s:g}s).
+
+@[status.model_unloaded_idle]
+BrainHub: ocioso {idle} min, descarregado {key}.
+
+@[error.idle_unload_check_failed]
+BrainHub: verificação de descarregamento ocioso falhou: {e}
+
+@[status.idle_unloader_started]
+BrainHub: o modelo é descarregado após {limit:g} minutos de inatividade.
+
+@[error.remote_model_list_format_error]
+esperado uma lista, recebido {data}
+
+@[error.brain_server_model_list_failed]
+BrainHub: Falha na lista de modelos do Brain Server {relay_url}: {e}
+
+@[warn.brain_server_model_list_unavailable]
+BrainHub: Lista de modelos do Brain Server indisponível; retransmissão de '{key}' não verificada.
+
+@[error.model_not_found_on_brain_server]
+Modelo '{key}' não encontrado no Brain Server {relay_url}. Disponíveis: {value1}
+
+@[status.unloading_model]
+BrainHub: Descarregar {model_id}...
+
+@[status.unloading_image_model]
+BrainHub: Descarregar modelo de imagem {key}...
+
+@[status.loading_image_model]
+BrainHub: Carregar modelo de imagem {key}...
+
+@[error.invalid_idle_setting]
+BrainHub: tempo mínimo de descarregamento de inatividade inválido SERVER_IDLE_UNLOAD_MINUTES '{value1}'; usando {IDLE_UNLOAD_DEFAULT_MINUTES}.

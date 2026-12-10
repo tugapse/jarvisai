@@ -1,0 +1,20 @@
+@[status.auto_reply_message]
+{GREY}  › {auto_reply}  (oneshot_auto_reply){RESET}
+
+@[status.prompt_continuation_message]
+{GREY}  responder para continuar, Ctrl+C para terminar{RESET}
+
+@[error.permission_denied_no_tty]
+{RED}negado: sem terminal para pedir permissão{RESET}
+
+@[status.prompt_preview_truncated]
+… (+{MAX_PROMPT_LINES} linhas)
+
+@[status.full_access_warning]
+{RED}  acesso total: ferramentas executam sem pedir permissão{RESET}
+
+@[status.resume_hint_approve]
+{GREY}  aprovar e continuar: {resume}{RESET}
+
+@[status.resume_hint_continue]
+{GREY}  continuar: {resume} --msg "..."{RESET}

@@ -1,0 +1,26 @@
+@[error.session_not_found]
+Sessão anexada '{attach_id}' não encontrada.
+
+@[error.missing_session_info]
+É necessário o id da sessão e o cwd.
+
+@[error.too_many_events]
+No máximo {MAX_BATCH} eventos por envio.
+
+@[error.send_message_empty]
+Enviar uma mensagem.
+
+@[error.session_busy]
+A sessão do terminal está ocupada; aguarde o fim da ronda ou cancele.
+
+@[error.permission_request_not_found]
+Pedido de permissão '{request_id}' não encontrado.
+
+@[error.invalid_decision]
+a decisão deve ser sim, não ou sempre.
+
+@[error.totp_required]
+Esta ferramenta necessita de um código de autenticador (totp).
+
+@[error.invalid_totp]
+Código de autenticador incorreto ou já utilizado.

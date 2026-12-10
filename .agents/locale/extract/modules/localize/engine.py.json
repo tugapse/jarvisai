@@ -1,21 +1,12 @@
 {
  "file": "modules/localize/engine.py",
  "namespace": "modules.localize.engine",
- "sha": "0ce8c29ea01bc9b8620b9ce26b253fce353b7217675a44c39a5854f9fda9990c",
+ "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
  "strings": [
   {
    "key": "error.no_model_available",
    "text": "No model available.",
    "source": "\"No model available.\""
-  },
-  {
-   "key": "status.file_source",
-   "text": "Source file {rel}:\n```\n{code}\n```",
-   "source": "f\"Source file {rel}:\\n```\\n{code}\\n```\"",
-   "placeholders": {
-    "rel": "rel",
-    "code": "code"
-   }
   },
   {
    "key": "error.model_call_failed",

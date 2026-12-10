@@ -1,0 +1,65 @@
+@[error.relay_self_check]
+A URL de relay {relay} é este servidor ({host}:{port}): enviaria pedidos a si próprio. Indicar --relay para a máquina do Brain Server.
+
+@[status.relay_mode_active]
+{CYAN}[*] Modo de Relay: agentes e ferramentas correm aqui, inferência -> {relay}{RESET}
+
+@[warn.api_level_mismatch]
+O api_level do Brain Server {remote_level} difere deste ({API_LEVEL}).
+
+@[status.brain_server_online]
+Brain Server online (modelo: {health}, disponível: {health1}).
+
+@[warn.server_unreachable]
+O Brain Server em {relay} não está acessível ainda ({e}); os pedidos serão repetidos.
+
+@[error.neural_load_failed]
+Falha no Carregamento Neural: {e}. Inicia em STANDBY.
+
+@[error.module_loading_failed]
+Servidor: falha ao carregar módulos, os agentes não terão as suas ferramentas: {e}
+
+@[error.task_template_not_found]
+Modelo de tarefa '{task}' não encontrado em {user_tasks_dir}.
+
+@[error.agent_requires_prompt]
+O modo agente requer um prompt. Usar --msg, --task, ou canalizar entrada.
+
+@[error.agent_run_aborted]
+{e} Abortar.
+
+@[error.orchestrator_error]
+Erro do Orquestrador: {e}
+
+@[error.session_not_found]
+Nenhuma sessão de agente correspondente a '{query}' em {os}. Usar 'ai sessions list' para as ver.
+
+@[status.no_sessions_found]
+Nenhuma sessão de agente encontrada para {os}.
+
+@[error.interactive_terminal_required]
+'ai agent --resume' sem um id necessita de um terminal interativo. Usar 'ai sessions list' e 'ai agent --resume <id>'.
+
+@[status.resume_cancelled]
+Retomar cancelado.
+
+@[error.agent_chat_error]
+Erro de chat do agente: {e}
+
+@[error.chat_file_not_found]
+Ficheiro de chat não encontrado: {print_chat}
+
+@[error.image_not_found]
+Erro: Imagem não encontrada > {path}
+
+@[status.session_id_ignored]
+{YELLOW}[ * ] --session-id aplica-se apenas a 'ai agent'; ignorado aqui.{RESET}
+
+@[error.vision_model_required]
+O modelo '{model_name}' não pode ler imagens (-i necessita de um modelo de visão).
+
+@[status.neural_hub_standby]
+{CYAN}[*] Neural Hub: modo de espera. À espera da ligação neural...{RESET}
+
+@[status.server_manual_override]
+{YELLOW}[ * ] Substituição manual ativada. Terminar servidor JARVIS.{RESET}

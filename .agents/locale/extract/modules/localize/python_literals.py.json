@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/python_literals.py",
  "namespace": "modules.localize.python_literals",
- "sha": "c4d22737ec45895fbed58d0a1fd144d932c03729d05bfe9dc14d4ec341f63bd4",
+ "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
  "strings": [
   {
    "key": "error.unreadable_expression",
@@ -22,16 +22,6 @@
    "key": "error.no_text",
    "text": "no text",
    "source": "\"no text\""
-  },
-  {
-   "key": "error.return_statement",
-   "text": "return ...",
-   "source": "\"return ...\""
-  },
-  {
-   "key": "error.raise_statement",
-   "text": "raise ...",
-   "source": "\"raise ...\""
   }
  ],
  "injected": true

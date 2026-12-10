@@ -1,0 +1,5 @@
+@[error.openai_package_missing]
+Instale o requisito: pip install openai
+
+@[label.tool_call_protocol]
+____@chamada de ferramenta:{name}{args_str}

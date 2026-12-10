@@ -1,0 +1,11 @@
+@[error.tool_load_failed]
+ModuleRegistry: falhou ao carregar o módulo de ferramenta '{name}': {e}
+
+@[error.vector_memory_import_failed]
+Falha ao importar VectorMemoryModule. Erro: {e}
+
+@[error.knowledge_load_failed]
+Falha ao carregar KnowledgeModule. Erro: {e}
+
+@[error.module_unload_failed]
+ModuleRegistry: Erro ao descarregar '{name}': {e}

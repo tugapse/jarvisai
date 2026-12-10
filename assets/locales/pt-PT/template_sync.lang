@@ -1,0 +1,8 @@
+@[error.update_failed]
+Não foi possível atualizar {dst}: {e}
+
+@[error.manifest_write_failed]
+Não foi possível escrever em {manifest_path}: {e}
+
+@[warn.user_edited_files_backed_up]
+Atualizadas {backed_up} ficheiro(s) que tinha editado em {dst_root}: {backed_up1}. Cópias antigas estão em {backup_root}. Coloque as suas alterações em user/ em vez disso (é consultado primeiro).

@@ -1,0 +1,53 @@
+@[label.user_prompt]
+Utilizador:
+
+@[label.assistant_prompt]
+Jarvis Ai:
+
+@[label.file_pending_status]
+({pending_files} ficheiros pendentes)
+
+@[label.agent_task_prompt]
+Tarefa do Agente{file_status}:
+
+@[label.multiline_user_prompt]
+Utilizador [Multilinha]{file_status}:
+
+@[status.processing]
+A PROCESSAR... O ASSISTENTE ESTÁ A PENSAR | Aguarde.
+
+@[status.command_in_progress]
+COMANDO EM EXECUÇÃO | O sistema está a executar a tarefa...
+
+@[status.multiline_active]
+MODO MULTILINHA ATIVO | [Alt+Enter] para terminar, [Enter] para enviar.
+
+@[status.ready_prompt]
+PRONTO | [Enter] para enviar, ou [Alt+Enter] para Multilinha.{pending_display}
+
+@[status.file_in_attachment]
+Ficheiro: {path}
+Conteúdo:
+{content}
+---
+
+@[warn.file_staged]
+Ficheiro '{file_path}' preparado para a próxima mensagem.
+
+@[error.file_read_error]
+Erro ao ler ficheiro: {e}
+
+@[error.invalid_file_path]
+Caminho de ficheiro inválido.
+
+@[status.chat_cleared]
+Histórico de conversação limpo.
+
+@[status.agent_mode_activated]
+Modo Agente ativado. Introduza a sua tarefa.
+
+@[error.unknown_command]
+Comando desconhecido: {message}. Comandos: /clear, /agent.
+
+@[status.chat_terminated]
+Conversação terminada.

@@ -1,0 +1,41 @@
+@[status.session_metadata_loaded]
+Metadados da sessão carregados de: {file_path}
+
+@[warn.corrupted_session_skipped]
+A sessão corrompida está a ser ignorada devido a JSONDecodeError: {file_path}
+
+@[error.session_processing_error]
+Erro ao processar o ficheiro de sessão {file_path}: {e}
+
+@[error.failed_to_read_sessions]
+Falha ao ler sessões: {e}
+
+@[error.session_not_found]
+Sessão não encontrada: {session_path}
+
+@[error.session_file_corrupted]
+Ficheiro de sessão corrompido: {session_path}
+
+@[error.session_read_error]
+Erro ao ler a sessão {session_path}: {e}
+
+@[error.session_save_failed]
+Falha ao guardar a sessão {session_path}: {e}
+
+@[error.invalid_session_content]
+o conteúdo da sessão deve ser um objeto de sessão com uma lista 'messages', ou uma lista de mensagens.
+
+@[error.session_update_failed]
+Falha ao atualizar a sessão {session_path}: {e}
+
+@[error.session_title_update_corrupted]
+Ficheiro de sessão corrompido durante a atualização do título: {session_path}
+
+@[error.session_title_update_failed]
+Falha ao atualizar o título da sessão para {session_path}: {e}
+
+@[error.session_delete_failed]
+Falha ao apagar a sessão {session_path}: {e}
+
+@[error.invalid_path_access]
+Acesso fora da pasta de sessão permitida

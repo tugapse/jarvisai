@@ -1,0 +1,24 @@
+@[help.sessions]
+Listar as sessões do agente guardadas neste ficheiro, ou as instâncias em execução
+
+@[help.sessions_description]
+As sessões do agente guardadas pertencem ao ficheiro onde foram iniciadas.
+
+  ai sessions list                 sessões deste ficheiro
+  ai sessions running              instâncias JARVIS em execução agora, qualquer ficheiro (igual a ai ps)
+  ai agent --resume [ID]           continuar uma
+
+@[help.sessions_list]
+Listar as sessões deste ficheiro
+
+@[help.sessions_running]
+Listar as instâncias JARVIS em execução agora (igual a ai ps)
+
+@[status.no_sessions_found]
+Nenhuma sessão do agente encontrada.
+
+@[status.agent_sessions]
+Sessões do Agente:
+
+@[status.session_details]
+ID da Sessão: {session}, Pedido do Utilizador: {session1}

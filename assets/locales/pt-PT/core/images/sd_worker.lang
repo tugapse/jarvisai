@@ -1,0 +1,5 @@
+@[error.no_model_loaded]
+Nenhum modelo carregado.
+
+@[error.unknown_op]
+Operação desconhecida '{op}'.

@@ -1,0 +1,53 @@
+@[error.unreadable_device_file]
+Auth: ficheiro de dispositivo ilegível {path}: {e}. Nenhum dispositivo está emparelhado.
+
+@[warn.invalid_network]
+Auth: ignorar rede inválida '{cidr}' em SERVER_TRUSTED_NETWORKS.
+
+@[error.unknown_address]
+Pedido de um endereço desconhecido.
+
+@[error.untrusted_network]
+Esta rede pode não usar rotas protegidas (SERVER_TRUSTED_NETWORKS).
+
+@[error.rate_limited]
+Muitas tentativas falhadas. Aguarde um minuto.
+
+@[status.pairing_request_code]
+PEDIDO DE EMPARELHAMENTO de '{name}' ({ip}). Código: {code} {code1} (válido por {PAIRING_TTL} min)
+
+@[error.unknown_pairing]
+Emparelhamento desconhecido. Começar novamente.
+
+@[error.pairing_expired]
+Emparelhamento expirado. Começar novamente.
+
+@[error.wrong_code]
+Código incorreto.
+
+@[label.local_cli]
+CLI local
+
+@[label.this_machine]
+esta máquina
+
+@[label.bearer_prefix]
+Bearer
+
+@[error.not_paired]
+Não emparelhado. Emparelhe este dispositivo primeiro.
+
+@[error.unknown_or_revoked_device]
+Dispositivo desconhecido ou revogado. Emparelhar novamente.
+
+@[error.pairing_expired_device]
+Emparelhamento do dispositivo expirado. Emparelhar novamente.
+
+@[error.missing_client_header]
+Falta o cabeçalho X-Jarvis-Client.
+
+@[error.device_not_found]
+Dispositivo '{device_id}' não encontrado.
+
+@[error.audit_write_failed]
+Auth: falha na escrita de auditoria: {e}

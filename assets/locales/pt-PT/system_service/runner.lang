@@ -1,0 +1,11 @@
+@[status.service_starting]
+[{datetime:%Y-%m-%d %H:%M:%S}] [service] a iniciar: {command}
+
+@[status.service_stopped_cleanly]
+Servidor {stamp} parado corretamente; o serviço termina.
+
+@[status.service_crashed_too_often]
+{stamp} o servidor terminou com {code}; falhou demasiadas vezes, desisto (ver as linhas acima).
+
+@[status.service_restarting]
+Servidor {stamp} terminou com {code}; a reiniciar em {RESTART_DELAY}s.

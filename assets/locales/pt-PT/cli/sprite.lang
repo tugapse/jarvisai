@@ -1,0 +1,111 @@
+@[question.sprite_prompt]
+O personagem (ou objeto, com --single)
+
+@[help.sprite_single]
+Um sprite em vez de uma folha de caminhada
+
+@[help.sprite_table]
+Tabela de sprite de vista lateral: uma linha por ação (ver --actions)
+
+@[help.sprite_mirror]
+Tabela: adicionar as linhas viradas para a esquerda
+
+@[help.sprite_ref]
+Imagem de referência do personagem (folha de caminhada ou tabela)
+
+@[help.sprite_seed]
+Semente, para resultados repetíveis
+
+@[help.sprite_model]
+Configuração do modelo de imagem a usar em vez
+
+@[help.sprite_force]
+Cancelar o que o modelo de chat está a fazer em vez de esperar por ele
+
+@[help.sprite_server]
+Servidor a usar: porta de um servidor local, ou URL de qualquer servidor
+
+@[prompt.table_base]
+sprite em pixel art, pixel art detalhado de 32 bits, vista lateral de {prompt}, corpo inteiro, em pé inativo virado para a direita, ativo de jogo, fundo branco plano simples
+
+@[prompt.table_frame]
+sprite em pixel art, o mesmo personagem da imagem, mesmo traje, mesmas cores, mesma arma, mesmas proporções, {pose}, vista lateral virado para a direita, corpo inteiro, ativo de jogo, fundo branco plano simples
+
+@[error.unknown_action]
+Ação(ões) desconhecida(s) {unknown}; usar: {ACTIONS}.
+
+@[status.drawing_base]
+A desenhar o personagem base (a primeira imagem também carrega o modelo)...
+
+@[status.frame_name]
+{action}-{index}.png
+
+@[label.preview_filename]
+{base}@{preview}x.png
+
+@[error.cannot_read_ref]
+Não é possível ler {sprite_ref}: {e}
+
+@[status.table_on_endpoint]
+Tabela de sprite em {endpoint}: {args}
+
+@[status.saved_files]
+{GREEN}Guardado {written}{RESET}
+
+@[status.table_summary]
+{DIM}tabela {sheet}x{sheet1} · {rows} linhas x {cols} frames de {sprite_cell}x{sprite_cell} · {sheet2} cores · gerar {seconds:.0f}s{RESET}
+
+@[status.drawing_single]
+A desenhar em {endpoint} (o primeiro sprite também carrega o modelo)...
+
+@[status.single_summary]
+{DIM}{result} · semente {result1} · folha {sheet}x{sheet1} · {layout} frame(s) de {fw}x{fh} · {sheet2} cores · total {start:.1f}s{RESET}
+
+@[help.sprite]
+Gerar tabelas de sprites em pixel-art, folhas de caminhada ou sprites únicos
+
+@[description.sprite]
+O Brain Server desenha o sprite (FLUX.2 klein com um LoRA de pixel-art); esta máquina transforma
+isto em pixel art real: downscale k-centroid para a grelha de pixels da arte, fundo transparente,
+paleta reduzida e um JSON estilo Aseprite com os frames e animações (Godot, Unity...).
+
+  ai sprite "a knight in metal armor with a red plume"         folha de caminhada de 4 direções (4x4 frames de 32x32)
+  ai sprite "a witch" --ref witch.png                         o mesmo, para o personagem numa imagem
+  ai sprite "a slime monster" --single --pixels 64            um sprite 64x64
+  ai sprite "a knight" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png
+
+  ai sprite "a young warrior with a sword" --table             tabela de vista lateral: parado, correr, atacar, saltar
+  ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
+  ai sprite "my hero" --table --ref hero.png                   a tabela para o personagem numa imagem
+
+Linhas da folha de caminhada: andar para baixo + braços para cima, andar para a esquerda + saltar para a esquerda, andar para a direita + saltar para a direita, andar para cima + deitado.
+Tabela: um personagem base é desenhado primeiro (ou --ref), depois cada frame de cada ação dele, uma pose
+por imagem (4 por ação, ~6 s cada); os frames partilham uma escala, linha de chão e paleta. Ações:
+parado, andar, correr, atacar, saltar, ferido, morrer. --mirror adiciona as linhas viradas para a esquerda (tags <action>_left).
+
+@[label.output]
+Nome base de saída (predefinição: a partir da descrição); escreve BASE.png, BASE.json, BASE@Nx.png e BASE-raw.png
+
+@[help.sprite_actions]
+Ações da tabela, separadas por vírgula (predefinição: idle,run,attack,jump)
+
+@[help.sprite_cell]
+Tamanho do quadro da tabela (predefinição 128)
+
+@[help.sprite_height]
+Tabela: altura do personagem em pé em pixels (predefinição 100)
+
+@[help.sprite_pixels]
+Tamanho de um sprite em pixels de arte (predefinição 64)
+
+@[help.sprite_palette]
+Máximo de cores (predefinição 24; 0 mantém todas)
+
+@[help.sprite_preview]
+Escreve também uma pré-visualização ampliada N vezes (predefinição 4; 0 para nenhuma)
+
+@[help.sprite_tolerance]
+Quão perto a cor de um pixel deve estar da cor de fundo para ficar transparente (predefinição 48)
+
+@[help.sprite_steps]
+Passos de amostragem (predefinição: o do modelo)

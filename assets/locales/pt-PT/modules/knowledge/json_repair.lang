@@ -1,0 +1,2 @@
+@[error.json_decode_error]
+{msg} na linha {lineno}, coluna {colno}

@@ -1,7 +1,7 @@
 {
  "file": "cli/knowledge_view.py",
  "namespace": "cli.knowledge_view",
- "sha": "3d83318e89b678623ebe338e5dcf798538e47a94596e67f145b027aa9d57d173",
+ "sha": "3b3b7d7dce44142830c2cc3d8149cc5a2bea091340b05bce4343b227afe6d441",
  "strings": [
   {
    "key": "status.failed_before",
@@ -172,31 +172,6 @@
     "RESET": "R.RESET",
     "RED": "R.RED"
    }
-  },
-  {
-   "key": "status.eta_files_session",
-   "text": "· ETA {eta:.1f}m · session {eta1:.1f}m",
-   "source": "f\" · ETA {eta['files']:.1f}m · session {eta['session']:.1f}m\"",
-   "placeholders": {
-    "eta": "eta['files']",
-    "eta1": "eta['session']"
-   },
-   "lead": " "
-  },
-  {
-   "key": "status.progress_time_left",
-   "text": "· ~{left:.0f}m left",
-   "source": "f\" · ~{left:.0f}m left\"",
-   "placeholders": {
-    "left": "left"
-   },
-   "lead": " "
-  },
-  {
-   "key": "status.progress_less_than_one_minute",
-   "text": "· <1m left",
-   "source": "\" · <1m left\"",
-   "lead": " "
   },
   {
    "key": "status.interrupted",

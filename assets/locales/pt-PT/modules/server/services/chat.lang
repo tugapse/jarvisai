@@ -1,0 +1,41 @@
+@[error.llm_not_initialized]
+LLM não inicializado para {context}.
+
+@[error.llm_not_initialized_generic]
+LLM não inicializado.
+
+@[status.stream_notice_event]
+data: {json}
+
+@[status.stream_chunk_event]
+data: {payload}
+
+@[status.stream_done]
+data: [DONE]
+
+@[error.streaming_error]
+Erro de Streaming: {e}
+
+@[status.stream_error_event]
+data: {json}
+
+@[error.agent_run_in_progress]
+Execução do agente em curso.
+
+@[error.model_cannot_read_images]
+O modelo '{current_model_id}' não pode ler imagens.
+
+@[error.invalid_image]
+Imagem inválida: {e}
+
+@[error.orchestrator_not_initialized]
+BrainHub não inicializado para conclusão de chat.
+
+@[error.orchestrator_not_initialized_generic]
+Orquestrador não inicializado.
+
+@[error.session_not_paired]
+Esta sessão pertence a outro dispositivo. Emparelhe este dispositivo para a utilizar.
+
+@[error.inference_error]
+Erro de Inferência durante conclusão de chat não em streaming: {e}

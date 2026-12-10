@@ -1,0 +1,26 @@
+@[error.knowledge_source_not_found]
+Fonte de conhecimento não encontrada: {path}
+
+@[error.document_not_object]
+documento {i}: não é um objeto
+
+@[error.document_type_mismatch]
+documento {i}: nem JSON de componente, nem JSON de símbolo nem {{path, content}}
+
+@[error.file_not_component]
+{file_path}: não é um documento de componente
+
+@[error.file_not_symbol]
+{file_path}: não é um documento de símbolo
+
+@[error.empty_source_path]
+{origin}: source_path vazio
+
+@[error.semantic_index_failed]
+Conhecimento: índice semântico para '{source_id}' falhou: {e}
+
+@[warn.knowledge_outdated]
+Este ficheiro foi modificado nesta sessão; o conhecimento pode estar desatualizado.
+
+@[error.section_not_found]
+Nenhuma secção que corresponda a '{section}'.

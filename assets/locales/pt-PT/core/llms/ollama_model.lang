@@ -1,0 +1,5 @@
+@[status.info_ollama_no_thread]
+INFO: OllamaModel não utiliza uma thread de geração separada para a geração. Limpar evento de paragem.
+
+@[error.ctrl_c_detected]
+INFO: Ctrl+C detetado. Parar geração Ollama...

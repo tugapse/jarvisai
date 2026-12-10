@@ -1,0 +1,22 @@
+@[help.list]
+Listar as instâncias JARVIS a correr nesta máquina
+
+@[help.description]
+Cada JARVIS a correr (chat, agente, construção de conhecimento, servidor) regista-se com o seu
+ficheiro, modelo e o que está a fazer neste momento. Isto lista-os.
+
+  ai ps                            tabela das instâncias a correr
+  ai ps --json                     o mesmo que JSON, todos os campos
+  ai sessions running              o mesmo que ai ps
+
+@[help.json_option]
+Imprimir JSON com todos os campos
+
+@[status.session_detail]
+· sessão {inst}
+
+@[error.no_instances_running]
+Nenhuma instância JARVIS a correr.
+
+@[status.waiting_prefix]
+a aguardar {waiting}

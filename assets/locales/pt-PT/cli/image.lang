@@ -1,0 +1,79 @@
+@[help.image_generate]
+Gerar imagens com os modelos de imagem do Brain Server
+
+@[help.image_description]
+Envia o prompt para um servidor JARVIS: o que corre nesta máquina (um retransmissor
+envia-o para o seu Brain Server), ou o especificado com --server. O modelo de imagem utiliza a GPU do
+modelo de chat enquanto trabalha; o próximo pedido de chat troca-os novamente.
+
+  ai image "a red fox in the snow"                    image-<time>.png neste ficheiro
+  ai image "a red fox" -o fox.png --size 768x1024 --seed 42
+  ai image "a red fox" --model images/flux2-klein-4b -n 2
+  ai image "a red fox" --server http://server-x:9999
+  ai image --list                                     os modelos de imagem
+
+@[label.prompt]
+O que desenhar
+
+@[label.model]
+Configuração do modelo de imagem (ver --list)
+
+@[label.size]
+Tamanho da imagem, ex. 1024x1024
+
+@[label.seed]
+Semente, para imagens repetíveis
+
+@[label.negative_prompt]
+Prompt negativo
+
+@[label.image_count]
+Quantas imagens (1-4)
+
+@[label.force]
+Cancelar o que o modelo de chat está a fazer em vez de esperar por ele
+
+@[label.list_models]
+Listar os modelos de imagem
+
+@[label.server]
+Servidor a usar: a porta de um servidor local, ou a URL de qualquer servidor
+
+@[error.server_connection_issue]
+{e} Ou especifique um com --server http://HOST:9999.
+
+@[status.default_output_name]
+image-{stamp}.png
+
+@[error.network_timeout]
+{url} não está a responder: {e}
+
+@[error.no_image_generation_support]
+este servidor não tem suporte para geração de imagens (atualizar)
+
+@[status.no_models_found]
+Nenhum modelo de imagem em {endpoint}.
+
+@[error.missing_prompt]
+Fornecer um prompt: ai image "a red fox in the snow"
+
+@[status.image_saved]
+{GREEN}Guardado {path}{RESET}  semente {image}
+
+@[status.load_time_suffix]
+, carregar {timings:g}s
+
+@[status.vae_tiling_indicator]
+· VAE em mosaico
+
+@[status.generation_summary]
+{DIM}{result} · {result1}x{result2} · {result3} passos{tiled} · gerar {timings}s{load} · total {start:.1f}s{RESET}
+
+@[label.output]
+Saída PNG (predefinição image-<time>.png; -1, -2... são adicionados para -n > 1)
+
+@[label.steps]
+Passos de amostragem (predefinição: a do modelo)
+
+@[label.cfg_scale]
+Escala CFG (predefinição: a do modelo)

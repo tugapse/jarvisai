@@ -230,37 +230,39 @@
    "status": "ok"
   },
   "cli/knowledge.py": {
-   "added": 45,
-   "at": 1796920981.5099626,
+   "added": 0,
+   "at": 1796927042.832742,
    "keys": 45,
    "namespace": "cli.knowledge",
-   "rejected": [],
-   "sha": "f72d5c50c3c206145fad877f6d204b91dc812689a81fd00bd91ef29555422b90",
-   "status": "ok"
-  },
-  "cli/knowledge_view.py": {
-   "added": 38,
-   "at": 1796921117.0416684,
-   "keys": 38,
-   "namespace": "cli.knowledge_view",
-   "rejected": [],
-   "sha": "3d83318e89b678623ebe338e5dcf798538e47a94596e67f145b027aa9d57d173",
-   "status": "ok"
-  },
-  "cli/localize.py": {
-   "added": 0,
-   "at": 1796924785.3604844,
-   "keys": 44,
-   "namespace": "cli.localize",
    "rejected": [
     {
-     "key": "help.files_description",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "key": "help.knowledge_description",
+     "reason": "key already used in the catalog for another text",
      "source": ""
     }
    ],
-   "removed": 1,
-   "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
+   "removed": 0,
+   "sha": "b29c4037babec3dc93b88a21086dfc0e05ebc9cd20ce79dcf9e7ec68cbadb3a6",
+   "status": "ok"
+  },
+  "cli/knowledge_view.py": {
+   "added": 0,
+   "at": 1796927049.131437,
+   "keys": 35,
+   "namespace": "cli.knowledge_view",
+   "rejected": [],
+   "removed": 3,
+   "sha": "3b3b7d7dce44142830c2cc3d8149cc5a2bea091340b05bce4343b227afe6d441",
+   "status": "ok"
+  },
+  "cli/localize.py": {
+   "added": 1,
+   "at": 1796927049.3193414,
+   "keys": 45,
+   "namespace": "cli.localize",
+   "rejected": [],
+   "removed": 0,
+   "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -422,12 +424,13 @@
    "status": "ok"
   },
   "core/images/sprites.py": {
-   "added": 28,
-   "at": 1796921407.3155963,
-   "keys": 28,
+   "added": 0,
+   "at": 1796927597.1959786,
+   "keys": 2,
    "namespace": "core.images.sprites",
    "rejected": [],
-   "sha": "80616ae2f1fe4fce15e1eadaad42b3f2296e57bd6ef2262a45f7ee5632b169ce",
+   "removed": 0,
+   "sha": "a661a3d79da1bcaff8d2a0179a3eb8f2324dbe9b42456af2057470e21ed71641",
    "status": "ok"
   },
   "core/lazy_model.py": {
@@ -843,82 +846,121 @@
    "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "status": "empty"
   },
+  "modules/localize/clike_literals.py": {
+   "added": 2,
+   "at": 1796927051.9574225,
+   "keys": 0,
+   "namespace": "modules.localize.clike_literals",
+   "rejected": [],
+   "removed": 0,
+   "sha": "4b9e9411ad12c330974c4899e4dd875c3c43c7ffcd0d075f2bd1d352b8f50d1c",
+   "status": "ok"
+  },
   "modules/localize/engine.py": {
    "added": 0,
-   "at": 1796925148.744891,
-   "keys": 9,
+   "at": 1796927597.2540157,
+   "keys": 8,
    "namespace": "modules.localize.engine",
    "rejected": [
     {
-     "key": "warn.looks_like_model_prompt",
+     "key": "error.model_call_failed",
      "reason": "key already used in the catalog for another text",
+     "source": ""
+    },
+    {
+     "key": "error.unknown_mode",
+     "reason": "key already used in the catalog for another text",
+     "source": ""
+    },
+    {
+     "key": "warn.looks_like_model_prompt",
+     "reason": "a line starts with '//'",
+     "source": ""
+    },
+    {
+     "key": "warn.text_too_long",
+     "reason": "a line looks like a key",
+     "source": ""
+    },
+    {
+     "key": "help.candidate_line",
+     "reason": "a line starts with '//'",
+     "source": ""
+    },
+    {
+     "key": "help.candidate_usage",
+     "reason": "a line starts with '//'",
      "source": ""
     }
    ],
    "removed": 0,
-   "sha": "0ce8c29ea01bc9b8620b9ce26b253fce353b7217675a44c39a5854f9fda9990c",
+   "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
    "status": "ok"
   },
   "modules/localize/extract.py": {
-   "added": 0,
-   "at": 1796921542.047474,
+   "added": 8,
+   "at": 1796927068.2154088,
    "keys": 0,
    "namespace": "modules.localize.extract",
-   "rejected": [
-    {
-     "key": "error.memory_not_found",
-     "reason": "unknown candidate number 31",
-     "source": ""
-    }
-   ],
-   "sha": "f3ae5920793383b353dcb9f55239e368f87eec86eeac00befe785b1517d4b459",
+   "rejected": [],
+   "removed": 0,
+   "sha": "91d17374b36a60fc0b46822b45efb2f248f6468f58fba11f8c8b267be3bd41e9",
    "status": "ok"
   },
   "modules/localize/inject.py": {
    "added": 0,
-   "at": 1796924815.35031,
+   "at": 1796927140.0491266,
    "keys": 4,
    "namespace": "modules.localize.inject",
    "rejected": [],
-   "removed": 0,
-   "sha": "7b84f82d6a3c021ae95e2ec2e39cce94466c8155f8df83da9e13fa70ea822881",
+   "removed": 1,
+   "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
    "status": "ok"
   },
   "modules/localize/profile.py": {
    "added": 0,
-   "at": 1796925181.543203,
+   "at": 1796927610.8394644,
    "keys": 2,
    "namespace": "modules.localize.profile",
    "rejected": [],
    "removed": 0,
-   "sha": "cbb081619544abfa7a9a5a58e27ab3d691814399b0bc2b1cd69b7bdbae9e527e",
+   "sha": "ff00532852a84d37df6266a36b168464a06e64d8ed36e2306988c6385f6adce7",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
-   "added": 1,
-   "at": 1796921554.6810365,
+   "added": 0,
+   "at": 1796927610.883356,
    "keys": 1,
    "namespace": "modules.localize.prompts",
-   "rejected": [],
-   "sha": "cf91d4985471ceab6d99ebfb152d8e86fadcc24b3697bc9825becfcf28897f25",
+   "rejected": [
+    {
+     "key": "error.prompt_not_found",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "removed": 0,
+   "sha": "9ab4074f65dbd4f93271415b686f9cff2bd10008194e7c65ab5e14a7ab21fe4e",
    "status": "ok"
   },
   "modules/localize/python_literals.py": {
-   "added": 6,
-   "at": 1796921556.5350456,
-   "keys": 6,
+   "added": 0,
+   "at": 1796927612.972839,
+   "keys": 4,
    "namespace": "modules.localize.python_literals",
    "rejected": [],
-   "sha": "c4d22737ec45895fbed58d0a1fd144d932c03729d05bfe9dc14d4ec341f63bd4",
+   "removed": 0,
+   "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
    "status": "ok"
   },
   "modules/localize/translate.py": {
-   "added": 3,
-   "at": 1796921561.5779583,
-   "keys": 3,
+   "added": 0,
+   "at": 1796927630.6774986,
+   "keys": 0,
    "namespace": "modules.localize.translate",
    "rejected": [],
-   "sha": "48e70d8cb8b278a21f573c914c7adb13d833231bd5ada59b2fa540157c527604",
+   "removed": 0,
+   "sha": "3f8e298aa3d039ddbd68701676df9f1a6f8e6e4664d194eb0fd4257f1045113c",
    "status": "ok"
   },
   "modules/server/app.py": {
@@ -1450,6 +1492,12 @@
    "sha": "1707f10f81b58e99713650a4bc3157ed6fe324a844a4a6ba8a39740be7ac760d",
    "status": "ok"
   },
+  "services/progress_eta.py": {
+   "at": 1796927613.9900408,
+   "namespace": "services.progress_eta",
+   "sha": "16342807e7d61c8371b8aa2282df4447f285c2b3b0a801a5cb26ea2f5790eaf3",
+   "status": "adopted"
+  },
   "services/prompt_loader.py": {
    "added": 0,
    "at": 1796921780.613759,
@@ -1584,20 +1632,73 @@
   "agents/terminal_ui.py": [
    "f\"{prefix}\\n{TerminalUI.ACCENT}{TerminalUI.ICON_AGENT} {Color.BOLD}{agent_name}{TerminalUI.RESET} \"\n            f\"{TerminalUI.TEXT}is working on: {TerminalUI.WARN}{message}{TerminalUI.RESET}\""
   ],
+  "core/images/sprites.py": [
+   "\"standing relaxed, breathing in, chest slightly raised\"",
+   "\"standing relaxed, neutral pose\"",
+   "\"standing relaxed, breathing out, shoulders slightly lowered\"",
+   "\"walking, left leg forward, right arm forward\"",
+   "\"walking, legs together, passing pose\"",
+   "\"walking, right leg forward, left arm forward\"",
+   "\"sprinting, body leaning forward, left knee raised high, right leg pushing off behind\"",
+   "\"sprinting, body leaning forward, both feet off the ground, legs spread wide in a long stride\"",
+   "\"sprinting, body leaning forward, right knee raised high, left leg pushing off behind\"",
+   "\"sprinting, body leaning forward, one foot touching the ground under the body\"",
+   "\"holding the same weapon as in the image raised high behind the head, ready to strike\"",
+   "\"swinging the same weapon as in the image down in front of the body, mid-swing\"",
+   "\"thrusting the same weapon as in the image forward at chest height, lunging with the front leg bent\"",
+   "\"pulling the same weapon as in the image back, half-way back to a guard stance\"",
+   "\"crouching low with bent knees, about to jump\"",
+   "\"jumping upward, knees pulled up, arms raised\"",
+   "\"at the top of the jump in mid-air, legs tucked\"",
+   "\"landing, knees bent, one hand down\"",
+   "\"recoiling backwards from a hit, head thrown back\"",
+   "\"stumbling backwards, arms flailing\"",
+   "\"regaining balance, leaning back\"",
+   "\"standing again, hunched and hurt\"",
+   "\"hit hard, falling backwards\"",
+   "\"falling, body tilted far back, feet leaving the ground\"",
+   "\"lying on the back on the ground\"",
+   "\"lying flat and still on the ground\""
+  ],
   "modules/knowledge/builder.py": [
    "\"You are a headless code documentation engine. Output only the requested document.\"",
    "f\"CURRENT SOURCE: {rel} | CURRENT TARGET: {self.config.target_rel(kind, rel)}\\n\"\n                   f\"MANIFEST (only the entries this file refers to):\\n\" + \"\\n\".join(manifest)"
+  ],
+  "modules/localize/clike_literals.py": [
+   "'\"{}\", {lookup}'",
+   "f'format!(\"{{:{spec}}}\", {expr})'"
   ],
   "modules/localize/engine.py": [
    "\"These entries were rejected:\\n\" +\n                    \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                    \"\\nAnswer with ONLY these entries again, corrected, in the same .lang format (the others \"\n                    \"are kept). Leave out those that are not user-facing.\"",
    "\"These translations were rejected:\\n\" +\n                                      \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                                      \"\\n\\nTranslate them again, whole (every line of each value):\\n\" +\n                                      \"\\n\\n\".join(f\"@[{k}]\\n// {v.count(chr(10)) + 1} lines\\n{_as_value(v)}\"\n                                                   for k, v in pending.items())",
    "f\", in {literal.function}()\"",
-   "\"not needed\""
+   "\"not needed\"",
+   "f\"Source file {rel}:\\n```\\n{code}\\n```\""
+  ],
+  "modules/localize/extract.py": [
+   "f\"invalid key {key!r} (use group.name)\"",
+   "f\"unknown candidate number {raw.get('id')!r}\"",
+   "\"empty text\"",
+   "\"no string literal in the file has this text: copy the text exactly, as the user reads it\"",
+   "\"placeholders are only supported for Python sources\"",
+   "\"text not found quoted in the file: copy it exactly\"",
+   "\"key already used in the catalog for another text\"",
+   "\"key used twice for different texts\""
   ],
   "modules/localize/profile.py": [
    "f\"- No placeholders: `{self.accessor('group.key')}`\\n\"\n                f\"- With placeholders: `{self.accessor('group.key', {'name': 'expression'})}`\"",
    "\"group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, \"\n                     \"status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)\"",
    "'t(\"{key}\", {args})'"
+  ],
+  "modules/localize/python_literals.py": [
+   "\"return ...\"",
+   "\"raise ...\""
+  ],
+  "modules/localize/translate.py": [
+   "f\"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}\"",
+   "\"formatting tokens differ\"",
+   "f\"{source.count(chr(10)) + 1} lines became {translation.count(chr(10)) + 1}\"",
+   "f\"uses '{match.group(0)}': write {instead} instead (language notes)\""
   ],
   "modules/server/routers/agent.py": [
    "\": ping\\n\\n\""
@@ -1805,7 +1906,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "f72d5c50c3c206145fad877f6d204b91dc812689a81fd00bd91ef29555422b90",
+   "sha": "b29c4037babec3dc93b88a21086dfc0e05ebc9cd20ce79dcf9e7ec68cbadb3a6",
    "status": "ok"
   },
   "cli/knowledge_view.py": {
@@ -1815,17 +1916,17 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "3d83318e89b678623ebe338e5dcf798538e47a94596e67f145b027aa9d57d173",
+   "sha": "3b3b7d7dce44142830c2cc3d8149cc5a2bea091340b05bce4343b227afe6d441",
    "status": "ok"
   },
   "cli/localize.py": {
-   "applied": 44,
-   "at": 1796924820.1514366,
-   "deterministic": 44,
+   "applied": 45,
+   "at": 1796927149.5244465,
+   "deterministic": 45,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
+   "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -1995,7 +2096,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "80616ae2f1fe4fce15e1eadaad42b3f2296e57bd6ef2262a45f7ee5632b169ce",
+   "sha": "a661a3d79da1bcaff8d2a0179a3eb8f2324dbe9b42456af2057470e21ed71641",
    "status": "ok"
   },
   "core/lazy_model.py": {
@@ -2280,6 +2381,12 @@
    "sha": "40b29a2571a2fc36f1f5c62ecaf6c5898d98c2206e856979762745c728f20e9f",
    "status": "ok"
   },
+  "modules/localize/clike_literals.py": {
+   "applied": 0,
+   "at": 1796927149.5348966,
+   "sha": "4b9e9411ad12c330974c4899e4dd875c3c43c7ffcd0d075f2bd1d352b8f50d1c",
+   "status": "ok"
+  },
   "modules/localize/engine.py": {
    "applied": 10,
    "at": 1796925128.2777882,
@@ -2287,13 +2394,13 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "0ce8c29ea01bc9b8620b9ce26b253fce353b7217675a44c39a5854f9fda9990c",
+   "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
    "status": "ok"
   },
   "modules/localize/extract.py": {
    "applied": 0,
-   "at": 1796924232.5442588,
-   "sha": "f3ae5920793383b353dcb9f55239e368f87eec86eeac00befe785b1517d4b459",
+   "at": 1796927149.5400372,
+   "sha": "91d17374b36a60fc0b46822b45efb2f248f6468f58fba11f8c8b267be3bd41e9",
    "status": "ok"
   },
   "modules/localize/inject.py": {
@@ -2303,7 +2410,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "7b84f82d6a3c021ae95e2ec2e39cce94466c8155f8df83da9e13fa70ea822881",
+   "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
    "status": "ok"
   },
   "modules/localize/profile.py": {
@@ -2313,7 +2420,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "cbb081619544abfa7a9a5a58e27ab3d691814399b0bc2b1cd69b7bdbae9e527e",
+   "sha": "ff00532852a84d37df6266a36b168464a06e64d8ed36e2306988c6385f6adce7",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
@@ -2323,7 +2430,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "cf91d4985471ceab6d99ebfb152d8e86fadcc24b3697bc9825becfcf28897f25",
+   "sha": "9ab4074f65dbd4f93271415b686f9cff2bd10008194e7c65ab5e14a7ab21fe4e",
    "status": "ok"
   },
   "modules/localize/python_literals.py": {
@@ -2333,17 +2440,17 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c4d22737ec45895fbed58d0a1fd144d932c03729d05bfe9dc14d4ec341f63bd4",
+   "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
    "status": "ok"
   },
   "modules/localize/translate.py": {
-   "applied": 3,
-   "at": 1796924235.400466,
-   "deterministic": 3,
+   "applied": 1,
+   "at": 1796927616.0762439,
+   "deterministic": 1,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "48e70d8cb8b278a21f573c914c7adb13d833231bd5ada59b2fa540157c527604",
+   "sha": "3f8e298aa3d039ddbd68701676df9f1a6f8e6e4664d194eb0fd4257f1045113c",
    "status": "ok"
   },
   "modules/server/app.py": {
@@ -2835,8 +2942,472 @@
  },
  "translate": {
   "pt-PT": {
+   "agents.agent": {
+    "at": 1796925390.9279387,
+    "status": "ok"
+   },
+   "agents.agent_io": {
+    "at": 1796925390.9303663,
+    "status": "ok"
+   },
+   "agents.approval_scope": {
+    "at": 1796925390.9304726,
+    "status": "ok"
+   },
+   "agents.chat_ui.app": {
+    "at": 1796927227.2127728,
+    "status": "ok"
+   },
+   "agents.chat_ui.bridge": {
+    "at": 1796927227.2129507,
+    "status": "ok"
+   },
+   "agents.chat_ui.commands": {
+    "at": 1796927533.22024,
+    "status": "ok"
+   },
+   "agents.chat_ui.header": {
+    "at": 1796925436.4328377,
+    "status": "ok"
+   },
+   "agents.chat_ui.oneshot": {
+    "at": 1796925436.433569,
+    "status": "ok"
+   },
+   "agents.chat_ui.renderer": {
+    "at": 1796927227.2141263,
+    "status": "ok"
+   },
+   "agents.chat_ui.session_picker": {
+    "at": 1796927533.216436,
+    "status": "ok"
+   },
+   "agents.chat_ui.transcript": {
+    "at": 1796925458.8948655,
+    "status": "ok"
+   },
+   "agents.response_format": {
+    "at": 1796925458.8950171,
+    "status": "ok"
+   },
+   "agents.session_manager": {
+    "at": 1796925458.8951075,
+    "status": "ok"
+   },
+   "agents.tool_preview": {
+    "at": 1796925474.0665011,
+    "status": "ok"
+   },
+   "chat.chat": {
+    "at": 1796925474.0673406,
+    "status": "ok"
+   },
+   "chat.chat_command_interceptor": {
+    "at": 1796925474.0678713,
+    "status": "ok"
+   },
+   "cli.image": {
+    "at": 1796927533.220459,
+    "status": "ok"
+   },
+   "cli.knowledge": {
+    "at": 1796927533.2207427,
+    "status": "ok"
+   },
+   "cli.knowledge_view": {
+    "at": 1796925569.2849665,
+    "status": "ok"
+   },
+   "cli.localize": {
+    "at": 1796927533.22111,
+    "status": "ok"
+   },
+   "cli.mcp": {
+    "at": 1796925599.8455544,
+    "status": "ok"
+   },
    "cli.memory": {
-    "at": 1796919141.8771162,
+    "at": 1796927533.2199082,
+    "status": "ok"
+   },
+   "cli.models": {
+    "at": 1796927417.7084055,
+    "status": "ok"
+   },
+   "cli.ps": {
+    "at": 1796927417.7091985,
+    "status": "ok"
+   },
+   "cli.server": {
+    "at": 1796927417.7101507,
+    "status": "ok"
+   },
+   "cli.service": {
+    "at": 1796927417.7116716,
+    "status": "ok"
+   },
+   "cli.sessions": {
+    "at": 1796925680.4199643,
+    "status": "ok"
+   },
+   "cli.setup": {
+    "at": 1796927417.7125685,
+    "status": "ok"
+   },
+   "cli.sprite": {
+    "at": 1796927417.7138715,
+    "status": "ok"
+   },
+   "cli.tools": {
+    "at": 1796925731.5307846,
+    "status": "ok"
+   },
+   "cli.voice": {
+    "at": 1796927533.2212968,
+    "status": "ok"
+   },
+   "cli_args": {
+    "at": 1796927533.221491,
+    "status": "ok"
+   },
+   "core.hf_cache": {
+    "at": 1796925745.621679,
+    "status": "ok"
+   },
+   "core.images.image_config": {
+    "at": 1796926895.954069,
+    "status": "ok"
+   },
+   "core.images.sd_cpp_engine": {
+    "at": 1796926895.969627,
+    "status": "ok"
+   },
+   "core.images.sd_worker": {
+    "at": 1796926895.970279,
+    "status": "ok"
+   },
+   "core.images.sprites": {
+    "at": 1796927533.2238705,
+    "status": "ok"
+   },
+   "core.lazy_model": {
+    "at": 1796926919.7542312,
+    "status": "ok"
+   },
+   "core.llms.base_llm": {
+    "at": 1796926919.7550669,
+    "status": "ok"
+   },
+   "core.llms.gemini": {
+    "at": 1796926944.609705,
+    "status": "ok"
+   },
+   "core.llms.gguf_model": {
+    "at": 1796926944.610403,
+    "status": "ok"
+   },
+   "core.llms.hf.hf_engine": {
+    "at": 1796926944.6112053,
+    "status": "ok"
+   },
+   "core.llms.hf.hf_pipeline": {
+    "at": 1796926944.6117153,
+    "status": "ok"
+   },
+   "core.llms.huggingface_model": {
+    "at": 1796926944.6124346,
+    "status": "ok"
+   },
+   "core.llms.jarvis": {
+    "at": 1796926971.503226,
+    "status": "ok"
+   },
+   "core.llms.llm_params_configurator": {
+    "at": 1796926971.5039485,
+    "status": "ok"
+   },
+   "core.llms.ollama_model": {
+    "at": 1796926971.5045607,
+    "status": "ok"
+   },
+   "core.llms.open_ai": {
+    "at": 1796926971.5054128,
+    "status": "ok"
+   },
+   "core.llms.t5_model": {
+    "at": 1796926971.506097,
+    "status": "ok"
+   },
+   "direct": {
+    "at": 1796926971.506693,
+    "status": "ok"
+   },
+   "extras.console": {
+    "at": 1796926993.873965,
+    "status": "ok"
+   },
+   "extras.think_parser": {
+    "at": 1796926993.8746066,
+    "status": "ok"
+   },
+   "extras.thinking_log_manager": {
+    "at": 1796926993.8754387,
+    "status": "ok"
+   },
+   "main": {
+    "at": 1796926993.8760495,
+    "status": "ok"
+   },
+   "model_config_manager": {
+    "at": 1796926993.8765998,
+    "status": "ok"
+   },
+   "modules.base_module": {
+    "at": 1796926993.8771203,
+    "status": "ok"
+   },
+   "modules.knowledge.builder": {
+    "at": 1796926993.8777835,
+    "status": "ok"
+   },
+   "modules.knowledge.json_repair": {
+    "at": 1796926993.8784442,
+    "status": "ok"
+   },
+   "modules.knowledge.knowledge_module": {
+    "at": 1796926993.879039,
+    "status": "ok"
+   },
+   "modules.knowledge.multi": {
+    "at": 1796927014.9104075,
+    "status": "ok"
+   },
+   "modules.knowledge.registry": {
+    "at": 1796927014.9109075,
+    "status": "ok"
+   },
+   "modules.knowledge.schema": {
+    "at": 1796927014.9114633,
+    "status": "ok"
+   },
+   "modules.knowledge.store": {
+    "at": 1796927014.911945,
+    "status": "ok"
+   },
+   "modules.knowledge.sync": {
+    "at": 1796927014.912475,
+    "status": "ok"
+   },
+   "modules.localize.clike_literals": {
+    "at": 1796927088.3812556,
+    "status": "ok"
+   },
+   "modules.localize.engine": {
+    "at": 1796927034.2790601,
+    "status": "ok"
+   },
+   "modules.localize.extract": {
+    "at": 1796927088.381799,
+    "status": "ok"
+   },
+   "modules.localize.inject": {
+    "at": 1796927088.3826272,
+    "status": "ok"
+   },
+   "modules.localize.profile": {
+    "at": 1796927034.2804031,
+    "status": "ok"
+   },
+   "modules.localize.prompts": {
+    "at": 1796927034.281131,
+    "status": "ok"
+   },
+   "modules.localize.python_literals": {
+    "at": 1796927034.2818651,
+    "status": "ok"
+   },
+   "modules.localize.translate": {
+    "at": 1796927034.2824686,
+    "status": "ok"
+   },
+   "modules.server.app": {
+    "at": 1796927034.2830818,
+    "status": "ok"
+   },
+   "modules.server.brain_hub": {
+    "at": 1796927533.224164,
+    "status": "ok"
+   },
+   "modules.server.relay_fallback": {
+    "at": 1796926605.197183,
+    "status": "ok"
+   },
+   "modules.server.routers.agent": {
+    "at": 1796926605.1978076,
+    "status": "ok"
+   },
+   "modules.server.routers.auth": {
+    "at": 1796926605.1983736,
+    "status": "ok"
+   },
+   "modules.server.routers.brain": {
+    "at": 1796926605.1990047,
+    "status": "ok"
+   },
+   "modules.server.routers.embeddings": {
+    "at": 1796926605.1995797,
+    "status": "ok"
+   },
+   "modules.server.routers.images": {
+    "at": 1796926605.200095,
+    "status": "ok"
+   },
+   "modules.server.routers.knowledge": {
+    "at": 1796926646.4074888,
+    "status": "ok"
+   },
+   "modules.server.routers.prompts": {
+    "at": 1796927542.3802536,
+    "status": "ok"
+   },
+   "modules.server.routers.sessions": {
+    "at": 1796926646.4085784,
+    "status": "ok"
+   },
+   "modules.server.schemas": {
+    "at": 1796926646.4091606,
+    "status": "ok"
+   },
+   "modules.server.server_module": {
+    "at": 1796927542.3810284,
+    "status": "ok"
+   },
+   "modules.server.services.agent_runs": {
+    "at": 1796927542.3822968,
+    "status": "ok"
+   },
+   "modules.server.services.attached_sessions": {
+    "at": 1796926690.8153305,
+    "status": "ok"
+   },
+   "modules.server.services.auth": {
+    "at": 1796926690.8159478,
+    "status": "ok"
+   },
+   "modules.server.services.chat": {
+    "at": 1796926710.375465,
+    "status": "ok"
+   },
+   "modules.server.services.frontend": {
+    "at": 1796927542.383319,
+    "status": "ok"
+   },
+   "modules.server.services.knowledge_builds": {
+    "at": 1796926710.3765278,
+    "status": "ok"
+   },
+   "modules.server.services.model_configs": {
+    "at": 1796926733.2073765,
+    "status": "ok"
+   },
+   "modules.server.services.pipelines": {
+    "at": 1796927542.3843207,
+    "status": "ok"
+   },
+   "modules.server.services.prompt_manager": {
+    "at": 1796927542.385227,
+    "status": "ok"
+   },
+   "modules.server.services.session_manager": {
+    "at": 1796927542.3860657,
+    "status": "ok"
+   },
+   "modules.vector_memory.memory_view": {
+    "at": 1796926755.8917418,
+    "status": "ok"
+   },
+   "modules.vector_memory.vector_memory": {
+    "at": 1796926812.2037525,
+    "status": "ok"
+   },
+   "modules.vector_memory.vector_memory_module": {
+    "at": 1796926812.2042687,
+    "status": "ok"
+   },
+   "modules.voice.speech_bridge": {
+    "at": 1796926812.2047672,
+    "status": "ok"
+   },
+   "modules.voice.voice_input": {
+    "at": 1796927257.1767583,
+    "status": "ok"
+   },
+   "program": {
+    "at": 1796927257.1774073,
+    "status": "ok"
+   },
+   "services.amd_gpu": {
+    "at": 1796926812.20641,
+    "status": "ok"
+   },
+   "services.config_helper": {
+    "at": 1796926812.206947,
+    "status": "ok"
+   },
+   "services.engine_manager": {
+    "at": 1796926836.7021766,
+    "status": "ok"
+   },
+   "services.gpu_advisor": {
+    "at": 1796926836.702909,
+    "status": "ok"
+   },
+   "services.module_registry": {
+    "at": 1796926836.7034512,
+    "status": "ok"
+   },
+   "services.process_manager": {
+    "at": 1796926858.6544316,
+    "status": "ok"
+   },
+   "services.remote_server": {
+    "at": 1796926858.6552422,
+    "status": "ok"
+   },
+   "services.server_control": {
+    "at": 1796926858.6557493,
+    "status": "ok"
+   },
+   "services.session_manager": {
+    "at": 1796926858.6562214,
+    "status": "ok"
+   },
+   "stdin_reader": {
+    "at": 1796927257.1779518,
+    "status": "ok"
+   },
+   "system_service": {
+    "at": 1796926858.657197,
+    "status": "ok"
+   },
+   "system_service.base": {
+    "at": 1796926858.6577702,
+    "status": "ok"
+   },
+   "system_service.runner": {
+    "at": 1796926858.6583774,
+    "status": "ok"
+   },
+   "system_service.systemd": {
+    "at": 1796926858.6589658,
+    "status": "ok"
+   },
+   "system_service.windows_task": {
+    "at": 1796926865.0331223,
+    "status": "ok"
+   },
+   "template_sync": {
+    "at": 1796926865.0332623,
     "status": "ok"
    }
   }

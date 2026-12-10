@@ -1,0 +1,23 @@
+@[error.knowledge_module_disabled]
+Módulo de conhecimento desativado (KNOWLEDGE_ENABLED).
+
+@[error.id_required_with_documents]
+É necessário 'id' com 'documents'.
+
+@[error.path_or_documents_required]
+Enviar 'path' ou 'documents'.
+
+@[error.invalid_source]
+Fonte inválida.
+
+@[error.unknown_source]
+Fonte desconhecida '{source_id}'.
+
+@[error.component_not_found]
+'{path}' não se encontra na base de conhecimento.
+
+@[error.project_must_be_absolute]
+o projeto deve ser um caminho absoluto.
+
+@[error.batch_size_exceeded]
+No máximo {BATCH} ficheiros por pedido.

@@ -1,0 +1,29 @@
+@[help.tools]
+Criar ferramentas do agente
+
+@[help.tools_description]
+As ferramentas do utilizador são ficheiros Python em <AI folder>/user/tools/: cada @tool pertence a uma
+ToolCategory. Adicione os nomes das ferramentas à lista de "tools" de um agente num pipeline para as utilizar.
+
+  ai tools create NAME             escrever um esqueleto pronto a carregar
+
+@[help.tools_create_description]
+Escrever um novo esqueleto de ferramenta em user/tools/
+
+@[label.create_tool_name]
+Nome da ferramenta (e ficheiro)
+
+@[status.tool_skeleton_created]
+{GREEN}[+] Esqueleto da ferramenta criado com sucesso em: {file_path}{RESET}
+
+@[status.add_tool_to_pipeline]
+Adicionar '{function_name}' à lista de "tools" de um agente no seu pipeline para o utilizar.
+
+@[error.invalid_tool_name]
+Nome de ferramenta inválido. Utilize caracteres alfanuméricos, espaços ou hífens.
+
+@[error.tool_file_exists]
+Ficheiro da ferramenta já existe: {file_path}
+
+@[error.failed_to_create_tool_file]
+Falha ao criar o ficheiro da ferramenta: {e}

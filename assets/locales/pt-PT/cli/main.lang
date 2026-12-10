@@ -1,18 +1,15 @@
-// Ajuda do comando
 @[help.usage_hint]
 ai COMMAND --help para cada comando
 
 @[help.epilog]
 As opções antigas como --agent ou --server ainda funcionam.
 
-// Grupos de argumentos
 @[group.general]
 GERAL
 
 @[group.commands]
 COMANDOS
 
-// Opções da CLI
 @[options.help]
 Mostrar esta ajuda (ai COMMAND --help para um comando)
 
@@ -22,7 +19,6 @@ Mostrar a versão
 @[options.show_logo]
 Mostrar o banner do JARVIS
 
-// Versão e avisos
 @[version.format]
 JARVIS Versão {version}
 

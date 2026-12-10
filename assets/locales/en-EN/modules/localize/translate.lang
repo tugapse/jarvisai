@@ -1,8 +1,0 @@
-@[error.placeholders_differ]
-placeholders differ: {src_fields} -> {tr_fields}
-
-@[error.formatting_tokens_differ]
-formatting tokens differ
-
-@[error.line_count_mismatch]
-{source} lines became {translation}

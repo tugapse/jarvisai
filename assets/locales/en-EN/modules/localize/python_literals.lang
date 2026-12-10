@@ -9,9 +9,3 @@ no source
 
 @[error.no_text]
 no text
-
-@[error.return_statement]
-return ...
-
-@[error.raise_statement]
-raise ...

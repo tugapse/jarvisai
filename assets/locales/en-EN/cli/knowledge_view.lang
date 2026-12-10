@@ -45,15 +45,6 @@ and remove {removed}
 {head}
   {GREEN}y{RESET} build   {RED}n{RESET} cancel
 
-@[status.eta_files_session]
-· ETA {eta:.1f}m · session {eta1:.1f}m
-
-@[status.progress_time_left]
-· ~{left:.0f}m left
-
-@[status.progress_less_than_one_minute]
-· <1m left
-
 @[status.interrupted]
 ✗ Interrupted
 

@@ -229,7 +229,7 @@ def run_command(prog, args, directory_manager) -> None:
         func.error(str(e))
         sys.exit(2)
     if report.get("pruned"):
-        func.out(f"Forgotten (no longer in the profile): {', '.join(report['pruned'])}")
+        func.out(_t("help.files_help", report=', '.join(report['pruned'])))
     results = report["results"]
     failed = [r for r in results if r.get("status") == "error"]
     if not results:

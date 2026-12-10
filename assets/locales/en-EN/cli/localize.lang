@@ -138,3 +138,6 @@ Nothing to do.
 
 @[status.dry_run_note]
 (dry run: nothing written)
+
+@[help.files_help]
+Forgotten (no longer in the profile): {report}

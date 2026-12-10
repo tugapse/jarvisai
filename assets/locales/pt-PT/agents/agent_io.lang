@@ -1,0 +1,2 @@
+@[status.tool_call]
+Executar ferramenta: {event} com parâmetros: {event1}

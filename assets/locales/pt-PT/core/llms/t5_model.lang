@@ -1,0 +1,56 @@
+@[error.gated_model_access_required]
+Para utilizar '{model_name}', é necessário:
+
+@[error.gated_model_access_required_url]
+1. Solicitar acesso no Hugging Face: {url}
+
+@[error.gated_model_access_required_instruction_1]
+2. Iniciar sessão no Hugging Face a partir do terminal: `huggingface-cli login`
+
+@[error.gated_model_access_required_instruction_2]
+(Obter o seu token em: https://huggingface.co/settings/tokens)
+
+@[error.gated_model_not_found]
+Modelo '{model_name}' não encontrado no Hugging Face Hub. Verifique a ortografia.
+
+@[error.network_download_failed]
+Não foi possível descarregar os ficheiros do modelo para '{model_name}'. Verifique a rede, espaço em disco ou configurações de proxy. Detalhes: {e}
+
+@[error.model_initialization_critical]
+ERRO CRÍTICO: Falha na inicialização do modelo para {model_name}: {e}
+
+@[error.quantization_config_error]
+ERRO: Não foi possível criar BitsAndBytesConfig para quantização de {quantization_bits}-bit: {e}
+
+@[status.model_loading_failed]
+Falha ao carregar o modelo durante a inicialização. Verifique os registos para detalhes.
+
+@[warn.generation_interrupted]
+INFO: Ctrl+C detetado. Parar geração T5Model...
+
+@[error.generation_unexpected_error]
+ERRO CRÍTICO: Ocorreu um erro inesperado durante a geração T5Model: {e}
+
+@[error.generation_failed]
+falha na geração: {e}
+
+@[label.system]
+Sistema
+
+@[label.user]
+Utilizador
+
+@[label.assistant]
+Jarvis Ai
+
+@[prompt.system_prefix]
+Sistema: {system_prompt}
+
+@[error.model_not_loaded]
+Modelo não carregado.
+
+@[status.model_pulled_success]
+Modelo {model_name} 'descarregado' (descarregado/carregado) com sucesso.
+
+@[error.model_pulling_failed]
+Erro ao 'descarregar' o modelo {model_name}: {e}
