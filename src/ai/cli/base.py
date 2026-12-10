@@ -14,7 +14,7 @@ DEFAULTS = {
     "no_out": False, "no_think_anim": False, "debug_console": False,
 }
 
-def _t(key: str, **kwargs: object) -> str:
+def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"cli.base.{key}", **kwargs)
 
 

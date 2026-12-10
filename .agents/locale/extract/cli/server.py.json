@@ -1,7 +1,7 @@
 {
  "file": "cli/server.py",
  "namespace": "cli.server",
- "sha": "7a2d40673150c9db39ce47893d0133dad5fcf6dadeedfb67f2f120051e960692",
+ "sha": "1861262f55823e6966f279f8cde88c84a2bfb8cfdde15a69d7307ab617dc5c0d",
  "strings": [
   {
    "key": "help.description",

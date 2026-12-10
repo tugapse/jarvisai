@@ -1,12 +1,13 @@
 {
  "file": "direct.py",
  "namespace": "direct",
- "sha": "2678e3bc3f04e7d39d55dcb8891e4028cfe493ed4740efbe1d7b0afc6d714663",
+ "sha": "f3958ad4c82a1ea12cb82792abd4efe6aecf6a1afc4c7a7204a8e8b2763d3861",
  "strings": [
   {
    "key": "help.thinking_prefix",
    "text": "Processing request",
    "source": "\"Processing request\""
   }
- ]
+ ],
+ "injected": true
 }

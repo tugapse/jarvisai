@@ -1,7 +1,7 @@
 {
  "file": "agents/tool_preview.py",
  "namespace": "agents.tool_preview",
- "sha": "90876a5a2124f8b62a2ba8764d07700759b62f33bf5da63ab2960bbbabc0e91f",
+ "sha": "a7a825ba27b5c61c7249acb36610932c7741919dac90880d97648484cce5972d",
  "strings": [
   {
    "key": "status.more_lines",
@@ -60,5 +60,6 @@
    },
    "lead": "  "
   }
- ]
+ ],
+ "injected": true
 }

@@ -4,7 +4,7 @@ from ai.entities.model_enums import ModelType
 from ai.services.locale_service import LocaleService
 
 
-def _t(key: str, **kwargs: object) -> str:
+def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"cli.models.{key}", **kwargs)
 
 

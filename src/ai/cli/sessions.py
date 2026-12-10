@@ -4,7 +4,7 @@ from ai.cli.base import SUPPRESS, add_actions, add_command
 from ai.services.locale_service import LocaleService
 
 
-def _t(key: str, **kwargs: object) -> str:
+def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"cli.sessions.{key}", **kwargs)
 
 

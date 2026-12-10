@@ -6,6 +6,12 @@ import argparse
 from ai.entities.model_enums import ModelType
 import ai.functions as func 
 from ai.color import Color, format_text 
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"model_config_manager.{key}", **kwargs)
+
 
 class ModelConfigManager:
     """
@@ -39,7 +45,7 @@ class ModelConfigManager:
         }
         generator = generators.get(model_type)
         if generator is None:
-            raise ValueError(f"No config template for model type '{model_type.value}'.")
+            raise ValueError(_t("error.no_config_template", value1=model_type.value))
         return generator(model_name)
 
     @staticmethod
@@ -122,7 +128,7 @@ class ModelConfigManager:
         """
         if not os.path.exists(filepath):
             func.debug(f"ERROR: Model configuration file '{filepath}' not found.")
-            raise FileNotFoundError(f"Model configuration file '{filepath}' not found.")
+            raise FileNotFoundError(_t("error.file_not_found", filepath=filepath))
 
         try:
             with open(filepath, 'r') as f:
@@ -130,7 +136,7 @@ class ModelConfigManager:
             return model_config
         except json.JSONDecodeError as e:
             func.debug(f"ERROR: Invalid JSON in '{filepath}'. Please check its format. Error: {e}")
-            raise json.JSONDecodeError(f"Invalid JSON in '{filepath}'", e.doc, e.pos)
+            raise json.JSONDecodeError(_t("error.invalid_json", filepath=filepath), e.doc, e.pos)
         except Exception as e:
             func.debug(f"ERROR: Failed to load model config from {filepath}: {e}")
             raise e
@@ -147,9 +153,9 @@ class ModelConfigManager:
         try:
             with open(filepath, 'w') as f:
                 json.dump(config, f, indent=2)
-            print(f"INFO: Saved model config to {filepath}")
+            print(_t("status.config_saved", filepath=filepath))
         except Exception as e:
-            print(f"ERROR: Failed to save model config to {filepath}: {e}")
+            print(_t("error.save_failed", filepath=filepath, e=e))
             raise e
     
     @staticmethod

@@ -15,6 +15,11 @@ from typing import Any, Callable, Dict, Optional
 
 from ai.agents.agent_io import AgentEvent, AgentEventType, AgentIO, PERMISSION_NO
 from ai.agents.chat_ui.renderer import LiveState, TranscriptFormatter, summarize_params
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.bridge.{key}", **kwargs)
 
 
 class ChatIO(AgentIO):
@@ -111,7 +116,7 @@ class ChatIO(AgentIO):
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
         if self.permission_handler is None or self.loop is None or self.state.cancelling:
             return PERMISSION_NO
-        self.state.phase = "waiting for permission"
+        self.state.phase = _t("status.waiting_for_permission")
         self.state.tool = ""
         self._drain_output()
         future = asyncio.run_coroutine_threadsafe(self.permission_handler(tool, params), self.loop)

@@ -1,7 +1,7 @@
 {
  "file": "agents/agent_io.py",
  "namespace": "agents.agent_io",
- "sha": "148215755434012af791ce21ffde8b1afc96c0fdd9a43d5b3eb96a1bbbc381a7",
+ "sha": "1478bef555041afed1f2f83add5f87cfa845b3c52abf1cac5eab4eb8cc8392b6",
  "strings": [
   {
    "key": "status.tool_call",
@@ -12,5 +12,6 @@
     "event1": "event.data.get('params')"
    }
   }
- ]
+ ],
+ "injected": true
 }

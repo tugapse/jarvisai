@@ -1,7 +1,7 @@
 {
  "file": "main.py",
  "namespace": "main",
- "sha": "8d0995e77a31e7ba0998708c8e0ac118d1f0f21d7e7b8c253f0a596a9a404d75",
+ "sha": "224e811a6d392e3764e8241310db385b29dfc282c2f7dcf5b58b103eaf35067f",
  "strings": [
   {
    "key": "error.project_version_not_found",
@@ -74,5 +74,6 @@
     "RESET": "Color.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

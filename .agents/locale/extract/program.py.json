@@ -1,7 +1,7 @@
 {
  "file": "program.py",
  "namespace": "program",
- "sha": "4a7e0a9ce2b8cc38a434597b1d6e8ed613f0fae643e0bb7d92cf8b1c8cad3920",
+ "sha": "b1e7a080480157e5d55931717d0816609106c3335e22ac91b1b4524910a95ff2",
  "strings": [
   {
    "key": "error.llm_not_initialized",
@@ -75,5 +75,6 @@
    "text": "chat · /agent runs a task",
    "source": "\"chat · /agent runs a task\""
   }
- ]
+ ],
+ "injected": true
 }

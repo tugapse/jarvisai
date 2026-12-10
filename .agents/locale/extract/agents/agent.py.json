@@ -1,7 +1,7 @@
 {
  "file": "agents/agent.py",
  "namespace": "agents.agent",
- "sha": "5b5902376e2ce64a548c912e14e493251665698bee146220e04d7fd64e55c815",
+ "sha": "6b487b5cf0637891dc4c521fc768c015b910b6b333f4067432597cb44a546fc0",
  "strings": [
   {
    "key": "error.pipeline_not_found",
@@ -47,5 +47,6 @@
    "text": "Failed to load agent pipeline configuration.",
    "source": "\"Failed to load agent pipeline configuration.\""
   }
- ]
+ ],
+ "injected": true
 }

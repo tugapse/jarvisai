@@ -1,7 +1,7 @@
 {
  "file": "cli/service.py",
  "namespace": "cli.service",
- "sha": "f2cba1c777265a0cee8aac111ae5cacedebacf3530a1ddbe266edba5cff45fb3",
+ "sha": "c4787d932c9bfee5d55677b8a5976bd95a986cd85e2d976578dfd8fb498f0f35",
  "strings": [
   {
    "key": "help.service_run",

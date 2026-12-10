@@ -1,7 +1,7 @@
 {
  "file": "template_sync.py",
  "namespace": "template_sync",
- "sha": "a8ceb40d980c98e65fb791476e0a3bbcc2b01f7a51a586c38e2b267ff3875213",
+ "sha": "75450ca98cce5a6dbe3480f9c4f712ab807b0f8e6c4fbe47f3365e82b3adb544",
  "strings": [
   {
    "key": "error.update_failed",
@@ -32,5 +32,6 @@
     "backup_root": "backup_root"
    }
   }
- ]
+ ],
+ "injected": true
 }

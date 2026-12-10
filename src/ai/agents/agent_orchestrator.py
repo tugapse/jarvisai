@@ -141,7 +141,7 @@ class AgentOrchestrator(Events):
         self.session_id = None
 
     @staticmethod
-    def _t(key: str, **kwargs: object) -> str:
+    def _t(key: str, /, **kwargs: object) -> str:
         return LocaleService.get_instance().get(f"orchestrator.{key}", **kwargs)
 
     def emit(self, event_type: AgentEventType, agent: Optional[str] = None, text: str = "", **data):

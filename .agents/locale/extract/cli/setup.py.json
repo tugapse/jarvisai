@@ -1,7 +1,7 @@
 {
  "file": "cli/setup.py",
  "namespace": "cli.setup",
- "sha": "89d2bed37f23134c4ebd4b2366f945281a393a65e59f3699fa5652bc07d1dea1",
+ "sha": "33b9863bfe6eda96b455bfda44ef4a3ce588979d67db5fb60d9b79c12f925435",
  "strings": [
   {
    "key": "help.install_description",

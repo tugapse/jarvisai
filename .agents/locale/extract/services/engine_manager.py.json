@@ -1,7 +1,7 @@
 {
  "file": "services/engine_manager.py",
  "namespace": "services.engine_manager",
- "sha": "56d7e709c3c7eebcc9e1236f5c8300d22dacdf8b57a6b68ec33317b62b3ebd00",
+ "sha": "b72748b735719270cb5350771a826665a3e056dca0384f84a5e760d2bc7ea99c",
  "strings": [
   {
    "key": "error.config_file_not_found",
@@ -89,5 +89,6 @@
    "text": "Invalid model configuration: missing 'gguf_filename'.",
    "source": "\"Invalid model configuration: missing 'gguf_filename'.\""
   }
- ]
+ ],
+ "injected": true
 }

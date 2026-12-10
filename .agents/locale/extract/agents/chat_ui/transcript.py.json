@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/transcript.py",
  "namespace": "agents.chat_ui.transcript",
- "sha": "1ba1e4e676674d32ea94658feddd11a7b52fb1a05c14acf2a7b2d0864cdce80f",
+ "sha": "704f00ffe874d1a0f8637f3028de45274148d15356b7d4fbe5b1d371f92f46cc",
  "strings": [
   {
    "key": "status.more_lines_below",
@@ -14,5 +14,6 @@
    "lead": " ",
    "trail": " "
   }
- ]
+ ],
+ "injected": true
 }

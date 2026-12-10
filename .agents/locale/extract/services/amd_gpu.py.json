@@ -1,7 +1,7 @@
 {
  "file": "services/amd_gpu.py",
  "namespace": "services.amd_gpu",
- "sha": "91d94f568b72df4654b0326da21e89ee973d59caa3ea9d962a61624ef5c49f63",
+ "sha": "66d7defe071072ff889bf80c3858694a1f1eb8927bb893afc5fdb056a37240fe",
  "strings": [
   {
    "key": "help.list",
@@ -12,5 +12,6 @@
     "LowPart": "luid.LowPart"
    }
   }
- ]
+ ],
+ "injected": true
 }

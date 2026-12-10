@@ -1,7 +1,7 @@
 {
  "file": "services/server_control.py",
  "namespace": "services.server_control",
- "sha": "25ba30a17ab2cdcc13c00518ebf67fdc03dec14982db78ce3d275d46e825a22a",
+ "sha": "5f1602ba4cefd44c0ad53d271ef9f0de1ad5e7738c8a12fc617fb31783b47975",
  "strings": [
   {
    "key": "error.no_server_running",
@@ -66,5 +66,6 @@
     "ON_BUSY": "ON_BUSY"
    }
   }
- ]
+ ],
+ "injected": true
 }

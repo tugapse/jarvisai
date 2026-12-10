@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/oneshot.py",
  "namespace": "agents.chat_ui.oneshot",
- "sha": "c490f916db0e09f4ad11a962b85dbecc39485a0c6f5bfea5eb2c641ac063154d",
+ "sha": "61d35089bed5b0fc703739ba488fdbfd6b56d209796d34dbe95372d0deb516b9",
  "strings": [
   {
    "key": "status.auto_reply_message",
@@ -69,5 +69,6 @@
     "RESET": "R.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

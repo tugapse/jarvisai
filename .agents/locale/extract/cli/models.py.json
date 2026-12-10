@@ -1,7 +1,7 @@
 {
  "file": "cli/models.py",
  "namespace": "cli.models",
- "sha": "0cf957cec1876eda20faa6ade6d0c6efb4336222d688762e5d7d3e250c58100a",
+ "sha": "a19a8c2848b513b4f436eb05287c9639b509ca3ef1e7456d33676599d8daffde",
  "strings": [
   {
    "key": "help.models_list",

@@ -1,7 +1,7 @@
 {
  "file": "model_config_manager.py",
  "namespace": "model_config_manager",
- "sha": "73b732dcd10f5cea4b931bc9e75a71a5a01c5379d24f080a19ef8502479588b2",
+ "sha": "8fd711220dd34797867cba2a158227521815cd62028ec94665640e05f7be06bb",
  "strings": [
   {
    "key": "error.no_config_template",
@@ -44,5 +44,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -13,6 +13,12 @@ from ai.core.llms.base_llm import ModelParams, BaseModel
 from ai.services.process_manager import ProcessManager
 from ai.core.llms.load_errors import GpuMemoryError
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.engine_manager.{key}", **kwargs)
+
 
 class EngineManager:
     """
@@ -152,7 +158,7 @@ class EngineManager:
             Exception: For other I/O or reading errors.
         """
         if not os.path.exists(filepath):
-            func.error(f"Model configuration file '{filepath}' not found.", level="ERROR") 
+            func.error(_t("error.config_file_not_found", filepath=filepath), level="ERROR") 
             raise FileNotFoundError(f"Model configuration file '{filepath}' not found.")
 
         try:
@@ -161,10 +167,10 @@ class EngineManager:
             func.log(f"Loaded model config from {filepath}") 
             return model_config
         except json.JSONDecodeError as e:
-            func.error(f"Invalid JSON in '{filepath}'. Please check its format. Error: {e}", level="ERROR") 
-            raise json.JSONDecodeError(f"Invalid JSON in '{filepath}'", e.doc, e.pos)
+            func.error(_t("error.invalid_json", filepath=filepath, e=e), level="ERROR") 
+            raise json.JSONDecodeError(_t("error.invalid_json_format", filepath=filepath), e.doc, e.pos)
         except Exception as e:
-            func.error(f"Failed to load model config from {filepath}: {e}", level="ERROR") 
+            func.error(_t("error.load_config_failed", filepath=filepath, e=e), level="ERROR") 
             raise e
 
     @staticmethod
@@ -184,7 +190,7 @@ class EngineManager:
                 json.dump(config, f, indent=2)
             func.log(f"Saved model config to {filepath}") 
         except Exception as e:
-            func.error(f"Failed to save model config to {filepath}: {e}", level="ERROR") 
+            func.error(_t("error.save_config_failed", filepath=filepath, e=e), level="ERROR") 
             raise e
 
     @staticmethod
@@ -216,7 +222,7 @@ class EngineManager:
 
         if not model_name or not model_type_str:
             func.log("'model_name' or 'model_type' missing in model configuration. Cannot load model.", level="ERROR") 
-            raise ValueError("Invalid model configuration: missing 'model_name' or 'model_type'.")
+            raise ValueError(_t("error.config_missing_fields"))
 
         try:
             model_type = ModelType(model_type_str)
@@ -228,11 +234,10 @@ class EngineManager:
         if not EngineManager.is_engine_installed(model_type, model_name):
             from ai.color import Color
             message = (
-                f"The engine for {Color.YELLOW}{model_type.value}{Color.RESET} is not installed.\n"
-                f"Run '{Color.CYAN}ai install{Color.RESET}' to configure it."
+                _t("warn.engine_not_installed", YELLOW=Color.YELLOW, value1=model_type.value, RESET=Color.RESET, CYAN=Color.CYAN)
             )
             func.error(message, level="ERROR")
-            raise ValueError(f"engine not installed: {model_type.value}")
+            raise ValueError(_t("error.engine_not_installed", value1=model_type.value))
 
         func.log(f"Selected model: {model_name} (Type: {model_type.value})") 
         quantization_bits = model_properties.get("quantization_bits", 0)
@@ -273,7 +278,7 @@ class EngineManager:
         except GpuMemoryError:
             raise  # not a failure of this config: the caller offers alternatives
         except Exception as e:
-            func.error(f"Failed to instantiate model '{model_name}': {e}", level="ERROR")
+            func.error(_t("error.model_instantiation_failed", model_name=model_name, e=e), level="ERROR")
             raise e
 
         ProcessManager.set_state("model", model_name)
@@ -374,7 +379,7 @@ class EngineManager:
 
         if not gguf_filename:
             func.log("'gguf_filename' is required for 'gguf' model_type in model properties.", level="ERROR") 
-            raise ValueError("Invalid model configuration: missing 'gguf_filename'.")
+            raise ValueError(_t("error.gguf_filename_missing"))
         from ai.core.llms.gguf_model import GGUFImageLLM
         llm_instance = GGUFImageLLM(
             model_name=model_name,

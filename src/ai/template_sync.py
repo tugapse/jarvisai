@@ -21,6 +21,12 @@ import os
 import shutil
 import time
 from typing import Callable, Dict, Iterable, List, Optional
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"template_sync.{key}", **kwargs)
+
 
 MANIFEST_NAME = ".templates.json"
 BACKUP_DIR = "backup"
@@ -97,7 +103,7 @@ def sync_system_templates(src_root: str, dst_root: str,
             shutil.copy2(src, dst)
             changed = True
         except OSError as e:
-            logger.error(f"Could not update {dst}: {e}")
+            logger.error(_t("error.update_failed", dst=dst, e=e))
             if rel in manifest:
                 new_manifest[rel] = manifest[rel]
             else:
@@ -109,10 +115,8 @@ def sync_system_templates(src_root: str, dst_root: str,
             with open(manifest_path, "w", encoding="utf-8") as f:
                 json.dump(new_manifest, f, indent=2, sort_keys=True)
         except OSError as e:
-            logger.error(f"Could not write {manifest_path}: {e}")
+            logger.error(_t("error.manifest_write_failed", manifest_path=manifest_path, e=e))
 
     if backed_up:
-        logger.warning(f"Updated {len(backed_up)} file(s) you had edited in {dst_root}: "
-                       f"{', '.join(backed_up)}. Old copies are in {backup_root}. "
-                       f"Put your changes in user/ instead (it's looked up first).")
+        logger.warning(_t("warn.user_edited_files_backed_up", backed_up=len(backed_up), dst_root=dst_root, backed_up1=', '.join(backed_up), backup_root=backup_root))
     return backed_up

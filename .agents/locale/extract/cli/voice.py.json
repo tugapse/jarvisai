@@ -1,7 +1,7 @@
 {
  "file": "cli/voice.py",
  "namespace": "cli.voice",
- "sha": "d4ce11e5ac26aab030056571553f2f228ae64a43acbb3a70fdeef88f3bd02b42",
+ "sha": "ba79ed21b75fbdb6804a381506b1695a6808e22d79494733fd72af31dadfc1a8",
  "strings": [
   {
    "key": "help.voice_talk_to_jarvis",

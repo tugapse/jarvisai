@@ -1,7 +1,7 @@
 {
  "file": "services/config_helper.py",
  "namespace": "services.config_helper",
- "sha": "1b88357128abfe9636fda9d82139e70151bf4580113e088e3d80f9f60c32e829",
+ "sha": "11fb0b36857a1181c60d8b5ac4b117115361ff00badadfefc3363d038955cdf4",
  "strings": [
   {
    "key": "error.system_prompt_not_found",
@@ -20,5 +20,6 @@
     "filepath": "filepath"
    }
   }
- ]
+ ],
+ "injected": true
 }

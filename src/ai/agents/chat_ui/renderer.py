@@ -17,6 +17,12 @@ from typing import Any, Dict, Optional, Tuple
 
 from ai.agents.agent_io import AgentEvent, AgentEventType
 from ai.agents.terminal_ui import TerminalUI
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.renderer.{key}", **kwargs)
+
 
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -157,7 +163,7 @@ def summarize_result(result: Any) -> Tuple[bool, str]:
         detail = (result.get("error") or result.get("message") or _key_error_line(result.get("stderr"))
                   or result.get("result") or result.get("stdout") or "")
         if not detail and result.get("returncode") not in (None, 0):
-            detail = f"exit code {result['returncode']}"
+            detail = _t("error.exit_code", result=result['returncode'])
         return False, f"{status}" + (f" · {_truncate(detail, MAX_RESULT_LEN)}" if detail else "")
 
     payload = None
@@ -253,7 +259,7 @@ def render_event(event: AgentEvent) -> Optional[str]:
             return None
         return f"    {GREY}{ELBOW}{RESET}  {GREY if ok else RED}{summary}{RESET}"
     if t == AgentEventType.INFO:
-        if event.text == "Pipeline execution finished.":
+        if event.text == _t("status.pipeline_finished"):
             return None  # the turn summary covers this
         return f"{GREY}  · {event.text}{RESET}"
     if t == AgentEventType.ERROR:
@@ -334,15 +340,15 @@ class TranscriptFormatter:
 
 def render_turn_summary(reason: str, state: LiveState, width: Optional[int] = None) -> str:
     """A rule that closes the turn: everything above it is the past."""
-    stats = f"{format_duration(state.elapsed())} · {state.turn_steps} step{'s' if state.turn_steps != 1 else ''} · {format_tokens(state.turn_tokens)} tokens"
+    stats = _t("status.turn_summary_stats", state=format_duration(state.elapsed()), turn_steps=state.turn_steps, state1='s' if state.turn_steps != 1 else '', state2=format_tokens(state.turn_tokens))
     labels = {
-        "cancelled": (RED, "✗ Interrupted"),
-        "awaiting_user": (CYAN, "? Waiting for your reply"),
-        "error": (RED, "✗ Turn ended with an error"),
-        "api_error": (RED, "✗ Model API unavailable"),
-        "max_iterations": (RED, "✗ Iteration budget exhausted"),
+        "cancelled": (RED, _t("error.interrupted")),
+        "awaiting_user": (CYAN, _t("status.waiting_for_reply")),
+        "error": (RED, _t("error.turn_ended_with_error")),
+        "api_error": (RED, _t("error.model_api_unavailable")),
+        "max_iterations": (RED, _t("error.iteration_budget_exhausted")),
     }
-    color, label = labels.get(reason, (GREEN, "✓ Done in"))
+    color, label = labels.get(reason, (GREEN, _t("status.turn_summary_done")))
     sep = " " if label.endswith(" in") else " · "
     text = f" {color}{label}{RESET}{GREY}{sep}{stats} "
     width = min((width or terminal_width()) - 1, 100)
@@ -372,7 +378,7 @@ def render_banner(model: str, pipeline: str, session_id: str, cwd: str, width: O
     if cwd.startswith(home):
         cwd = "~" + cwd[len(home):]
     inner = min((width or terminal_width()) - 2, 76) - 2
-    title = f" {TerminalUI.PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}agent{RESET} "
+    title = (" " + _t("help.jarvis_agent_title", PRIMARY=TerminalUI.PRIMARY, RESET=RESET, BOLD=BOLD, GREY=GREY) + " ")
     rows = [
         "",
         f"  {GREY}model    {RESET} {model}",
@@ -385,7 +391,7 @@ def render_banner(model: str, pipeline: str, session_id: str, cwd: str, width: O
     if inner >= 52:
         rows = [row + " " * max(0, inner - visible_len(row) - ROBOT_WIDTH - 3) + art + "   "
                 for row, art in zip(rows, _robot_rows())]
-    hint = f"  {GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}"
+    hint = ("  " + _t("help.banner_hint", GREY=GREY, RESET=RESET))
     return "\n".join([render_card(title, rows, inner), hint])
 
 
@@ -409,46 +415,46 @@ def render_live_line(state: LiveState, frame: int) -> str:
         return ""
     spinner = SPINNER_FRAMES[frame % len(SPINNER_FRAMES)]
     if state.cancelling:
-        label = "Interrupting…"
+        label = _t("status.interrupting")
     else:
         agent = state.agent or "agent"
         label = f"{agent} {state.phase or 'working'}…"
     details = [format_duration(state.elapsed())]
     if state.max_iterations:
-        details.append(f"step {state.iteration}/{state.max_iterations}")
+        details.append(_t("status.iteration_progress", iteration=state.iteration, max_iterations=state.max_iterations))
     if state.tokens:
         details.append(f"{format_tokens(state.tokens)} tok")
-    details.append("esc to interrupt")
+    details.append(_t("status.interrupt_prompt"))
     sub = []
     if state.task and not state.cancelling:
         sub.append(f"  {GREY}{ELBOW}  {_truncate(state.task, 90)}{RESET}")
     if state.tool and not state.cancelling:
         sub.append(f"  {GREY}   {GREEN}{BULLET}{RESET} {GREY}{_truncate(state.tool, 86)}{RESET}")
     task = "".join("\n" + line for line in sub)
-    queued = f"\n  {GREY}queued: {_truncate(state.queued[0], 80)}{' (+' + str(len(state.queued) - 1) + ')' if len(state.queued) > 1 else ''}{RESET}" if state.queued else ""
+    queued = ("\n  " + _t("status.queued_items", GREY=GREY, state=_truncate(state.queued[0], 80), state1=' (+' + str(len(state.queued) - 1) + ')' if len(state.queued) > 1 else '', RESET=RESET)) if state.queued else ""
     return f"\n{TerminalUI.PRIMARY}{spinner} {label}{RESET} {GREY}({' · '.join(details)}){RESET}{task}{queued}"
 
 
 def render_status_bar(model: str, session_id: str, pipeline: str, state: LiveState, hint: str = "") -> str:
-    parts = [model or "no model", f"session {session_id[:8]}", pipeline]
+    parts = [model or _t("status.no_model_selected"), f"session {session_id[:8]}", pipeline]
     if state.context_pressure is not None:
         parts.append(f"ctx {min(state.context_pressure, 9.99):.0%}")
     left = " · ".join(parts)
-    right = hint or "/help · ctrl+j newline · ctrl+c exit"
+    right = hint or _t("help.status_bar_hint")
     return f"{GREY} {left}   {DIM}{right}{RESET}"
 
 
 def render_transcript(entries, session_id: str, request: str = "") -> str:
     """Recent conversation shown when a chat opens on an existing session."""
-    lines = [f"\n{GREY}── resumed session {session_id[:8]}{(' · ' + _truncate(request, 60)) if request else ''} ──{RESET}"]
+    lines = [("\n" + _t("status.resumed_session_header", GREY=GREY, session_id=session_id[:8], request=(' · ' + _truncate(request, 60)) if request else '', RESET=RESET))]
     if not entries:
-        lines.append(f"{GREY}  (no messages to show){RESET}")
+        lines.append(_t("status.no_messages_in_history", GREY=GREY, RESET=RESET))
     for entry in entries:
         if entry.get("role") == "user":
             lines.append(render_user_message(entry.get("text", "")))
         else:
             lines.append(render_message(str(entry.get("text", ""))))
-    lines.append(f"\n{GREY}── end of history ──{RESET}")
+    lines.append(("\n" + _t("status.end_of_history", GREY=GREY, RESET=RESET)))
     return "\n".join(lines)
 
 
@@ -459,8 +465,8 @@ def render_permission(tool: str, params: Dict[str, Any], keys: bool = True) -> s
     subject, body = request_summary(tool, params)
     head = f"\n{TerminalUI.WARN}?{RESET} {BOLD}{tool}{RESET}" + (f"  {subject}" if subject else "")
     scope = always_scope(tool, params)
-    always = f"   {GREEN}a{RESET} always {GREY}({_display_path(scope)}){RESET}" if scope else ""
-    choices = f"  {GREEN}y{RESET} allow{always}   {RED}n{RESET} deny" + (f" {GREY}(esc){RESET}" if keys else "")
+    always = ("   " + _t("permission.always_allowed_label", GREEN=GREEN, RESET=RESET, GREY=GREY, scope=_display_path(scope))) if scope else ""
+    choices = ("  " + _t("permission.allow_deny_choices", GREEN=GREEN, RESET=RESET, always=always, RED=RED, keys=f" {GREY}(esc){RESET}" if keys else ""))
     return "\n".join([head, *body, choices])
 
 
@@ -470,10 +476,10 @@ def permission_choices(tool: str, params: Dict[str, Any]):
     from ai.agents.tool_preview import always_scope
 
     scope = always_scope(tool, params)
-    choices = [("y", "Allow", PERMISSION_YES)]
+    choices = [("y", _t("permission.choice_allow"), PERMISSION_YES)]
     if scope:
-        choices.append(("a", f"Always · {_truncate(_display_path(scope), 40)}", PERMISSION_ALWAYS))
-    choices.append(("n", "Deny", PERMISSION_NO))
+        choices.append(("a", _t("permission.choice_always", scope=_truncate(_display_path(scope), 40)), PERMISSION_ALWAYS))
+    choices.append(("n", _t("permission.choice_deny"), PERMISSION_NO))
     return choices
 
 
@@ -489,7 +495,7 @@ def render_permission_panel(tool: str, params: Dict[str, Any], width: Optional[i
     warn = TerminalUI.WARN
     inner = max(30, (width or terminal_width()) - 2)
     subject, body = request_summary(tool, params)
-    title = f" {warn}{BOLD}⚠ Permission required{RESET} "
+    title = (" " + _t("permission.required_title", warn=warn, BOLD=BOLD, RESET=RESET) + " ")
     rows = ["", f"  {BOLD}{tool}{RESET}" + (f"  {subject}" if subject else "")]
     if body:
         rows.append("")
@@ -503,7 +509,7 @@ def render_permission_panel(tool: str, params: Dict[str, Any], width: Optional[i
         else:
             buttons.append(f"{color}[{key}]{RESET} {label}")
     rows.append(_fit("  " + "   ".join(buttons), inner - 1))
-    rows.append(f"  {GREY}←/→ choose · enter confirm · esc deny{RESET}")
+    rows.append(("  " + _t("permission.selection_hint", GREY=GREY, RESET=RESET)))
     top = f"{warn}╭─{RESET}{title}{warn}{'─' * max(0, inner - 1 - visible_len(title))}╮{RESET}"
     middle = [f"{warn}│{RESET}{row}{' ' * max(0, inner - visible_len(row))}{warn}│{RESET}" for row in rows]
     bottom = f"{warn}╰{'─' * inner}╯{RESET}"
@@ -533,4 +539,4 @@ def render_permission_answer(tool: str, params: Dict[str, Any], choice: str) -> 
     from ai.agents.tool_preview import always_scope
 
     scope = always_scope(tool, params) if choice == PERMISSION_ALWAYS else None
-    return f"  {GREY}✓ always allowed: {_display_path(scope)}{RESET}" if scope else None
+    return ("  " + _t("permission.always_allowed_transcript", GREY=GREY, scope=_display_path(scope), RESET=RESET)) if scope else None

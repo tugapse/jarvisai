@@ -1,7 +1,7 @@
 {
  "file": "cli_args.py",
  "namespace": "cli_args",
- "sha": "e618899caadc72c0840d60247008fa70e6edef076aea5be147d0da37e574be10",
+ "sha": "362a57faedca51bfe1c46c59b2f663b66332b398d9e4120749fb49f6e2e0f071",
  "strings": [
   {
    "key": "error.relay_self_check",
@@ -183,5 +183,6 @@
     "model_name": "prog.llm.model_name"
    }
   }
- ]
+ ],
+ "injected": true
 }

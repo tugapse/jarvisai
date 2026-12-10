@@ -1,7 +1,7 @@
 {
  "file": "stdin_reader.py",
  "namespace": "stdin_reader",
- "sha": "c365693fb64cd588e3129c1c1ab25bc17c64d600afb6a5bcc8d2d65b39a06da3",
+ "sha": "da90ca3dea9705c298bfc4ac9a76659f86c4a23799b07a74f1c74c80d07b4ace",
  "strings": [
   {
    "key": "status.waiting_for_stdin",
@@ -12,5 +12,6 @@
     "RESET": "Color.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

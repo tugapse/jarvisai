@@ -1,12 +1,13 @@
 {
  "file": "agents/chat_ui/bridge.py",
  "namespace": "agents.chat_ui.bridge",
- "sha": "0336220fea4355c1c37360261a1217638f880755dbc0d726be136c8560cf36da",
+ "sha": "45279b392ef444d339ddaa2fa793895a4889d8a1c871cb76a7b86cfb116a5d17",
  "strings": [
   {
    "key": "status.waiting_for_permission",
    "text": "waiting for permission",
    "source": "\"waiting for permission\""
   }
- ]
+ ],
+ "injected": true
 }

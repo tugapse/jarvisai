@@ -1,7 +1,7 @@
 {
  "file": "services/session_manager.py",
  "namespace": "services.session_manager",
- "sha": "49dbbf8fff506b05e2049bd3567e990e548a2b96da9554125cf91bd430f72bd4",
+ "sha": "094dfa6c83e50d208b085f0a1e2fb332125e5ff0409a1bfa925d2c46392fbc72",
  "strings": [
   {
    "key": "status.chat_log_filepath",
@@ -19,5 +19,6 @@
     "session_timestamp": "session_timestamp"
    }
   }
- ]
+ ],
+ "injected": true
 }

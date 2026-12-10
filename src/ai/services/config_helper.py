@@ -8,6 +8,12 @@ from typing import Optional
 import ai.functions as func # Re-added import as func.debug/log is used
 
 from ai.config import ProgramConfig, ProgramSetting
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.config_helper.{key}", **kwargs)
+
 
 class CliConfig:
     """
@@ -48,7 +54,7 @@ class CliConfig:
                 config.set(ProgramSetting.SYSTEM_PROMPT_FILE, filepath)
                 func.debug(f"CLI override: System prompt file set to '{filepath}' (from --system)") 
             else:
-                func.error(f"System prompt '{args.system}' not found: {filepath}")
+                func.error(_t("error.system_prompt_not_found", system=args.system, filepath=filepath))
                 sys.exit(1)
 
         if args.system_file:
@@ -57,7 +63,7 @@ class CliConfig:
                 config.set(ProgramSetting.SYSTEM_PROMPT_FILE, filepath)
                 func.debug(f"CLI override: System prompt file set to '{filepath}' (from --system-file)") 
             else:
-                func.error(f"System prompt file not found: {filepath}")
+                func.error(_t("error.system_prompt_file_not_found", filepath=filepath))
                 sys.exit(1)
 
         if hasattr(args, "print_log") and args.print_log is not None:

@@ -1,7 +1,7 @@
 {
  "file": "cli/tools.py",
  "namespace": "cli.tools",
- "sha": "fc455f531c8695fdcfeb9e8200c53fbcf8e8d38c616a47c88110020a3b330cff",
+ "sha": "a18fecd04d7bb417bb79e0b519db3a0937aebef621e6d907d2df26aef3a2991b",
  "strings": [
   {
    "key": "help.tools",

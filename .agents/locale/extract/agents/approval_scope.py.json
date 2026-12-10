@@ -1,7 +1,7 @@
 {
  "file": "agents/approval_scope.py",
  "namespace": "agents.approval_scope",
- "sha": "4dbe336ee4da338f47665814254ea3423f5a84f21da8434e70d8799464f63b42",
+ "sha": "d169b31ed54483be51ba464843c22d2660a99a4d6eb2332072ed8d403584a8e1",
  "strings": [
   {
    "key": "help.describe_no_rule",
@@ -24,5 +24,6 @@
     "tool": "tool"
    }
   }
- ]
+ ],
+ "injected": true
 }

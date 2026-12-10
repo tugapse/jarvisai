@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/session_picker.py",
  "namespace": "agents.chat_ui.session_picker",
- "sha": "ca1f3eedb28276babcb2cc332044b6c9fe3def0434c62fea69759d0634f78d95",
+ "sha": "63cb0d3287d287e6cdfb63797f9a27ffbd6832648d3ca0492d10afdb88eaaaf9",
  "strings": [
   {
    "key": "help.resume_session",
@@ -64,5 +64,6 @@
     "matches": "len(matches)"
    }
   }
- ]
+ ],
+ "injected": true
 }

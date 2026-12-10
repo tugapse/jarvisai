@@ -1,7 +1,7 @@
 {
  "file": "cli/memory.py",
  "namespace": "cli.memory",
- "sha": "f72b94f5969d29d02a1ef8062e496a3f32ad82db8ceb3be296ec0ee69e7085e8",
+ "sha": "19705f63e6c22ae25f30f0b11676591e8e72c8f1bdecb0fb4df5190c9edbf915",
  "strings": [
   {
    "key": "help.memory_list",

@@ -1,7 +1,7 @@
 {
  "file": "services/module_registry.py",
  "namespace": "services.module_registry",
- "sha": "6a4e3c13a3e30528d43cd4a276730ca31dd9f9dd658320e0c9477b9f342df19d",
+ "sha": "0c5674e92ca6da5a66f319aa005810bc20ca01eb7e0051c90b0d2119fa2adbbf",
  "strings": [
   {
    "key": "error.tool_load_failed",
@@ -37,5 +37,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

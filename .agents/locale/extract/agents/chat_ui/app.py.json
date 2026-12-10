@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/app.py",
  "namespace": "agents.chat_ui.app",
- "sha": "3c6b19a7dd66b28bfed6c4a80393774f7eaae21a5aabff8f5c116e0eba5a6a36",
+ "sha": "ccc89de10dd3154c3d563201a3e309cbf82d7bd959410aa14082e30c5aec51cd",
  "strings": [
   {
    "key": "status.hint",
@@ -236,5 +236,6 @@
     "RESET": "R.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

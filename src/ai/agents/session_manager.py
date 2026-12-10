@@ -9,6 +9,11 @@ from typing import Dict, Any, Optional, List
 
 import ai.functions as func
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.session_manager.{key}", **kwargs)
 
 
 def _working_directory() -> str:
@@ -56,7 +61,7 @@ class AgentSessionManager:
                 os.rmdir(old_root)
             func.log(f"AgentSessionManager: moved agent sessions from {old_root} to {new_root}")
         except OSError as e:
-            func.error(f"AgentSessionManager: could not move sessions from {old_root}: {e}")
+            func.error(_t("error.migration_failed", old_root=old_root, e=e))
 
     def __init__(self, session_id: str, working_directory: Optional[str] = None):
         """
@@ -108,7 +113,7 @@ class AgentSessionManager:
                 with open(manifest_path, "w", encoding="utf-8") as f:
                     json.dump(manifest_payload, f, indent=2)
             except Exception as e:
-                func.error(f"AgentSessionManager: Failed to write manifest: {str(e)}")
+                func.error(_t("error.manifest_write_failed", value1=str(e)))
 
     def commit(self, orchestrator_state: Dict[str, Any], compress: bool = False):
         """
@@ -150,7 +155,7 @@ class AgentSessionManager:
             func.log(f"AgentSessionManager: State committed to {self.session_path}")
 
         except Exception as e:
-            func.error(f"AgentSessionManager: Commit failed for {self.session_id}: {str(e)}")
+            func.error(_t("error.commit_failed", session_id=self.session_id, value1=str(e)))
 
     @staticmethod
     def _read_lines(path: str) -> List[str]:
@@ -201,7 +206,7 @@ class AgentSessionManager:
                 return state
 
         except Exception as e:
-            func.error(f"AgentSessionManager: Hydration failed: {str(e)}")
+            func.error(_t("error.hydration_failed", value1=str(e)))
             return None
 
     @staticmethod

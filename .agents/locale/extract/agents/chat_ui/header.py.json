@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/header.py",
  "namespace": "agents.chat_ui.header",
- "sha": "884f0cce472e33b54c54d2bc68475089d07f4ad1afc71f8a52f84616f7c3d990",
+ "sha": "b13d2d06fa9b834e0792adce138f9a4f3186116171dd08da6033f1a8c8d6e0d4",
  "strings": [
   {
    "key": "help.greeting_1",
@@ -146,5 +146,6 @@
    "text": "Anything else?",
    "source": "\"Anything else?\""
   }
- ]
+ ],
+ "injected": true
 }

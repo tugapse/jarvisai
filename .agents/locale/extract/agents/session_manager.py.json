@@ -1,7 +1,7 @@
 {
  "file": "agents/session_manager.py",
  "namespace": "agents.session_manager",
- "sha": "9787c06a33fce636ccbdf6b073c5054e4b7f79be73434d3afb2ae0aca7f3a080",
+ "sha": "743b3b23939b9a0bacd3c25507c4a29e92b4b8e61e46145ff248423416270344",
  "strings": [
   {
    "key": "error.migration_failed",
@@ -37,5 +37,6 @@
     "value1": "str(e)"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -33,6 +33,11 @@ from ai.services.stream_orchestrator import StreamOrchestrator
 from ai.services.process_manager import ProcessManager
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"program.{key}", **kwargs)
 
 
 class Program:
@@ -203,7 +208,7 @@ class Program:
 
         except LLMAPIError as e:
             # Remote API failure (already retried): report it, keep the model and the chat alive.
-            func.out(f"\n{Color.RED}[ ! ] {e.user_message()}{Color.RESET}")
+            func.out(f"\n{Color.RED}[ ! ] {_t('error.llm_not_initialized_on_run', e=e.user_message())}{Color.RESET}")
         except Exception as e:
             func.log(f"Program: Chat Error: {e}", level="CRITICAL")
             func.log(traceback.format_exc(), level="ERROR")
@@ -223,7 +228,7 @@ class Program:
         MAX_STEPS_BEFORE_WARNING = 5
         
         if not self.llm: 
-            raise ValueError("LLM not initialized")
+            raise ValueError(_t("error.llm_not_initialized"))
 
         while True:
             step_count += 1
@@ -266,14 +271,14 @@ class Program:
         
         func.log(f"\n[ORCHESTRATOR]: Action Requested -> {name}", level="INFO")
         func.log(f"\n -> {args}", level="INFO")
-        func.out(f"\nUsing tool: {name} Args: {args}")
+        func.out(("\n" + _t("status.tool_called", name=name, args=args)))
         
         # Human-In-The-Loop (HIL) Gatekeeper
         if name in (getattr(self.llm, "HIL_TOOLS", None) or []) or self.tool_registry.requires_approval(name):
             if not self._request_human_permission(name, args):
                 result_data = {
                     "status": "DENIED", 
-                    "error": "User denied execution."
+                    "error": _t("error.user_denied_execution")
                 }
                 func.log("[ORCHESTRATOR]: Execution blocked by user.", level="WARNING")
             else:
@@ -293,8 +298,8 @@ class Program:
         :return: True if the user confirms execution, False otherwise.
         """
         func.out(f"\n{Color.YELLOW}[J.A.R.V.I.S. REQUESTS PERMISSION]{Color.RESET}")
-        func.out(f"Action: {name}\nArgs: {json.dumps(args, indent=2)}")
-        confirm = input(f"{Color.CYAN}Proceed? (y/n): {Color.RESET}").lower()
+        func.out(_t("label.permission_request_action", name=name, args=json.dumps(args, indent=2)))
+        confirm = input(_t("question.permission_prompt", CYAN=Color.CYAN, RESET=Color.RESET)).lower()
         return confirm == 'y'
 
     def _record_interaction(self, name: str, args: dict, result_data: dict):
@@ -321,8 +326,7 @@ class Program:
         :param step_count: The current step count of the agent loop.
         """
         warning_msg = (
-            f"SYSTEM WARNING: Autonomous loop has reached {step_count} steps. "
-            "If you haven't found a solution, summarize your progress and ask the user for guidance."
+            _t("warn.agent_step_limit_reached", step_count=step_count)
         )
         self.chat.messages.append({"role": "system", "content": warning_msg})
         func.log(f"[SENTINEL]: Step limit exceeded. Warning injected.", level="WARNING")
@@ -543,7 +547,7 @@ class Program:
                     llm_instance.request_shutdown()
                     del self.models.llm
             except Exception as e:
-                func.error(f"Program: Error during LLM shutdown: {e}")
+                func.error(_t("error.llm_shutdown_failed", e=e))
 
         if hasattr(self, "models"): del self.models
         gc.collect()
@@ -570,7 +574,7 @@ class Program:
         if cwd.startswith(home):
             cwd = "~" + cwd[len(home):]
         size = shutil.get_terminal_size((100, 30))
-        info = [("model", chat_name), ("mode", "chat · /agent runs a task"), ("cwd", cwd)]
+        info = [("model", chat_name), ("mode", _t("label.chat_mode_description")), ("cwd", cwd)]
         header = Header("chat")
         func.out(header.render(size.columns, size.lines, info, HeaderStatus(), animate=False))
 

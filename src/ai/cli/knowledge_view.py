@@ -14,7 +14,7 @@ from ai.agents.terminal_ui import TerminalUI
 from ai.services.locale_service import LocaleService
 
 
-def _t(key: str, **kwargs: object) -> str:
+def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"cli.knowledge_view.{key}", **kwargs)
 
 

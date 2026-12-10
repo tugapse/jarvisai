@@ -1,7 +1,7 @@
 {
  "file": "cli/sessions.py",
  "namespace": "cli.sessions",
- "sha": "4bc54542d67dec10a40717a78a20abcf3585d317b6be0dc7b64502cb3823789e",
+ "sha": "19021755babd78fcd21c753e557c164953eccad31e64a3ef6a1dd9ec77bee5cf",
  "strings": [
   {
    "key": "help.sessions",

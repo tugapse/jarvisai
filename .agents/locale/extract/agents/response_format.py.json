@@ -1,7 +1,7 @@
 {
  "file": "agents/response_format.py",
  "namespace": "agents.response_format",
- "sha": "81a88935ad9dc883a59f9b8f18cba063a4c25911d9b184e2e559f5fc04ee38b4",
+ "sha": "16433e721459c767f15c5a64de7ef77e4d2eda505d256baf6e86705177e6f29b",
  "strings": [
   {
    "key": "error.unknown_response_format",
@@ -12,5 +12,6 @@
     "FORMATS": "', '.join(FORMATS)"
    }
   }
- ]
+ ],
+ "injected": true
 }

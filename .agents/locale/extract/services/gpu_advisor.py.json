@@ -1,7 +1,7 @@
 {
  "file": "services/gpu_advisor.py",
  "namespace": "services.gpu_advisor",
- "sha": "7aaca7e1f1391dce2f98ed4b41b84a0afa80b57f985edc4024358a026218c392",
+ "sha": "c42e0108f6b7cd3ebda05a75616efb377d00be69dd4a042548ac75fe1ce2e2eb",
  "strings": [
   {
    "key": "error.gpu_load_failed",
@@ -199,5 +199,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

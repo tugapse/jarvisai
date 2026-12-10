@@ -28,7 +28,7 @@ from ai.color import Color
 from ai.services.locale_service import LocaleService
 
 
-def _t(key: str, **kwargs: object) -> str:
+def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"cli.main.{key}", **kwargs)
 
 

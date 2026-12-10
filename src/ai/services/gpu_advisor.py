@@ -21,6 +21,11 @@ from ai.color import Color
 from ai.core.llms.load_errors import GpuMemoryError
 from ai.services.local_server import client_config, model_key, same_model
 from ai.services.process_manager import ProcessManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.gpu_advisor.{key}", **kwargs)
 
 
 @dataclass
@@ -289,8 +294,7 @@ class GpuAdvisor:
         except Exception as e:
             if layers == 0:
                 raise
-            func.out(f"{Color.YELLOW}[ ! ] The GPU could not load {self.key} ({e}); "
-                     f"loading it on the CPU only.{Color.RESET}")
+            func.out(_t("error.gpu_load_failed", YELLOW=Color.YELLOW, key=self.key, e=e, RESET=Color.RESET))
             self._gpu_unusable = True
             self._last_error = e.with_traceback(None)
             del e
@@ -314,7 +318,7 @@ class GpuAdvisor:
         """
         self._last_error = error
         self._gpu_unusable = False
-        func.out(f"{Color.CYAN}[ * ] Finding how much of {self.key} fits on the GPU...{Color.RESET}")
+        func.out(_t("status.finding_gpu_fit", CYAN=Color.CYAN, key=self.key, RESET=Color.RESET))
         top = self._upper_bound(error, free_mb)
         llm = self._try_layers(top) if top > 0 else None
         best, best_layers = (llm, top) if llm is not None else (None, 0)
@@ -336,16 +340,14 @@ class GpuAdvisor:
                 layers, best = 0, self._try_layers(0)
         if best is None:
             raise self._last_error
-        where = f"with {layers} layers on the GPU and the rest on the CPU" if layers else "on the CPU only"
-        func.out(f"{Color.YELLOW}[ * ] Loaded {self.key} {where}: answers will be slower.{Color.RESET}")
+        where = _t("status.layers_on_cpu", layers=layers) if layers else _t("status.cpu_only")
+        func.out(_t("status.model_loaded_partial", YELLOW=Color.YELLOW, key=self.key, where=where, RESET=Color.RESET))
         return best
 
     # --- decision --------------------------------------------------------------------------
 
     def _describe(self, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[str]:
-        lines = [f"{Color.YELLOW}[ ! ] Not enough free GPU memory to load {self.key}"
-                 + (f" ({_gb(snapshot.free_mb)} free of {_gb(snapshot.total_mb)})." if snapshot else ".")
-                 + Color.RESET]
+        lines = [_t("error.gpu_memory_low", YELLOW=Color.YELLOW, key=self.key, snapshot=(" " + _t("status.gpu_memory_info", snapshot=_gb(snapshot.free_mb), snapshot1=_gb(snapshot.total_mb))) if snapshot else ".", RESET=Color.RESET)]
         by_pid = {i.get("pid"): i for i in self.instances()}
         holders = snapshot.holders if snapshot else []
         for holder in holders:
@@ -353,7 +355,7 @@ class GpuAdvisor:
         # Skip ourselves (our failed load left a CUDA context) and tiny users like the compositor.
         shown = [h for h in holders if h.used_mb >= 64 and h.pid != os.getpid()]
         if shown or servers:
-            lines.append("      In use by:")
+            lines.append(("      " + _t("status.gpu_holders_present")))
         for h in sorted(shown, key=lambda h: -h.used_mb):
             if h.instance:
                 what = f"JARVIS {h.instance.get('mode', '?')}"
@@ -366,8 +368,7 @@ class GpuAdvisor:
         listed = {str(h.pid) for h in shown}
         for s in servers:
             if s.get("pid") not in listed:
-                lines.append(f"        • JARVIS server ({s.get('model') or 'no model'})  PID {s.get('pid')}"
-                             f" - {s.get('activity', '')}")
+                lines.append(("        " + _t("status.server_in_use", s=s.get('model') or 'no model', s1=s.get('pid'), s2=s.get('activity', ''))))
         return lines
 
     def _choices(self, error: GpuMemoryError, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[Choice]:
@@ -377,19 +378,19 @@ class GpuAdvisor:
             current = s.get("model", "")
             busy = not str(s.get("activity", "idle")).startswith("idle")
             if current and self._same_model(current):
-                choices.append(Choice(f"Use the running server: it already has this model ({current})",
+                choices.append(Choice(_t("choice.use_server_same_model", current=current),
                                       lambda s=s, c=current: self._via_server(s, c)))
                 continue
             if current:
-                choices.append(Choice(f"Use the running server with its model ({current})",
+                choices.append(Choice(_t("choice.use_server_any_model", current=current),
                                       lambda s=s, c=current: self._via_server(s, c)))
-            when = "when its current work ends" if busy else "now (it is idle)"
-            choices.append(Choice(f"Ask the server to switch to {self.key} {when}",
+            when = _t("choice.server_busy_end") if busy else _t("choice.server_idle_now")
+            choices.append(Choice(_t("choice.ask_server_switch", key=self.key, when=when),
                                   lambda s=s: self._via_server(s, self.key, on_busy="wait")))
             if busy:
-                choices.append(Choice(f"Force the server to switch to {self.key} now (CANCELS its current work)",
+                choices.append(Choice(_t("choice.force_server_switch", key=self.key),
                                       lambda s=s: self._via_server(s, self.key, on_busy="force")))
-        choices.append(Choice("Load it here, partly on the GPU (slower)", lambda: self._partial(error, free_mb)))
+        choices.append(Choice(_t("choice.load_partial_gpu"), lambda: self._partial(error, free_mb)))
         return choices
 
     def resolve(self, error: GpuMemoryError):
@@ -410,25 +411,25 @@ class GpuAdvisor:
 
         if not self.interactive:
             same = [s for s in servers if self.auto_server and s.get("model") and self._same_model(s["model"])]
-            pick = next((c for c in choices if c.label.startswith("Use the running server: it already has")),
+            pick = next((c for c in choices if c.label.startswith(_t("choice.auto_server_already_has_model"))),
                         choices[-1]) if same else choices[-1]
-            func.out(f"      No terminal to ask: {pick.label[0].lower() + pick.label[1:]}.")
+            func.out(("      " + _t("status.no_terminal_prompt", pick=pick.label[0].lower() + pick.label[1:])))
             return self._run(pick)
 
-        func.out("      What do you want to do?")
+        func.out(("      " + _t("question.what_to_do")))
         for n, choice in enumerate(choices, 1):
             func.out(f"        {n}) {choice.label}")
-        func.out(f"        {len(choices) + 1}) Cancel")
+        func.out(("        " + _t("question.cancel_option", choices=len(choices) + 1)))
         while True:
             try:
-                answer = self.ask(f"Choice [1]: ").strip() or "1"
+                answer = self.ask((_t("prompt.choice_input") + " ")).strip() or "1"
             except (EOFError, KeyboardInterrupt):
                 answer = str(len(choices) + 1)
             if answer.isdigit() and 1 <= int(answer) <= len(choices) + 1:
                 break
-            func.out(f"      Type a number from 1 to {len(choices) + 1}.")
+            func.out(("      " + _t("warn.invalid_choice_input", choices=len(choices) + 1)))
         if int(answer) == len(choices) + 1:
-            func.out("Cancelled.")
+            func.out(_t("status.cancelled"))
             return None
         return self._run(choices[int(answer) - 1])
 
@@ -437,7 +438,7 @@ class GpuAdvisor:
         try:
             return choice.run()
         except GpuMemoryError as e:
-            func.error(f"{e} Even CPU only did not fit; free some memory and try again.")
+            func.error(_t("error.cpu_only_failed", e=e))
         except Exception as e:
-            func.error(f"Could not continue: {e}")
+            func.error(_t("error.general_failure", e=e))
         return None

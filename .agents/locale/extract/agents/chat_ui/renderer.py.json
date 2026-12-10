@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/renderer.py",
  "namespace": "agents.chat_ui.renderer",
- "sha": "24da23d91f9fcbeb79de68a133cdbe1bb0e36d299729e0d6c6d85cca557b3214",
+ "sha": "a605eb0c5d5b89cfe9a7ce0ac2b7f2231924b69aa5728c646d83ea9a95ee2060",
  "strings": [
   {
    "key": "error.exit_code",
@@ -228,5 +228,6 @@
    },
    "lead": "  "
   }
- ]
+ ],
+ "injected": true
 }

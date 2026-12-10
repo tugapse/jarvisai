@@ -1,7 +1,7 @@
 {
  "file": "services/remote_server.py",
  "namespace": "services.remote_server",
- "sha": "e14e904d71b5a93303992b79b552a3ff5d61fc17e9fd386b92209b5c05b02123",
+ "sha": "6a456caedbde6fccbffadb96a82459949e690b34b453364b4ba54554bc43896f",
  "strings": [
   {
    "key": "error.no_server_given",
@@ -82,5 +82,6 @@
    "text": "Pairing failed: too many wrong codes.",
    "source": "\"Pairing failed: too many wrong codes.\""
   }
- ]
+ ],
+ "injected": true
 }

@@ -16,6 +16,12 @@ import glob
 import os
 import sys
 from typing import List, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.amd_gpu.{key}", **kwargs)
+
 
 AMD_VENDOR_ID = 0x1002
 DRM_ROOT = "/sys/class/drm"  # Linux: one cardN folder per GPU
@@ -134,7 +140,7 @@ def _dxgi_adapters() -> List[dict]:
                     "vendor_id": desc.VendorId,
                     "dedicated": desc.DedicatedVideoMemory,
                     # As the performance counters name the adapter: luid_0x00000000_0x0001A0B5
-                    "luid": f"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}",
+                    "luid": _t("help.list", luid=luid.HighPart & 0xFFFFFFFF, LowPart=luid.LowPart),
                 })
             finally:
                 release(adapter)

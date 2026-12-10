@@ -33,7 +33,11 @@ from ai.tools.tool_loader import load_and_register_user_tools
 
 import ai.cli as cli
 import ai.functions as func
+from ai.services.locale_service import LocaleService
 
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli_args.{key}", **kwargs)
 
 
 def _local_endpoint(host: str, port) -> str:
@@ -104,34 +108,32 @@ class CliArgs:
                 port = prog.config.get(ProgramSetting.SERVER_PORT, 9999)
                 relay = normalize_relay_url(getattr(args, "relay", None) or prog.config.get(ProgramSetting.SERVER_RELAY_URL))
                 if relay and is_self_relay(relay, host, port):
-                    func.error(f"Relay URL {relay} is this server ({host}:{port}): it would send requests to itself. "
-                               f"Point --relay at the Brain Server machine.")
+                    func.error(_t("error.relay_self_check", relay=relay, host=host, port=port))
                     sys.exit(2)
 
                 brain_hub = BrainHub(prog.config, relay_url=relay)
                 brain_hub.orchestrator = prog.models
                 if relay:
-                    func.out(f"{Color.CYAN}[*] Relay mode: agents and tools run here, inference -> {relay}{Color.RESET}")
+                    func.out(_t("status.relay_mode_active", CYAN=Color.CYAN, relay=relay, RESET=Color.RESET))
                     try:
                         health = brain_hub.relay_health()
                         remote_level = health.get("api_level")
                         from ai.modules.server.services.frontend import API_LEVEL
                         if remote_level is not None and remote_level != API_LEVEL:
-                            func.out(f"Brain Server api_level {remote_level} differs from this one ({API_LEVEL}).",
+                            func.out(_t("warn.api_level_mismatch", remote_level=remote_level, API_LEVEL=API_LEVEL),
                                      level="WARNING")
-                        func.out(f"Brain Server online (model: {health.get('model')}, "
-                                 f"available: {', '.join(health.get('available') or []) or 'none'}).")
+                        func.out(_t("status.brain_server_online", health=health.get('model'), health1=', '.join(health.get('available') or []) or 'none'))
                     except Exception as e:
-                        func.out(f"Brain Server at {relay} is not reachable yet ({e}); requests will retry it.",
+                        func.out(_t("warn.server_unreachable", relay=relay, e=e),
                                  level="WARNING")
                 if args.model:
                     try:
                         # Through the hub, so it knows which model is loaded and can swap it later.
                         brain_hub.get_brain(args.model, "")
                     except Exception as e:
-                        func.error(f"Neural Load Failed: {e}. Starting in STANDBY.")
+                        func.error(_t("error.neural_load_failed", e=e))
                 else:
-                    func.out(f"{Color.CYAN}[*] Neural Hub: Standby Mode. Awaiting Neural Link...{Color.RESET}")
+                    func.out(_t("status.neural_hub_standby", CYAN=Color.CYAN, RESET=Color.RESET))
                 # Frees the GPU after SERVER_IDLE_UNLOAD_MINUTES without use (not in relay mode).
                 brain_hub.start_idle_unloader()
 
@@ -140,7 +142,7 @@ class CliArgs:
                     try:
                         prog.modules.load_all()
                     except Exception as e:
-                        func.error(f"Server: loading modules failed, agent runs will lack their tools: {e}")
+                        func.error(_t("error.module_loading_failed", e=e))
 
                 from ai.modules.server.server_module import JarvisServerModule
                 server = JarvisServerModule(
@@ -156,7 +158,7 @@ class CliArgs:
                 server.start()
                 
             except KeyboardInterrupt:
-                func.out(f"\n{Color.YELLOW}[ * ] Manual override engaged. Terminating JARVIS server.{Color.RESET}")
+                func.out(("\n" + _t("status.server_manual_override", YELLOW=Color.YELLOW, RESET=Color.RESET)))
                 sys.exit(0)
                 
     def _handle_local_direct_mode(self, prog, args,directory_manager:DirectoryManager):
@@ -219,7 +221,7 @@ class CliArgs:
             if sys.stdin.isatty() and sys.stdout.isatty() and not args.output_file:
                 self._handle_agent_chat(prog, args, directory_manager, pipeline_path)
                 sys.exit(0)
-            func.error("Agent mode requires a prompt. Use --msg, --task, or pipe input.")
+            func.error(_t("error.agent_requires_prompt"))
             sys.exit(1)
 
         from ai.agents.chat_ui.oneshot import run_one_shot
@@ -235,7 +237,7 @@ class CliArgs:
             func.error(f"{e} Aborting.")
             sys.exit(1)
         except Exception as e:
-            func.error(f"Orchestrator Error: {e}")
+            func.error(_t("error.orchestrator_error", e=e))
             func.error(traceback.format_exc())
             sys.exit(1)
         sys.exit(self.agent_exit_code(getattr(result, "reason", "error")))
@@ -270,21 +272,21 @@ class CliArgs:
                 func.error(str(e))
                 sys.exit(1)
             if not session_id:
-                func.error(f"No agent session matching '{query}' in {os.getcwd()}. Use 'ai sessions list' to see them.")
+                func.error(_t("error.session_not_found", query=query, os=os.getcwd()))
                 sys.exit(1)
             return session_id
 
         if not sessions:
-            func.out(f"No agent sessions found for {os.getcwd()}.", level="INFO")
+            func.out(_t("status.no_sessions_found", os=os.getcwd()), level="INFO")
             return None
 
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
-            func.error("'ai agent --resume' without an id needs an interactive terminal. Use 'ai sessions list' and 'ai agent --resume <id>'.")
+            func.error(_t("error.interactive_terminal_required"))
             sys.exit(1)
 
         session_id = pick_session(sessions)
         if not session_id:
-            func.out("Resume cancelled.", level="INFO")
+            func.out(_t("status.resume_cancelled"), level="INFO")
         return session_id
 
     def _handle_agent_chat(self, prog: Program, args, directory_manager: DirectoryManager, pipeline_path: str):
@@ -311,7 +313,7 @@ class CliArgs:
             func.error(f"{e} Aborting.")
             sys.exit(1)
         except Exception as e:
-            func.error(f"Agent chat error: {e}")
+            func.error(_t("error.agent_chat_error", e=e))
             func.error(traceback.format_exc())
             sys.exit(1)
 
@@ -335,7 +337,7 @@ class CliArgs:
         target = log_path if log_path.exists() else local_path if local_path.exists() else None
         
         if not target:
-            func.error(f"Chat file not found: {args.print_chat}")
+            func.error(_t("error.chat_file_not_found", print_chat=args.print_chat))
             sys.exit(1)
 
         reader = ConsoleChatReader(str(target.resolve()))
@@ -394,7 +396,7 @@ class CliArgs:
                 if os.path.exists(path):
                     prog.chat.images.append(path)
                 else:
-                    func.error(f"Error: Image not found > {path}")
+                    func.error(_t("error.image_not_found", path=path))
                     sys.exit(1)
 
     def _has_task_file(self, prog, args):
@@ -447,10 +449,10 @@ class CliArgs:
 
         if should_ask and getattr(args, "session_id", None):
             # Only agent runs keep a session; a direct question always starts fresh.
-            func.out(f"{Color.YELLOW}[ * ] --session-id only applies to 'ai agent'; ignored here.{Color.RESET}")
+            func.out(_t("status.session_id_ignored", YELLOW=Color.YELLOW, RESET=Color.RESET))
 
         if prog.chat.images and should_ask and not getattr(prog.llm, "supports_vision", False):
-            func.error(f"Model '{prog.llm.model_name}' cannot read images (-i needs a vision model).")
+            func.error(_t("error.vision_model_required", model_name=prog.llm.model_name))
             sys.exit(1)
 
         if should_ask:

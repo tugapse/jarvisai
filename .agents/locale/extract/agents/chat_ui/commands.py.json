@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/commands.py",
  "namespace": "agents.chat_ui.commands",
- "sha": "7d1f784a77e74790d707487c9aab8db8c1e451dc2dd19213613fe3c5fb44a92b",
+ "sha": "4d67dad6164a29f78e1a673021bee4a9d8cfb1d39bcd0a28e6a861cba1bb7298",
  "strings": [
   {
    "key": "help.commands",
@@ -367,5 +367,6 @@
     "name": "name"
    }
   }
- ]
+ ],
+ "injected": true
 }
