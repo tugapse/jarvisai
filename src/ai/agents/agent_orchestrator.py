@@ -52,6 +52,7 @@ GATED_TOOLS = ["execute_command"]
 _WRAPPER_TAG_RE = re.compile(r"</?response_to_user\s*>|<!?\[?CDATA\[|\]\]>", re.IGNORECASE)
 
 
+
 def _strip_wrapper_tags(text: Any) -> str:
     """Small models sometimes repeat the <response_to_user> tags (or a CDATA wrapper) inside the field."""
     return _WRAPPER_TAG_RE.sub("", str(text or "")).strip()
