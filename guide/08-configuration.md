@@ -299,6 +299,7 @@ that is already there keeps its value.
 | `SERVER_AGENT_MAX_RUNS` | `2` | Agent runs (web, editor) that may go at the same time; they share the model and take turns on it. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
+| `SERVER_WEB_LOCALES_DIR` | `<frontend>/locales` | The web UI's catalogs, served by `/api/v1/locale`; point it at `jarvis-web/public/locales` while developing the web UI. |
 | `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |
 | `AGENT_SHARE_SESSION` | `true` | An `ai agent` chat is shared with a Brain Server running on this machine, so its web UI can watch and drive it (`false` = `ai agent --no-share`). See [Server](07-server.md#terminal-sessions-in-the-web-ui). |
 | `SERVER_FRONTEND_VERSION` | bundled | Cached web UI version to serve (`ai server frontend use`). |

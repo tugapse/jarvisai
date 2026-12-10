@@ -74,6 +74,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.routers.embeddings import router as embeddings_router
     from ai.modules.server.routers.images import router as images_router
     from ai.modules.server.routers.model_configs import router as model_configs_router
+    from ai.modules.server.routers.locale import router as locale_router
     from ai.modules.server.routers.auth import router as auth_router, require_device
     from ai.modules.server.services.auth import AuthService, CLIENT_HEADER
     from ai.modules.server.services.agent_runs import AgentRunService
@@ -87,6 +88,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     app.include_router(embeddings_router)
     app.include_router(images_router)
     app.include_router(model_configs_router)
+    app.include_router(locale_router)
     app.include_router(auth_router)
 
     session_manager = SessionManager(SESSION_ROOT_DIR)
@@ -242,6 +244,9 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.services.frontend import resolve as resolve_frontend
     frontend_dir, frontend_info = resolve_frontend(config)
     app.state.frontend = frontend_info
+    from ai.modules.server.routers.locale import web_locales
+    from ai.modules.server.services.frontend import web_locales_dir
+    app.state.web_locales = web_locales(web_locales_dir(config, frontend_dir))
     if frontend_dir is not None:
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="static_app")
         func.out(_t("status.frontend_served", frontend_info=frontend_info['version'] or '?', frontend_info1=frontend_info['source'], frontend_dir=frontend_dir))

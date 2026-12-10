@@ -94,6 +94,7 @@ class ProgramSetting(Enum):
     SERVER_ALLOWED_ORIGINS = "SERVER_ALLOWED_ORIGINS"    # Browser origins allowed by CORS (default localhost:4200)
     SERVER_FRONTEND_DIR = "SERVER_FRONTEND_DIR"          # Folder with a jarvis-web build; wins over the bundled one
     SERVER_FRONTEND_VERSION = "SERVER_FRONTEND_VERSION"  # Cached frontend version to serve (rollback); empty = bundled
+    SERVER_WEB_LOCALES_DIR = "SERVER_WEB_LOCALES_DIR"    # Web UI catalogs (jarvis-web/public/locales); default <frontend>/locales
     SERVER_TOTP_ENABLED = "SERVER_TOTP_ENABLED"          # Require authenticator codes (off in v1; needs: ai server totp-setup)
     SERVER_TOTP_TOOLS = "SERVER_TOTP_TOOLS"              # Tools whose approval needs an authenticator code
     SERVER_RELAY_URL = "SERVER_RELAY_URL"          # Brain Server URL: --server runs agents here, inference there

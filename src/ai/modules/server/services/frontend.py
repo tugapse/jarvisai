@@ -28,7 +28,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"modules.server.services.frontend.{key}", **kwargs)
 
 
-API_LEVEL = 10         # raise when the server adds endpoints a frontend may depend on
+API_LEVEL = 11         # raise when the server adds endpoints a frontend may depend on
 KEEP_VERSIONS = 5
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 BUNDLED_TAR = PACKAGE_DIR / "frontend.tar.gz"
@@ -181,3 +181,11 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
 
     func.out(_t("warn.no_frontend_found"), level="WARNING")
     return None, {"version": None, "source": "none"}
+
+
+def web_locales_dir(config, frontend_dir: Optional[Path]) -> Optional[Path]:
+    """The web UI's catalogs: SERVER_WEB_LOCALES_DIR (development), else ``<frontend>/locales``."""
+    folder = _setting(config, ProgramSetting.SERVER_WEB_LOCALES_DIR)
+    if folder:
+        return Path(os.path.expanduser(folder))
+    return frontend_dir / "locales" if frontend_dir is not None else None
