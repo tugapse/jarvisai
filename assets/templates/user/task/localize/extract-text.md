@@ -11,7 +11,8 @@ The source language is {{SOURCE_LANG}}. Do NOT translate.
 
 ## Not user-facing (skip)
 - Log and debug messages, comments, docstrings.
-- Text sent to a model or to another program (prompts, instructions, JSON, SQL, regexes, shell commands).
+- Text sent to a model or to another program: system prompts, instructions and messages built for an LLM (including feedback such as "Your previous output was rejected"), context headers, JSON, SQL, regexes, shell commands.
+- Command lines and examples of commands (`ai server --relay`): only the explanation next to a command is user-facing.
 - Identifiers and technical values: keys, file paths, URLs, environment variable names, option flags such as `--model`, enum values, format names.
 - Usage patterns and metavars: `%(prog)s ACTION [OPTIONS]`, `FILE`, `N`.
 {{EXTRACT_RULES}}

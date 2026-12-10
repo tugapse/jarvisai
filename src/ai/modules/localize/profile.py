@@ -16,7 +16,7 @@ PROFILE_FILE = os.path.join(".agents", "locale.json")
 DEFAULT_STATE_DIR = os.path.join(".agents", "locale")
 DEFAULT_SOURCE_LANG = "en-EN"
 DEFAULT_KEY_STYLE = ("group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, "
-                     "status.*, prompt.*, error.*, warn.* (e.g. help.model, error.agent_not_found)")
+                     "status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)")
 
 
 class ProfileError(Exception):
@@ -42,6 +42,8 @@ class LocaleProfile:
     helper_import: str = ""
     helper_code: str = ""
     extract_rules: List[str] = field(default_factory=list)
+    skip_patterns: List[str] = field(default_factory=list)   # regexes: texts never asked about
+    skip_calls: List[str] = field(default_factory=list)      # strings inside these calls (logs, LLM messages)
     glossary: List[str] = field(default_factory=list)
     language_notes: Dict[str, str] = field(default_factory=dict)
     state_dir: str = DEFAULT_STATE_DIR   # state, extractions and prompt overrides (relative to the project)
@@ -83,6 +85,8 @@ class LocaleProfile:
             helper_import=str(helper.get("import") or ""),
             helper_code=str(helper.get("code") or ""),
             extract_rules=[str(x) for x in (data.get("rules") or {}).get("extract") or []],
+            skip_patterns=[str(x) for x in (data.get("rules") or {}).get("skip_patterns") or []],
+            skip_calls=[str(x) for x in (data.get("rules") or {}).get("skip_calls") or []],
             glossary=[str(x) for x in data.get("glossary") or []],
             language_notes={str(k): str(v) for k, v in (data.get("language_notes") or {}).items()},
             state_dir=str(data.get("state_dir") or DEFAULT_STATE_DIR),

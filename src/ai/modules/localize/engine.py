@@ -94,6 +94,7 @@ class LocalizeEngine:
                 self._state = {}
             for step in STEPS:
                 self._state.setdefault(step, {})
+            self._state.setdefault("ignored", {})
         return self._state
 
     def save_state(self) -> None:
@@ -191,7 +192,73 @@ class LocalizeEngine:
         return messages + [BaseModel.create_message(ChatRoles.USER, text)]
 
     # ------------------------------------------------------------------ extract
-    def extract_file(self, rel: str, force: bool = False) -> Dict[str, Any]:
+    def reset_file(self, rel: str) -> int:
+        """
+        Removes from the catalogs (every language) the keys the last extraction of ``rel`` added,
+        so it can be extracted again from scratch. Keys written by hand stay. Returns the count.
+        """
+        previous = self.load_extraction(rel)
+        if not previous:
+            return 0
+        keys = {s["key"] for s in previous.get("strings", [])}
+        namespace = previous["namespace"]
+        removed = 0
+        for lang in [self.profile.source_lang] + list(self.profile.languages):
+            path = self.profile.catalog_path(namespace, lang)
+            entries = parse_lang(_read_or_empty(path))
+            kept = [(k, v) for k, v in entries.items() if k not in keys]
+            removed += len(entries) - len(kept)
+            if len(kept) != len(entries):
+                if kept:
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(format_lang(kept))
+                else:
+                    os.remove(path)
+        os.remove(self._extraction_path(rel))
+        self.state["extract"].pop(rel, None)
+        self.save_state()
+        return removed
+
+    def ignore(self, rel: str, keys: Iterable[str]) -> Dict[str, Any]:
+        """
+        Drops extracted strings that are not user-facing: their keys leave the catalogs (every
+        language) and the extraction, and their literals are never proposed again for this file.
+        Not for a file already injected: its code uses the keys.
+        """
+        extraction = self.load_extraction(rel)
+        if not extraction:
+            raise ValueError(f"{rel} has no extraction")
+        if extraction.get("injected"):
+            raise ValueError(f"{rel} is already injected: its code uses these keys")
+        wanted = set(keys)
+        strings = extraction.get("strings", [])
+        dropped = [s for s in strings if s["key"] in wanted]
+        unknown = sorted(wanted - {s["key"] for s in dropped})
+        if dropped:
+            for lang in [self.profile.source_lang] + list(self.profile.languages):
+                path = self.profile.catalog_path(extraction["namespace"], lang)
+                entries = parse_lang(_read_or_empty(path))
+                kept = [(k, v) for k, v in entries.items() if k not in wanted]
+                if len(kept) != len(entries):
+                    if kept:
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(format_lang(kept))
+                    else:
+                        os.remove(path)
+            extraction["strings"] = [s for s in strings if s["key"] not in wanted]
+            with open(self._extraction_path(rel), "w", encoding="utf-8") as f:
+                json.dump(extraction, f, indent=1, ensure_ascii=False)
+            ignored = self.state["ignored"].setdefault(rel, [])
+            ignored.extend(s["source"] for s in dropped if s["source"] not in ignored)
+            entry = self.state["extract"].get(rel)
+            if entry:
+                entry["keys"] = len(extraction["strings"])
+            self.save_state()
+        return {"dropped": [s["key"] for s in dropped], "unknown": unknown}
+
+    def extract_file(self, rel: str, force: bool = False, reset: bool = False) -> Dict[str, Any]:
+        if reset:
+            self.reset_file(rel)
         code = self.read(rel)
         sha = _sha_text(code)
         namespace = self.profile.namespace(rel)
@@ -202,8 +269,9 @@ class LocalizeEngine:
         if ext == "py":
             from ai.modules.localize import python_literals as pl
             try:
-                literals = pl.index(code)
-                candidates = pl.candidates(literals)
+                literals = pl.index(code, self.profile.skip_calls)
+                ignored = set(self.state["ignored"].get(rel, []))
+                candidates = [c for c in pl.candidates(literals, self.profile.skip_patterns) if c.source not in ignored]
             except SyntaxError:
                 literals = candidates = None
         if self.profile.has_helper(code) and not force:
@@ -416,11 +484,11 @@ class LocalizeEngine:
     # ------------------------------------------------------------------ runs
     def run(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
             max_files: Optional[int] = None, force: bool = False, dry_run: bool = False,
-            languages: Optional[List[str]] = None) -> Dict[str, Any]:
+            languages: Optional[List[str]] = None, reset: bool = False) -> Dict[str, Any]:
         started = time.time()
         if step == "translate":
             return self._run_translate(languages or self.profile.languages, files, started)
-        queue = self.plan(step, mode, files, force)
+        queue = self.plan(step, mode, files, force or reset)
         if max_files and max_files > 0:
             queue = queue[:max_files]
         results = []
@@ -430,7 +498,7 @@ class LocalizeEngine:
             self.on_progress({"event": "start", "step": step, "file": rel, "index": index, "total": len(queue)})
             t0 = time.time()
             try:
-                entry = self.extract_file(rel, force) if step == "extract" else self.inject_file(rel, dry_run)
+                entry = self.extract_file(rel, force, reset) if step == "extract" else self.inject_file(rel, dry_run)
             except Exception as e:
                 entry = {"status": "error", "error": f"{type(e).__name__}: {e}"}
             entry = {**entry, "file": rel, "seconds": round(time.time() - t0, 1)}
@@ -485,7 +553,9 @@ def _candidate_list(candidates) -> str:
     blocks = []
     for number, literal in enumerate(candidates, start=1):
         text, placeholders = pl.render(literal, {})
-        comments = [f"// line {literal.line}"] + [f"// {name} = {expr}" for name, expr in placeholders.items()]
+        where = f"// line {literal.line}" + (f", in {literal.function}()" if literal.function else "")
+        comments = [where] + ([f"// used in: {literal.usage}"] if literal.usage else [])
+        comments += [f"// {name} = {expr}" for name, expr in placeholders.items()]
         blocks.append(f"@[{number}]\n" + "\n".join(comments) + "\n" + _as_value(text))
     return "\n\n".join(blocks)
 

@@ -78,10 +78,21 @@ def test_candidates_skip_docstrings_usage_and_identifiers():
     texts = [pl.render(lit, {})[0] for lit in pl.candidates(pl.index(SOURCE))]
     assert "List the things of this folder" in texts
     assert "Agent {name} undefined." in texts
-    assert "Not found: {value1}" in texts
+    assert "Not found: {items}" in texts
     assert "\nDone." in texts
     assert not any("docstring" in t for t in texts)
     assert "%(prog)s ACTION [OPTIONS]" not in texts
+
+
+def test_helper_and_identifiers_are_not_candidates():
+    code = 'def _t(key):\n    return get(f"cli.memory.{key}")\nA = "a/b.py"\nB = "Deleted"\n'
+    assert [pl.render(l, {})[0] for l in pl.candidates(pl.index(code))] == ["Deleted"]
+
+
+def test_skip_calls():
+    code = 'func.log(f"Loaded {n} files")\nx.func.debug("Debug text here")\nprint("Shown to the user")\n'
+    texts = [pl.render(l, {})[0] for l in pl.candidates(pl.index(code, ["func.log", "func.debug"]))]
+    assert texts == ["Shown to the user"]
 
 
 def test_render_placeholders_and_braces():
@@ -111,8 +122,8 @@ def _number(candidates, text):
 
 def test_answer_by_candidate_number_with_rename():
     literals, cands = _candidates()
-    n = _number(cands, "Not found: {value1}")
-    raw = ex.parse_answer({"error.not_found": f"{n}\nvalue1 = names"})
+    n = _number(cands, "Not found: {items}")
+    raw = ex.parse_answer({"error.not_found": f"{n}\nitems = names"})
     accepted, rejected = ex.collect(raw, SOURCE, {}, literals=literals, candidates=cands)
     item = accepted["error.not_found"]
     assert not rejected
@@ -216,9 +227,11 @@ class FakeModel:
                 head, _, rest = block.partition("]")
                 text = rest.strip().split("\n")[-1]
                 numbers[text] = head.lstrip("CANDIDATES:\n@[")
-            return (f"@[help.list]\n{numbers['List the things of this folder']}\n\n"
-                    f"@[error.agent]\n{numbers['Agent {name} undefined.']}\n\n"
-                    f"help.done\n{numbers['Done.']}\n")
+            wanted = [("help.list", "List the things of this folder", True),
+                      ("error.agent", "Agent {name} undefined.", True),
+                      ("help.done", "Done.", False)]           # without @[...], as models do
+            return "\n\n".join((f"@[{key}]" if brackets else key) + f"\n{numbers[text]}"
+                                 for key, text, brackets in wanted if text in numbers)
         if "TRANSLATE A STRING CATALOG" in task:
             catalog = parse_lang(messages[-1]["content"].split("CATALOG:\n", 1)[1])
             return format_lang((k, "PT " + v) for k, v in catalog.items())
@@ -249,6 +262,35 @@ def test_extract_inject_translate(tmp_path):
     pt = parse_lang((tmp_path / "locales" / "pt-PT" / "cli" / "things.lang").read_text(encoding="utf-8"))
     assert pt["error.agent"] == "PT Agent {name} undefined."
     assert engine.translate_plan("pt-PT") == {}
+
+
+def test_reset_removes_only_extracted_keys(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    catalog = tmp_path / "locales" / "en-EN" / "cli" / "things.lang"
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text("@[manual.key]\nWritten by hand\n", encoding="utf-8")
+    engine.run("extract")
+    engine.run("translate")
+    assert engine.reset_file("cli/things.py") == 6          # 3 keys in en-EN and pt-PT
+    assert parse_lang(catalog.read_text(encoding="utf-8")) == {"manual.key": "Written by hand"}
+    assert not (tmp_path / "locales" / "pt-PT" / "cli" / "things.lang").exists() or \
+        "help.list" not in parse_lang((tmp_path / "locales" / "pt-PT" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert engine.status("extract", "cli/things.py") == "missing"
+
+
+def test_ignore_drops_keys_and_is_remembered(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    assert engine.ignore("cli/things.py", ["help.done", "nope.key"]) == {"dropped": ["help.done"], "unknown": ["nope.key"]}
+    catalog = parse_lang((tmp_path / "locales" / "en-EN" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert "help.done" not in catalog and "help.list" in catalog
+    engine.run("extract", files=["cli/things.py"], reset=True)     # the model proposes it again: no candidate
+    assert "help.done" not in parse_lang((tmp_path / "locales" / "en-EN" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    engine.run("inject")
+    with pytest.raises(ValueError):
+        engine.ignore("cli/things.py", ["help.list"])
 
 
 def test_inject_refuses_a_file_changed_since_extract(tmp_path):

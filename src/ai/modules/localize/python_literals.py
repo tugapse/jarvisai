@@ -26,6 +26,8 @@ class Literal:
     exprs: List[str] = field(default_factory=list)   # placeholder expressions, in order
     specs: List[str] = field(default_factory=list)   # '!r', ':.1f', '' ... per expression
     line: int = 0
+    function: str = ""          # the enclosing function or class, for context
+    usage: str = ""             # the call or assignment the literal is part of, for context
 
 
 class NotText(Exception):
@@ -104,30 +106,96 @@ def literal_from_node(node: ast.AST, code: str) -> Literal:
     return Literal(source=source, template=template, exprs=exprs, specs=specs, line=getattr(node, "lineno", 0))
 
 
-def index(code: str) -> List[Literal]:
-    """Every string expression of the file (a '+' chain as one), docstrings left out."""
+def _dotted(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return _dotted(node.value) + "." + node.attr
+    return ""
+
+
+def index(code: str, skip_calls: Optional[List[str]] = None) -> List[Literal]:
+    """
+    Every string expression of the file (a '+' chain as one), docstrings left out, and the
+    strings inside calls to ``skip_calls`` ('func.log' matches func.log(...) and x.func.log(...);
+    'create_message' matches any *.create_message(...)).
+    """
     tree = ast.parse(code)
     skip = _docstrings(tree)
+    for node in ast.walk(tree):
+        if skip_calls and isinstance(node, ast.Call):
+            name = _dotted(node.func)
+            if name and any(name == c or name.endswith("." + c) for c in skip_calls):
+                skip.update(id(child) for arg in [*node.args, *node.keywords] for child in ast.walk(arg))
     for node in ast.walk(tree):
         if isinstance(node, ast.JoinedStr):     # its pieces are not literals of their own
             skip.update(id(child) for child in ast.walk(node) if child is not node)
         elif isinstance(node, ast.BinOp) and _is_string_expr(node):   # only the whole '+' chain
             skip.update(id(child) for child in (node.left, node.right))
+    context = _context(tree)
     out: List[Literal] = []
     for node in ast.walk(tree):
         if id(node) in skip or not _is_string_expr(node):
             continue
         try:
-            out.append(literal_from_node(node, code))
+            literal = literal_from_node(node, code)
         except NotText:
             continue
+        literal.function, literal.usage = context.get(id(node), ("", ""))
+        out.append(literal)
     return out
 
 
+def _context(tree: ast.AST) -> Dict[int, Tuple[str, str]]:
+    """node id -> (enclosing function/class name, the call or assignment target it sits in)."""
+    found: Dict[int, Tuple[str, str]] = {}
+
+    def visit(node: ast.AST, function: str, usage: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            function = node.name
+        elif isinstance(node, ast.Call):
+            name = _dotted(node.func) or "call"
+            usage = f"{name}(...)"
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [_dotted(t) for t in targets if _dotted(t)]
+            if names:
+                usage = f"{names[0]} = ..."
+        elif isinstance(node, ast.Return):
+            usage = "return ..."
+        elif isinstance(node, ast.Raise):
+            usage = "raise ..."
+        found[id(node)] = (function, usage)
+        for child in ast.iter_child_nodes(node):
+            visit(child, function, usage)
+
+    visit(tree, "", "")
+    return found
+
+
+_GENERIC_NAMES = {"self", "cls", "str", "repr", "len", "int", "float", "join", "format", "get", "i", "x", "e"}
+
+
 def _auto_name(expr: str, taken: set) -> str:
-    """'agent.name' -> 'name', 'count' -> 'count', anything else -> 'value1', 'value2'..."""
+    """
+    A readable placeholder name from the expression: 'agent.name' -> 'name', 'count' -> 'count',
+    "', '.join(unknown)" -> 'unknown', "refs[0] if refs else ''" -> 'refs'; else 'value1'...
+    """
     expr = expr.strip()
-    base = expr.split(".")[-1] if re.fullmatch(r"[A-Za-z_][\w.]*", expr) else "value"
+    base = "value"
+    if re.fullmatch(r"[A-Za-z_][\w.]*", expr):
+        base = expr.split(".")[-1]
+    else:
+        try:
+            tree = ast.parse(expr, mode="eval")
+            calls = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+            names = [n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and id(n) not in calls
+                     and n.id not in _GENERIC_NAMES]
+            attrs = [n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute) and id(n) not in calls
+                     and n.attr not in _GENERIC_NAMES]
+            base = (names or attrs or ["value"])[0]
+        except SyntaxError:
+            pass
     if base != "value" and base not in taken:
         return base
     n = 1
@@ -179,7 +247,9 @@ def locate(literals: List[Literal], text: str, source: str) -> Optional[Literal]
 
 
 _WORDS_RE = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+_LABEL_RE = re.compile(r"[A-ZÀ-Ý][a-zà-ÿ]{3,}[.!:]?")
 _USAGE_RE = re.compile(r"%\(\w+\)[sd]|\[[^\]]*\]")
+_REGEX_RE = re.compile(r"\\[sbdwSBDW]|\[\^|\(\?[:=!<P]")
 
 
 def looks_like_text(literal: Literal) -> bool:
@@ -187,6 +257,12 @@ def looks_like_text(literal: Literal) -> bool:
     text = literal.template.replace("\0", " ").strip()
     if not _WORDS_RE.search(text) or text.startswith(("--", "http://", "https://")):
         return False
+    if _REGEX_RE.search(text) or "%(prog)s" in text:
+        return False       # regular expressions; argparse usage lines
+    if _LABEL_RE.fullmatch(text):
+        return True        # a one-word label, e.g. Deleted, Cancelled.
+    if " " not in text and re.fullmatch(r"[\w.:/\\-]+", literal.template.replace("\0", "x")):
+        return False       # identifiers, dotted keys, paths: 'cli.memory.{key}', 'a/b.py'
     # usage patterns and metavars: '%(prog)s ACTION [OPTIONS]', 'FILE' (no lowercase word left)
     words = _USAGE_RE.sub(" ", text)
     if not re.search(r"[a-zà-ÿ]{2,}", words):
@@ -194,10 +270,17 @@ def looks_like_text(literal: Literal) -> bool:
     return " " in text or text[-1:] in ".!?:…"
 
 
-def candidates(literals: List[Literal]) -> List[Literal]:
-    """The literals worth asking about: text-like, one per source, in file order."""
+def candidates(literals: List[Literal], skip_patterns: Optional[List[str]] = None) -> List[Literal]:
+    """
+    The literals worth asking about: text-like, one per source, in file order. ``skip_patterns``
+    (regular expressions from the profile) leave out texts they match in full.
+    """
+    skips = [re.compile(p) for p in skip_patterns or []]
     seen, out = set(), []
     for lit in sorted(literals, key=lambda l: l.line):
+        text = lit.template.replace("\0", "{}").strip()
+        if any(p.fullmatch(text) for p in skips):
+            continue
         if lit.source not in seen and looks_like_text(lit):
             seen.add(lit.source)
             out.append(lit)

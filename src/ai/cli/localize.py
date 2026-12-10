@@ -18,8 +18,8 @@ Each step only takes files that need it (--mode missing | changed | all); --max 
 """
 
 DEFAULTS = {
-    "localize_action": None, "localize_status": False, "loc_files": None, "loc_max": 0, "loc_mode": "changed",
-    "loc_force": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
+    "localize_action": None, "localize_status": False, "loc_ignore_file": None, "loc_ignore_keys": [], "loc_files": None, "loc_max": 0, "loc_mode": "changed",
+    "loc_force": False, "loc_reset": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
 }
 
 LEGACY = {}
@@ -34,6 +34,12 @@ def register(subparsers, parent):
     status = add_command(actions, "status", "Files per step, keys and translations per language", usage="%(prog)s")
     status.set_defaults(localize_status=True)   # runs without loading a model (main.py maintenance keys)
 
+    ignore = add_command(actions, "ignore", "Drop extracted strings that are not user-facing (before inject)",
+                         usage="%(prog)s FILE KEY...")
+    ignore.add_argument("loc_ignore_file", metavar="FILE", help="Source file, relative to the profile's src")
+    ignore.add_argument("loc_ignore_keys", nargs="+", metavar="KEY")
+    ignore.set_defaults(localize_status=True)
+
     def common(command, files_help="Only these files, comma separated (relative to the profile's src)"):
         command.add_argument("--model", "-md", type=str, help="Model config to use (default: MODEL_CONFIG_NAME)")
         command.add_argument("--local", action="store_true",
@@ -47,6 +53,8 @@ def register(subparsers, parent):
     extract.add_argument("--mode", dest="loc_mode", metavar="MODE", help="missing | changed (default) | all")
     extract.add_argument("--force", dest="loc_force", action="store_true",
                          help="Also files that are up to date or localized by hand")
+    extract.add_argument("--reset", dest="loc_reset", action="store_true",
+                         help="First remove the keys the file's last extraction added (all languages), then extract")
 
     inject = add_command(actions, "inject", "Replace the extracted strings by catalog lookups",
                          usage="%(prog)s [OPTIONS]")
@@ -80,18 +88,27 @@ def _engine(llm=None, on_progress=None):
 
 
 def status_command(prog, args, directory_manager) -> None:
+    """``status`` and ``ignore``: no model needed."""
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
-    if getattr(args, "localize_action", None) != "status":
+    action = getattr(args, "localize_action", None)
+    if action not in ("status", "ignore"):
         return
     try:
-        summary = _engine().summary()
-    except ProfileError as e:
+        engine = _engine()
+        if action == "status":
+            func.out(render_summary(engine.summary()))
+            sys.exit(0)
+        result = engine.ignore(args.loc_ignore_file, args.loc_ignore_keys)
+    except (ProfileError, ValueError) as e:
         func.error(str(e))
         sys.exit(1)
-    func.out(render_summary(summary))
-    sys.exit(0)
+    if result["dropped"]:
+        func.out(f"Dropped from {args.loc_ignore_file}: {', '.join(result['dropped'])} (never proposed again)")
+    if result["unknown"]:
+        func.out(f"Not in its extraction: {', '.join(result['unknown'])}")
+    sys.exit(0 if result["dropped"] else 1)
 
 
 def render_summary(summary) -> str:
@@ -165,7 +182,8 @@ def run_command(prog, args, directory_manager) -> None:
     languages = [x.strip() for x in (args.loc_to or "").split(",") if x.strip()] or None
     try:
         report = engine.run(action, mode=args.loc_mode, files=files, max_files=args.loc_max or None,
-                            force=args.loc_force, dry_run=args.loc_dry_run, languages=languages)
+                            force=args.loc_force, dry_run=args.loc_dry_run, languages=languages,
+                            reset=getattr(args, "loc_reset", False))
     except ValueError as e:
         func.error(str(e))
         sys.exit(2)

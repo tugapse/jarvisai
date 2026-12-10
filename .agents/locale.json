@@ -20,7 +20,7 @@
     }
   },
   "state_dir": ".agents/locale",
-  "key_style": "group.name in lowercase snake_case, group by role: help.*, group.*, label.*, status.*, prompt.*, error.*, warn.* (e.g. help.model, error.agent_not_found)",
+  "key_style": "group.name in lowercase snake_case, group by role: help.*, group.*, label.*, status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)",
   "accessor": {
     "plain": "_t(\"{key}\")",
     "with_args": "_t(\"{key}\", {args})",
@@ -36,6 +36,16 @@
       "Do not extract func.log or func.debug messages: they are logs. func.error and func.out messages are always shown to the user: extract them.",
       "Do not extract SYSTEM messages or any text added to an agent's memory or prompt.",
       "Do not extract tool docstrings: they are the agent's prompt."
+    ],
+    "skip_patterns": [
+      "ai( [\\w-]+)*( --?[\\w-]+)*"
+    ],
+    "skip_calls": [
+      "func.log",
+      "func.debug",
+      "logger.debug",
+      "logger.info",
+      "create_message"
     ]
   },
   "glossary": [
@@ -47,6 +57,6 @@
     "LTM"
   ],
   "language_notes": {
-    "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar'. Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
+    "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'pasta' not 'diretório' (for folder), 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar', 'predefinição'/'predefinido' not 'padrão' (default), 'a carregar' not 'carregando' (no gerund). Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
   }
 }
