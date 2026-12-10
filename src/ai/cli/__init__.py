@@ -25,6 +25,12 @@ from typing import List, Optional, Sequence, Tuple
 from ai.cli import agent, image, knowledge, mcp, memory, models, ps, server, service, sessions, setup, sprite, tools, voice
 from ai.cli.base import DEFAULTS, JarvisHelpFormatter, SUPPRESS, add_common_options, common_parent, title
 from ai.color import Color
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.main.{key}", **kwargs)
+
 
 # Order = order in the help.
 COMMAND_MODULES = [agent, voice, image, sprite, sessions, ps, knowledge, memory, models, tools, mcp, server, service, setup]
@@ -50,22 +56,22 @@ def build_parser(version: str = "", description: str = "") -> argparse.ArgumentP
         description=description,
         formatter_class=JarvisHelpFormatter,
         usage=f"{Color.CYAN}ai{Color.RESET} [OPTIONS]  |  {Color.CYAN}ai{Color.RESET} COMMAND [OPTIONS]   "
-              f"(ai COMMAND --help for each command)",
+              f"({_t('help.usage_hint')})",
         add_help=False,
         argument_default=SUPPRESS,
         # No prefix matching: a sub-command's --mode is not an abbreviation of the top-level --model.
         allow_abbrev=False,
-        epilog=f"{Color.DIM}Old flags such as --agent or --server still work.{Color.RESET}",
+        epilog=f"{Color.DIM}{_t('help.epilog')}{Color.RESET}",
     )
-    general = parser.add_argument_group(title("GENERAL"))
-    general.add_argument("-h", "--help", action="help", help="Show this help (ai COMMAND --help for a command)")
-    general.add_argument("-v", "--version", action="version", version=f"JARVIS Version {version}",
-                         help="Show the version")
-    general.add_argument("--show-logo", action="store_true", help="Show the JARVIS banner")
+    general = parser.add_argument_group(title(_t("group.general")))
+    general.add_argument("-h", "--help", action="help", help=_t("options.help"))
+    general.add_argument("-v", "--version", action="version", version=_t("version.format", version=version),
+                         help=_t("options.version"))
+    general.add_argument("--show-logo", action="store_true", help=_t("options.show_logo"))
 
     # Commands first in the help, then the options shared by chat, one-shot runs and the agent.
     parent = common_parent()
-    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND", title=title("COMMANDS"), prog="ai")
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND", title=title(_t("group.commands")), prog="ai")
     for module in COMMAND_MODULES:
         module.register(subparsers, parent)
     add_common_options(parser)
@@ -98,7 +104,7 @@ def warn_legacy(used: List[str], stream=None) -> None:
     stream = stream or sys.stderr
     hints = ", ".join(f"{flag} -> {flags[flag]}" for flag in used)
     try:
-        stream.write(f"{Color.DIM}[ * ] Old flags still work but will go away: {hints}{Color.RESET}\n")
+        stream.write(f"{Color.DIM}[ * ] {_t('warning.legacy_flags', hints=hints)}{Color.RESET}\n")
     except Exception:
         pass
 
