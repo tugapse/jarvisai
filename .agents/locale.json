@@ -10,7 +10,16 @@
   ],
   "exclude": [
     "modules/server/frontend/**",
-    "**/__pycache__/**"
+    "**/__pycache__/**",
+    "tools/**",
+    "agents/context_enricher.py",
+    "agents/context_sentinel.py",
+    "agents/llm_connector.py",
+    "agents/memory_manager.py",
+    "agents/payload_limits.py",
+    "agents/response_parser.py",
+    "agents/tool_catalog.py",
+    "agents/xml_response_parser.py"
   ],
   "catalog": {
     "dir": "assets/locales",

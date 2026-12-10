@@ -293,6 +293,31 @@ def test_ignore_drops_keys_and_is_remembered(tmp_path):
         engine.ignore("cli/things.py", ["help.list"])
 
 
+def test_prune_forgets_excluded_files(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    profile.exclude.append("cli/things.py")
+    report = engine.run("extract")
+    assert report["pruned"] == ["cli/things.py"]
+    assert not (tmp_path / "locales" / "en-EN" / "cli" / "things.lang").exists()
+    assert "cli/things.py" not in engine.state["extract"]
+
+
+def test_reextract_removes_strings_gone_from_the_code(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    engine.run("translate")
+    path = tmp_path / "src" / "cli" / "things.py"
+    path.write_text(path.read_text(encoding="utf-8").replace('    print("\\nDone.")\n', ""), encoding="utf-8")
+    report = engine.run("extract")
+    assert report["results"][0]["removed"] == 1
+    for lang in ("en-EN", "pt-PT"):
+        entries = parse_lang((tmp_path / "locales" / lang / "cli" / "things.lang").read_text(encoding="utf-8"))
+        assert "help.done" not in entries and "help.list" in entries
+
+
 def test_check_report(tmp_path):
     profile = _project(tmp_path)
     engine = LocalizeEngine(profile, llm_call=FakeModel())

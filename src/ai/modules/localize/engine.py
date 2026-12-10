@@ -201,20 +201,9 @@ class LocalizeEngine:
         if not previous:
             return 0
         keys = {s["key"] for s in previous.get("strings", [])}
-        namespace = previous["namespace"]
-        removed = 0
-        for lang in [self.profile.source_lang] + list(self.profile.languages):
-            path = self.profile.catalog_path(namespace, lang)
-            entries = parse_lang(_read_or_empty(path))
-            kept = [(k, v) for k, v in entries.items() if k not in keys]
-            removed += len(entries) - len(kept)
-            if len(kept) != len(entries):
-                if kept:
-                    with open(path, "w", encoding="utf-8") as f:
-                        f.write(format_lang(kept))
-                else:
-                    os.remove(path)
+        removed = self._remove_keys(previous["namespace"], keys)
         os.remove(self._extraction_path(rel))
+        _remove_empty_dirs(os.path.dirname(self._extraction_path(rel)), self.profile.state_path("extract"))
         self.state["extract"].pop(rel, None)
         self.save_state()
         return removed
@@ -235,16 +224,7 @@ class LocalizeEngine:
         dropped = [s for s in strings if s["key"] in wanted]
         unknown = sorted(wanted - {s["key"] for s in dropped})
         if dropped:
-            for lang in [self.profile.source_lang] + list(self.profile.languages):
-                path = self.profile.catalog_path(extraction["namespace"], lang)
-                entries = parse_lang(_read_or_empty(path))
-                kept = [(k, v) for k, v in entries.items() if k not in wanted]
-                if len(kept) != len(entries):
-                    if kept:
-                        with open(path, "w", encoding="utf-8") as f:
-                            f.write(format_lang(kept))
-                    else:
-                        os.remove(path)
+            self._remove_keys(extraction["namespace"], wanted & {s["key"] for s in dropped})
             extraction["strings"] = [s for s in strings if s["key"] not in wanted]
             with open(self._extraction_path(rel), "w", encoding="utf-8") as f:
                 json.dump(extraction, f, indent=1, ensure_ascii=False)
@@ -255,6 +235,43 @@ class LocalizeEngine:
                 entry["keys"] = len(extraction["strings"])
             self.save_state()
         return {"dropped": [s["key"] for s in dropped], "unknown": unknown}
+
+    def _remove_keys(self, namespace: str, keys: Iterable[str]) -> int:
+        """Removes keys from a namespace's catalogs in every language; returns how many entries went."""
+        keys = set(keys)
+        removed = 0
+        if not keys:
+            return 0
+        for lang in [self.profile.source_lang] + list(self.profile.languages):
+            path = self.profile.catalog_path(namespace, lang)
+            entries = parse_lang(_read_or_empty(path))
+            kept = [(k, v) for k, v in entries.items() if k not in keys]
+            removed += len(entries) - len(kept)
+            if len(kept) != len(entries):
+                if kept:
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(format_lang(kept))
+                else:
+                    os.remove(path)
+                    _remove_empty_dirs(os.path.dirname(path), os.path.join(self.profile.project, self.profile.catalog_dir))
+        return removed
+
+    def prune(self) -> List[str]:
+        """
+        Forgets files that left the profile (excluded, moved or deleted): their extracted keys
+        leave the catalogs (every language) and their state goes. Runs before each extract.
+        """
+        wanted = set(self.scan())
+        gone = sorted(rel for rel in set(self.state["extract"]) | set(self.state["inject"]) if rel not in wanted)
+        for rel in gone:
+            if self.load_extraction(rel):
+                self.reset_file(rel)
+            for step in ("extract", "inject"):
+                self.state[step].pop(rel, None)
+            self.state["ignored"].pop(rel, None)
+        if gone:
+            self.save_state()
+        return gone
 
     def extract_file(self, rel: str, force: bool = False, reset: bool = False) -> Dict[str, Any]:
         if reset:
@@ -309,11 +326,16 @@ class LocalizeEngine:
             if error and not accepted:
                 entry.update(status="error", error=error)
             else:
+                previous = self.load_extraction(rel)
+                stale = {s["key"] for s in (previous or {}).get("strings", [])} - set(accepted)
+                if stale:      # strings gone from the code since the last extraction
+                    self._remove_keys(namespace, stale)
+                    existing = parse_lang(_read_or_empty(catalog_file))
                 new = [(k, i.text) for k, i in accepted.items() if k not in existing]
                 if new:
                     _append_catalog(catalog_file, new)
                 self._save_extraction(rel, namespace, sha, accepted)
-                entry.update(status="ok", keys=len(accepted), added=len(new),
+                entry.update(status="ok", keys=len(accepted), added=len(new), removed=len(stale),
                              rejected=rejected)
         self.state["extract"][rel] = entry
         self.save_state()
@@ -488,6 +510,7 @@ class LocalizeEngine:
         started = time.time()
         if step == "translate":
             return self._run_translate(languages or self.profile.languages, files, started)
+        pruned = self.prune() if step == "extract" else []
         queue = self.plan(step, mode, files, force or reset)
         if max_files and max_files > 0:
             queue = queue[:max_files]
@@ -505,7 +528,7 @@ class LocalizeEngine:
             results.append(entry)
             self.on_progress({"event": "done", "step": step, "index": index, "total": len(queue), **entry})
         return {"step": step, "results": results, "seconds": round(time.time() - started, 1),
-                "cancelled": self.cancel_event.is_set()}
+                "cancelled": self.cancel_event.is_set(), "pruned": pruned}
 
     def _run_translate(self, languages: List[str], files: Optional[Iterable[str]], started: float) -> Dict[str, Any]:
         namespaces = [self.profile.namespace(f) for f in files] if files else None
@@ -604,8 +627,8 @@ def _as_value(text: str) -> str:
     return "\n".join(lines) or '""'
 
 
-_PROMPT_HINTS = re.compile(r"^(you are|you're)\b|\boutput only\b|\brespond (only )?(with|in)\b|\bjson\b.*\bschema\b",
-                           re.IGNORECASE)
+_PROMPT_HINTS = re.compile(r"^(/no_think\s+)?(you|you're)\s|/no_think|\boutput only\b|\b(respond|reply) (only )?(with|in)\b"
+                           r"|\bjson\b.*\bschema\b", re.IGNORECASE)
 LONG_TEXT_LINES = 20
 
 
@@ -613,6 +636,8 @@ def _suspicious(text: str) -> Optional[str]:
     """Why an extracted text may not be for the user to read, or None."""
     if _PROMPT_HINTS.search(text):
         return "looks like a model prompt"
+    if text.startswith(":"):
+        return "starts with ':' (a protocol line, e.g. an SSE comment)"
     if text.count("\n") + 1 > LONG_TEXT_LINES:
         return f"more than {LONG_TEXT_LINES} lines"
     return None
@@ -622,6 +647,15 @@ def _debug_dir() -> str:
     """Raw model answers (JARVIS_LOCALIZE_DEBUG=1) go to the AI folder's logs, never into the project."""
     root = os.environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
     return os.path.join(root, "logs", "localize")
+
+
+def _remove_empty_dirs(folder: str, stop: str) -> None:
+    """Removes ``folder`` and its parents while they are empty, never ``stop`` or above it."""
+    stop = os.path.abspath(stop)
+    folder = os.path.abspath(folder)
+    while folder.startswith(stop + os.sep) and os.path.isdir(folder) and not os.listdir(folder):
+        os.rmdir(folder)
+        folder = os.path.dirname(folder)
 
 
 def _read_or_empty(path: str) -> str:

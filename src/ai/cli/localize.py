@@ -221,6 +221,8 @@ def run_command(prog, args, directory_manager) -> None:
     except ValueError as e:
         func.error(str(e))
         sys.exit(2)
+    if report.get("pruned"):
+        func.out(f"Forgotten (no longer in the profile): {', '.join(report['pruned'])}")
     results = report["results"]
     failed = [r for r in results if r.get("status") == "error"]
     if not results:
