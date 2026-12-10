@@ -179,56 +179,29 @@ def render_question(preview: Dict[str, Any]) -> str:
     return _t("question.build_knowledge_options", head=head, GREEN=R.GREEN, RESET=R.RESET, RED=R.RED)
 
 
-class Eta:
-    """
-    Two estimates of the time left, in minutes, from the model calls still to make:
-
-    - ``files``: the average of the calls so far (seconds the builder measured per file and kind);
-    - ``session``: the wall time since the previous finished call, times the calls left. It follows
-      what the build waits for right now, e.g. a free slot on a server busy with other models.
-    """
-
-    def __init__(self, calls: int, clock=None):
-        import time
-        self.calls = max(0, int(calls or 0))
-        self.clock = clock or time.time
-        self.finished = 0
-        self.model_seconds = 0.0
-        self.last = self.clock()
-
-    def finish(self, seconds: float) -> Dict[str, float]:
-        """Records a finished call (done or failed) and returns {"files", "session"} (minutes left)."""
-        now = self.clock()
-        gap, self.last = now - self.last, now
-        self.finished += 1
-        self.model_seconds += float(seconds or 0)
-        left = max(0, self.calls - self.finished)
-        return {"files": self.model_seconds / self.finished * left / 60, "session": gap * left / 60}
-
-
-def render_progress(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> Optional[str]:
-    """One line per finished file and kind (the start of each one is shown by the live line)."""
+def render_progress(event: Dict[str, Any], step=None) -> Optional[str]:
+    """One line per finished file and kind (the start of each one is shown by the live line).
+    ``step``: the run's progress_eta.Step for this file (its time, elapsed, time left)."""
+    from ai.services import progress_eta
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
     label = f"{event['kind']:<9} {event['file']}"
     if event["event"] == "done":
-        eta = ((" " + _t("status.eta_files_session", eta=eta['files'], eta1=eta['session']))
-               if eta and (eta.get("files") or eta.get("session")) else "")
-        return f"{R.GREEN}{R.BULLET}{R.RESET} {where} {label} {R.GREY}{event['seconds']}s{eta}{R.RESET}"
+        times = progress_eta.render(step) if step else f"{event['seconds']}s"
+        return f"{R.GREEN}{R.BULLET}{R.RESET} {where} {label} {R.GREY}{times}{R.RESET}"
     if event["event"] == "failed":
         return (f"{R.RED}{R.BULLET}{R.RESET} {where} {label}\n"
                 f"  {R.GREY}{R.ELBOW}  {R.RED}{R._truncate(str(event.get('error')), 90)}{R.RESET}")
     return None
 
 
-def render_activity(event: Dict[str, Any], eta: Optional[Dict[str, float]] = None) -> str:
+def render_activity(event: Dict[str, Any], step=None) -> str:
     """The build's progress as one plain line for the process registry (``ai ps``)."""
+    from ai.services import progress_eta
     text = f"[{event['index']}/{event['total']}] {event['kind']} {event['file']}"
     if event["event"] == "failed":
         text += " (failed)"
-    left = max((eta or {}).get("files") or 0, (eta or {}).get("session") or 0)
-    if left:
-        text += (" " + _t("status.progress_time_left", left=left)) if left >= 1 else (" " + _t("status.progress_less_than_one_minute"))
-    return text
+    left = progress_eta.render_left(step)
+    return f"{text} · {left}" if left else text
 
 
 def render_live(event: Dict[str, Any]) -> str:

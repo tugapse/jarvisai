@@ -151,7 +151,9 @@ def render_check(report) -> str:
     return "\n".join(lines)
 
 
-def render_result(event) -> str:
+def render_result(event, step=None) -> str:
+    """One finished file. ``step``: its progress_eta.Step (the file's time, elapsed, time left)."""
+    from ai.services import progress_eta
     from ai.agents.chat_ui import renderer as R
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
     status = event.get("status")
@@ -172,7 +174,8 @@ def render_result(event) -> str:
         detail = _t("status.translated_count", event=event.get('translated', 0), event1=event.get('keys', 0))
         if event.get("rejected"):
             detail += _t("status.rejected_in_result", event=len(event['rejected']))
-    line = f"{R.GREEN}{R.BULLET}{R.RESET} {head} {R.GREY}{detail} · {event.get('seconds', 0)}s{R.RESET}"
+    times = progress_eta.render(step) if step else f"{event.get('seconds', 0)}s"
+    line = f"{R.GREEN}{R.BULLET}{R.RESET} {head} {R.GREY}{detail} · {times}{R.RESET}"
     for item in (event.get("rejected") or [])[:8]:
         line += f"\n  {R.GREY}{R.ELBOW}  {item.get('key')}: {item.get('reason')}{R.RESET}"
     for problem in (event.get("problems") or [])[:5]:
@@ -193,11 +196,21 @@ def run_command(prog, args, directory_manager) -> None:
         sys.exit(1)
     show_diff = getattr(args, "loc_show_diff", False) or getattr(args, "loc_dry_run", False)
 
+    from ai.services import progress_eta
+    timing = {}
+
     def progress(event):
+        activity = f"[{event['index']}/{event['total']}] {event['step']} {event['file']}"
         if event["event"] == "start":
-            ProcessManager.set_state("activity", f"[{event['index']}/{event['total']}] {event['step']} {event['file']}")
+            run = timing.get("run")
+            if run is None or run.total != event["total"]:      # translate runs one queue per language
+                timing["run"] = progress_eta.Progress(event["total"])
+                timing.pop("step", None)
+            left = progress_eta.render_left(timing.get("step"))
+            ProcessManager.set_state("activity", f"{activity} · {left}" if left else activity)
             return
-        func.out(render_result(event))
+        timing["step"] = timing["run"].finish(event.get("seconds", 0)) if "run" in timing else None
+        func.out(render_result(event, timing["step"]))
         if show_diff and event.get("diff"):
             func.out(event["diff"])
 

@@ -264,13 +264,14 @@ def build(prog, args, directory_manager) -> None:
         func.error(_t("error.no_model_loaded"))
         sys.exit(1)
     live = sys.stdout.isatty()
-    eta = view.Eta(preview["calls"])
-    left = {}
+    from ai.services.progress_eta import Progress
+    run = Progress(preview["calls"])
+    last = {}
 
     def progress(event):
         if event["event"] != "start":
-            left.update(eta.finish(event.get("seconds", 0)))
-        ProcessManager.set_state("activity", view.render_activity(event, left))
+            last["step"] = run.finish(event.get("seconds", 0))
+        ProcessManager.set_state("activity", view.render_activity(event, last.get("step")))
         if event["event"] == "start":
             if live:
                 sys.stdout.write("\r\033[2K" + view.render_live(event))
@@ -278,7 +279,7 @@ def build(prog, args, directory_manager) -> None:
             return
         if live:
             sys.stdout.write("\r\033[2K")
-        line = view.render_progress(event, left)
+        line = view.render_progress(event, last.get("step"))
         if line:
             func.out(line)
 
