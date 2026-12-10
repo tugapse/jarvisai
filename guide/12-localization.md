@@ -88,7 +88,10 @@ How it works:
   helps with the rare literal it can't place. The result must compile and use only catalog keys,
   and a file changed since extract is refused (extract it again).
 - **translate**: batches of up to 40 keys per call. A translation is rejected when its
-  placeholders, `%` tokens or markup differ from the source, or when it doesn't fit the format.
+  placeholders, `%` tokens or markup differ from the source, when it uses a word of the
+  profile's `avoid` list, or when it doesn't fit the format. Running translate again also redoes
+  the translations the checks now reject. Answers the user types back (`(y/n)`, `type 'yes'`)
+  stay as the code compares them.
 
 Day to day, after changing the code:
 
@@ -121,6 +124,7 @@ literals are looked at (no model call when there are none).
 | `rules.skip_patterns` | Texts never asked about (regular expressions, whole text) |
 | `rules.skip_calls` | Calls whose strings are never candidates (`func.log`, `create_message`) |
 | `glossary`, `language_notes` | Terms kept as they are; vocabulary per language (pt-PT: ficheiro, ecrã, utilizador) |
+| `avoid` | Per language, words (or regexes) a translation must not use, and what to write instead (pt-PT: `padrão` → `predefinição`, `diretório` → `pasta`, gerunds). Checked, not just asked: such a translation is rejected and redone |
 
 The prompts are generic and filled from the profile. To change one, put a copy in
 `.agents/locale/prompts/<name>.md` (the project) or `~/Ai/user/task/localize/<name>.md` (all
