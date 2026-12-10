@@ -1,7 +1,7 @@
 {
  "file": "extras/console.py",
  "namespace": "extras.console",
- "sha": "bd623bdd318704a100f109a7c79980b65ace75da8832e716c89e646668216d38",
+ "sha": "77cbb5d5c9de8d8ae6832edf3b3686d1d29c7c29e363efd9413cf26967cf03d4",
  "strings": [
   {
    "key": "label.user",
@@ -13,5 +13,6 @@
    "text": "Assistant",
    "source": "\"Assistant\""
   }
- ]
+ ],
+ "injected": true
 }

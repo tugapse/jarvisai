@@ -1,2 +1,5 @@
-@[help.key_style]
-group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)
+@[error.no_profile]
+No localization profile: {path} (create it first)
+
+@[error.read_failure]
+Can't read {path}: {e}

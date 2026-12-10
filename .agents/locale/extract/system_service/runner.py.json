@@ -1,7 +1,7 @@
 {
  "file": "system_service/runner.py",
  "namespace": "system_service.runner",
- "sha": "94c91c8cd33d499f7f366655287c0deee5606df8c3da1b8c7b20aebc243fdb43",
+ "sha": "550885f9381d92bf10a9ea595b54f45422867c7a28ddb2da953637a72db7b361",
  "strings": [
   {
    "key": "status.service_starting",
@@ -44,5 +44,6 @@
    },
    "trail": "\n"
   }
- ]
+ ],
+ "injected": true
 }

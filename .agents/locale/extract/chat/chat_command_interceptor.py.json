@@ -1,7 +1,7 @@
 {
  "file": "chat/chat_command_interceptor.py",
  "namespace": "chat.chat_command_interceptor",
- "sha": "2cd4b3296c54355c8c88e57349b292314e0f4d08a830aa1cc10373c1ba95eac2",
+ "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
  "strings": [
   {
    "key": "help.usage_save",
@@ -65,5 +65,6 @@
    "source": "\"Chat sessions : \"",
    "trail": " "
   }
- ]
+ ],
+ "injected": true
 }

@@ -398,3 +398,21 @@ def test_standalone_scripts_are_left_alone(tmp_path):
     assert not inj.standalone_script(profile, "from src import x\n" + script)
     assert not inj.standalone_script(profile, "from . import x\n" + script)
     assert not inj.standalone_script(profile, 'print("Hello there, user.")\n')
+
+
+def test_maintenance_after_inject(tmp_path):
+    profile = _project(tmp_path)
+    engine = LocalizeEngine(profile, llm_call=FakeModel())
+    engine.run("extract")
+    engine.run("inject")
+    path = tmp_path / "src" / "cli" / "things.py"
+    code = path.read_text(encoding="utf-8")
+    assert "def _t(" in code
+    # a string removed and nothing new: the file is not "adopted", the removed key goes away
+    path.write_text(code.replace('_t("help.done")', '"done"'), encoding="utf-8")
+    report = engine.run("extract")
+    assert engine.status("extract", "cli/things.py") == "ok"
+    catalog = parse_lang((tmp_path / "locales" / "en-EN" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert "help.done" not in catalog and "help.list" in catalog and "error.agent" in catalog
+    assert report["results"][0]["removed"] == 1
+    assert engine.status("inject", "cli/things.py") == "ok"

@@ -19,9 +19,9 @@
    "status": "ok"
   },
   "agents/agent_orchestrator.py": {
-   "at": 1796921205.3911893,
+   "at": 1796924784.7785125,
    "namespace": "orchestrator",
-   "sha": "881a9ef40d4651aafbdffd12ba83552074a49508f5327a298ddd610aa8bc534d",
+   "sha": "c57134d60200a3bad698a2bd2615b2c7bb9f1428b2cf881c839adb8071d171b0",
    "status": "adopted"
   },
   "agents/approval_scope.py": {
@@ -190,7 +190,7 @@
    "keys": 17,
    "namespace": "chat.chat",
    "rejected": [],
-   "sha": "362f26c2a819d1977c56195d926ba8cb162a2ca7a41e73e5d3c782693d8717d5",
+   "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
    "status": "ok"
   },
   "chat/chat_command_interceptor.py": {
@@ -199,25 +199,25 @@
    "keys": 10,
    "namespace": "chat.chat_command_interceptor",
    "rejected": [],
-   "sha": "2cd4b3296c54355c8c88e57349b292314e0f4d08a830aa1cc10373c1ba95eac2",
+   "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
    "status": "ok"
   },
   "cli/__init__.py": {
-   "at": 1796921313.1667266,
+   "at": 1796924785.3231437,
    "namespace": "cli.main",
-   "sha": "300dc97523cb51ca63208074aabe88aa7151f978cb6aaf7c56f45bb504b05ed3",
+   "sha": "01f747814bcf076481a0099190f4b2700149df09cfec066c38d18126f855e24f",
    "status": "adopted"
   },
   "cli/agent.py": {
-   "at": 1796921313.1806607,
+   "at": 1796924785.337569,
    "namespace": "cli.agent",
-   "sha": "3b9d4da9632576a69e7dd556ffd26f7bffd6431c61d2e8f6592795394d11efbe",
+   "sha": "f08e881cf1c307b70fc7579eb3b81a78b50b45a7c3738b5971ecc956404323c2",
    "status": "adopted"
   },
   "cli/base.py": {
-   "at": 1796921313.1865435,
+   "at": 1796924785.346223,
    "namespace": "cli.base",
-   "sha": "87835c98ff01930cd47c204100c3f89a5cdcfd43265d07ee7a108796ed1cac3d",
+   "sha": "84987f2638164e17d033c2e536813acfd0cdab80e0be2f24fd29dec1f5317ba8",
    "status": "adopted"
   },
   "cli/image.py": {
@@ -249,11 +249,18 @@
   },
   "cli/localize.py": {
    "added": 0,
-   "at": 1796923160.7779262,
-   "keys": 45,
+   "at": 1796924785.3604844,
+   "keys": 44,
    "namespace": "cli.localize",
-   "rejected": [],
-   "sha": "4c98926259168b167ce34f2f84513b7173680ddc959f07625b5dd9325ec5fb38",
+   "rejected": [
+    {
+     "key": "help.files_description",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
+   "removed": 1,
+   "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -640,7 +647,7 @@
    "keys": 2,
    "namespace": "extras.console",
    "rejected": [],
-   "sha": "bd623bdd318704a100f109a7c79980b65ace75da8832e716c89e646668216d38",
+   "sha": "77cbb5d5c9de8d8ae6832edf3b3686d1d29c7c29e363efd9413cf26967cf03d4",
    "status": "ok"
   },
   "extras/handler_manager.py": {
@@ -663,7 +670,7 @@
    "keys": 1,
    "namespace": "extras.think_parser",
    "rejected": [],
-   "sha": "121d7fc8e8e1691eee34dc713e38962eac1158a2418c7f553d7a78eabcda0d64",
+   "sha": "af0bc5e05772456dd7600e29fc7d46c6a3e1c7b913c1c2f79e1c90b332c005eb",
    "status": "ok"
   },
   "extras/thinking_log_manager.py": {
@@ -672,7 +679,7 @@
    "keys": 1,
    "namespace": "extras.thinking_log_manager",
    "rejected": [],
-   "sha": "12851f2ccbbc7d34846df24dcb5e842df3b4c06dec8472b311360abd131dd3e3",
+   "sha": "f1b544833734e96d354d1f7b144c6754514e6fcf2a1899df04aff877fee9f3fa",
    "status": "ok"
   },
   "main.py": {
@@ -838,18 +845,18 @@
   },
   "modules/localize/engine.py": {
    "added": 0,
-   "at": 1796923266.9269261,
-   "keys": 11,
+   "at": 1796925148.744891,
+   "keys": 9,
    "namespace": "modules.localize.engine",
    "rejected": [
     {
-     "key": "status.candidate_function_info",
+     "key": "warn.looks_like_model_prompt",
      "reason": "key already used in the catalog for another text",
      "source": ""
     }
    ],
-   "removed": 1,
-   "sha": "73d5214e3a902e549ef516f212cb59f5b1e2ecde9fec0505d492caf124a13bac",
+   "removed": 0,
+   "sha": "0ce8c29ea01bc9b8620b9ce26b253fce353b7217675a44c39a5854f9fda9990c",
    "status": "ok"
   },
   "modules/localize/extract.py": {
@@ -868,37 +875,23 @@
    "status": "ok"
   },
   "modules/localize/inject.py": {
-   "added": 4,
-   "at": 1796921545.5212626,
+   "added": 0,
+   "at": 1796924815.35031,
    "keys": 4,
    "namespace": "modules.localize.inject",
    "rejected": [],
-   "sha": "585d714471a92f492476c4d84e5c8f7abe72c3179ddbed94ddfb97144ed6d849",
+   "removed": 0,
+   "sha": "7b84f82d6a3c021ae95e2ec2e39cce94466c8155f8df83da9e13fa70ea822881",
    "status": "ok"
   },
   "modules/localize/profile.py": {
-   "added": 1,
-   "at": 1796921549.6144001,
-   "keys": 1,
+   "added": 0,
+   "at": 1796925181.543203,
+   "keys": 2,
    "namespace": "modules.localize.profile",
-   "rejected": [
-    {
-     "key": "status.no_profile",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
-     "source": ""
-    },
-    {
-     "key": "error.read_profile_fail",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
-     "source": ""
-    },
-    {
-     "key": "label.accessor_description",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
-     "source": ""
-    }
-   ],
-   "sha": "1713d8495e8294b52773c4eda8bfd27e42581c6cf37a5f0d3de5a5d0d17cf082",
+   "rejected": [],
+   "removed": 0,
+   "sha": "cbb081619544abfa7a9a5a58e27ab3d691814399b0bc2b1cd69b7bdbae9e527e",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
@@ -1528,7 +1521,7 @@
    "keys": 1,
    "namespace": "system_service",
    "rejected": [],
-   "sha": "8463358848b892d691452da9ecc75413721c8c170940738be03df7a447b38992",
+   "sha": "90958b86c0a8475a486a0954f44039e23716364c8fe66d32c1df834942208460",
    "status": "ok"
   },
   "system_service/base.py": {
@@ -1537,7 +1530,7 @@
    "keys": 2,
    "namespace": "system_service.base",
    "rejected": [],
-   "sha": "0eb9b6f289d349152b75154ceeffd41e0d19f0ff08f9b9fff5e0b2f844404e43",
+   "sha": "d3a460d1081a06a6dc187c4d588c59552b59624462c1f7f529f988059d24c1cc",
    "status": "ok"
   },
   "system_service/launcher.py": {
@@ -1553,7 +1546,7 @@
    "keys": 4,
    "namespace": "system_service.runner",
    "rejected": [],
-   "sha": "94c91c8cd33d499f7f366655287c0deee5606df8c3da1b8c7b20aebc243fdb43",
+   "sha": "550885f9381d92bf10a9ea595b54f45422867c7a28ddb2da953637a72db7b361",
    "status": "ok"
   },
   "system_service/systemd.py": {
@@ -1562,7 +1555,7 @@
    "keys": 5,
    "namespace": "system_service.systemd",
    "rejected": [],
-   "sha": "95268706b4f940bff37ed553dda29b36b8b7e64f6b22cb22c401141385266f96",
+   "sha": "9e0d7bbde2d20eac779d80f733932d894a65bf1836a6e79a7458cb2efa9bd805",
    "status": "ok"
   },
   "system_service/windows_task.py": {
@@ -1571,7 +1564,7 @@
    "keys": 10,
    "namespace": "system_service.windows_task",
    "rejected": [],
-   "sha": "e8e055d3a5cd845c9a2ed6cf9c9ad7f7d2e7a5c3b13a2b3e1eabe0b336a27e5c",
+   "sha": "c7f4abf653434253849ccf52eef6cf2af17bdd25d14f58d8530cf8cc133a3373",
    "status": "ok"
   },
   "template_sync.py": {
@@ -1594,6 +1587,17 @@
   "modules/knowledge/builder.py": [
    "\"You are a headless code documentation engine. Output only the requested document.\"",
    "f\"CURRENT SOURCE: {rel} | CURRENT TARGET: {self.config.target_rel(kind, rel)}\\n\"\n                   f\"MANIFEST (only the entries this file refers to):\\n\" + \"\\n\".join(manifest)"
+  ],
+  "modules/localize/engine.py": [
+   "\"These entries were rejected:\\n\" +\n                    \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                    \"\\nAnswer with ONLY these entries again, corrected, in the same .lang format (the others \"\n                    \"are kept). Leave out those that are not user-facing.\"",
+   "\"These translations were rejected:\\n\" +\n                                      \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                                      \"\\n\\nTranslate them again, whole (every line of each value):\\n\" +\n                                      \"\\n\\n\".join(f\"@[{k}]\\n// {v.count(chr(10)) + 1} lines\\n{_as_value(v)}\"\n                                                   for k, v in pending.items())",
+   "f\", in {literal.function}()\"",
+   "\"not needed\""
+  ],
+  "modules/localize/profile.py": [
+   "f\"- No placeholders: `{self.accessor('group.key')}`\\n\"\n                f\"- With placeholders: `{self.accessor('group.key', {'name': 'expression'})}`\"",
+   "\"group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, \"\n                     \"status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)\"",
+   "'t(\"{key}\", {args})'"
   ],
   "modules/server/routers/agent.py": [
    "\": ping\\n\\n\""
@@ -1764,6 +1768,26 @@
    "sha": "a7a825ba27b5c61c7249acb36610932c7741919dac90880d97648484cce5972d",
    "status": "ok"
   },
+  "chat/chat.py": {
+   "applied": 17,
+   "at": 1796924820.0697742,
+   "deterministic": 17,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
+   "status": "ok"
+  },
+  "chat/chat_command_interceptor.py": {
+   "applied": 10,
+   "at": 1796924820.1447585,
+   "deterministic": 10,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "8678456cba6a3b1d87067fe0d9ab66f066cf6cae8c4be3cb65a7ce5e2796c726",
+   "status": "ok"
+  },
   "cli/image.py": {
    "applied": 24,
    "at": 1796923324.3824303,
@@ -1792,6 +1816,16 @@
    "model": 0,
    "problems": [],
    "sha": "3d83318e89b678623ebe338e5dcf798538e47a94596e67f145b027aa9d57d173",
+   "status": "ok"
+  },
+  "cli/localize.py": {
+   "applied": 44,
+   "at": 1796924820.1514366,
+   "deterministic": 44,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -2100,6 +2134,36 @@
    "sha": "f3958ad4c82a1ea12cb82792abd4efe6aecf6a1afc4c7a7204a8e8b2763d3861",
    "status": "ok"
   },
+  "extras/console.py": {
+   "applied": 2,
+   "at": 1796924820.2298534,
+   "deterministic": 2,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "77cbb5d5c9de8d8ae6832edf3b3686d1d29c7c29e363efd9413cf26967cf03d4",
+   "status": "ok"
+  },
+  "extras/think_parser.py": {
+   "applied": 1,
+   "at": 1796924820.2357538,
+   "deterministic": 1,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "af0bc5e05772456dd7600e29fc7d46c6a3e1c7b913c1c2f79e1c90b332c005eb",
+   "status": "ok"
+  },
+  "extras/thinking_log_manager.py": {
+   "applied": 1,
+   "at": 1796924820.2422442,
+   "deterministic": 1,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "f1b544833734e96d354d1f7b144c6754514e6fcf2a1899df04aff877fee9f3fa",
+   "status": "ok"
+  },
   "main.py": {
    "applied": 9,
    "at": 1796923562.481617,
@@ -2216,20 +2280,40 @@
    "sha": "40b29a2571a2fc36f1f5c62ecaf6c5898d98c2206e856979762745c728f20e9f",
    "status": "ok"
   },
+  "modules/localize/engine.py": {
+   "applied": 10,
+   "at": 1796925128.2777882,
+   "deterministic": 10,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "0ce8c29ea01bc9b8620b9ce26b253fce353b7217675a44c39a5854f9fda9990c",
+   "status": "ok"
+  },
   "modules/localize/extract.py": {
    "applied": 0,
    "at": 1796924232.5442588,
    "sha": "f3ae5920793383b353dcb9f55239e368f87eec86eeac00befe785b1517d4b459",
    "status": "ok"
   },
-  "modules/localize/profile.py": {
-   "applied": 1,
-   "at": 1796924390.7590306,
-   "deterministic": 1,
+  "modules/localize/inject.py": {
+   "applied": 4,
+   "at": 1796924820.837703,
+   "deterministic": 4,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "1713d8495e8294b52773c4eda8bfd27e42581c6cf37a5f0d3de5a5d0d17cf082",
+   "sha": "7b84f82d6a3c021ae95e2ec2e39cce94466c8155f8df83da9e13fa70ea822881",
+   "status": "ok"
+  },
+  "modules/localize/profile.py": {
+   "applied": 4,
+   "at": 1796925128.2941573,
+   "deterministic": 4,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "cbb081619544abfa7a9a5a58e27ab3d691814399b0bc2b1cd69b7bdbae9e527e",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
@@ -2686,6 +2770,56 @@
    "model": 0,
    "problems": [],
    "sha": "da90ca3dea9705c298bfc4ac9a76659f86c4a23799b07a74f1c74c80d07b4ace",
+   "status": "ok"
+  },
+  "system_service/__init__.py": {
+   "applied": 1,
+   "at": 1796924820.8492448,
+   "deterministic": 1,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "90958b86c0a8475a486a0954f44039e23716364c8fe66d32c1df834942208460",
+   "status": "ok"
+  },
+  "system_service/base.py": {
+   "applied": 2,
+   "at": 1796924820.8550622,
+   "deterministic": 2,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "d3a460d1081a06a6dc187c4d588c59552b59624462c1f7f529f988059d24c1cc",
+   "status": "ok"
+  },
+  "system_service/runner.py": {
+   "applied": 4,
+   "at": 1796924820.8629282,
+   "deterministic": 4,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "550885f9381d92bf10a9ea595b54f45422867c7a28ddb2da953637a72db7b361",
+   "status": "ok"
+  },
+  "system_service/systemd.py": {
+   "applied": 5,
+   "at": 1796924820.8718534,
+   "deterministic": 5,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "9e0d7bbde2d20eac779d80f733932d894a65bf1836a6e79a7458cb2efa9bd805",
+   "status": "ok"
+  },
+  "system_service/windows_task.py": {
+   "applied": 10,
+   "at": 1796924820.8803365,
+   "deterministic": 10,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "c7f4abf653434253849ccf52eef6cf2af17bdd25d14f58d8530cf8cc133a3373",
    "status": "ok"
   },
   "template_sync.py": {

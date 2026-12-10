@@ -27,6 +27,12 @@ from ai.modules.localize import prompts
 from ai.modules.localize import translate as tr
 from ai.modules.localize.profile import LocaleProfile
 from ai.services.lang_format import format_lang, parse_lang
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.engine.{key}", **kwargs)
+
 
 LLMCall = Callable[[List[Dict[str, str]], str], str]
 STEPS = ("extract", "inject", "translate")
@@ -64,7 +70,7 @@ def parse_answer(text: str, loose: bool = False) -> Dict[str, str]:
                           for line in text.splitlines())
         entries = parse_lang(loose)
         if not entries:
-            raise AnswerError("the answer is not in the .lang format")
+            raise AnswerError(_t("error.answer_not_in_lang_format"))
     return entries
 
 
@@ -141,6 +147,10 @@ class LocalizeEngine:
 
     def status(self, step: str, rel: str) -> str:
         entry = self.state[step].get(rel)
+        if step == "inject":
+            extracted = self.status("extract", rel)
+            if extracted in ("empty", "adopted"):
+                return "not needed"        # no strings, or localized by hand (a state value, not translated)
         if not entry:
             return "missing"
         if entry.get("status") == "error":
@@ -162,7 +172,7 @@ class LocalizeEngine:
             return selected
         mode = (mode or "changed").lower()
         if mode not in MODES:
-            raise ValueError(f"unknown mode '{mode}' (use {', '.join(MODES)})")
+            raise ValueError(_t("error.unknown_mode", mode=mode, MODES=', '.join(MODES)))
         todo = ("missing", "error") if mode == "missing" else ("missing", "error", "outdated")
         out = []
         for rel in self.scan():
@@ -176,7 +186,7 @@ class LocalizeEngine:
     # ------------------------------------------------------------------ llm
     def _ask(self, messages: List[Dict[str, str]], system: str, loose: bool = False) -> Dict[str, str]:
         if self.llm_call is None:
-            raise RuntimeError("No model available.")
+            raise RuntimeError(_t("error.no_model_available"))
         text = self.llm_call(messages, system)
         if os.environ.get("JARVIS_LOCALIZE_DEBUG"):
             path = os.path.join(_debug_dir(), f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**6}.txt")
@@ -219,14 +229,15 @@ class LocalizeEngine:
         """
         Drops extracted strings that are not user-facing: their keys leave the catalogs (every
         language) and the extraction, and their literals are never proposed again for this file.
-        Not for a file already injected: its code uses the keys.
+        Not for keys the code already uses (injected).
         """
         extraction = self.load_extraction(rel)
         if not extraction:
-            raise ValueError(f"{rel} has no extraction")
-        if extraction.get("injected"):
-            raise ValueError(f"{rel} is already injected: its code uses these keys")
+            raise ValueError(_t("error.extraction_not_found", rel=rel))
         wanted = set(keys)
+        in_code = sorted(wanted & set(inj.used_keys(self.profile, self.read(rel))))
+        if in_code:
+            raise ValueError(_t("error.keys_in_code", rel=rel, keys=", ".join(in_code)))
         strings = extraction.get("strings", [])
         dropped = [s for s in strings if s["key"] in wanted]
         unknown = sorted(wanted - {s["key"] for s in dropped})
@@ -289,18 +300,31 @@ class LocalizeEngine:
         ext = os.path.splitext(rel)[1].lstrip(".").lower()
         entry: Dict[str, Any] = {"sha": sha, "at": time.time(), "namespace": namespace}
 
+        previous = self.load_extraction(rel) or {}
+        # injected by this tool before: keep the keys the code uses, look for new strings only
+        injected = bool(previous.get("injected")) or self.state["inject"].get(rel, {}).get("status") == "ok"
+        used = set(inj.used_keys(self.profile, code)) if injected else set()
+        kept = {d["key"]: ex.Item.from_dict(d) for d in previous.get("strings", []) if d["key"] in used}
+
         literals = candidates = None
         if ext == "py":
             from ai.modules.localize import python_literals as pl
             try:
-                literals = pl.index(code, self.profile.skip_calls)
+                literals = pl.index(code, list(self.profile.skip_calls) + self.profile.accessor_calls())
                 ignored = set(self.state["ignored"].get(rel, []))
                 candidates = [c for c in pl.candidates(literals, self.profile.skip_patterns) if c.source not in ignored]
             except SyntaxError:
                 literals = candidates = None
-        if self.profile.has_helper(code) and not force:
-            entry.update(status="adopted")
-        elif (candidates is not None and not candidates) or not ex.has_candidates(code, ext):
+        no_candidates = (candidates is not None and not candidates) or not ex.has_candidates(code, ext)
+        if self.profile.has_helper(code) and not injected and not force:
+            entry.update(status="adopted")          # localized by hand
+        elif no_candidates and injected:
+            stale = {d["key"] for d in previous.get("strings", [])} - used
+            if stale:
+                self._remove_keys(namespace, stale)
+            self._save_extraction(rel, namespace, sha, kept, injected=True)
+            entry.update(status="ok", keys=len(kept), added=0, removed=len(stale), rejected=[])
+        elif no_candidates:
             entry.update(status="empty", keys=0)
         else:
             catalog_file = self.profile.catalog_path(namespace)
@@ -309,7 +333,7 @@ class LocalizeEngine:
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
                        f"EXISTING KEYS:\n{format_lang(existing.items()) if existing else '(none)'}")
             parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
-                     f"Source file {rel}:\n```\n{code}\n```"]
+                     _t("status.file_source", rel=rel, code=code)]
             if candidates:
                 parts.append("CANDIDATES:\n" + _candidate_list(candidates))
             messages = self._messages(system, *parts)
@@ -320,7 +344,7 @@ class LocalizeEngine:
                 try:
                     raw = ex.parse_answer(self._ask(messages, system, loose=bool(candidates)))
                 except Exception as e:
-                    error = f"model call failed: {e}"
+                    error = _t("error.model_call_failed", e=e)
                     break
                 accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates)
                 if not rejected:
@@ -333,27 +357,34 @@ class LocalizeEngine:
             if error and not accepted:
                 entry.update(status="error", error=error)
             else:
-                previous = self.load_extraction(rel)
-                stale = {s["key"] for s in (previous or {}).get("strings", [])} - set(accepted)
+                accepted = {**kept, **accepted}
+                stale = {s["key"] for s in previous.get("strings", [])} - set(accepted)
                 if stale:      # strings gone from the code since the last extraction
                     self._remove_keys(namespace, stale)
                     existing = parse_lang(_read_or_empty(catalog_file))
                 new = [(k, i.text) for k, i in accepted.items() if k not in existing]
                 if new:
                     _append_catalog(catalog_file, new)
-                self._save_extraction(rel, namespace, sha, accepted)
+                self._save_extraction(rel, namespace, sha, accepted, injected=injected and len(accepted) == len(kept))
                 entry.update(status="ok", keys=len(accepted), added=len(new), removed=len(stale),
                              rejected=rejected)
         self.state["extract"][rel] = entry
         self.save_state()
         return entry
 
-    def _save_extraction(self, rel: str, namespace: str, sha: str, items: Dict[str, ex.Item]) -> None:
+    def _save_extraction(self, rel: str, namespace: str, sha: str, items: Dict[str, ex.Item],
+                         injected: bool = False) -> None:
+        """``injected``: every string is already a lookup in the code (nothing left to inject)."""
         path = self._extraction_path(rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        data = {"file": rel, "namespace": namespace, "sha": sha, "strings": [i.to_dict() for i in items.values()]}
+        if injected:
+            data["injected"] = True
+            inject_entry = self.state["inject"].get(rel)
+            if inject_entry and inject_entry.get("status") == "ok":
+                inject_entry["sha"] = sha            # nothing new to inject: still up to date
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"file": rel, "namespace": namespace, "sha": sha,
-                       "strings": [i.to_dict() for i in items.values()]}, f, indent=1, ensure_ascii=False)
+            json.dump(data, f, indent=1, ensure_ascii=False)
 
     # ------------------------------------------------------------------ inject
     def inject_file(self, rel: str, dry_run: bool = False) -> Dict[str, Any]:
@@ -361,7 +392,7 @@ class LocalizeEngine:
         extraction = self.load_extraction(rel)
         entry: Dict[str, Any] = {"at": time.time()}
         if not extraction or extraction.get("sha") != _sha_text(code):
-            entry.update(status="error", error="changed since extract (or never extracted): extract it again")
+            entry.update(status="error", error=_t("status.changed_since_extract"))
             return self._finish_inject(rel, entry, dry_run)
         namespace = extraction["namespace"]
         items = [ex.Item.from_dict(d) for d in extraction.get("strings", [])]
@@ -417,11 +448,11 @@ class LocalizeEngine:
             blocks.append(f"@[{item.key}]\n" + "\n".join(comments) + "\n" + _as_value(item.text))
         messages = self._messages(system, prompts.task(self.profile, "inject"),
                                   "STRINGS:\n" + "\n\n".join(blocks),
-                                  f"Source file {rel}:\n```\n{code}\n```")
+                                  _t("status.file_source", rel=rel, code=code))
         try:
             answer = self._ask(messages, system)
         except Exception as e:
-            return code, [f"model call failed: {e}"], [i.key for i in leftovers]
+            return code, [_t("error.model_call_failed", e=e)], [i.key for i in leftovers]
         edits = []
         for key, value in answer.items():
             if key.startswith("old."):
@@ -487,7 +518,7 @@ class LocalizeEngine:
             try:
                 data = self._ask(messages, system)
             except Exception as e:
-                error = f"model call failed: {e}"
+                error = _t("error.model_call_failed", e=e)
                 break
             ok, rejected = tr.collect(pending, data)
             accepted.update(ok)
@@ -642,11 +673,11 @@ LONG_TEXT_LINES = 20
 def _suspicious(text: str) -> Optional[str]:
     """Why an extracted text may not be for the user to read, or None."""
     if _PROMPT_HINTS.search(text):
-        return "looks like a model prompt"
+        return _t("warn.looks_like_model_prompt")
     if text.startswith(":"):
         return "starts with ':' (a protocol line, e.g. an SSE comment)"
     if text.count("\n") + 1 > LONG_TEXT_LINES:
-        return f"more than {LONG_TEXT_LINES} lines"
+        return _t("warn.text_too_long", LONG_TEXT_LINES=LONG_TEXT_LINES)
     return None
 
 

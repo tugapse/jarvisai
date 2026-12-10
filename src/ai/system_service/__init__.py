@@ -6,6 +6,11 @@ import sys
 from typing import Optional
 
 from ai.system_service.base import ServiceBackend, ServiceError, ServiceStatus
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"system_service.{key}", **kwargs)
 
 
 def get_backend(root: Optional[str] = None, platform: str = sys.platform) -> ServiceBackend:
@@ -16,7 +21,7 @@ def get_backend(root: Optional[str] = None, platform: str = sys.platform) -> Ser
     if platform == "win32":
         from ai.system_service.windows_task import WindowsTaskBackend
         return WindowsTaskBackend(root=root)
-    raise ServiceError(f"ai service isn't supported on {platform} (Linux and Windows only).")
+    raise ServiceError(_t("error.service_not_supported", platform=platform))
 
 
 __all__ = ["get_backend", "ServiceBackend", "ServiceError", "ServiceStatus"]

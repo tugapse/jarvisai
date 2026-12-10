@@ -14,6 +14,12 @@ import ai.functions as func
 from ai.core.events import Events
 from ai.color import Color, format_text
 from ai.core.llms.base_llm import BaseModel
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"chat.chat.{key}", **kwargs)
+
 
 class ChatRoles:
     """
@@ -130,8 +136,8 @@ class Chat(Events):
         self.messages = []
         self.images: list[str] = []
         self.current_message = ""
-        self.user_prompt = "\nUser: "
-        self.assistant_prompt = "Jarvis Ai: "
+        self.user_prompt = ("\n" + _t("label.user_prompt") + " ")
+        self.assistant_prompt = (_t("label.assistant_prompt") + " ")
         self.max_chat_log = 50
         self.cache_messages = True
         self.current_prompt = ""
@@ -182,26 +188,26 @@ class Chat(Events):
 
 
     def _get_prompt_text(self):
-        file_status = f" ({len(self.pending_files)} files pending)" if self.pending_files else ""
+        file_status = (" " + _t("label.file_pending_status", pending_files=len(self.pending_files))) if self.pending_files else ""
 
         if self.agent_mode_active:
-            return ANSI(format_text(f"Agent Task{file_status}: ", Color.PURPLE) + format_text(self.current_message, Color.WHITE))
+            return ANSI(format_text((_t("label.agent_task_prompt", file_status=file_status) + " "), Color.PURPLE) + format_text(self.current_message, Color.WHITE))
 
         if self.multiline_mode:
-            return ANSI(format_text(f"User [Multiline]{file_status}: ", Color.BLUE) + format_text(self.current_message, Color.WHITE))
+            return ANSI(format_text((_t("label.multiline_user_prompt", file_status=file_status) + " "), Color.BLUE) + format_text(self.current_message, Color.WHITE))
         return ANSI(format_text(f"{self.user_prompt}{file_status}", Color.BLUE) + format_text(self.current_message, Color.WHITE))
 
 
     def _get_bottom_toolbar(self):
         if self.waiting_for_response:
-            return ANSI(format_text("  PROCESSING... THE ASSISTANT IS THINKING | Please wait. ", Color.YELLOW))
+            return ANSI(format_text(("  " + _t("status.processing") + " "), Color.YELLOW))
         if self.running_command:
-            return ANSI(format_text("  COMMAND IN PROGRESS | System is executing task... ", Color.CYAN))
+            return ANSI(format_text(("  " + _t("status.command_in_progress") + " "), Color.CYAN))
         if self.multiline_mode:
-            return ANSI(format_text("  MULTI_LINE MODE ACTIVE | [Alt+Enter] to finish, [Enter] to send. ", Color.BLUE))
+            return ANSI(format_text(("  " + _t("status.multiline_active") + " "), Color.BLUE))
         
-        pending_display = f" ({len(self.pending_files)} files pending)" if self.pending_files else ""
-        return ANSI(format_text(f"  READY | [Enter] to send, or [Alt+Enter] for Multiline.{pending_display}", Color.WHITE))
+        pending_display = (" " + _t("label.file_pending_status", pending_files=len(self.pending_files))) if self.pending_files else ""
+        return ANSI(format_text(("  " + _t("status.ready_prompt", pending_display=pending_display)), Color.WHITE))
 
     def _add_message(self, message_dict: dict):
         if self.cache_messages:
@@ -256,7 +262,7 @@ class Chat(Events):
                 if self.pending_files:
                     file_context = "\n\n--- Attached Files ---\n"
                     for path, content in self.pending_files.items():
-                        file_context += f"File: {path}\nContent:\n{content}\n---\n"
+                        file_context += (_t("status.file_in_attachment", path=path, content=content) + "\n")
                     final_task_content = file_context + user_input_stripped
                 
                 self.agent_mode_active = False # Reset after capturing task
@@ -275,7 +281,7 @@ class Chat(Events):
                 if self.pending_files:
                     file_context = "\n\n--- Attached Files ---\n"
                     for path, content in self.pending_files.items():
-                        file_context += f"File: {path}\nContent:\n{content}\n---\n"
+                        file_context += (_t("status.file_in_attachment", path=path, content=content) + "\n")
                     final_message_content = file_context + user_input_stripped
                 
                 self.send_chat(final_message_content)
@@ -292,11 +298,11 @@ class Chat(Events):
                     content = f.read()
                 # Store path and content in pending_files instead of sending immediately
                 self.pending_files[file_path] = content
-                func.out(format_text(f"File '{os.path.basename(file_path)}' staged for next message.", Color.YELLOW))
+                func.out(format_text(_t("warn.file_staged", file_path=os.path.basename(file_path)), Color.YELLOW))
             except Exception as e:
-                func.out(format_text(f"Error reading file: {e}", Color.RED))
+                func.out(format_text(_t("error.file_read_error", e=e), Color.RED))
         else:
-            func.out(format_text("Invalid file path.", Color.RED))
+            func.out(format_text(_t("error.invalid_file_path"), Color.RED))
 
 
     def send_chat(self, message_content: str):
@@ -314,11 +320,11 @@ class Chat(Events):
     def run_command(self, message):
         if message == "/clear":
             self._reset_chat()
-            func.out(format_text("Chat history cleared.", Color.BLUE))
+            func.out(format_text(_t("status.chat_cleared"), Color.BLUE))
             self.running_command = False
         elif message.startswith("/agent"):
             self.agent_mode_active = True
-            func.out(format_text("Agent mode activated. Enter your task.", Color.PURPLE))
+            func.out(format_text(_t("status.agent_mode_activated"), Color.PURPLE))
             self.running_command = False
         elif self.events.get(self.EVENT_COMMAND_STARTED):
             # A listener (e.g. ChatCommandInterceptor) runs it and calls terminate_command().
@@ -326,12 +332,12 @@ class Chat(Events):
             self.start_command(message)
         else:
             # Nobody handles other commands: say so instead of waiting forever.
-            func.out(format_text(f"Unknown command: {message.split()[0]}. Commands: /clear, /agent.", Color.RED))
+            func.out(format_text(_t("error.unknown_command", message=message.split()[0]), Color.RED))
             self.running_command = False
 
     def terminate_chat(self):
         self.terminate = True
-        func.out(format_text("\nChat terminated.", Color.BLUE))
+        func.out(format_text(("\n" + _t("status.chat_terminated")), Color.BLUE))
 
     def terminate_command(self):
         self.running_command = False

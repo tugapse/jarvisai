@@ -1,7 +1,7 @@
 {
  "file": "system_service/base.py",
  "namespace": "system_service.base",
- "sha": "0eb9b6f289d349152b75154ceeffd41e0d19f0ff08f9b9fff5e0b2f844404e43",
+ "sha": "d3a460d1081a06a6dc187c4d588c59552b59624462c1f7f529f988059d24c1cc",
  "strings": [
   {
    "key": "error.command_not_found",
@@ -22,5 +22,6 @@
     "message": "message"
    }
   }
- ]
+ ],
+ "injected": true
 }

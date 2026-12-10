@@ -1,7 +1,7 @@
 {
  "file": "chat/chat.py",
  "namespace": "chat.chat",
- "sha": "362f26c2a819d1977c56195d926ba8cb162a2ca7a41e73e5d3c782693d8717d5",
+ "sha": "5cdf9e5ff32af2eef30a9c22e41694e766c8f84fe64c11f8814ca591da729c0f",
  "strings": [
   {
    "key": "label.user_prompt",
@@ -128,5 +128,6 @@
    "source": "\"\\nChat terminated.\"",
    "lead": "\n"
   }
- ]
+ ],
+ "injected": true
 }

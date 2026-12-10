@@ -13,9 +13,6 @@ model call failed: {e}
 @[error.extraction_not_found]
 {rel} has no extraction
 
-@[error.already_injected]
-{rel} is already injected: its code uses these keys
-
 @[status.file_source]
 Source file {rel}:
 ```
@@ -25,15 +22,11 @@ Source file {rel}:
 @[status.changed_since_extract]
 changed since extract (or never extracted): extract it again
 
-@[status.translation_rejected_prompt]
-These translations were rejected:
-{r}
-
-Translate them again, whole (every line of each value):
-{k}
-
 @[warn.looks_like_model_prompt]
 looks like a model prompt
 
 @[warn.text_too_long]
 more than {LONG_TEXT_LINES} lines
+
+@[error.keys_in_code]
+{rel} already uses these keys in its code: {keys}

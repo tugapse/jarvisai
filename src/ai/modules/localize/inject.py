@@ -1,3 +1,10 @@
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.inject.{key}", **kwargs)
+
+
 """
 Puts catalog lookups in the code.
 
@@ -79,11 +86,11 @@ def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
         old = edit.get("old") if isinstance(edit, dict) else None
         new = edit.get("new") if isinstance(edit, dict) else None
         if not isinstance(old, str) or not isinstance(new, str) or not old:
-            problems.append("edit without old/new")
+            problems.append(_t("error.edit_missing_old_new"))
             continue
         count = code.count(old)
         if count != 1:
-            problems.append(f"'old' found {count} times: {old[:60]!r}")
+            problems.append(_t("warn.edit_old_count_mismatch", count=count, old=old[:60]))
             continue
         code = code.replace(old, new, 1)
     return code, problems
@@ -151,11 +158,11 @@ def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str],
         try:
             compile(code, rel, "exec")
         except SyntaxError as e:
-            return f"does not compile: {e.msg} (line {e.lineno})"
+            return _t("error.code_syntax_error", msg=e.msg, lineno=e.lineno)
     known = set(keys) | set(used_keys(profile, original))
     unknown = sorted({k for k in used_keys(profile, code) if k not in known})
     if unknown:
-        return f"uses keys that are not in the catalog: {', '.join(unknown[:5])}"
+        return _t("error.unknown_keys_in_code", unknown=', '.join(unknown[:5]))
     return None
 
 

@@ -5,6 +5,11 @@ import ai.functions as func
 from ai.chat.chat import Chat
 from ai.color import Color
 from ai.extras import ConsoleChatReader
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"chat.chat_command_interceptor.{key}", **kwargs)
 
 
 class ChatCommandInterceptor:
@@ -43,7 +48,7 @@ class ChatCommandInterceptor:
             if command in ("/save", "/load"):
                 name = self._session_name(parts[1] if len(parts) > 1 else "")
                 if not name:
-                    func.out(f"Usage: {command} NAME", level="WARNING")
+                    func.out(_t("help.usage_save", command=command), level="WARNING")
                 elif command == "/save":
                     self.save_session(name)
                 else:
@@ -53,13 +58,13 @@ class ChatCommandInterceptor:
             elif command in self.extra_commands:
                 self.handle_extra_command(command_text)
             else:
-                func.out(f"Unknown command: {command}. Commands: {', '.join(self.COMMANDS)}", level="WARNING")
+                func.out(_t("help.unknown_command", command=command, COMMANDS=', '.join(self.COMMANDS)), level="WARNING")
         except Exception as e:
-            func.error(f"{command} failed: {e}")
+            func.error(_t("error.command_failed", command=command, e=e))
         finally:
             self.chat.terminate_command()
 
-    COMMANDS = ("/save NAME", "/load NAME", "/list", "/clear", "/agent")
+    COMMANDS = (_t("help.command_save"), _t("help.command_load"), "/list", "/clear", "/agent")
 
     @staticmethod
     def _session_name(raw: str) -> str:
@@ -92,7 +97,7 @@ class ChatCommandInterceptor:
 
         with open(os.path.join(self.root_folder, filename), 'w') as f:
             json.dump(self.chat.messages, f)
-            func.out("=== Session saved ===",level="INFO")
+            func.out(_t("status.session_saved"),level="INFO")
 
     def load_session(self, filename: str) -> None:
         """
@@ -103,23 +108,23 @@ class ChatCommandInterceptor:
         """
 
         if not os.path.exists(os.path.join(self.root_folder, filename)):
-            func.out("=== Session not found ===",level="WARNING")
+            func.out(_t("warn.session_not_found"),level="WARNING")
             return
         with open(os.path.join(self.root_folder, filename), 'r') as f:
             self.chat.messages = json.load(f)
             reader = ConsoleChatReader(filename)
             for message in self.chat.messages:
                 reader._print_chat(message)
-            func.out("=== Session loaded ===",level="WARNING")
+            func.out(_t("status.session_loaded"),level="WARNING")
 
     def list_sessions(self) -> None:
         """
         Lists all chat sessions stored in the root folder.
         """
         if not os.path.isdir(self.root_folder):
-            func.out("No saved chat sessions yet. Save one with /save NAME.")
+            func.out(_t("help.no_sessions"))
             return
         files_list = sorted(file for file in os.listdir(self.root_folder) if os.path.isfile(os.path.join(self.root_folder, file)))
-        func.out("Chat sessions : ")
+        func.out((_t("label.session_list_header") + " "))
         for file in files_list:
             func.out(Color.PURPLE + " - " + file + Color.RESET)

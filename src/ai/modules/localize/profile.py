@@ -9,6 +9,7 @@ helper, import), extra extraction rules, glossary and notes per language.
 import fnmatch
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from ai.services.locale_service import LocaleService
@@ -21,7 +22,8 @@ def _t(key: str, /, **kwargs: object) -> str:
 PROFILE_FILE = os.path.join(".agents", "locale.json")
 DEFAULT_STATE_DIR = os.path.join(".agents", "locale")
 DEFAULT_SOURCE_LANG = "en-EN"
-DEFAULT_KEY_STYLE = (_t("help.key_style"))
+DEFAULT_KEY_STYLE = ("group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, "
+                     "status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)")
 
 
 class ProfileError(Exception):
@@ -58,12 +60,12 @@ class LocaleProfile:
     def load(cls, project: str) -> "LocaleProfile":
         path = os.path.join(project, PROFILE_FILE)
         if not os.path.isfile(path):
-            raise ProfileError(f"No localization profile: {path} (create it first)")
+            raise ProfileError(_t("error.no_profile", path=path))
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
         except (OSError, ValueError) as e:
-            raise ProfileError(f"Can't read {path}: {e}") from e
+            raise ProfileError(_t("error.read_failure", path=path, e=e)) from e
         return cls.from_dict(project, data)
 
     @classmethod
@@ -139,6 +141,15 @@ class LocaleProfile:
 
     def helper_for(self, namespace: str) -> str:
         return self.helper_code.replace("{namespace}", namespace)
+
+    def accessor_calls(self) -> List[str]:
+        """The names of the lookup calls (``_t`` for ``_t("{key}")``): their strings are keys, not text."""
+        names = []
+        for template in (self.accessor_plain, self.accessor_with_args):
+            match = re.match(r"\s*([A-Za-z_][\w.]*)\s*\(", template or "")
+            if match and match.group(1) not in names:
+                names.append(match.group(1))
+        return names
 
     def has_helper(self, source: str) -> bool:
         return bool(self.helper_detect) and self.helper_detect in source

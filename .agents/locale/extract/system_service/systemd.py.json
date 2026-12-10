@@ -1,7 +1,7 @@
 {
  "file": "system_service/systemd.py",
  "namespace": "system_service.systemd",
- "sha": "95268706b4f940bff37ed553dda29b36b8b7e64f6b22cb22c401141385266f96",
+ "sha": "9e0d7bbde2d20eac779d80f733932d894a65bf1836a6e79a7458cb2efa9bd805",
  "strings": [
   {
    "key": "error.systemctl_not_found",
@@ -31,5 +31,6 @@
    "text": "journalctl was not found.",
    "source": "\"journalctl was not found.\""
   }
- ]
+ ],
+ "injected": true
 }

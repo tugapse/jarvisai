@@ -1,7 +1,7 @@
 {
  "file": "extras/thinking_log_manager.py",
  "namespace": "extras.thinking_log_manager",
- "sha": "12851f2ccbbc7d34846df24dcb5e842df3b4c06dec8472b311360abd131dd3e3",
+ "sha": "f1b544833734e96d354d1f7b144c6754514e6fcf2a1899df04aff877fee9f3fa",
  "strings": [
   {
    "key": "status.log_write_error",
@@ -11,5 +11,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

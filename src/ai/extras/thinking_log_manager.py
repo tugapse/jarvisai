@@ -5,6 +5,12 @@ import datetime
 
 from ai.config import ProgramConfig,ProgramSetting
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"extras.thinking_log_manager.{key}", **kwargs)
+
 
 class ThinkingLogManager:
     """
@@ -109,7 +115,7 @@ class ThinkingLogManager:
             with open(self._default_log_filename, "a", encoding="utf-8") as f:
                 f.write(content)
         except (TimeoutError, IOError) as e:
-            print(f"[!] Log Write Error: {e}")
+            print(_t("status.log_write_error", e=e))
         finally:
             self._release_write_lock()
 

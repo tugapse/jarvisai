@@ -19,6 +19,12 @@ from xml.sax.saxutils import escape
 from ai.system_service import runner as service_runner
 from ai.system_service.base import ServiceBackend, ServiceError, ServiceStatus
 from ai.system_service.launcher import Launch
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"system_service.windows_task.{key}", **kwargs)
+
 
 TASK = "JARVIS"
 
@@ -39,7 +45,7 @@ def current_user(environ: Optional[Dict[str, str]] = None) -> str:
 
 
 class WindowsTaskBackend(ServiceBackend):
-    kind = "Task Scheduler task"
+    kind = _t("label.task_scheduler_task")
 
     def __init__(self, runner=None, root: Optional[str] = None, user: Optional[str] = None):
         super().__init__(runner)
@@ -59,7 +65,7 @@ class WindowsTaskBackend(ServiceBackend):
         try:
             self.schtasks("/Query", "/?", check=False)
         except ServiceError:
-            return "schtasks was not found."
+            return _t("error.schtasks_not_found")
         return None
 
     def render(self, launch: Launch, boot: bool = False) -> str:
@@ -137,7 +143,7 @@ class WindowsTaskBackend(ServiceBackend):
                 os.remove(path)
             except OSError:
                 pass
-        return f"Task Scheduler › {TASK}"
+        return _t("status.task_scheduler_task", TASK=TASK)
 
     def uninstall(self) -> None:
         self.schtasks("/End", "/TN", TASK, check=False)
@@ -171,35 +177,35 @@ class WindowsTaskBackend(ServiceBackend):
         except (ServiceError, ValueError):
             # No PowerShell: at least tell installed from not installed.
             exists = self.schtasks("/Query", "/TN", TASK, check=False).returncode == 0
-            return ServiceStatus(installed=exists, state="unknown (PowerShell unavailable)" if exists else "not installed",
-                                 definition=f"Task Scheduler › {TASK}" if exists else None)
+            return ServiceStatus(installed=exists, state=_t("error.powershell_unavailable") if exists else _t("status.task_not_installed"),
+                                 definition=_t("status.task_scheduler_task", TASK=TASK) if exists else None)
         if not info:
             return ServiceStatus(installed=False)
         state = info.get("state") or "?"
-        active = state == "Running"
+        active = state == _t("status.task_running")
         details = [("log", self.log_path)]
         if info.get("last_run"):
-            details.append(("last run", info["last_run"]))
+            details.append((_t("status.last_run"), info["last_run"]))
         if not active and info.get("last_result") not in (None, 0, 267011):   # 267011: never ran
-            details.append(("last result", hex(int(info["last_result"]) & 0xFFFFFFFF)))
+            details.append((_t("status.last_result"), hex(int(info["last_result"]) & 0xFFFFFFFF)))
         supervisor = service_runner.read_state(self.root) if active else {}
         if supervisor.get("restarts"):
             details.append(("restarts", str(supervisor["restarts"])))
         return ServiceStatus(
             installed=True,
-            enabled=bool(info.get("enabled", state != "Disabled")),
+            enabled=bool(info.get("enabled", state != _t("status.task_disabled"))),
             active=active,
             state=state,
             pid=supervisor.get("server_pid") if active else None,
             since=supervisor.get("started") if active else None,
-            definition=f"Task Scheduler › {TASK}",
+            definition=_t("status.task_scheduler_task", TASK=TASK),
             details=details,
         )
 
     def logs(self, lines: int = 100, follow: bool = False) -> int:
         path = Path(self.log_path)
         if not path.is_file():
-            print(f"No log yet ({path}).")
+            print(_t("status.no_log_yet", path=path))
             return 0
         with open(path, encoding="utf-8", errors="replace") as f:
             for line in f.readlines()[-lines:]:

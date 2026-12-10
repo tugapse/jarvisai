@@ -1,7 +1,7 @@
 {
  "file": "cli/localize.py",
  "namespace": "cli.localize",
- "sha": "4c98926259168b167ce34f2f84513b7173680ddc959f07625b5dd9325ec5fb38",
+ "sha": "b181aa15a4b1f1614df479e0419d596336798a0cbf621dba2496efe1c685c552",
  "strings": [
   {
    "key": "help.localize",
@@ -33,11 +33,6 @@
    "key": "help.ignore_file_description",
    "text": "Source file, relative to the profile's src",
    "source": "\"Source file, relative to the profile's src\""
-  },
-  {
-   "key": "help.files_description",
-   "text": "Only these files, comma separated (relative to the profile's src)",
-   "source": "\"Only these files, comma separated (relative to the profile's src)\""
   },
   {
    "key": "help.model_config_description",
@@ -297,5 +292,6 @@
    "source": "\" (dry run: nothing written)\"",
    "lead": " "
   }
- ]
+ ],
+ "injected": true
 }

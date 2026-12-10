@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/inject.py",
  "namespace": "modules.localize.inject",
- "sha": "585d714471a92f492476c4d84e5c8f7abe72c3179ddbed94ddfb97144ed6d849",
+ "sha": "7b84f82d6a3c021ae95e2ec2e39cce94466c8155f8df83da9e13fa70ea822881",
  "strings": [
   {
    "key": "error.edit_missing_old_new",
@@ -34,5 +34,6 @@
     "unknown": "', '.join(unknown[:5])"
    }
   }
- ]
+ ],
+ "injected": true
 }
