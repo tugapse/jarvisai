@@ -1,7 +1,7 @@
 {
  "file": "cli/voice.py",
  "namespace": "cli.voice",
- "sha": "fd9458f4edc62360b7e46dfda39d915a56b67da328ea5d558341d6c75555b03c",
+ "sha": "d4ce11e5ac26aab030056571553f2f228ae64a43acbb3a70fdeef88f3bd02b42",
  "strings": [
   {
    "key": "help.voice_talk_to_jarvis",
@@ -54,5 +54,6 @@
    "text": "Only print the answers (don't load the voice engine)",
    "source": "\"Only print the answers (don't load the voice engine)\""
   }
- ]
+ ],
+ "injected": true
 }

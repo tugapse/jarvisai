@@ -1,5 +1,11 @@
 """``ai install`` and ``ai config``: optional engines and the AI folder's config."""
 from ai.cli.base import SUPPRESS, add_actions, add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.setup.{key}", **kwargs)
+
 
 DEFAULTS = {"install": False, "overwrite_config": False}
 
@@ -7,18 +13,14 @@ LEGACY = {"--install": "ai install", "--overwrite-config": "ai config reset"}
 
 
 def register(subparsers, parent):
-    add_command(subparsers, "install", "Install or remove optional engines (GGUF, Ollama, server, memory, voice...)",
-                "Opens the engine menu. What's installed is recorded in installed_engines.json.",
+    add_command(subparsers, "install", _t("help.install_description"),
+                _t("help.install_details"),
                 usage="%(prog)s").set_defaults(install=True)
 
-    config = add_command(subparsers, "config", "Reset the config of the AI folder",
-                         """The AI folder is AI_ASSISTANT_DIRECTORY (default ~/Ai).
-
-  ai config reset                  reset config.json to the defaults (your settings are lost)
-                                   and copy missing template files; existing templates are kept
-""", usage="%(prog)s ACTION")
+    config = add_command(subparsers, "config", _t("help.config_description"),
+                         (_t("help.config_reset_details") + "\n"), usage="%(prog)s ACTION")
     actions = add_actions(config, "config_command")
-    add_command(actions, "reset", "Reset config.json to the defaults and copy missing templates",
+    add_command(actions, "reset", _t("help.config_reset_action"),
                 usage="%(prog)s").set_defaults(overwrite_config=True)
 
 
@@ -52,8 +54,7 @@ def install(prog, args, directory_manager) -> None:
         installer_path = project_root / "scripts" / "install_engines.py"
         if not installer_path.is_file():
             raise FileNotFoundError(
-                f"Engine installer not found at '{installer_path}'. "
-                "Run 'ai install' from the project checkout."
+                _t("error.engine_installer_not_found", installer_path=installer_path)
             )
 
         if getattr(sys, "frozen", False):
@@ -69,14 +70,13 @@ def install(prog, args, directory_manager) -> None:
                 check=True,
             )
             func.out(
-                "Engine installation updated the project environment. "
-                "Run .\\compile.ps1 to include changes in the executable."
+                _t("status.engine_installation_updated")
             )
             sys.exit(0)
 
         spec = importlib.util.spec_from_file_location("install_engines", installer_path)
         if spec is None or spec.loader is None:
-            raise ImportError(f"Could not load engine installer from '{installer_path}'.")
+            raise ImportError(_t("error.installer_load_failed", installer_path=installer_path))
 
         installer_module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(installer_module)

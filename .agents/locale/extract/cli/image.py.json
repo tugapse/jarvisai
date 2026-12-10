@@ -1,7 +1,7 @@
 {
  "file": "cli/image.py",
  "namespace": "cli.image",
- "sha": "b769bf8a1485c70f334a653d3ce2c4a8b721e48bf6a46a29739fc46895ea988c",
+ "sha": "f6045109bcc72e0bbc08415f06c3449b9c92af7756e7f0e8090d6862d6b98b65",
  "strings": [
   {
    "key": "help.image_generate",
@@ -159,5 +159,6 @@
     "RESET": "Color.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

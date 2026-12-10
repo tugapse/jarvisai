@@ -1,7 +1,7 @@
 {
  "file": "cli/knowledge.py",
  "namespace": "cli.knowledge",
- "sha": "c314202456d0ca46d802e34f520f541731221d76be9d59556f58395f5011d196",
+ "sha": "401d11ac8d0d62c596957f7faf5be0e77de18cdcb4c73a020338dcc1b93edb2e",
  "strings": [
   {
    "key": "help.knowledge_description",
@@ -281,5 +281,6 @@
     "verb": "verb"
    }
   }
- ]
+ ],
+ "injected": true
 }

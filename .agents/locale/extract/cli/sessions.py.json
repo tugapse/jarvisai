@@ -1,7 +1,7 @@
 {
  "file": "cli/sessions.py",
  "namespace": "cli.sessions",
- "sha": "51b095be11f57549f536b3e7b48d70965adc1b31903dc34d6d2260cdbe685839",
+ "sha": "4bc54542d67dec10a40717a78a20abcf3585d317b6be0dc7b64502cb3823789e",
  "strings": [
   {
    "key": "help.sessions",
@@ -43,5 +43,6 @@
     "session1": "session.get('user_request', 'N/A')"
    }
   }
- ]
+ ],
+ "injected": true
 }

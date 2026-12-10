@@ -1,7 +1,7 @@
 {
  "file": "cli/knowledge_view.py",
  "namespace": "cli.knowledge_view",
- "sha": "ffa44239eb1b66cd649b2ba15a7735e97629391fef1a6c5a8289af631f56c417",
+ "sha": "f22e9b5c7a878fb673100c8711313e7d18cac156ff71c490ed723476cc3b0ac6",
  "strings": [
   {
    "key": "status.failed_before",
@@ -387,5 +387,6 @@
     "RESET": "R.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -1,7 +1,7 @@
 {
  "file": "cli/server.py",
  "namespace": "cli.server",
- "sha": "b4e8b542b72ae0c9299dc67c52172d87daabe08c0b7090223481ad46f6afc4a0",
+ "sha": "7a2d40673150c9db39ce47893d0133dad5fcf6dadeedfb67f2f120051e960692",
  "strings": [
   {
    "key": "help.description",
@@ -202,5 +202,6 @@
    "source": "\"  The server running here is not in relay mode: the fallback applies only with a relay.\"",
    "lead": "  "
   }
- ]
+ ],
+ "injected": true
 }

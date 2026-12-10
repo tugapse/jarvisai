@@ -233,7 +233,7 @@
    "keys": 24,
    "namespace": "cli.image",
    "rejected": [],
-   "sha": "b769bf8a1485c70f334a653d3ce2c4a8b721e48bf6a46a29739fc46895ea988c",
+   "sha": "f6045109bcc72e0bbc08415f06c3449b9c92af7756e7f0e8090d6862d6b98b65",
    "status": "ok"
   },
   "cli/knowledge.py": {
@@ -242,7 +242,7 @@
    "keys": 45,
    "namespace": "cli.knowledge",
    "rejected": [],
-   "sha": "c314202456d0ca46d802e34f520f541731221d76be9d59556f58395f5011d196",
+   "sha": "401d11ac8d0d62c596957f7faf5be0e77de18cdcb4c73a020338dcc1b93edb2e",
    "status": "ok"
   },
   "cli/knowledge_view.py": {
@@ -251,7 +251,7 @@
    "keys": 38,
    "namespace": "cli.knowledge_view",
    "rejected": [],
-   "sha": "ffa44239eb1b66cd649b2ba15a7735e97629391fef1a6c5a8289af631f56c417",
+   "sha": "f22e9b5c7a878fb673100c8711313e7d18cac156ff71c490ed723476cc3b0ac6",
    "status": "ok"
   },
   "cli/localize.py": {
@@ -269,7 +269,7 @@
    "keys": 10,
    "namespace": "cli.mcp",
    "rejected": [],
-   "sha": "f310717775c5ad835c827ea93b36d72cb2192567d3d5281243b8b76357960220",
+   "sha": "99d68cf1889a19afa7f27d995d346d9718174a1ba0fce5f0b8ced718d0f3c189",
    "status": "ok"
   },
   "cli/memory.py": {
@@ -287,7 +287,7 @@
    "keys": 30,
    "namespace": "cli.models",
    "rejected": [],
-   "sha": "4affa1a1ff143ec2269b0fa35412ec342bd58a3c92f1aaa9df85a674d6413a57",
+   "sha": "0cf957cec1876eda20faa6ade6d0c6efb4336222d688762e5d7d3e250c58100a",
    "status": "ok"
   },
   "cli/ps.py": {
@@ -296,7 +296,7 @@
    "keys": 6,
    "namespace": "cli.ps",
    "rejected": [],
-   "sha": "abab1d9bda2ebef665991a4a4430f2983928fcf50fd729b056aaefbc197f47e3",
+   "sha": "f34d78d9d41cd12d02ed1420931be8b1f5be169931cf36709c5bf3b37101ff14",
    "status": "ok"
   },
   "cli/server.py": {
@@ -305,7 +305,7 @@
    "keys": 28,
    "namespace": "cli.server",
    "rejected": [],
-   "sha": "b4e8b542b72ae0c9299dc67c52172d87daabe08c0b7090223481ad46f6afc4a0",
+   "sha": "7a2d40673150c9db39ce47893d0133dad5fcf6dadeedfb67f2f120051e960692",
    "status": "ok"
   },
   "cli/service.py": {
@@ -314,7 +314,7 @@
    "keys": 46,
    "namespace": "cli.service",
    "rejected": [],
-   "sha": "b8f0ecce8d9033975a19669d58a4b359cb81da982567350a15d79fc4be2c0935",
+   "sha": "f2cba1c777265a0cee8aac111ae5cacedebacf3530a1ddbe266edba5cff45fb3",
    "status": "ok"
   },
   "cli/sessions.py": {
@@ -323,7 +323,7 @@
    "keys": 7,
    "namespace": "cli.sessions",
    "rejected": [],
-   "sha": "51b095be11f57549f536b3e7b48d70965adc1b31903dc34d6d2260cdbe685839",
+   "sha": "4bc54542d67dec10a40717a78a20abcf3585d317b6be0dc7b64502cb3823789e",
    "status": "ok"
   },
   "cli/setup.py": {
@@ -332,7 +332,7 @@
    "keys": 8,
    "namespace": "cli.setup",
    "rejected": [],
-   "sha": "18881b1cc84d09b3aa74ece874c4425391e20108111d1ff7e929df28fcb1cbb9",
+   "sha": "89d2bed37f23134c4ebd4b2366f945281a393a65e59f3699fa5652bc07d1dea1",
    "status": "ok"
   },
   "cli/sprite.py": {
@@ -341,7 +341,7 @@
    "keys": 32,
    "namespace": "cli.sprite",
    "rejected": [],
-   "sha": "ef0dc1cae7947e123160e61abe9cef1e9ad52fd47b04790e932956fccc909d6e",
+   "sha": "641133cabb7f9b5165db1be1d9392d485ab850cb9cdd15dd5cb77737d05a178a",
    "status": "ok"
   },
   "cli/tools.py": {
@@ -350,7 +350,7 @@
    "keys": 9,
    "namespace": "cli.tools",
    "rejected": [],
-   "sha": "1b225054668cd7bf6ccbf02466fd6f744724072d39ef472ef193b019d5d916d0",
+   "sha": "fc455f531c8695fdcfeb9e8200c53fbcf8e8d38c616a47c88110020a3b330cff",
    "status": "ok"
   },
   "cli/voice.py": {
@@ -359,7 +359,7 @@
    "keys": 10,
    "namespace": "cli.voice",
    "rejected": [],
-   "sha": "fd9458f4edc62360b7e46dfda39d915a56b67da328ea5d558341d6c75555b03c",
+   "sha": "d4ce11e5ac26aab030056571553f2f228ae64a43acbb3a70fdeef88f3bd02b42",
    "status": "ok"
   },
   "cli_args.py": {
@@ -1701,14 +1701,156 @@
   ]
  },
  "inject": {
+  "cli/image.py": {
+   "applied": 24,
+   "at": 1796923324.3824303,
+   "deterministic": 24,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "f6045109bcc72e0bbc08415f06c3449b9c92af7756e7f0e8090d6862d6b98b65",
+   "status": "ok"
+  },
+  "cli/knowledge.py": {
+   "applied": 43,
+   "at": 1796923324.391394,
+   "deterministic": 42,
+   "missing": [
+    "error.knowledge_build_failed",
+    "status.waiting_for_confirmation"
+   ],
+   "model": 3,
+   "problems": [
+    "'old' found 2 times: '    ProcessManager.set_state(\"activity\", \"waiting for confir'",
+    "'old' found 2 times: '    ProcessManager.set_state(\"activity\", \"waiting for confir'"
+   ],
+   "sha": "401d11ac8d0d62c596957f7faf5be0e77de18cdcb4c73a020338dcc1b93edb2e",
+   "status": "ok"
+  },
+  "cli/knowledge_view.py": {
+   "applied": 37,
+   "at": 1796923330.219028,
+   "deterministic": 37,
+   "missing": [
+    "status.up_to_date"
+   ],
+   "model": 1,
+   "problems": [],
+   "sha": "f22e9b5c7a878fb673100c8711313e7d18cac156ff71c490ed723476cc3b0ac6",
+   "status": "ok"
+  },
+  "cli/mcp.py": {
+   "applied": 10,
+   "at": 1796923344.43596,
+   "deterministic": 10,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "99d68cf1889a19afa7f27d995d346d9718174a1ba0fce5f0b8ced718d0f3c189",
+   "status": "ok"
+  },
   "cli/memory.py": {
    "applied": 25,
-   "at": 1796919099.1501088,
+   "at": 1796923344.4416652,
    "deterministic": 25,
    "missing": [],
    "model": 0,
    "problems": [],
    "sha": "f72b94f5969d29d02a1ef8062e496a3f32ad82db8ceb3be296ec0ee69e7085e8",
+   "status": "ok"
+  },
+  "cli/models.py": {
+   "applied": 30,
+   "at": 1796923344.447356,
+   "deterministic": 30,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "0cf957cec1876eda20faa6ade6d0c6efb4336222d688762e5d7d3e250c58100a",
+   "status": "ok"
+  },
+  "cli/ps.py": {
+   "applied": 6,
+   "at": 1796923344.4561868,
+   "deterministic": 6,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "f34d78d9d41cd12d02ed1420931be8b1f5be169931cf36709c5bf3b37101ff14",
+   "status": "ok"
+  },
+  "cli/server.py": {
+   "applied": 28,
+   "at": 1796923344.4641938,
+   "deterministic": 28,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "7a2d40673150c9db39ce47893d0133dad5fcf6dadeedfb67f2f120051e960692",
+   "status": "ok"
+  },
+  "cli/service.py": {
+   "applied": 46,
+   "at": 1796923344.4749472,
+   "deterministic": 46,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "f2cba1c777265a0cee8aac111ae5cacedebacf3530a1ddbe266edba5cff45fb3",
+   "status": "ok"
+  },
+  "cli/sessions.py": {
+   "applied": 7,
+   "at": 1796923344.484773,
+   "deterministic": 7,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "4bc54542d67dec10a40717a78a20abcf3585d317b6be0dc7b64502cb3823789e",
+   "status": "ok"
+  },
+  "cli/setup.py": {
+   "applied": 8,
+   "at": 1796923344.4891667,
+   "deterministic": 8,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "89d2bed37f23134c4ebd4b2366f945281a393a65e59f3699fa5652bc07d1dea1",
+   "status": "ok"
+  },
+  "cli/sprite.py": {
+   "applied": 31,
+   "at": 1796923344.4939795,
+   "deterministic": 30,
+   "missing": [
+    "status.saved_files"
+   ],
+   "model": 2,
+   "problems": [
+    "'old' found 2 times: 'func.out(f\"{Color.GREEN}Saved {\\', \\'.join(written)}{Color.RES'"
+   ],
+   "sha": "641133cabb7f9b5165db1be1d9392d485ab850cb9cdd15dd5cb77737d05a178a",
+   "status": "ok"
+  },
+  "cli/tools.py": {
+   "applied": 9,
+   "at": 1796923348.9203198,
+   "deterministic": 9,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "fc455f531c8695fdcfeb9e8200c53fbcf8e8d38c616a47c88110020a3b330cff",
+   "status": "ok"
+  },
+  "cli/voice.py": {
+   "applied": 10,
+   "at": 1796923348.9292405,
+   "deterministic": 10,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "d4ce11e5ac26aab030056571553f2f228ae64a43acbb3a70fdeef88f3bd02b42",
    "status": "ok"
   }
  },

@@ -44,7 +44,7 @@ def register(subparsers, parent):
     ignore.add_argument("loc_ignore_keys", nargs="+", metavar="KEY")
     ignore.set_defaults(localize_status=True)
 
-    def common(command, files_help="Only these files, comma separated (relative to the profile's src)"):
+    def common(command, files_help="Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)"):
         command.add_argument("--model", "-md", type=str, help="Model config to use (default: MODEL_CONFIG_NAME)")
         command.add_argument("--local", action="store_true",
                              help="Load the model here even if a JARVIS server on this machine could run it")

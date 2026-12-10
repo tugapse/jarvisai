@@ -1,7 +1,7 @@
 {
  "file": "cli/sprite.py",
  "namespace": "cli.sprite",
- "sha": "ef0dc1cae7947e123160e61abe9cef1e9ad52fd47b04790e932956fccc909d6e",
+ "sha": "641133cabb7f9b5165db1be1d9392d485ab850cb9cdd15dd5cb77737d05a178a",
  "strings": [
   {
    "key": "help.sprite",
@@ -216,5 +216,6 @@
     "RESET": "Color.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

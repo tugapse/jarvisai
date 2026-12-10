@@ -1,7 +1,7 @@
 {
  "file": "cli/mcp.py",
  "namespace": "cli.mcp",
- "sha": "f310717775c5ad835c827ea93b36d72cb2192567d3d5281243b8b76357960220",
+ "sha": "99d68cf1889a19afa7f27d995d346d9718174a1ba0fce5f0b8ced718d0f3c189",
  "strings": [
   {
    "key": "help.mcp_list",
@@ -67,5 +67,6 @@
     "path": "path"
    }
   }
- ]
+ ],
+ "injected": true
 }

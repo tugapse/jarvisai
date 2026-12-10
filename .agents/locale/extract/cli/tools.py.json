@@ -1,7 +1,7 @@
 {
  "file": "cli/tools.py",
  "namespace": "cli.tools",
- "sha": "1b225054668cd7bf6ccbf02466fd6f744724072d39ef472ef193b019d5d916d0",
+ "sha": "fc455f531c8695fdcfeb9e8200c53fbcf8e8d38c616a47c88110020a3b330cff",
  "strings": [
   {
    "key": "help.tools",
@@ -64,5 +64,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

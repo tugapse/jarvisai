@@ -1,7 +1,7 @@
 {
  "file": "cli/models.py",
  "namespace": "cli.models",
- "sha": "4affa1a1ff143ec2269b0fa35412ec342bd58a3c92f1aaa9df85a674d6413a57",
+ "sha": "0cf957cec1876eda20faa6ade6d0c6efb4336222d688762e5d7d3e250c58100a",
  "strings": [
   {
    "key": "help.models_list",
@@ -217,5 +217,6 @@
     "endpoint": "control.endpoint"
    }
   }
- ]
+ ],
+ "injected": true
 }

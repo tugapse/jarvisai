@@ -1,7 +1,7 @@
 {
  "file": "cli/service.py",
  "namespace": "cli.service",
- "sha": "b8f0ecce8d9033975a19669d58a4b359cb81da982567350a15d79fc4be2c0935",
+ "sha": "f2cba1c777265a0cee8aac111ae5cacedebacf3530a1ddbe266edba5cff45fb3",
  "strings": [
   {
    "key": "help.service_run",
@@ -311,5 +311,6 @@
    "source": "\" (not this service: another 'ai server'?)\"",
    "lead": " "
   }
- ]
+ ],
+ "injected": true
 }

@@ -1,15 +1,16 @@
 """``ai sessions``: saved agent sessions of this folder."""
 from ai.cli import ps
 from ai.cli.base import SUPPRESS, add_actions, add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.sessions.{key}", **kwargs)
+
 
 NAME = "sessions"
-HELP = "List the saved agent sessions of this folder, or the running instances"
-DESCRIPTION = """Saved agent sessions belong to the folder they were started in.
-
-  ai sessions list                 sessions of this folder
-  ai sessions running              JARVIS instances running now, any folder (same as ai ps)
-  ai agent --resume [ID]           continue one
-"""
+HELP = _t("help.sessions")
+DESCRIPTION = (_t("help.sessions_description") + "\n")
 
 DEFAULTS = {"list_sessions": False}
 
@@ -19,8 +20,8 @@ LEGACY = {"--list-sessions": "ai sessions list", "-ls": "ai sessions list"}
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "sessions_command")
-    add_command(actions, "list", "List the sessions of this folder").set_defaults(list_sessions=True)
-    running = add_command(actions, "running", "List the JARVIS instances running now (same as ai ps)",
+    add_command(actions, "list", _t("help.sessions_list")).set_defaults(list_sessions=True)
+    running = add_command(actions, "running", _t("help.sessions_running"),
                           usage="%(prog)s [--json]")
     ps.add_json_option(running)
     running.set_defaults(list_running=True)
@@ -46,12 +47,12 @@ def list_sessions(prog, args, directory_manager) -> None:
     if args.list_sessions:
         sessions = AgentSessionManager.list_sessions(os.getcwd())
         if not sessions:
-            func.out("No agent sessions found.", level="INFO")
+            func.out(_t("status.no_sessions_found"), level="INFO")
             sys.exit(0)
 
-        func.out("Agent Sessions:", level="INFO")
+        func.out(_t("status.agent_sessions"), level="INFO")
         for session in sessions:
-            func.out(f"Session ID: {session['session_id']}, User Request: {session.get('user_request', 'N/A')}", level="INFO")
+            func.out(_t("status.session_details", session=session['session_id'], session1=session.get('user_request', 'N/A')), level="INFO")
         sys.exit(0)
 
 
