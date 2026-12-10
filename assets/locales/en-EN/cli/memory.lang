@@ -1,0 +1,84 @@
+@[help.memory_list]
+List, search, forget or consolidate the long-term memory of this folder
+
+@[help.memory_description]
+Long-term memory: what the agents remembered while working in this folder
+(or the global memory, with LTM_SCOPE=global).
+
+  ai memory list                   active memories, newest first
+  ai memory list --all             also superseded, expired and forgotten ones
+  ai memory search "database"      memories about a subject, best first
+  ai memory show m-1a2b3c4d        one memory in full
+  ai memory forget m-1a2b3c4d      stop recalling it (kept; --delete removes it)
+  ai memory restore m-1a2b3c4d     make a superseded/expired/forgotten memory current again
+  ai memory conflicts              groups of similar memories that may disagree
+  ai memory consolidate            resolve them with the model (--dry-run: only show)
+
+@[help.memory_list_all]
+Also superseded, expired and forgotten memories
+
+@[help.memory_kind]
+Only this kind (decision, user_preference, fact, episode, reflection...)
+
+@[help.memory_limit]
+At most N (default 50)
+
+@[help.memory_search]
+Memories about a subject, best first
+
+@[help.memory_kind_search]
+Only this kind
+
+@[help.memory_show]
+One memory in full
+
+@[help.memory_forget]
+Stop recalling memories (they are kept, marked forgotten)
+
+@[help.memory_delete]
+Delete them for good
+
+@[help.memory_restore]
+Make memories current again
+
+@[help.memory_conflicts]
+Groups of similar memories that may disagree
+
+@[help.memory_consolidate]
+Resolve groups of similar memories with the model (newest wins)
+
+@[help.memory_dry_run]
+Ask the model and show the result, change nothing
+
+@[help.memory_max_groups]
+At most N groups (default 10)
+
+@[help.memory_model]
+Model config to consolidate with (default: MODEL_CONFIG_NAME)
+
+@[help.memory_local]
+Load the model here even if a JARVIS server on this machine could run it
+
+@[error.memory_disabled]
+Long-term memory is disabled or not installed (VECTOR_MEMORY_ENABLED, ai install).
+
+@[error.memory_exception]
+Memory: {e}
+
+@[status.list_all]
+All memories (newest first)
+
+@[status.list_normal]
+Memories (newest first)
+
+@[status.search_query]
+Memories about '{query}'
+
+@[error.memory_not_found]
+No memory '{value1}'.
+
+@[error.memory_not_found_unknown]
+Not found: {value1}
+
+@[status.consolidating]
+Consolidating long-term memory with the model...

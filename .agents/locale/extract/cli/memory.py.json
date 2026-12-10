@@ -1,0 +1,146 @@
+{
+ "file": "cli/memory.py",
+ "namespace": "cli.memory",
+ "sha": "f72b94f5969d29d02a1ef8062e496a3f32ad82db8ceb3be296ec0ee69e7085e8",
+ "strings": [
+  {
+   "key": "help.memory_list",
+   "text": "List, search, forget or consolidate the long-term memory of this folder",
+   "source": "\"List, search, forget or consolidate the long-term memory of this folder\""
+  },
+  {
+   "key": "help.memory_description",
+   "text": "Long-term memory: what the agents remembered while working in this folder\n(or the global memory, with LTM_SCOPE=global).\n\n  ai memory list                   active memories, newest first\n  ai memory list --all             also superseded, expired and forgotten ones\n  ai memory search \"database\"      memories about a subject, best first\n  ai memory show m-1a2b3c4d        one memory in full\n  ai memory forget m-1a2b3c4d      stop recalling it (kept; --delete removes it)\n  ai memory restore m-1a2b3c4d     make a superseded/expired/forgotten memory current again\n  ai memory conflicts              groups of similar memories that may disagree\n  ai memory consolidate            resolve them with the model (--dry-run: only show)",
+   "source": "\"\"\"Long-term memory: what the agents remembered while working in this folder\n(or the global memory, with LTM_SCOPE=global).\n\n  ai memory list                   active memories, newest first\n  ai memory list --all             also superseded, expired and forgotten ones\n  ai memory search \"database\"      memories about a subject, best first\n  ai memory show m-1a2b3c4d        one memory in full\n  ai memory forget m-1a2b3c4d      stop recalling it (kept; --delete removes it)\n  ai memory restore m-1a2b3c4d     make a superseded/expired/forgotten memory current again\n  ai memory conflicts              groups of similar memories that may disagree\n  ai memory consolidate            resolve them with the model (--dry-run: only show)\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.memory_list_all",
+   "text": "Also superseded, expired and forgotten memories",
+   "source": "\"Also superseded, expired and forgotten memories\""
+  },
+  {
+   "key": "help.memory_kind",
+   "text": "Only this kind (decision, user_preference, fact, episode, reflection...)",
+   "source": "\"Only this kind (decision, user_preference, fact, episode, reflection...)\""
+  },
+  {
+   "key": "help.memory_limit",
+   "text": "At most N (default 50)",
+   "source": "\"At most N (default 50)\""
+  },
+  {
+   "key": "help.memory_search",
+   "text": "Memories about a subject, best first",
+   "source": "\"Memories about a subject, best first\""
+  },
+  {
+   "key": "help.memory_kind_search",
+   "text": "Only this kind",
+   "source": "\"Only this kind\""
+  },
+  {
+   "key": "help.memory_show",
+   "text": "One memory in full",
+   "source": "\"One memory in full\""
+  },
+  {
+   "key": "help.memory_forget",
+   "text": "Stop recalling memories (they are kept, marked forgotten)",
+   "source": "\"Stop recalling memories (they are kept, marked forgotten)\""
+  },
+  {
+   "key": "help.memory_delete",
+   "text": "Delete them for good",
+   "source": "\"Delete them for good\""
+  },
+  {
+   "key": "help.memory_restore",
+   "text": "Make memories current again",
+   "source": "\"Make memories current again\""
+  },
+  {
+   "key": "help.memory_conflicts",
+   "text": "Groups of similar memories that may disagree",
+   "source": "\"Groups of similar memories that may disagree\""
+  },
+  {
+   "key": "help.memory_consolidate",
+   "text": "Resolve groups of similar memories with the model (newest wins)",
+   "source": "\"Resolve groups of similar memories with the model (newest wins)\""
+  },
+  {
+   "key": "help.memory_dry_run",
+   "text": "Ask the model and show the result, change nothing",
+   "source": "\"Ask the model and show the result, change nothing\""
+  },
+  {
+   "key": "help.memory_max_groups",
+   "text": "At most N groups (default 10)",
+   "source": "\"At most N groups (default 10)\""
+  },
+  {
+   "key": "help.memory_model",
+   "text": "Model config to consolidate with (default: MODEL_CONFIG_NAME)",
+   "source": "\"Model config to consolidate with (default: MODEL_CONFIG_NAME)\""
+  },
+  {
+   "key": "help.memory_local",
+   "text": "Load the model here even if a JARVIS server on this machine could run it",
+   "source": "\"Load the model here even if a JARVIS server on this machine could run it\""
+  },
+  {
+   "key": "error.memory_disabled",
+   "text": "Long-term memory is disabled or not installed (VECTOR_MEMORY_ENABLED, ai install).",
+   "source": "\"Long-term memory is disabled or not installed (VECTOR_MEMORY_ENABLED, ai install).\""
+  },
+  {
+   "key": "error.memory_exception",
+   "text": "Memory: {e}",
+   "source": "f\"Memory: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.list_all",
+   "text": "All memories (newest first)",
+   "source": "\"All memories (newest first)\""
+  },
+  {
+   "key": "status.list_normal",
+   "text": "Memories (newest first)",
+   "source": "\"Memories (newest first)\""
+  },
+  {
+   "key": "status.search_query",
+   "text": "Memories about '{query}'",
+   "source": "f\"Memories about '{query}'\"",
+   "placeholders": {
+    "query": "query"
+   }
+  },
+  {
+   "key": "error.memory_not_found",
+   "text": "No memory '{value1}'.",
+   "source": "f\"No memory '{refs[0] if refs else ''}'.\"",
+   "placeholders": {
+    "value1": "refs[0] if refs else ''"
+   }
+  },
+  {
+   "key": "error.memory_not_found_unknown",
+   "text": "Not found: {value1}",
+   "source": "f\"Not found: {', '.join(unknown)}\"",
+   "placeholders": {
+    "value1": "', '.join(unknown)"
+   }
+  },
+  {
+   "key": "status.consolidating",
+   "text": "Consolidating long-term memory with the model...",
+   "source": "\"Consolidating long-term memory with the model...\""
+  }
+ ],
+ "injected": true
+}

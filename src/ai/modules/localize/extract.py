@@ -1,0 +1,207 @@
+"""
+Extraction checks: which files are worth a model call, and which extracted strings can be trusted.
+
+The model returns, per string, its key, the text the user reads, and ``source``: the literal
+exactly as written in the code. ``source`` must be found in the file, so a paraphrased or
+invented string is rejected instead of ending up in the catalog.
+"""
+
+import ast
+import re
+import string
+from dataclasses import asdict, dataclass, field
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from ai.modules.localize import python_literals as pl
+from ai.services.lang_format import KEY_RE, lang_problem
+
+_WORDS_RE = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+
+
+@dataclass
+class Item:
+    key: str
+    text: str                 # the catalog value: what the user reads, without edge whitespace
+    source: str               # the literal (or expression) exactly as written in the code
+    placeholders: Dict[str, str] = field(default_factory=dict)   # name -> original expression
+    lead: str = ""            # whitespace / line breaks before the text, kept in the code
+    trail: str = ""           # ... and after it
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = asdict(self)
+        return {k: v for k, v in data.items() if v or k in ("key", "text", "source")}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "Item":
+        return cls(key=data["key"], text=data["text"], source=data["source"],
+                   placeholders=dict(data.get("placeholders") or {}),
+                   lead=data.get("lead", ""), trail=data.get("trail", ""))
+
+
+# --------------------------------------------------------------------------- candidates
+
+def _docstring_nodes(tree: ast.AST) -> set:
+    ids = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = getattr(node, "body", [])
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+                    and isinstance(body[0].value.value, str):
+                ids.add(id(body[0].value))
+    return ids
+
+
+def _looks_like_text(value: str) -> bool:
+    text = value.strip()
+    if not _WORDS_RE.search(text):
+        return False
+    return " " in text or text[-1:] in ".!?:…"
+
+
+def has_candidates(code: str, ext: str = "py") -> bool:
+    """
+    False only when the file surely has nothing for the user to read (Python: no string literal
+    with words outside docstrings), so no model call is spent on it. Other languages: True.
+    """
+    if ext != "py":
+        return True
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return True
+    docstrings = _docstring_nodes(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            if _looks_like_text(node.value):
+                return True
+    return False
+
+
+# --------------------------------------------------------------------------- items
+
+def field_names(text: str) -> Optional[List[str]]:
+    """The replacement fields of a format string ('{agent}', '{0}', '{}'), None when it doesn't parse."""
+    try:
+        return [name for _, name, _, _ in string.Formatter().parse(text) if name is not None]
+    except ValueError:
+        return None
+
+
+def check_item(raw: Any, code: str, literals: Optional[List[pl.Literal]] = None,
+               candidates: Optional[List[pl.Literal]] = None) -> Tuple[Optional[Item], Optional[str]]:
+    """
+    A picked string as an Item, or the reason it is rejected.
+
+    - ``{"key", "id", "rename"}`` (Python, CANDIDATES given): the literal is candidate ``id``.
+    - ``{"key", "text"}``: the literal whose text matches (Python: from the syntax tree; other
+      languages: the text found quoted in the file).
+    The text and placeholders always come from the code; the model gives the key and may rename
+    placeholders.
+    """
+    if not isinstance(raw, dict):
+        return None, "not an entry"
+    key = raw.get("key")
+    if not isinstance(key, str) or not KEY_RE.match(key) or "." not in key:
+        return None, f"invalid key {key!r} (use group.name)"
+    rename = raw.get("rename") or {}
+    if raw.get("id") is not None:
+        if candidates is None:
+            return None, "candidate numbers are only valid with CANDIDATES"
+        try:
+            index = int(raw["id"]) - 1
+            if index < 0:
+                raise IndexError
+            literal = candidates[index]
+        except (ValueError, TypeError, IndexError):
+            return None, f"unknown candidate number {raw.get('id')!r}"
+        return _render_literal(key, literal, rename)
+    text = raw.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return None, "empty text"
+    if literals is not None:
+        literal = pl.locate(literals, text, raw.get("source") or "")
+        if literal is None:
+            return None, "no string literal in the file has this text: copy the text exactly, as the user reads it"
+        return _render_literal(key, literal, rename)
+    return _quoted(key, text, code)
+
+
+def _split_edges(text: str) -> Tuple[str, str, str]:
+    core = text.strip()
+    return text[: len(text) - len(text.lstrip())], core, text[len(text.rstrip()):]
+
+
+def _render_literal(key: str, literal: pl.Literal, rename: Dict[str, str]) -> Tuple[Optional[Item], Optional[str]]:
+    _, auto = pl.render(literal, {})
+    names = {expr.strip(): rename.get(name, name) for name, expr in auto.items()}
+    rendered, found = pl.render(literal, names)
+    lead, core, trail = _split_edges(rendered)
+    problem = lang_problem(key, core)
+    if problem:
+        return None, problem
+    return Item(key=key, text=core, source=literal.source, placeholders=found, lead=lead, trail=trail), None
+
+
+def _quoted(key: str, text: str, code: str) -> Tuple[Optional[Item], Optional[str]]:
+    """Languages without a syntax tree here: the text must appear quoted, as is, in the file."""
+    if any(field_names(text) or []):
+        return None, "placeholders are only supported for Python sources"
+    for quote in ('"', "'", "`"):
+        source = quote + text + quote
+        if source in code:
+            lead, core, trail = _split_edges(text)
+            problem = lang_problem(key, core)
+            if problem:
+                return None, problem
+            return Item(key=key, text=core, source=source, lead=lead, trail=trail), None
+    return None, "text not found quoted in the file: copy it exactly"
+
+
+def parse_answer(entries: Dict[str, str]) -> List[Dict[str, Any]]:
+    """
+    Raw items from the model's .lang answer: a value that starts with a number is a candidate
+    (with optional 'old = new' placeholder renames below it), anything else is the text.
+    """
+    items = []
+    for key, value in entries.items():
+        lines = value.split("\n")
+        first = lines[0].strip().lstrip("#")
+        if first.isdigit():
+            rename = {}
+            for line in lines[1:]:
+                old, sep, new = line.partition("=")
+                if sep and old.strip().isidentifier() and new.strip().isidentifier():
+                    rename[old.strip()] = new.strip()
+            items.append({"key": key, "id": int(first), "rename": rename})
+        else:
+            items.append({"key": key, "text": value})
+    return items
+
+
+def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
+            accepted: Optional[Dict[str, Item]] = None,
+            literals: Optional[List[pl.Literal]] = None,
+            candidates: Optional[List[pl.Literal]] = None) -> Tuple[Dict[str, Item], List[Dict[str, str]]]:
+    """
+    Checks raw items against the file and the catalog the file already has. One key per literal:
+    a literal already taken (e.g. sent again in a retry) is skipped.
+    Returns (accepted items by key, rejected [{key, reason}]); ``accepted`` is extended in place.
+    """
+    accepted = {} if accepted is None else accepted
+    rejected: List[Dict[str, str]] = []
+    for raw in raw_items:
+        item, error = check_item(raw, code, literals, candidates)
+        key = raw.get("key") if isinstance(raw, dict) else None
+        if error is None and any(i.source == item.source for i in accepted.values()):
+            continue
+        if error is None:
+            if item.key in existing and existing[item.key] != item.text:
+                error = "key already used in the catalog for another text"
+            elif item.key in accepted and accepted[item.key].text != item.text:
+                error = "key used twice for different texts"
+        if error:
+            rejected.append({"key": str(key), "reason": error,
+                             "source": str(raw.get("source", ""))[:120] if isinstance(raw, dict) else ""})
+            continue
+        accepted.setdefault(item.key, item)
+    return accepted, rejected

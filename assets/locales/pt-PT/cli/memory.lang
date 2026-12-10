@@ -1,0 +1,84 @@
+@[help.memory_list_all]
+Também as memórias substituídas, expiradas e esquecidas
+
+@[help.memory_kind]
+Apenas este tipo (decisão, user_preference, facto, episódio, reflexão...)
+
+@[help.memory_limit]
+No máximo N (padrão 50)
+
+@[help.memory_search]
+Memórias sobre um assunto, melhores primeiro
+
+@[help.memory_kind_search]
+Apenas este tipo
+
+@[help.memory_show]
+Uma memória completa
+
+@[help.memory_forget]
+Parar de recordar memórias (são mantidas, marcadas como esquecidas)
+
+@[help.memory_delete]
+Apagá-las definitivamente
+
+@[help.memory_restore]
+Tornar as memórias atuais novamente
+
+@[help.memory_conflicts]
+Grupos de memórias semelhantes que podem discordar
+
+@[help.memory_consolidate]
+Resolver grupos de memórias semelhantes com o modelo (o mais recente vence)
+
+@[help.memory_dry_run]
+Perguntar ao modelo e mostrar o resultado, não alterar nada
+
+@[help.memory_max_groups]
+No máximo N grupos (padrão 10)
+
+@[help.memory_model]
+Configuração do modelo para consolidar (padrão: MODEL_CONFIG_NAME)
+
+@[help.memory_local]
+Carregar o modelo aqui mesmo que um servidor JARVIS nesta máquina possa executá-lo
+
+@[error.memory_disabled]
+A memória de longo prazo está desativada ou não instalada (VECTOR_MEMORY_ENABLED, ai install).
+
+@[error.memory_exception]
+Memória: {e}
+
+@[status.list_all]
+Todas as memórias (mais recentes primeiro)
+
+@[status.list_normal]
+Memórias (mais recentes primeiro)
+
+@[status.search_query]
+Memórias sobre '{query}'
+
+@[error.memory_not_found]
+Nenhuma memória '{value1}'.
+
+@[error.memory_not_found_unknown]
+Não encontrado: {value1}
+
+@[status.consolidating]
+A consolidar a memória de longo prazo com o modelo...
+
+@[help.memory_list]
+Listar, procurar, esquecer ou consolidar a memória de longo prazo deste diretório
+
+@[help.memory_description]
+Memória de longo prazo: o que os agentes recordaram enquanto trabalhavam neste diretório
+(ou a memória global, com LTM_SCOPE=global).
+
+  ai memory list                   memórias ativas, mais recentes primeiro
+  ai memory list --all             também as substituídas, expiradas e esquecidas
+  ai memory search "database"      memórias sobre um assunto, melhores primeiro
+  ai memory show m-1a2b3c4d        uma memória completa
+  ai memory forget m-1a2b3c4d      deixar de a recordar (mantida; --delete remove)
+  ai memory restore m-1a2b3c4d     tornar uma memória substituída/expirada/esquecida atual novamente
+  ai memory conflicts              grupos de memórias semelhantes que podem discordar
+  ai memory consolidate            resolvê-las com o modelo (--dry-run: apenas mostrar)

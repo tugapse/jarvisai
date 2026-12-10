@@ -1,0 +1,183 @@
+"""``ai localize``: extract the user-facing strings of a project, translate them, and put lookups in the code."""
+import argparse
+
+from ai.cli.base import add_actions, add_command
+
+NAME = "localize"
+HELP = "Extract, translate and inject the user-facing strings of this project (catalogs per language)"
+DESCRIPTION = """Localization in three steps, driven by the project's profile (.agents/locale.json):
+
+  ai localize status                     files per step, keys, translations per language
+  ai localize extract                    strings of new/changed files -> source language catalog
+  ai localize extract --files cli/x.py   only these files (relative to the profile's src)
+  ai localize inject --dry-run           show the code changes, write nothing
+  ai localize inject                     replace the extracted strings by lookups
+  ai localize translate --to pt-PT       missing keys of the catalogs, in that language
+
+Each step only takes files that need it (--mode missing | changed | all); --max N stops early.
+"""
+
+DEFAULTS = {
+    "localize_action": None, "localize_status": False, "loc_files": None, "loc_max": 0, "loc_mode": "changed",
+    "loc_force": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
+}
+
+LEGACY = {}
+
+MODEL_ACTIONS = ("extract", "inject", "translate")
+
+
+def register(subparsers, parent):
+    parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION [OPTIONS]")
+    actions = add_actions(parser, "localize_action")
+
+    status = add_command(actions, "status", "Files per step, keys and translations per language", usage="%(prog)s")
+    status.set_defaults(localize_status=True)   # runs without loading a model (main.py maintenance keys)
+
+    def common(command, files_help="Only these files, comma separated (relative to the profile's src)"):
+        command.add_argument("--model", "-md", type=str, help="Model config to use (default: MODEL_CONFIG_NAME)")
+        command.add_argument("--local", action="store_true",
+                             help="Load the model here even if a JARVIS server on this machine could run it")
+        command.add_argument("--files", dest="loc_files", metavar="FILES", help=files_help)
+        command.add_argument("--max", dest="loc_max", type=int, metavar="N", help="Stop after N files (or batches)")
+
+    extract = add_command(actions, "extract", "Strings of the source files -> source language catalog",
+                          usage="%(prog)s [OPTIONS]")
+    common(extract)
+    extract.add_argument("--mode", dest="loc_mode", metavar="MODE", help="missing | changed (default) | all")
+    extract.add_argument("--force", dest="loc_force", action="store_true",
+                         help="Also files that are up to date or localized by hand")
+
+    inject = add_command(actions, "inject", "Replace the extracted strings by catalog lookups",
+                         usage="%(prog)s [OPTIONS]")
+    common(inject)
+    inject.add_argument("--mode", dest="loc_mode", metavar="MODE", help="missing | changed (default) | all")
+    inject.add_argument("--dry-run", dest="loc_dry_run", action="store_true", help="Show the changes, write nothing")
+    inject.add_argument("--diff", dest="loc_show_diff", action="store_true", help="Show each file's diff")
+
+    translate = add_command(actions, "translate", "Translate the missing keys of the catalogs",
+                            usage="%(prog)s [--to LANGS] [OPTIONS]")
+    common(translate, "Only the catalogs of these source files, comma separated")
+    translate.add_argument("--to", dest="loc_to", metavar="LANGS",
+                           help="Target languages, comma separated (default: the profile's languages)")
+
+
+def add_legacy(parser: argparse.ArgumentParser) -> None:
+    pass
+
+
+# --- handlers -----------------------------------------------------------------------
+
+def _engine(llm=None, on_progress=None):
+    import os
+    from ai.modules.localize.engine import LocalizeEngine
+    from ai.modules.localize.profile import LocaleProfile
+    llm_call = None
+    if llm is not None:
+        from ai.modules.knowledge.builder import default_llm_call
+        llm_call = default_llm_call(llm)
+    return LocalizeEngine(LocaleProfile.load(os.getcwd()), llm_call=llm_call, on_progress=on_progress)
+
+
+def status_command(prog, args, directory_manager) -> None:
+    import sys
+    import ai.functions as func
+    from ai.modules.localize.profile import ProfileError
+    if getattr(args, "localize_action", None) != "status":
+        return
+    try:
+        summary = _engine().summary()
+    except ProfileError as e:
+        func.error(str(e))
+        sys.exit(1)
+    func.out(render_summary(summary))
+    sys.exit(0)
+
+
+def render_summary(summary) -> str:
+    lines = [f"Localization: {summary['files']} source files, {summary['keys']} keys in "
+             f"{summary['catalogs']} catalogs ({summary['source_lang']})"]
+    for step, counts in summary["steps"].items():
+        parts = ", ".join(f"{name} {count}" for name, count in sorted(counts.items()))
+        lines.append(f"  {step:<9} {parts}")
+    for lang, info in summary["languages"].items():
+        lines.append(f"  {lang:<9} {info['translated']} translated, {info['missing']} missing")
+    return "\n".join(lines)
+
+
+def render_result(event) -> str:
+    from ai.agents.chat_ui import renderer as R
+    where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
+    status = event.get("status")
+    head = f"{where} {event['step']:<9} {event['file']}"
+    if status == "error":
+        return f"{R.RED}{R.BULLET}{R.RESET} {head}\n  {R.GREY}{R.ELBOW}  {R.RED}{event.get('error')}{R.RESET}"
+    if event["step"] == "extract":
+        detail = {"adopted": "localized by hand, kept", "empty": "no user-facing strings"}.get(
+            status, f"{event.get('keys', 0)} strings, {event.get('added', 0)} new")
+        rejected = event.get("rejected") or []
+        if rejected:
+            detail += f", {len(rejected)} rejected"
+    elif event["step"] == "inject":
+        detail = (f"{event.get('applied', 0)} lookups ({event.get('deterministic', 0)} direct, "
+                  f"{event.get('model', 0)} via model)")
+        if event.get("missing"):
+            detail += f", {len(event['missing'])} not placed"
+    else:
+        detail = f"{event.get('translated', 0)}/{event.get('keys', 0)} translated"
+        if event.get("rejected"):
+            detail += f", {len(event['rejected'])} rejected"
+    line = f"{R.GREEN}{R.BULLET}{R.RESET} {head} {R.GREY}{detail} · {event.get('seconds', 0)}s{R.RESET}"
+    for item in (event.get("rejected") or [])[:8]:
+        line += f"\n  {R.GREY}{R.ELBOW}  {item.get('key')}: {item.get('reason')}{R.RESET}"
+    for problem in (event.get("problems") or [])[:5]:
+        line += f"\n  {R.GREY}{R.ELBOW}  {problem}{R.RESET}"
+    return line
+
+
+def run_command(prog, args, directory_manager) -> None:
+    import sys
+    import ai.functions as func
+    from ai.modules.localize.profile import ProfileError
+    from ai.services.process_manager import ProcessManager
+    action = getattr(args, "localize_action", None)
+    if action not in MODEL_ACTIONS:
+        return
+    if not prog.llm:
+        func.error("No model loaded.")
+        sys.exit(1)
+    show_diff = getattr(args, "loc_show_diff", False) or getattr(args, "loc_dry_run", False)
+
+    def progress(event):
+        if event["event"] == "start":
+            ProcessManager.set_state("activity", f"[{event['index']}/{event['total']}] {event['step']} {event['file']}")
+            return
+        func.out(render_result(event))
+        if show_diff and event.get("diff"):
+            func.out(event["diff"])
+
+    try:
+        engine = _engine(prog.llm, progress)
+    except ProfileError as e:
+        func.error(str(e))
+        sys.exit(1)
+    files = [f.strip() for f in (args.loc_files or "").split(",") if f.strip()] or None
+    languages = [x.strip() for x in (args.loc_to or "").split(",") if x.strip()] or None
+    try:
+        report = engine.run(action, mode=args.loc_mode, files=files, max_files=args.loc_max or None,
+                            force=args.loc_force, dry_run=args.loc_dry_run, languages=languages)
+    except ValueError as e:
+        func.error(str(e))
+        sys.exit(2)
+    results = report["results"]
+    failed = [r for r in results if r.get("status") == "error"]
+    if not results:
+        func.out("Nothing to do.")
+    else:
+        func.out(f"\n{action}: {len(results) - len(failed)} ok, {len(failed)} failed in {report['seconds']}s"
+                 + (" (dry run: nothing written)" if args.loc_dry_run else ""))
+    sys.exit(0 if not failed else 2)
+
+
+MAINTENANCE = (status_command,)
+AFTER_MODEL = (run_command,)

@@ -1,0 +1,526 @@
+"""
+LocalizeEngine: the three steps of ``ai localize``, one model call per file (extract, inject) or
+per batch of keys (translate), with a state file so a run can stop and resume.
+
+- extract: source file -> strings in the source language, copied verbatim and checked against
+  the file; new keys are appended to the file's catalog (never overwriting a key), and the
+  extraction (with each string's ``source``) is kept for inject.
+- inject: replaces the extracted strings by lookups; only on files unchanged since extract.
+- translate: source catalogs -> each target language, missing keys only, in batches.
+
+State: ``<project>/.agents/locale/state.json``; extractions: ``.agents/locale/extract/<rel>.json``.
+Files that already have the lookup helper (localized by hand) are adopted: left as they are.
+"""
+
+import difflib
+import hashlib
+import json
+import os
+import re
+import threading
+import time
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+
+from ai.modules.localize import extract as ex
+from ai.modules.localize import inject as inj
+from ai.modules.localize import prompts
+from ai.modules.localize import translate as tr
+from ai.modules.localize.profile import LocaleProfile
+from ai.services.lang_format import format_lang, parse_lang
+
+LLMCall = Callable[[List[Dict[str, str]], str], str]
+STEPS = ("extract", "inject", "translate")
+MODES = ("missing", "changed", "all")
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+TRANSLATE_BATCH_KEYS = 40
+DONE = ("ok", "adopted", "empty")
+
+
+def _sha_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+_LOOSE_KEY_RE = re.compile(r"^\s*@?\[?([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\]?\s*$")
+
+
+class AnswerError(Exception):
+    pass
+
+
+def parse_answer(text: str, loose: bool = False) -> Dict[str, str]:
+    """
+    The model's .lang answer as key -> value (a fence around it is dropped). Models sometimes
+    drop the @[...] around keys: 'group.key' lines count as keys when no key line is found, or
+    always with ``loose`` (answers whose values can't look like keys, e.g. candidate numbers).
+    An answer with text but no entry raises AnswerError.
+    """
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    entries = {} if loose else parse_lang(text)
+    if not entries and text.strip():
+        loose = "\n".join(f"@[{m.group(1)}]" if (m := _LOOSE_KEY_RE.match(line)) else line
+                          for line in text.splitlines())
+        entries = parse_lang(loose)
+        if not entries:
+            raise AnswerError("the answer is not in the .lang format")
+    return entries
+
+
+def _comment(text: str) -> str:
+    return "\n".join("// " + line for line in str(text).split("\n"))
+
+
+class LocalizeEngine:
+    def __init__(self, profile: LocaleProfile, llm_call: Optional[LLMCall] = None,
+                 on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
+                 cancel_event: Optional[threading.Event] = None, max_retries: int = 1):
+        self.profile = profile
+        self.llm_call = llm_call
+        self.on_progress = on_progress or (lambda event: None)
+        self.cancel_event = cancel_event or threading.Event()
+        self.max_retries = max_retries
+        self._state: Optional[Dict[str, Any]] = None
+
+    # ------------------------------------------------------------------ state
+    @property
+    def state(self) -> Dict[str, Any]:
+        if self._state is None:
+            try:
+                with open(self.profile.state_path("state.json"), "r", encoding="utf-8") as f:
+                    self._state = json.load(f)
+            except (OSError, ValueError):
+                self._state = {}
+            for step in STEPS:
+                self._state.setdefault(step, {})
+        return self._state
+
+    def save_state(self) -> None:
+        path = self.profile.state_path("state.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.state, f, indent=1, ensure_ascii=False, sort_keys=True)
+        os.replace(tmp, path)
+
+    def _extraction_path(self, rel: str) -> str:
+        return self.profile.state_path("extract", rel + ".json")
+
+    def load_extraction(self, rel: str) -> Optional[Dict[str, Any]]:
+        try:
+            with open(self._extraction_path(rel), "r", encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    # ------------------------------------------------------------------ files
+    def scan(self) -> List[str]:
+        root = self.profile.source_root
+        out = []
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
+            for name in filenames:
+                rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
+                if self.profile.wanted(rel):
+                    out.append(rel)
+        return sorted(out)
+
+    def read(self, rel: str) -> str:
+        with open(os.path.join(self.profile.source_root, rel), "r", encoding="utf-8") as f:
+            return f.read()
+
+    def write(self, rel: str, code: str) -> None:
+        with open(os.path.join(self.profile.source_root, rel), "w", encoding="utf-8") as f:
+            f.write(code)
+
+    def status(self, step: str, rel: str) -> str:
+        entry = self.state[step].get(rel)
+        if not entry:
+            return "missing"
+        if entry.get("status") == "error":
+            return "error"
+        try:
+            current = _sha_text(self.read(rel))
+        except OSError:
+            return "missing"
+        return entry["status"] if entry.get("sha") == current else "outdated"
+
+    def plan(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
+             force: bool = False) -> List[str]:
+        if files:
+            wanted = [f.replace("\\", "/") for f in files]
+            known = set(self.scan())
+            return [f for f in wanted if f in known]
+        mode = (mode or "changed").lower()
+        if mode not in MODES:
+            raise ValueError(f"unknown mode '{mode}' (use {', '.join(MODES)})")
+        todo = ("missing", "error") if mode == "missing" else ("missing", "error", "outdated")
+        out = []
+        for rel in self.scan():
+            st = self.status(step, rel)
+            if force or mode == "all" or st in todo:
+                if step == "inject" and self.status("extract", rel) != "ok":
+                    continue
+                out.append(rel)
+        return out
+
+    # ------------------------------------------------------------------ llm
+    def _ask(self, messages: List[Dict[str, str]], system: str, loose: bool = False) -> Dict[str, str]:
+        if self.llm_call is None:
+            raise RuntimeError("No model available.")
+        text = self.llm_call(messages, system)
+        if os.environ.get("JARVIS_LOCALIZE_DEBUG"):
+            path = os.path.join(_debug_dir(), f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**6}.txt")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(messages[-1]["content"][:300] + "\n\n===== OUTPUT =====\n" + text)
+        return parse_answer(text, loose)
+
+    @staticmethod
+    def _messages(system: str, *user: str) -> List[Dict[str, str]]:
+        from ai.chat.chat import ChatRoles
+        from ai.core.llms.base_llm import BaseModel
+        return [BaseModel.create_message(ChatRoles.SYSTEM, system)] + \
+               [BaseModel.create_message(ChatRoles.USER, text) for text in user]
+
+    @staticmethod
+    def _followup(messages: List[Dict[str, str]], text: str) -> List[Dict[str, str]]:
+        from ai.chat.chat import ChatRoles
+        from ai.core.llms.base_llm import BaseModel
+        return messages + [BaseModel.create_message(ChatRoles.USER, text)]
+
+    # ------------------------------------------------------------------ extract
+    def extract_file(self, rel: str, force: bool = False) -> Dict[str, Any]:
+        code = self.read(rel)
+        sha = _sha_text(code)
+        namespace = self.profile.namespace(rel)
+        ext = os.path.splitext(rel)[1].lstrip(".").lower()
+        entry: Dict[str, Any] = {"sha": sha, "at": time.time(), "namespace": namespace}
+
+        literals = candidates = None
+        if ext == "py":
+            from ai.modules.localize import python_literals as pl
+            try:
+                literals = pl.index(code)
+                candidates = pl.candidates(literals)
+            except SyntaxError:
+                literals = candidates = None
+        if self.profile.has_helper(code) and not force:
+            entry.update(status="adopted")
+        elif (candidates is not None and not candidates) or not ex.has_candidates(code, ext):
+            entry.update(status="empty", keys=0)
+        else:
+            catalog_file = self.profile.catalog_path(namespace)
+            existing = parse_lang(_read_or_empty(catalog_file))
+            system = prompts.system_prompt(self.profile)
+            context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
+                       f"EXISTING KEYS:\n{format_lang(existing.items()) if existing else '(none)'}")
+            parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
+                     f"Source file {rel}:\n```\n{code}\n```"]
+            if candidates:
+                parts.append("CANDIDATES:\n" + _candidate_list(candidates))
+            messages = self._messages(system, *parts)
+            accepted: Dict[str, ex.Item] = {}
+            rejected: List[Dict[str, str]] = []
+            error = None
+            for attempt in range(self.max_retries + 1):
+                try:
+                    raw = ex.parse_answer(self._ask(messages, system, loose=bool(candidates)))
+                except Exception as e:
+                    error = f"model call failed: {e}"
+                    break
+                accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates)
+                if not rejected:
+                    break
+                messages = self._followup(messages, (
+                    "These entries were rejected:\n" +
+                    "\n".join(f"- @[{r['key']}]: {r['reason']}" for r in rejected) +
+                    "\nAnswer with ONLY these entries again, corrected, in the same .lang format (the others "
+                    "are kept). Leave out those that are not user-facing."))
+            if error and not accepted:
+                entry.update(status="error", error=error)
+            else:
+                new = [(k, i.text) for k, i in accepted.items() if k not in existing]
+                if new:
+                    _append_catalog(catalog_file, new)
+                self._save_extraction(rel, namespace, sha, accepted)
+                entry.update(status="ok", keys=len(accepted), added=len(new),
+                             rejected=rejected)
+        self.state["extract"][rel] = entry
+        self.save_state()
+        return entry
+
+    def _save_extraction(self, rel: str, namespace: str, sha: str, items: Dict[str, ex.Item]) -> None:
+        path = self._extraction_path(rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"file": rel, "namespace": namespace, "sha": sha,
+                       "strings": [i.to_dict() for i in items.values()]}, f, indent=1, ensure_ascii=False)
+
+    # ------------------------------------------------------------------ inject
+    def inject_file(self, rel: str, dry_run: bool = False) -> Dict[str, Any]:
+        code = self.read(rel)
+        extraction = self.load_extraction(rel)
+        entry: Dict[str, Any] = {"at": time.time()}
+        if not extraction or extraction.get("sha") != _sha_text(code):
+            entry.update(status="error", error="changed since extract (or never extracted): extract it again")
+            return self._finish_inject(rel, entry, dry_run)
+        namespace = extraction["namespace"]
+        items = [ex.Item.from_dict(d) for d in extraction.get("strings", [])]
+        if not items:
+            entry.update(status="ok", applied=0, sha=_sha_text(code))
+            return self._finish_inject(rel, entry, dry_run)
+        keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
+
+        result = inj.deterministic(self.profile, code, items)
+        new_code, problems, skipped = result.code, [], []
+        if result.leftovers:
+            new_code, problems, skipped = self._inject_with_model(rel, new_code, result.leftovers)
+        new_code = inj.insert_helper(self.profile, new_code, namespace) if new_code != code else new_code
+        error = inj.check_code(self.profile, new_code, rel, keys)
+        if error:
+            entry.update(status="error", error=error)
+            return self._finish_inject(rel, entry, dry_run)
+        missing = sorted({i.key for i in items} - set(inj.used_keys(self.profile, new_code)))
+        entry.update(status="ok", applied=len(items) - len(missing), missing=missing,
+                     deterministic=len(result.applied), model=len(result.leftovers),
+                     problems=problems + [f"skipped {k}" for k in skipped])
+        entry["diff"] = "".join(difflib.unified_diff(code.splitlines(True), new_code.splitlines(True),
+                                                     f"a/{rel}", f"b/{rel}"))
+        if not dry_run:
+            self.write(rel, new_code)
+            entry["sha"] = _sha_text(new_code)
+            # the remaining literals were seen by extract: the injected file is up to date for it
+            extract_entry = self.state["extract"].get(rel)
+            if extract_entry:
+                extract_entry["sha"] = entry["sha"]
+            self._update_extraction_sha(rel, entry["sha"])
+        return self._finish_inject(rel, entry, dry_run)
+
+    def _update_extraction_sha(self, rel: str, sha: str) -> None:
+        data = self.load_extraction(rel)
+        if data:
+            data["sha"], data["injected"] = sha, True
+            with open(self._extraction_path(rel), "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=1, ensure_ascii=False)
+
+    def _finish_inject(self, rel: str, entry: Dict[str, Any], dry_run: bool) -> Dict[str, Any]:
+        if not dry_run:
+            self.state["inject"][rel] = {k: v for k, v in entry.items() if k != "diff"}
+            self.save_state()
+        return entry
+
+    def _inject_with_model(self, rel: str, code: str, leftovers: List[ex.Item]) -> Tuple[str, List[str], List[str]]:
+        system = prompts.system_prompt(self.profile)
+        blocks = []
+        for item in leftovers:
+            comments = [f"// source: {line}" for line in item.source.split("\n")]
+            comments += [f"// {name} = {expr}" for name, expr in item.placeholders.items()]
+            blocks.append(f"@[{item.key}]\n" + "\n".join(comments) + "\n" + _as_value(item.text))
+        messages = self._messages(system, prompts.task(self.profile, "inject"),
+                                  "STRINGS:\n" + "\n\n".join(blocks),
+                                  f"Source file {rel}:\n```\n{code}\n```")
+        try:
+            answer = self._ask(messages, system)
+        except Exception as e:
+            return code, [f"model call failed: {e}"], [i.key for i in leftovers]
+        edits = []
+        for key, value in answer.items():
+            if key.startswith("old."):
+                number = key[4:]
+                edits.append({"old": value, "new": answer.get(f"new.{number}")})
+        new_code, problems = inj.apply_edits(code, edits)
+        return new_code, problems, []
+
+    # ------------------------------------------------------------------ translate
+    def source_catalogs(self) -> Dict[str, Dict[str, str]]:
+        """namespace -> {key: text} of every catalog in the source language."""
+        root = os.path.join(self.profile.project, self.profile.catalog_dir, self.profile.source_lang)
+        out: Dict[str, Dict[str, str]] = {}
+        for dirpath, _, filenames in os.walk(root):
+            for name in sorted(filenames):
+                if name.endswith(".lang"):
+                    path = os.path.join(dirpath, name)
+                    namespace = os.path.splitext(os.path.relpath(path, root))[0].replace(os.sep, ".")
+                    out[namespace] = parse_lang(_read_or_empty(path))
+        return out
+
+    def translate_plan(self, lang: str, namespaces: Optional[Iterable[str]] = None) -> Dict[str, Dict[str, str]]:
+        """namespace -> {key: source text} still missing in ``lang``."""
+        wanted = set(namespaces) if namespaces else None
+        plan = {}
+        for namespace, entries in sorted(self.source_catalogs().items()):
+            if wanted is not None and namespace not in wanted:
+                continue
+            target = parse_lang(_read_or_empty(self.profile.catalog_path(namespace, lang)))
+            missing = {k: v for k, v in entries.items() if k not in target}
+            if missing:
+                plan[namespace] = missing
+        return plan
+
+    @staticmethod
+    def batches(plan: Dict[str, Dict[str, str]], size: int = TRANSLATE_BATCH_KEYS) -> List[Dict[str, str]]:
+        """Full keys (namespace.key -> text), several catalogs per batch, one catalog never split
+        unless it alone is bigger than the batch."""
+        out, current = [], {}
+        for namespace, entries in plan.items():
+            full = {f"{namespace}.{k}": v for k, v in entries.items()}
+            if current and len(current) + len(full) > size:
+                out.append(current)
+                current = {}
+            for key, text in full.items():
+                current[key] = text
+                if len(current) >= size:
+                    out.append(current)
+                    current = {}
+        if current:
+            out.append(current)
+        return out
+
+    def translate_batch(self, lang: str, batch: Dict[str, str], namespaces: Iterable[str]) -> Dict[str, Any]:
+        system = prompts.system_prompt(self.profile)
+        messages = self._messages(system, prompts.task(self.profile, "translate", lang),
+                                  "CATALOG:\n" + format_lang(batch.items()))
+        accepted: Dict[str, str] = {}
+        rejected: List[Dict[str, str]] = []
+        error = None
+        pending = dict(batch)
+        for attempt in range(self.max_retries + 1):
+            try:
+                data = self._ask(messages, system)
+            except Exception as e:
+                error = f"model call failed: {e}"
+                break
+            ok, rejected = tr.collect(pending, data)
+            accepted.update(ok)
+            pending = {r["key"]: batch[r["key"]] for r in rejected}
+            if not pending:
+                break
+            messages = self._followup(messages, "These translations were rejected:\n" +
+                                      "\n".join(f"- @[{r['key']}]: {r['reason']}" for r in rejected) +
+                                      "\n\nTranslate them again, whole (every line of each value):\n" +
+                                      "\n\n".join(f"@[{k}]\n// {v.count(chr(10)) + 1} lines\n{_as_value(v)}"
+                                                   for k, v in pending.items()))
+        by_namespace: Dict[str, List[Tuple[str, str]]] = {}
+        known = sorted(namespaces, key=len, reverse=True)
+        for full_key, text in accepted.items():
+            namespace = next(n for n in known if full_key.startswith(n + "."))
+            by_namespace.setdefault(namespace, []).append((full_key[len(namespace) + 1:], text))
+        for namespace, entries in by_namespace.items():
+            _append_catalog(self.profile.catalog_path(namespace, lang), entries)
+            self.state["translate"].setdefault(lang, {})[namespace] = {"at": time.time(), "status": "ok"}
+        self.save_state()
+        return {"translated": len(accepted), "rejected": rejected, "error": error}
+
+    # ------------------------------------------------------------------ runs
+    def run(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
+            max_files: Optional[int] = None, force: bool = False, dry_run: bool = False,
+            languages: Optional[List[str]] = None) -> Dict[str, Any]:
+        started = time.time()
+        if step == "translate":
+            return self._run_translate(languages or self.profile.languages, files, started)
+        queue = self.plan(step, mode, files, force)
+        if max_files and max_files > 0:
+            queue = queue[:max_files]
+        results = []
+        for index, rel in enumerate(queue, start=1):
+            if self.cancel_event.is_set():
+                break
+            self.on_progress({"event": "start", "step": step, "file": rel, "index": index, "total": len(queue)})
+            t0 = time.time()
+            try:
+                entry = self.extract_file(rel, force) if step == "extract" else self.inject_file(rel, dry_run)
+            except Exception as e:
+                entry = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+            entry = {**entry, "file": rel, "seconds": round(time.time() - t0, 1)}
+            results.append(entry)
+            self.on_progress({"event": "done", "step": step, "index": index, "total": len(queue), **entry})
+        return {"step": step, "results": results, "seconds": round(time.time() - started, 1),
+                "cancelled": self.cancel_event.is_set()}
+
+    def _run_translate(self, languages: List[str], files: Optional[Iterable[str]], started: float) -> Dict[str, Any]:
+        namespaces = [self.profile.namespace(f) for f in files] if files else None
+        results = []
+        for lang in languages:
+            plan = self.translate_plan(lang, namespaces)
+            batches = self.batches(plan)
+            for index, batch in enumerate(batches, start=1):
+                if self.cancel_event.is_set():
+                    break
+                label = ", ".join(sorted({n for n in plan if any(k.startswith(n + ".") for k in batch)}))
+                self.on_progress({"event": "start", "step": "translate", "file": f"{lang}: {label}",
+                                  "index": index, "total": len(batches)})
+                t0 = time.time()
+                entry = self.translate_batch(lang, batch, plan.keys())
+                entry = {**entry, "file": f"{lang}: {label}", "keys": len(batch), "seconds": round(time.time() - t0, 1),
+                         "status": "error" if entry["error"] and not entry["translated"] else "ok"}
+                results.append(entry)
+                self.on_progress({"event": "done", "step": "translate", "index": index, "total": len(batches), **entry})
+        return {"step": "translate", "results": results, "seconds": round(time.time() - started, 1),
+                "cancelled": self.cancel_event.is_set()}
+
+    def summary(self) -> Dict[str, Any]:
+        files = self.scan()
+        counts: Dict[str, Dict[str, int]] = {}
+        for step in ("extract", "inject"):
+            c: Dict[str, int] = {}
+            for rel in files:
+                st = self.status(step, rel)
+                c[st] = c.get(st, 0) + 1
+            counts[step] = c
+        catalogs = self.source_catalogs()
+        total = sum(len(v) for v in catalogs.values())
+        languages = {}
+        for lang in self.profile.languages:
+            missing = sum(len(v) for v in self.translate_plan(lang).values())
+            languages[lang] = {"translated": total - missing, "missing": missing}
+        return {"files": len(files), "steps": counts, "keys": total, "catalogs": len(catalogs),
+                "languages": languages, "source_lang": self.profile.source_lang}
+
+
+def _candidate_list(candidates) -> str:
+    """CANDIDATES as .lang: @[N], '// line', '// name = expression' comments, then the text."""
+    from ai.modules.localize import python_literals as pl
+    blocks = []
+    for number, literal in enumerate(candidates, start=1):
+        text, placeholders = pl.render(literal, {})
+        comments = [f"// line {literal.line}"] + [f"// {name} = {expr}" for name, expr in placeholders.items()]
+        blocks.append(f"@[{number}]\n" + "\n".join(comments) + "\n" + _as_value(text))
+    return "\n\n".join(blocks)
+
+
+def _as_value(text: str) -> str:
+    """Text shown as a .lang value: lines that would read as a comment or a key are indented."""
+    lines = []
+    for line in text.strip("\n").split("\n"):
+        stripped = line.strip()
+        lines.append(" " + line if stripped.startswith("//") or (stripped.startswith("@[") and stripped.endswith("]")) else line)
+    return "\n".join(lines) or '""'
+
+
+def _debug_dir() -> str:
+    """Raw model answers (JARVIS_LOCALIZE_DEBUG=1) go to the AI folder's logs, never into the project."""
+    root = os.environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
+    return os.path.join(root, "logs", "localize")
+
+
+def _read_or_empty(path: str) -> str:
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _append_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
+    """Appends entries to a catalog file, keeping what it has (comments included)."""
+    if not entries:
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    current = _read_or_empty(path)
+    text = format_lang(entries)
+    if current.strip():
+        text = current.rstrip("\n") + "\n\n" + text
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)

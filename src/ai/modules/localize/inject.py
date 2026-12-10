@@ -1,0 +1,128 @@
+"""
+Puts catalog lookups in the code.
+
+1. Deterministic pass: every extracted ``source`` found exactly once in the file is replaced by
+   its lookup (``_t("key", name=expr)``), with the edge whitespace the catalog can't hold kept
+   in the code: ``print("\\nDone.")`` -> ``print("\\n" + _t("status.done"))``.
+2. What is left (a literal found several times, or no longer found) goes to the model, which
+   returns edits {old, new}; each ``old`` must occur exactly once.
+3. The helper and its import come from the profile, never from the model. The result must
+   compile and use only keys of the catalog, else the file is left untouched.
+"""
+
+import ast
+import json
+import re
+from dataclasses import dataclass, field
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from ai.modules.localize.extract import Item
+from ai.modules.localize.profile import LocaleProfile
+
+
+@dataclass
+class InjectResult:
+    code: str
+    applied: List[str] = field(default_factory=list)
+    leftovers: List[Item] = field(default_factory=list)
+
+
+def lookup_expression(profile: LocaleProfile, item: Item) -> str:
+    expr = profile.accessor(item.key, item.placeholders)
+    if not (item.lead or item.trail):
+        return expr
+    parts = ([json.dumps(item.lead)] if item.lead else []) + [expr] + ([json.dumps(item.trail)] if item.trail else [])
+    return "(" + " + ".join(parts) + ")"
+
+
+def _key_used(profile: LocaleProfile, code: str, key: str) -> bool:
+    return profile.accessor_plain.split("{key}")[0] + key + '"' in code or \
+        profile.accessor_plain.split("{key}")[0] + key + "'" in code
+
+
+def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item]) -> InjectResult:
+    result = InjectResult(code=code)
+    # longest first: a short literal may be part of a longer one
+    for item in sorted(items, key=lambda i: len(i.source), reverse=True):
+        count = result.code.count(item.source)
+        if count == 1:
+            result.code = result.code.replace(item.source, lookup_expression(profile, item), 1)
+            result.applied.append(item.key)
+        elif count == 0 and _key_used(profile, result.code, item.key):
+            result.applied.append(item.key)       # done already (same key for two literals)
+        else:
+            result.leftovers.append(item)
+    return result
+
+
+def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
+    """Applies {old, new} edits whose ``old`` occurs exactly once; returns (code, problems)."""
+    problems: List[str] = []
+    if isinstance(edits, dict):
+        edits = edits.get("edits", [])
+    for edit in edits if isinstance(edits, list) else []:
+        old = edit.get("old") if isinstance(edit, dict) else None
+        new = edit.get("new") if isinstance(edit, dict) else None
+        if not isinstance(old, str) or not isinstance(new, str) or not old:
+            problems.append("edit without old/new")
+            continue
+        count = code.count(old)
+        if count != 1:
+            problems.append(f"'old' found {count} times: {old[:60]!r}")
+            continue
+        code = code.replace(old, new, 1)
+    return code, problems
+
+
+# --------------------------------------------------------------------------- helper
+
+def insert_helper(profile: LocaleProfile, code: str, namespace: str) -> str:
+    """Adds the import and the lookup helper after the file's leading imports (Python)."""
+    if profile.has_helper(code) or not profile.helper_code:
+        return code
+    tree = ast.parse(code)
+    insert_at = 0
+    for index, node in enumerate(tree.body):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            insert_at = node.end_lineno
+        elif index == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
+                and isinstance(node.value.value, str):
+            insert_at = node.end_lineno           # module docstring
+        else:
+            break
+    lines = code.splitlines(keepends=True)
+    head, rest = lines[:insert_at], lines[insert_at:]
+    if head and not head[-1].endswith("\n"):
+        head[-1] += "\n"
+    block: List[str] = []
+    if profile.helper_import and profile.helper_import not in code:
+        block.append(profile.helper_import + "\n")
+    while rest and not rest[0].strip():
+        rest = rest[1:]
+    if head or block:
+        block += ["\n", "\n"]
+    block.append(profile.helper_for(namespace) + "\n")
+    if rest:
+        block += ["\n", "\n"]
+    return "".join(head + block + rest)
+
+
+# --------------------------------------------------------------------------- checks
+
+def used_keys(profile: LocaleProfile, code: str) -> List[str]:
+    prefix = profile.accessor_plain.split("{key}")[0]
+    return re.findall(re.escape(prefix) + r"([A-Za-z0-9_.]+)[\"']", code)
+
+
+def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str]) -> Optional[str]:
+    """Why the injected code can't be written, or None."""
+    if rel.endswith(".py"):
+        try:
+            compile(code, rel, "exec")
+        except SyntaxError as e:
+            return f"does not compile: {e.msg} (line {e.lineno})"
+    known = set(keys)
+    unknown = sorted({k for k in used_keys(profile, code) if k not in known})
+    if unknown:
+        return f"uses keys that are not in the catalog: {', '.join(unknown[:5])}"
+    return None

@@ -1,0 +1,135 @@
+"""
+The localization profile of a project: ``<project>/.agents/locale.json``.
+
+It holds everything that is specific to one project, so the tool and its prompts stay generic:
+which sources to scan, where the catalogs live, how a lookup is written in the code (accessor,
+helper, import), extra extraction rules, glossary and notes per language.
+"""
+
+import fnmatch
+import json
+import os
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+PROFILE_FILE = os.path.join(".agents", "locale.json")
+DEFAULT_STATE_DIR = os.path.join(".agents", "locale")
+DEFAULT_SOURCE_LANG = "en-EN"
+DEFAULT_KEY_STYLE = ("group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, "
+                     "status.*, prompt.*, error.*, warn.* (e.g. help.model, error.agent_not_found)")
+
+
+class ProfileError(Exception):
+    pass
+
+
+@dataclass
+class LocaleProfile:
+    project: str
+    name: str = "generic"
+    source_lang: str = DEFAULT_SOURCE_LANG
+    languages: List[str] = field(default_factory=list)
+    src: str = "."
+    ext: List[str] = field(default_factory=lambda: ["py"])
+    exclude: List[str] = field(default_factory=list)
+    catalog_dir: str = "locales"
+    namespace_overrides: Dict[str, str] = field(default_factory=dict)
+    key_style: str = DEFAULT_KEY_STYLE
+    accessor_plain: str = 't("{key}")'
+    accessor_with_args: str = 't("{key}", {args})'
+    accessor_arg: str = "{name}={expr}"
+    helper_detect: str = ""
+    helper_import: str = ""
+    helper_code: str = ""
+    extract_rules: List[str] = field(default_factory=list)
+    glossary: List[str] = field(default_factory=list)
+    language_notes: Dict[str, str] = field(default_factory=dict)
+    state_dir: str = DEFAULT_STATE_DIR   # state, extractions and prompt overrides (relative to the project)
+
+    # ------------------------------------------------------------------ loading
+    @classmethod
+    def load(cls, project: str) -> "LocaleProfile":
+        path = os.path.join(project, PROFILE_FILE)
+        if not os.path.isfile(path):
+            raise ProfileError(f"No localization profile: {path} (create it first)")
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            raise ProfileError(f"Can't read {path}: {e}") from e
+        return cls.from_dict(project, data)
+
+    @classmethod
+    def from_dict(cls, project: str, data: Dict[str, Any]) -> "LocaleProfile":
+        catalog = data.get("catalog") or {}
+        accessor = data.get("accessor") or {}
+        helper = data.get("helper") or {}
+        defaults = cls(project=project)
+        return cls(
+            project=os.path.abspath(project),
+            name=str(data.get("profile") or defaults.name),
+            source_lang=str(data.get("source_lang") or defaults.source_lang),
+            languages=[str(x) for x in data.get("languages") or []],
+            src=str(data.get("src") or defaults.src),
+            ext=[str(x).lstrip(".").lower() for x in data.get("ext") or defaults.ext],
+            exclude=[str(x) for x in data.get("exclude") or []],
+            catalog_dir=str(catalog.get("dir") or defaults.catalog_dir),
+            namespace_overrides={str(k): str(v) for k, v in (catalog.get("namespace_overrides") or {}).items()},
+            key_style=str(data.get("key_style") or defaults.key_style),
+            accessor_plain=str(accessor.get("plain") or defaults.accessor_plain),
+            accessor_with_args=str(accessor.get("with_args") or defaults.accessor_with_args),
+            accessor_arg=str(accessor.get("arg") or defaults.accessor_arg),
+            helper_detect=str(helper.get("detect") or ""),
+            helper_import=str(helper.get("import") or ""),
+            helper_code=str(helper.get("code") or ""),
+            extract_rules=[str(x) for x in (data.get("rules") or {}).get("extract") or []],
+            glossary=[str(x) for x in data.get("glossary") or []],
+            language_notes={str(k): str(v) for k, v in (data.get("language_notes") or {}).items()},
+            state_dir=str(data.get("state_dir") or DEFAULT_STATE_DIR),
+        )
+
+    # ------------------------------------------------------------------ paths
+    @property
+    def source_root(self) -> str:
+        return os.path.normpath(os.path.join(self.project, self.src))
+
+    def state_path(self, *parts: str) -> str:
+        return os.path.join(self.project, self.state_dir, *parts)
+
+    def wanted(self, rel: str) -> bool:
+        """A source file (relative to the source root) the tool works on."""
+        if os.path.splitext(rel)[1].lstrip(".").lower() not in self.ext:
+            return False
+        return not any(fnmatch.fnmatch(rel, pattern) for pattern in self.exclude)
+
+    def namespace(self, rel: str) -> str:
+        """'cli/memory.py' -> 'cli.memory'; 'modules/knowledge/__init__.py' -> 'modules.knowledge'."""
+        if rel in self.namespace_overrides:
+            return self.namespace_overrides[rel]
+        parts = os.path.splitext(rel.replace("\\", "/"))[0].split("/")
+        if len(parts) > 1 and parts[-1] == "__init__":
+            parts = parts[:-1]
+        return ".".join(parts)
+
+    def catalog_path(self, namespace: str, lang: Optional[str] = None) -> str:
+        return os.path.join(self.project, self.catalog_dir, lang or self.source_lang,
+                            *namespace.split(".")) + ".lang"
+
+    # ------------------------------------------------------------------ code
+    def accessor(self, key: str, placeholders: Optional[Dict[str, str]] = None) -> str:
+        """The lookup expression: _t("help.model") or _t("error.x", agent=agent_name)."""
+        if not placeholders:
+            return self.accessor_plain.replace("{key}", key)
+        args = ", ".join(self.accessor_arg.replace("{name}", name).replace("{expr}", expr)
+                         for name, expr in placeholders.items())
+        return self.accessor_with_args.replace("{key}", key).replace("{args}", args)
+
+    def accessor_description(self) -> str:
+        return (f"- No placeholders: `{self.accessor('group.key')}`\n"
+                f"- With placeholders: `{self.accessor('group.key', {'name': 'expression'})}`")
+
+    def helper_for(self, namespace: str) -> str:
+        return self.helper_code.replace("{namespace}", namespace)
+
+    def has_helper(self, source: str) -> bool:
+        return bool(self.helper_detect) and self.helper_detect in source
