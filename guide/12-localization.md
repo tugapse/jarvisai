@@ -128,10 +128,50 @@ projects); the shipped ones are in `assets/templates/user/task/localize/`.
 
 Set `JARVIS_LOCALIZE_DEBUG=1` to keep each model call in `~/Ai/logs/localize/`.
 
+## Other languages
+
+Python files are read through their syntax tree. C-like sources (Rust, TypeScript/JavaScript, C#,
+Java, Go, Kotlin, C/C++...) go through a scanner that skips comments, knows raw and verbatim
+strings, and turns `${expr}` (JS/TS) and `$"{expr}"` (C#) into placeholders. Other files fall back
+to a copy mode where the model quotes each string (no placeholders).
+
+The project brings its own lookup at run time (JARVIS's is `LocaleService`). A Rust example, from
+`git-repo-rs`: `src/i18n.rs` reads the same `.lang` catalogs, embedded by `build.rs`, and the
+profile tells the tool how its code looks:
+
+```json
+{
+  "src": "src", "ext": ["rs"], "exclude": ["i18n.rs"],
+  "catalog": {"dir": "assets/locales"},
+  "accessor": {
+    "plain": "_t(\"{key}\")",
+    "with_args": "_tf(\"{key}\", &[{args}])",
+    "arg": "(\"{name}\", ({expr}).to_string())",
+    "edges": "&format!(\"{lead}{}{trail}\", {lookup})"
+  },
+  "helper": {"detect": "fn _t(", "import": "mod i18n;", "code": "fn _t(key: &str) -> &'static str { ... }"},
+  "rules": {
+    "format_calls": [{"names": ["println!", "eprintln!", "format!"], "wrap": "\"{lead}{}{trail}\", {lookup}"}]
+  },
+  "checks": {"inject": "cargo check --quiet"}
+}
+```
+
+- `rules.format_calls`: calls whose first argument is a format string. The literal and its
+  arguments become one string with named placeholders, and `wrap` replaces them:
+  `println!("Total: {}", count)` → `println!("{}", _tf("status.total", &[("count", (count).to_string())]))`.
+  `arg` chooses which argument is the format string (1 for `write!(f, ...)`).
+- `accessor.edges`: how kept leading/trailing whitespace is joined to a lookup, for languages
+  without `"a" + b` (default: Python's).
+- `helper.after`: a regular expression for the lines the helper goes after (default: the leading
+  `use`/`import`/`using` lines).
+- `checks.inject`: a command run in the project after each injected file; when it fails the
+  file is put back and the error shown.
+
 ## Known limits
 
-- Only Python sources are localized with candidates; other languages use a copy mode where the
-  model quotes each string, with no placeholders.
+- Rust is the only format-call style so far (`{}`, `{0}`, `{name}`, `{:?}`); C# `string.Format`
+  and `printf` strings are offered as plain text.
 - Only the `.lang` catalog format.
 - Plurals built in code (`_plural(n, "file")`) stay English inside a translated sentence.
 - Colour codes pass through as placeholders (`{GREY}… {count} more{RESET}`).
