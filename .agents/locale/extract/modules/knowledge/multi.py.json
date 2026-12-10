@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/multi.py",
  "namespace": "modules.knowledge.multi",
- "sha": "21ece705fd27385453368854aa02ebcdadea2d24008b3b89a799cf1dc100537a",
+ "sha": "70d144a3cb0004bfb6dbb2ec7a64b480a734d62be12922a151c81e28084dc9b2",
  "strings": [
   {
    "key": "error.knowledge_load_failed",
@@ -88,5 +88,6 @@
     "path": "path"
    }
   }
- ]
+ ],
+ "injected": true
 }

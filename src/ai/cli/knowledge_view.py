@@ -79,7 +79,7 @@ class Busy:
 busy = Busy()
 
 MAX_LISTED = 15  # files shown in the summary; the rest is counted
-STATUS_LABEL = {"missing": "new", "outdated": "changed", "error": _t("status.failed_before"), "ok": "up to date"}
+STATUS_LABEL = {"missing": "new", "outdated": "changed", "error": _t("status.failed_before"), "ok": _t("status.up_to_date")}
 
 
 def _home(path: str) -> str:
@@ -101,7 +101,7 @@ def _reason(item: Dict[str, Any]) -> str:
     labels = []
     for kind in item["kinds"]:
         label = STATUS_LABEL.get(item["status"].get(kind, ""), "")
-        if label == "up to date":
+        if label == _t("status.up_to_date"):
             label = "forced"
         if label and label not in labels:
             labels.append(label)

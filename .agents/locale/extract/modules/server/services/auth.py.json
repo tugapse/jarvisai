@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/auth.py",
  "namespace": "modules.server.services.auth",
- "sha": "178f1aaf9c4d99050b09dda2e9863a15ce5ca288a132624fcd3b879503c82b93",
+ "sha": "07cc5d3e9b9a996f2085f0023f2bf9aa8fdd0b83838e63041aeb733e80c927e5",
  "strings": [
   {
    "key": "error.unreadable_device_file",
@@ -114,5 +114,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

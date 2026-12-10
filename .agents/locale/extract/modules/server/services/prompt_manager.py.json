@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/prompt_manager.py",
  "namespace": "modules.server.services.prompt_manager",
- "sha": "4875ebf9bdc7a904e2b999adb7248d09b336e3366b8751ad67755edff6888d0a",
+ "sha": "07d914335fe8a05814743e07bc237ae890f207cf375619af5bba2d07a3f83652",
  "strings": [
   {
    "key": "error.invalid_path_component",
@@ -97,5 +97,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

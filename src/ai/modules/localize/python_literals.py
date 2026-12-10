@@ -15,6 +15,12 @@ import ast
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.python_literals.{key}", **kwargs)
+
 
 _FIELD_RE = re.compile(r"\{[^{}]*\}")
 
@@ -61,13 +67,13 @@ def _parts(node: ast.AST, code: str) -> List[Tuple[str, str, str]]:
             elif isinstance(value, ast.FormattedValue):
                 expr = ast.get_source_segment(code, value.value)
                 if expr is None:
-                    raise NotText("unreadable expression")
+                    raise NotText(_t("error.unreadable_expression"))
                 spec = ""
                 if value.conversion and value.conversion != -1:
                     spec += "!" + chr(value.conversion)
                 if value.format_spec is not None:
                     if not all(isinstance(v, ast.Constant) for v in value.format_spec.values):
-                        raise NotText("nested format spec")
+                        raise NotText(_t("error.nested_format_spec"))
                     spec += ":" + "".join(v.value for v in value.format_spec.values)
                 out.append(("expr", expr, spec))
         return out
@@ -75,7 +81,7 @@ def _parts(node: ast.AST, code: str) -> List[Tuple[str, str, str]]:
         return _parts(node.left, code) + _parts(node.right, code)
     expr = ast.get_source_segment(code, node)
     if expr is None:
-        raise NotText("unreadable expression")
+        raise NotText(_t("error.unreadable_expression"))
     return [("expr", expr, "")]
 
 
@@ -90,7 +96,7 @@ def _is_string_expr(node: ast.AST) -> bool:
 def literal_from_node(node: ast.AST, code: str) -> Literal:
     source = ast.get_source_segment(code, node)
     if source is None:
-        raise NotText("no source")
+        raise NotText(_t("error.no_source"))
     parts = _parts(node, code)
     has_exprs = any(kind == "expr" for kind, _, _ in parts)
     template, exprs, specs = "", [], []
@@ -102,7 +108,7 @@ def literal_from_node(node: ast.AST, code: str) -> Literal:
             exprs.append(value)
             specs.append(spec)
     if not any(kind == "text" and value.strip() for kind, value, _ in parts):
-        raise NotText("no text")
+        raise NotText(_t("error.no_text"))
     return Literal(source=source, template=template, exprs=exprs, specs=specs, line=getattr(node, "lineno", 0))
 
 
@@ -162,9 +168,9 @@ def _context(tree: ast.AST) -> Dict[int, Tuple[str, str]]:
             if names:
                 usage = f"{names[0]} = ..."
         elif isinstance(node, ast.Return):
-            usage = "return ..."
+            usage = _t("error.return_statement")
         elif isinstance(node, ast.Raise):
-            usage = "raise ..."
+            usage = _t("error.raise_statement")
         found[id(node)] = (function, usage)
         for child in ast.iter_child_nodes(node):
             visit(child, function, usage)

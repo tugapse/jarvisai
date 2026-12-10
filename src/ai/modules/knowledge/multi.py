@@ -15,6 +15,11 @@ from ai.modules.knowledge.registry import KnowledgeRegistry, project_slug
 from ai.modules.knowledge.store import KnowledgeStore
 from ai.tools.knowledge.tools import KnowledgeTools
 from ai.tools.base import tool
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.multi.{key}", **kwargs)
 
 
 def project_labels(projects: Iterable[str]) -> Dict[str, str]:
@@ -67,7 +72,7 @@ class MultiProjectKnowledge:
                 except FileNotFoundError:
                     func.log(f"Knowledge: registered source missing, skipped: {spec.path}", level="WARN")
                 except Exception as e:
-                    func.error(f"Knowledge: could not load '{spec.path}': {e}")
+                    func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))
             if store.has_sources():
                 stores[labels[os.path.normpath(project)]] = (project, store)
         func.log(f"Knowledge: {len(stores)} project(s) loaded for the knowledge agent")
@@ -225,7 +230,7 @@ class MultiKnowledgeTools(KnowledgeTools):
     subclass, so it replaces the per-project category in the (shared) tool registry and back.
     """
 
-    description = "Knowledge of all your projects: what each file does, symbols, dependencies and docs."
+    description = _t("label.multi_tools_description")
 
     def __init__(self, knowledge: MultiProjectKnowledge):
         super().__init__(knowledge)
@@ -256,7 +261,7 @@ class MultiKnowledgeTools(KnowledgeTools):
 
     def _unknown(self, project: Any) -> Optional[Dict[str, Any]]:
         if project and not self.kb.resolve_project(project):
-            return {"status": "FAILED", "error": f"Unknown project '{project}'.",
+            return {"status": "FAILED", "error": _t("error.unknown_project", project=project),
                     "projects": [p["project"] for p in self.kb.projects()]}
         return None
 
@@ -290,7 +295,7 @@ class MultiKnowledgeTools(KnowledgeTools):
         """
         query = kwargs.get("query") or kwargs.get("search")
         if not query:
-            return {"status": "FAILED", "error": "Parameter 'query' is required."}
+            return {"status": "FAILED", "error": _t("error.search_query_required")}
         project = kwargs.get("project")
         if self._unknown(project):
             return self._unknown(project)
@@ -301,10 +306,10 @@ class MultiKnowledgeTools(KnowledgeTools):
         try:
             hits = self.kb.search(str(query), top_k=top_k, project=project)
         except Exception as e:
-            func.error(f"search_knowledge failed: {e}")
+            func.error(_t("error.search_failed", e=e))
             return {"status": "FAILED", "error": str(e)}
         if not hits:
-            return {"status": "SUCCESS", "results": [], "note": f"Nothing found for '{query}'. Try other words."}
+            return {"status": "SUCCESS", "results": [], "note": _t("status.nothing_found", query=query)}
         results = []
         for h in hits:
             entry = {"project": h["project"], "path": h["path"], "kind": h["kind"],
@@ -333,12 +338,12 @@ class MultiKnowledgeTools(KnowledgeTools):
         """
         path = kwargs.get("path") or kwargs.get("file") or kwargs.get("component")
         if not path:
-            return {"status": "FAILED", "error": "Parameter 'path' is required."}
+            return {"status": "FAILED", "error": _t("error.path_required")}
         if self._unknown(kwargs.get("project")):
             return self._unknown(kwargs.get("project"))
         card = self.kb.get_component(str(path), project=kwargs.get("project"))
         if not card:
-            return {"status": "FAILED", "error": f"'{path}' is not in the knowledge base. Try search_knowledge."}
+            return {"status": "FAILED", "error": _t("error.not_in_knowledge_base", path=path)}
         return {"status": "SUCCESS", **card}
 
     @tool
@@ -356,7 +361,7 @@ class MultiKnowledgeTools(KnowledgeTools):
         """
         path = kwargs.get("path") or kwargs.get("file")
         if not path:
-            return {"status": "FAILED", "error": "Parameter 'path' is required."}
+            return {"status": "FAILED", "error": _t("error.path_required")}
         if self._unknown(kwargs.get("project")):
             return self._unknown(kwargs.get("project"))
         direction = str(kwargs.get("direction") or "both").lower()
@@ -365,7 +370,7 @@ class MultiKnowledgeTools(KnowledgeTools):
         res = self.kb.neighbors(str(path), direction=direction, relation=kwargs.get("relation"),
                                 project=kwargs.get("project"))
         if not res:
-            return {"status": "FAILED", "error": f"'{path}' is not in the knowledge base."}
+            return {"status": "FAILED", "error": _t("error.not_in_knowledge_base_neighbors", path=path)}
         return {"status": "SUCCESS", **res}
 
     @tool
@@ -383,12 +388,12 @@ class MultiKnowledgeTools(KnowledgeTools):
         """
         name = kwargs.get("name") or kwargs.get("symbol") or kwargs.get("query")
         if not name:
-            return {"status": "FAILED", "error": "Parameter 'name' is required."}
+            return {"status": "FAILED", "error": _t("error.symbol_name_required")}
         if self._unknown(kwargs.get("project")):
             return self._unknown(kwargs.get("project"))
         matches = self.kb.find_symbol(str(name), project=kwargs.get("project"))
         if not matches:
-            return {"status": "SUCCESS", "matches": [], "note": f"No symbol '{name}' in the knowledge base."}
+            return {"status": "SUCCESS", "matches": [], "note": _t("status.no_symbol_found", name=name)}
         return {"status": "SUCCESS", "matches": matches}
 
     @tool
@@ -407,12 +412,12 @@ class MultiKnowledgeTools(KnowledgeTools):
         """
         path = kwargs.get("path") or kwargs.get("file")
         if not path:
-            return {"status": "FAILED", "error": "Parameter 'path' is required."}
+            return {"status": "FAILED", "error": _t("error.path_required")}
         if self._unknown(kwargs.get("project")):
             return self._unknown(kwargs.get("project"))
         res = self.kb.read_doc(str(path), section=kwargs.get("section"), project=kwargs.get("project"))
         if not res:
-            return {"status": "FAILED", "error": f"No documentation for '{path}'."}
+            return {"status": "FAILED", "error": _t("error.no_documentation_found", path=path)}
         if res.get("error"):
             return {"status": "FAILED", **res}
         return {"status": "SUCCESS", **res}

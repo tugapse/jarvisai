@@ -8,6 +8,12 @@ from ai.modules.server.services.session_manager import (
     InvalidPathError as SessionInvalidPathError,
     SessionNotFoundError,
 )
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.sessions.{key}", **kwargs)
+
 
 router = APIRouter()
 
@@ -24,7 +30,7 @@ async def get_sessions(request: Request, session_folder: Optional[str] = None):
     session_manager = request.app.state.session_manager
     if session_manager is None:
         raise HTTPException(
-            status_code=500, detail="Session manager not configured."
+            status_code=500, detail=_t("error.session_manager_not_configured")
         )
     from ai.modules.server.services.client_access import viewer as _viewer
     try:
@@ -34,7 +40,7 @@ async def get_sessions(request: Request, session_folder: Optional[str] = None):
         visible = [s for s in sessions if who.can_see(s.get("owner"))]
         return {"sessions": [{k: v for k, v in s.items() if k != "owner"} for s in visible]}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to load sessions: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_load_sessions", e=e))
 
 @router.get("/api/v1/sessions/{session_path:path}")
 async def get_session_content(request: Request, session_path: str):
@@ -49,7 +55,7 @@ async def get_session_content(request: Request, session_path: str):
     session_manager = request.app.state.session_manager
     if session_manager is None:
         raise HTTPException(
-            status_code=500, detail="Session manager not configured."
+            status_code=500, detail=_t("error.session_manager_not_configured")
         )
     from ai.modules.server.services.client_access import viewer as _viewer
     try:
@@ -59,11 +65,11 @@ async def get_session_content(request: Request, session_path: str):
         content.pop("owner", None)
         return content
     except SessionNotFoundError:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise HTTPException(status_code=404, detail=_t("error.session_not_found"))
     except SessionInvalidPathError:
-        raise HTTPException(status_code=400, detail="Invalid path")
+        raise HTTPException(status_code=400, detail=_t("error.invalid_path"))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to load session: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_load_session", e=e))
 
 # The /title route is declared first: the catch-all {session_path:path} would swallow it.
 @router.put("/api/v1/sessions/{session_path:path}/title", dependencies=[Depends(require_device)])
@@ -82,13 +88,13 @@ async def update_session_title(
     session_manager = request.app.state.session_manager
     if session_manager is None:
         raise HTTPException(
-            status_code=500, detail="Session manager not configured."
+            status_code=500, detail=_t("error.session_manager_not_configured")
         )
 
     title = getattr(payload, "session_title", None)
     if title is None:
         raise HTTPException(
-            status_code=400, detail="Missing session_title in request."
+            status_code=400, detail=_t("error.missing_session_title")
         )
 
     try:
@@ -100,7 +106,7 @@ async def update_session_title(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to update session title: {e}"
+            status_code=500, detail=_t("error.failed_to_update_session_title", e=e)
         )
 
 @router.put("/api/v1/sessions/{session_path:path}", dependencies=[Depends(require_device)])
@@ -121,36 +127,36 @@ async def update_session_content(
     session_manager = request.app.state.session_manager
     if session_manager is None:
         raise HTTPException(
-            status_code=500, detail="Session manager not configured."
+            status_code=500, detail=_t("error.session_manager_not_configured")
         )
 
     content = getattr(payload, "session_content", None)
     if content is None:
         raise HTTPException(
-            status_code=400, detail="Missing session_content in request."
+            status_code=400, detail=_t("error.missing_session_content")
         )
 
     if isinstance(content, list):
         content = [m.model_dump() if hasattr(m, "model_dump") else m for m in content]
         if not all(isinstance(m, dict) and "role" in m and "content" in m for m in content):
-            raise HTTPException(status_code=400, detail="Each message needs 'role' and 'content'.")
+            raise HTTPException(status_code=400, detail=_t("error.invalid_message_format"))
     elif not isinstance(content, dict) or not isinstance(content.get("messages"), list):
         raise HTTPException(
             status_code=400,
-            detail="session_content must be a session object with a 'messages' list, or a list of messages.")
+            detail=_t("error.invalid_session_content_structure"))
     elif payload.session_title is not None:
         content = {**content, "session_title": payload.session_title}
 
     try:
         session_manager.update_session_content(session_path, content)
-        return {"message": "Session content updated successfully"}
+        return {"message": _t("status.session_content_updated_successfully")}
     except SessionNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except SessionInvalidPathError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to update session: {e}"
+            status_code=500, detail=_t("error.failed_to_update_session", e=e)
         )
 
 @router.delete("/api/v1/sessions/{session_path:path}", dependencies=[Depends(require_device)])
@@ -166,17 +172,17 @@ async def delete_session(request: Request, session_path: str):
     session_manager = request.app.state.session_manager
     if session_manager is None:
         raise HTTPException(
-            status_code=500, detail="Session manager not configured."
+            status_code=500, detail=_t("error.session_manager_not_configured")
         )
 
     try:
         session_manager.delete_session(session_path)
-        return {"status": "success", "message": f"Session {session_path} deleted."}
+        return {"status": "success", "message": _t("status.session_deleted", session_path=session_path)}
     except SessionNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except SessionInvalidPathError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to delete session: {e}"
+            status_code=500, detail=_t("error.failed_to_delete_session", e=e)
         )

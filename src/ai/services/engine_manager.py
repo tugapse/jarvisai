@@ -159,7 +159,7 @@ class EngineManager:
         """
         if not os.path.exists(filepath):
             func.error(_t("error.config_file_not_found", filepath=filepath), level="ERROR") 
-            raise FileNotFoundError(f"Model configuration file '{filepath}' not found.")
+            raise FileNotFoundError(_t("error.config_file_not_found", filepath=filepath))
 
         try:
             with open(filepath, 'r', encoding="utf-8") as f:
@@ -228,7 +228,7 @@ class EngineManager:
             model_type = ModelType(model_type_str)
         except ValueError:
             func.log(f"Unknown model_type '{model_type_str}' in model configuration.", level="ERROR")
-            raise ValueError("Invalid model configuration: unknown 'model_type'.")
+            raise ValueError(_t("error.config_unknown_type"))
 
         # If this returns False, we stop here and avoid the 'Lazy Import' crash.
         if not EngineManager.is_engine_installed(model_type, model_name):
@@ -274,7 +274,7 @@ class EngineManager:
                 llm_instance = EngineManager._create_jarvis_model(model_name, system_prompt, model_params, jarvis_kwargs)
             else:
                 func.log(f"Unhandled model_type '{model_type.value}'.", level="ERROR")
-                raise ValueError("Invalid model configuration: unknown 'model_type'.")
+                raise ValueError(_t("error.config_unknown_type"))
         except GpuMemoryError:
             raise  # not a failure of this config: the caller offers alternatives
         except Exception as e:

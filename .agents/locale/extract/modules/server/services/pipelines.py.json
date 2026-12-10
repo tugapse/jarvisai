@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/pipelines.py",
  "namespace": "modules.server.services.pipelines",
- "sha": "eacdd1b727f5f06bec8a8e68d3b0d0ed30366684e4a987edc997cb405f46ce21",
+ "sha": "0e50ddd38eaaea1223ca062e69675a79b47226df7d687ab1dff2e3f3131f74b3",
  "strings": [
   {
    "key": "error.pipeline_name_invalid",
@@ -174,5 +174,6 @@
    "text": "The default pipeline can't be deleted.",
    "source": "\"The default pipeline can't be deleted.\""
   }
- ]
+ ],
+ "injected": true
 }

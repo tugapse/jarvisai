@@ -1,7 +1,7 @@
 {
  "file": "modules/server/brain_hub.py",
  "namespace": "modules.server.brain_hub",
- "sha": "4930e301dd1162a803c16dbf720afbe8eff0309986388f83d22da5eac45a2fac",
+ "sha": "bbbc8a16be64538868227c11ab1d5775b29ddd2d53cbb81607fa56888e40c802",
  "strings": [
   {
    "key": "error.corrupted_session_file",
@@ -341,5 +341,6 @@
     "value1": "', '.join(self.list_available_models()) or 'none'"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -209,7 +209,7 @@ def sprite_command(prog, args, directory_manager) -> None:
         if args.sprite_tolerance == DEFAULTS["sprite_tolerance"]:
             args.sprite_tolerance = 40.0
         written, sheet, layout = write_table(args, base_png, frames, func.out)
-        func.out(f"{Color.GREEN}Saved {', '.join(written)}{Color.RESET}")
+        func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
         func.out(_t("status.table_summary", DIM=Color.DIM, sheet=sheet.size[0], sheet1=sheet.size[1], rows=layout.rows, cols=layout.cols, sprite_cell=args.sprite_cell, sheet2=sprites.count_colors(sheet), seconds=seconds, RESET=Color.RESET))
         sys.exit(0)
 
@@ -248,7 +248,7 @@ def sprite_command(prog, args, directory_manager) -> None:
         written.insert(1, preview)
 
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
-    func.out(f"{Color.GREEN}Saved {', '.join(written)}{Color.RESET}")
+    func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
     func.out(_t("status.single_summary", DIM=Color.DIM, result=result.get('model'), result1=result['data'][0].get('seed'), sheet=sheet.size[0], sheet1=sheet.size[1], layout=layout.rows * layout.cols, fw=fw, fh=fh, sheet2=sprites.count_colors(sheet), start=time.time() - start, RESET=Color.RESET))
     sys.exit(0)
 

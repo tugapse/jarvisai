@@ -20,6 +20,11 @@ from ai.core.llms.base_llm import BaseModel, ModelParams
 from ai.core.llms.api_retry import LLMAPIError, RetryPolicy, call_with_retry, stream_with_retry, wrap_error
 from ai.color import Color
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.gemini.{key}", **kwargs)
 
 
 class GeminiAPIModel(BaseModel):
@@ -46,8 +51,8 @@ class GeminiAPIModel(BaseModel):
 
         if self.use_vertex:
             if not self._check_gcp_auth():
-                func.error("Google Cloud Auth not found!")
-                raise PermissionError("Google Cloud authentication (ADC) required.")
+                func.error(_t("error.gcp_auth_not_found"))
+                raise PermissionError(_t("error.gcp_auth_required"))
             
             self.client = genai.Client(
                 vertexai=True,
@@ -59,8 +64,8 @@ class GeminiAPIModel(BaseModel):
         else:
             resolved_key = api_key or os.environ.get("GEMINI_API_KEY")
             if not resolved_key:
-                func.error("GEMINI_API_KEY not found!")
-                raise ValueError("API key required for direct Gemini mode.")
+                func.error(_t("error.gemini_api_key_not_found"))
+                raise ValueError(_t("error.api_key_required"))
             
             self.client = genai.Client(api_key=resolved_key, http_options=http_options)
             func.log(f"Gemini Developer API Client ready for {self.model_name}", level="DEBUG")
@@ -109,7 +114,7 @@ class GeminiAPIModel(BaseModel):
                         name = call['function']['name']
                         args = call['function']['arguments']
                         args_str = json.dumps(args) if isinstance(args, dict) else args
-                        parts_to_add.append(f"____@tool call:{name}{args_str}")
+                        parts_to_add.append(_t("error.tool_call_detected", name=name, args_str=args_str))
 
             if not parts_to_add:
                 continue
@@ -179,7 +184,7 @@ class GeminiAPIModel(BaseModel):
                     contents=contents,
                     config=config
                 ),
-                self.retry_policy, "Gemini", self.stop_generation_event,
+                self.retry_policy, _t("status.gemini_stream_retry"), self.stop_generation_event,
             )
 
             for chunk in response_stream:
@@ -228,7 +233,7 @@ class GeminiAPIModel(BaseModel):
             func.error(f"[Gemini] {e.user_message()}")
             raise
         except Exception as e:
-            err = wrap_error(e, "Gemini", attempts=1, partial=bool(full_content))
+            err = wrap_error(e, _t("status.gemini_stream_retry"), attempts=1, partial=bool(full_content))
             func.error(f"[Gemini] {err.user_message()}")
             raise err from e
         finally:
@@ -241,7 +246,7 @@ class GeminiAPIModel(BaseModel):
                 contents=contents,
                 config=config
             ),
-            self.retry_policy, "Gemini", self.stop_generation_event,
+            self.retry_policy, _t("status.gemini_stream_retry"), self.stop_generation_event,
         )
         text = resp.text or ""
         action = ToolRegistry.parse_manual_tags(text)
@@ -271,7 +276,7 @@ class GeminiAPIModel(BaseModel):
                 img_obj.save(img_byte_arr, format='PNG')
                 image_parts.append(types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type="image/png"))
             except Exception as e:
-                func.error(f"Image Error: {e}")
+                func.error(_t("error.image_processing_failed", e=e))
         return image_parts
 
     def _append_images_to_history(self, contents, images):

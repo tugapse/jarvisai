@@ -1,5 +1,11 @@
 import ai.functions as func
 from ai.core.llms.base_llm import BaseModel
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.hf.hf_pipeline.{key}", **kwargs)
+
 
 class HFPipelineMixin:
     """
@@ -95,14 +101,14 @@ class HFPipelineMixin:
             input_text = ""
             for msg in prepared_messages:
                 if msg["role"] == "system":
-                    input_text += f"System: {msg['content']}\n"
+                    input_text += (_t("label.system_message", msg=msg['content']) + "\n")
                 elif msg["role"] == "user":
-                    input_text += f"User: {msg['content']}\n"
+                    input_text += (_t("label.user_message", msg=msg['content']) + "\n")
                 elif msg["role"] == "assistant":
-                    input_text += f"Jarvis Ai: {msg['content']}\n"
+                    input_text += (_t("label.assistant_message", msg=msg['content']) + "\n")
 
             if messages and messages[-1]["role"] == "user":
-                input_text += "Jarvis Ai:"
+                input_text += _t("label.prompt_continuation")
 
             inputs = self.tokenizer(input_text, return_tensors="pt")
             func.debug(f"_prepare_input using manual formatting. Input text length: {len(input_text)}")

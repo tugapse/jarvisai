@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/translate.py",
  "namespace": "modules.localize.translate",
- "sha": "ea14704e39183354df7f4bd74f2a3c28a691c921d02cdc016c0d9beca318a385",
+ "sha": "48e70d8cb8b278a21f573c914c7adb13d833231bd5ada59b2fa540157c527604",
  "strings": [
   {
    "key": "error.placeholders_differ",
@@ -26,5 +26,6 @@
     "translation": "translation.count(chr(10)) + 1"
    }
   }
- ]
+ ],
+ "injected": true
 }

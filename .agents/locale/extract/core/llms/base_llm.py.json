@@ -1,7 +1,7 @@
 {
  "file": "core/llms/base_llm.py",
  "namespace": "core.llms.base_llm",
- "sha": "aaf0a88382bfa95af25e22b380a33817165f0bcb0a919fe9779c6df55aa03428",
+ "sha": "6336bb10f710e33f4aa4a88811363df0364ec78219864d7953df2414e807a09e",
  "strings": [
   {
    "key": "status.token_usage_log",
@@ -76,5 +76,6 @@
     "__name__": "type(self).__name__"
    }
   }
- ]
+ ],
+ "injected": true
 }

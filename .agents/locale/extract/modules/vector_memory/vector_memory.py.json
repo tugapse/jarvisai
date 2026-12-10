@@ -1,7 +1,7 @@
 {
  "file": "modules/vector_memory/vector_memory.py",
  "namespace": "modules.vector_memory.vector_memory",
- "sha": "5da655670c91a5950fa303865d4c4750e4fa0e7cdf1a1b26fe67df02bbd987df",
+ "sha": "c6265ba53b6dc870d21a1f323b8b7c7c178c09ebb30c4ec6ea3aa6ac772f9aaf",
  "strings": [
   {
    "key": "warn.embedding_server_unreachable",
@@ -70,5 +70,6 @@
    "text": "current context and recent interactions",
    "source": "\"current context and recent interactions\""
   }
- ]
+ ],
+ "injected": true
 }

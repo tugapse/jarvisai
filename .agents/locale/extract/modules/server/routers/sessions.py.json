@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/sessions.py",
  "namespace": "modules.server.routers.sessions",
- "sha": "ab38e0649622a01cfcaaa439d2a7c85f3313f0f221d72de45660359275c70dac",
+ "sha": "3233b0f00b78f5e9a4edf8a332d2e5f5c32c3e67b84bf162b292fdf0e213a204",
  "strings": [
   {
    "key": "error.session_manager_not_configured",
@@ -91,5 +91,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

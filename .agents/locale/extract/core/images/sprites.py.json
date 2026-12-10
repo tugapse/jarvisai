@@ -1,7 +1,7 @@
 {
  "file": "core/images/sprites.py",
  "namespace": "core.images.sprites",
- "sha": "dc9c54857f3e2a6bbb611479ec5ef349742f4132549c71e53b73311904cdc48f",
+ "sha": "80616ae2f1fe4fce15e1eadaad42b3f2296e57bd6ef2262a45f7ee5632b169ce",
  "strings": [
   {
    "key": "help.app_name",
@@ -143,5 +143,6 @@
    "text": "No character found in the generated frames (all background).",
    "source": "\"No character found in the generated frames (all background).\""
   }
- ]
+ ],
+ "injected": true
 }

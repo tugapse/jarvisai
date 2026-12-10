@@ -1,7 +1,7 @@
 {
  "file": "core/llms/t5_model.py",
  "namespace": "core.llms.t5_model",
- "sha": "ee620fe4bf900741e2acf758815ee568d8d406c227529958ae21882d77182020",
+ "sha": "793594beda01802cda52e7fab37c37277b6b1cceb02131c1a5d94c6a5c1903a5",
  "strings": [
   {
    "key": "error.gated_model_access_required",
@@ -138,5 +138,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

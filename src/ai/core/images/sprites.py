@@ -20,6 +20,11 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.images.sprites.{key}", **kwargs)
 
 
 @dataclass
@@ -161,7 +166,7 @@ def aseprite_json(image_name: str, size: Tuple[int, int], layout: SheetLayout, d
     return {
         "frames": frames,
         "meta": {
-            "app": "JARVIS ai sprite", "version": "1", "image": image_name, "format": "RGBA8888",
+            "app": _t("help.app_name"), "version": "1", "image": image_name, "format": "RGBA8888",
             "size": {"w": width, "h": height}, "scale": "1",
             "frameTags": [{"name": n, "from": s, "to": e, "direction": d} for n, s, e, d in layout.tags],
         },
@@ -197,24 +202,24 @@ def count_colors(image: Image.Image) -> int:
 # Side-view poses per action, one image each. Precise poses keep the frames apart; vague ones
 # ("running") come back as near copies of the reference.
 ACTIONS: Dict[str, List[str]] = {
-    "idle": ["standing relaxed, breathing in, chest slightly raised", "standing relaxed, neutral pose",
-             "standing relaxed, breathing out, shoulders slightly lowered", "standing relaxed, neutral pose"],
-    "walk": ["walking, left leg forward, right arm forward", "walking, legs together, passing pose",
-             "walking, right leg forward, left arm forward", "walking, legs together, passing pose"],
-    "run": ["sprinting, body leaning forward, left knee raised high, right leg pushing off behind",
-            "sprinting, body leaning forward, both feet off the ground, legs spread wide in a long stride",
-            "sprinting, body leaning forward, right knee raised high, left leg pushing off behind",
-            "sprinting, body leaning forward, one foot touching the ground under the body"],
-    "attack": ["holding the same weapon as in the image raised high behind the head, ready to strike",
-               "swinging the same weapon as in the image down in front of the body, mid-swing",
-               "thrusting the same weapon as in the image forward at chest height, lunging with the front leg bent",
-               "pulling the same weapon as in the image back, half-way back to a guard stance"],
-    "jump": ["crouching low with bent knees, about to jump", "jumping upward, knees pulled up, arms raised",
-             "at the top of the jump in mid-air, legs tucked", "landing, knees bent, one hand down"],
-    "hurt": ["recoiling backwards from a hit, head thrown back", "stumbling backwards, arms flailing",
-             "regaining balance, leaning back", "standing again, hunched and hurt"],
-    "die": ["hit hard, falling backwards", "falling, body tilted far back, feet leaving the ground",
-            "lying on the back on the ground", "lying flat and still on the ground"],
+    "idle": [_t("label.idle_relaxed_in"), _t("label.idle_neutral"),
+             _t("label.idle_relaxed_out"), _t("label.idle_neutral")],
+    "walk": [_t("label.walk_left_forward"), _t("label.walk_together_pass"),
+             _t("label.walk_right_forward"), _t("label.walk_together_pass")],
+    "run": [_t("label.sprint_left_high"),
+            _t("label.sprint_both_off"),
+            _t("label.sprint_right_high"),
+            _t("label.sprint_one_foot_ground")],
+    "attack": [_t("label.attack_weapon_high"),
+               _t("label.attack_swing_mid"),
+               _t("label.attack_thrust_chest"),
+               _t("label.attack_pull_back")],
+    "jump": [_t("label.jump_crouching"), _t("label.jump_upward"),
+             _t("label.jump_mid_air"), _t("label.jump_landing")],
+    "hurt": [_t("label.hurt_recoiling"), _t("label.hurt_stumbling"),
+             _t("label.hurt_regaining"), _t("label.hurt_standing_hurt")],
+    "die": [_t("label.die_hit_hard"), _t("label.die_falling_back"),
+            _t("label.die_lying_back"), _t("label.die_lying_flat")],
 }
 DEFAULT_TABLE_ACTIONS = ("idle", "run", "attack", "jump")
 
@@ -252,7 +257,7 @@ def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, heigh
     cut = {name: [cut_out(frame, tolerance) for frame in frames] for name, frames in actions.items()}
     reference = [f for f in next(iter(cut.values())) if f is not None] or [f for fs in cut.values() for f in fs if f]
     if not reference:
-        raise ValueError("No character found in the generated frames (all background).")
+        raise ValueError(_t("error.no_character_found"))
     scale = height / float(np.median([f.size[1] for f in reference]))
     cols = max(len(frames) for frames in actions.values())
     sheet = Image.new("RGBA", (cell * cols, cell * len(cut)), (0, 0, 0, 0))

@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/prompts.py",
  "namespace": "modules.server.routers.prompts",
- "sha": "691947db9d535e54df0691b83db403497322eaf8baee91298b6cc2e022a2a059",
+ "sha": "9873c98028620bb43e1e4c6154f0aed72cad9c488b072b871eaf1e7b640bb3e6",
  "strings": [
   {
    "key": "error.prompt_manager_not_configured",
@@ -84,5 +84,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

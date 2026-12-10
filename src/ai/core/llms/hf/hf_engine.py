@@ -7,6 +7,12 @@ from ai.core.llms.base_llm import BaseModel, ModelParams
 from ai.core.events import Events
 from ai.color import Color
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.hf.hf_engine.{key}", **kwargs)
+
 
 class CustomStoppingCriteria:
     """
@@ -109,7 +115,7 @@ class HFEngineMixin:
             error_queue.put(error_message)
         except Exception as e:
             import traceback
-            error_message = f"CRITICAL ERROR: An unexpected error occurred during model generation: {e}\nTraceback:\n{traceback.format_exc()}"
+            error_message = _t("error.critical_generation_failure", e=e, traceback=traceback.format_exc())
             func.error(error_message)
             error_queue.put(error_message)
         finally:
@@ -149,7 +155,7 @@ class HFEngineMixin:
             The decoded string response from the model.
         """
         if self.model is None or self.tokenizer is None:
-            return "Model not loaded."
+            return _t("error.model_not_loaded")
 
         max_tokens, sample, tk, tp, temp, eos_id = self._extract_generation_params(options)
 
@@ -211,7 +217,7 @@ class HFEngineMixin:
         try:
             _ = load_pretrained(AutoTokenizer.from_pretrained, model_name)
             _ = load_pretrained(AutoModelForCausalLM.from_pretrained, model_name)
-            message = f"Model {model_name} 'pulled' (downloaded/loaded) successfully."
+            message = _t("status.model_pulled_success", model_name=model_name)
             func.log(message)
             if stream:
                 yield message
@@ -219,7 +225,7 @@ class HFEngineMixin:
                 return message
         except Exception as e:
             error_message_log = str(e).replace("\n", "\\n")
-            message = f"Error 'pulling' model {model_name}: {error_message_log}"
+            message = _t("error.model_pull_failure", model_name=model_name, error_message_log=error_message_log)
             func.log(message)
             if stream:
                 yield message

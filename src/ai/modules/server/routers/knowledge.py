@@ -12,6 +12,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from ai.modules.server.routers.auth import require_device
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.knowledge.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/knowledge", dependencies=[Depends(require_device)])
 
@@ -41,7 +47,7 @@ def _module(request: Request):
     except (KeyError, TypeError):
         module = None
     if module is None:
-        raise HTTPException(status_code=503, detail="Knowledge module disabled (KNOWLEDGE_ENABLED).")
+        raise HTTPException(status_code=503, detail=_t("error.knowledge_module_disabled"))
     return module
 
 
@@ -67,16 +73,16 @@ def add_source(request: Request, body: SourceRequest):
     store = module.get_instance()
     if body.documents is not None:
         if not body.id:
-            raise HTTPException(status_code=400, detail="'id' is required with 'documents'.")
+            raise HTTPException(status_code=400, detail=_t("error.id_required_with_documents"))
         summary = store.ingest_documents(body.id, body.documents)
         return {"status": "SUCCESS", **summary}
     if not body.path:
-        raise HTTPException(status_code=400, detail="Send 'path' or 'documents'.")
+        raise HTTPException(status_code=400, detail=_t("error.path_or_documents_required"))
 
     from ai.modules.knowledge.sources import parse_source_entry
     spec = parse_source_entry({"id": body.id, "path": body.path, "kind": body.kind}, base_dir=_base_dir(request))
     if spec is None:
-        raise HTTPException(status_code=400, detail="Invalid source.")
+        raise HTTPException(status_code=400, detail=_t("error.invalid_source"))
     try:
         summary = store.add_source(spec, reload=True)
     except FileNotFoundError as e:
@@ -87,7 +93,7 @@ def add_source(request: Request, body: SourceRequest):
 @router.delete("/sources/{source_id}")
 def remove_source(request: Request, source_id: str):
     if not _module(request).get_instance().remove_source(source_id):
-        raise HTTPException(status_code=404, detail=f"Unknown source '{source_id}'.")
+        raise HTTPException(status_code=404, detail=_t("error.unknown_source", source_id=source_id))
     return {"status": "SUCCESS"}
 
 
@@ -102,7 +108,7 @@ def search(request: Request, q: str, top_k: int = 5, source: Optional[List[str]]
 def component(request: Request, path: str):
     card = _module(request).get_instance().get_component(path)
     if not card:
-        raise HTTPException(status_code=404, detail=f"'{path}' is not in the knowledge base.")
+        raise HTTPException(status_code=404, detail=_t("error.component_not_found", path=path))
     return card
 
 
@@ -201,7 +207,7 @@ def _sync_service(request: Request):
 
 def _sync_project(project: str) -> str:
     if not project or not os.path.isabs(os.path.expanduser(project)):
-        raise HTTPException(status_code=400, detail="project must be an absolute path.")
+        raise HTTPException(status_code=400, detail=_t("error.project_must_be_absolute"))
     from ai.modules.knowledge.registry import project_key
     return project_key(project)
 
@@ -242,7 +248,7 @@ def sync_read(request: Request, body: SyncRead):
 def sync_write(request: Request, body: SyncWrite):
     from ai.modules.knowledge import sync
     if len(body.files) > sync.BATCH:
-        raise HTTPException(status_code=413, detail=f"At most {sync.BATCH} files per request.")
+        raise HTTPException(status_code=413, detail=_t("error.batch_size_exceeded", BATCH=sync.BATCH))
     cfg = _sync_call(sync.build_config_for, _sync_service(request), _sync_project(body.project),
                      body.source_root, body.extensions)
     return {"written": _sync_call(sync.write_files, cfg, body.kind, body.files)}
@@ -253,7 +259,7 @@ def sync_delete(request: Request, body: SyncRead):
     """Removes generated files whose source was deleted or moved (``rels``: source paths)."""
     from ai.modules.knowledge import sync
     if len(body.rels) > sync.BATCH:
-        raise HTTPException(status_code=413, detail=f"At most {sync.BATCH} files per request.")
+        raise HTTPException(status_code=413, detail=_t("error.batch_size_exceeded", BATCH=sync.BATCH))
     cfg = _sync_service(request).build_config(_sync_project(body.project))
     return {"removed": _sync_call(sync.delete_files, cfg, body.kind, body.rels)}
 

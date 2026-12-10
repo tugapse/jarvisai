@@ -215,14 +215,14 @@ def build(prog, args, directory_manager) -> None:
         "export_dir": getattr(args, "kb_export", None),
     }
     options = dict(mode=args.kb_mode, files=files, max_files=args.kb_max or None, force=args.kb_force)
-    view.busy.start("Looking for files to build")   # keeps the spinner from the start, if any
+    view.busy.start(_t("status.looking_for_files"))   # keeps the spinner from the start, if any
     view.busy.update(_t("status.looking_for_files"))
     ProcessManager.set_state("activity", _t("status.looking_for_files_lower"))
     try:
         preview = service.preview(project, **options, **overrides)
     except Exception as e:
         view.busy.stop()
-        func.error(f"Knowledge build failed: {e}")
+        func.error(_t("error.knowledge_build_failed", e=e))
         sys.exit(1)
     view.busy.stop()
 
@@ -230,7 +230,7 @@ def build(prog, args, directory_manager) -> None:
         # Nothing to generate, but the outputs of deleted or moved sources still go (after a yes).
         func.out(view.render_summary(preview, project, "files" if files else (args.kb_mode or "changed")))
         if not getattr(args, "kb_yes", False):
-            ProcessManager.set_state("activity", "waiting for confirmation (y/n)")
+            ProcessManager.set_state("activity", _t("status.waiting_for_confirmation"))
             if not confirm(view.render_question(preview)):
                 sys.exit(1)
         try:
@@ -256,7 +256,7 @@ def build(prog, args, directory_manager) -> None:
         sys.exit(0)
     func.out(view.render_summary(preview, project, "files" if files else (args.kb_mode or "changed")))
     if not getattr(args, "kb_yes", False):
-        ProcessManager.set_state("activity", "waiting for confirmation (y/n)")
+        ProcessManager.set_state("activity", _t("status.waiting_for_confirmation"))
         if not confirm(view.render_question(preview)):
             sys.exit(1)
 
@@ -286,7 +286,7 @@ def build(prog, args, directory_manager) -> None:
     try:
         report = service.build(project, llm=prog.llm, on_progress=progress, **options, **overrides)
     except Exception as e:
-        func.error(f"Knowledge build failed: {e}")
+        func.error(_t("error.knowledge_build_failed", e=e))
         sys.exit(1)
     func.out(view.render_done(report))
     sys.exit(0 if not report["failed"] else 2)

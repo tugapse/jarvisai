@@ -14,6 +14,12 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, List, Optional, Sequence
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.hf_cache.{key}", **kwargs)
+
 
 OFFLINE_ENV_VARS = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
 _TRUTHY = {"1", "true", "yes", "on"}
@@ -168,8 +174,7 @@ def resolve_model(
     if offline_forced():
         searched = ", ".join(str(d) for d in hub_cache_dirs(cache_dirs))
         raise ModelNotCachedError(
-            f"Model '{model_id}' is not in the local Hugging Face cache and offline mode is enabled "
-            f"({'/'.join(OFFLINE_ENV_VARS)}). Searched: {searched}"
+            _t("error.model_not_found_offline", model_id=model_id, OFFLINE_ENV_VARS='/'.join(OFFLINE_ENV_VARS), searched=searched)
         )
     return ResolvedModel(model_id, model_id, False, SOURCE_REMOTE)
 

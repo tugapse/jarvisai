@@ -1,7 +1,7 @@
 {
  "file": "modules/server/server_module.py",
  "namespace": "modules.server.server_module",
- "sha": "1959aa0d5910794187d66693eb86be4b5a34040dc81ac1db1ce0b94ce4eb3051",
+ "sha": "e1307a00a7c3d91ec6e39cdca3e819f7962cfb6edcf458aa38102414e04e391b",
  "strings": [
   {
    "key": "error.server_not_initialized",
@@ -25,5 +25,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

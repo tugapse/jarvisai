@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/knowledge.py",
  "namespace": "modules.server.routers.knowledge",
- "sha": "c29e39f54c1c15d161b87d414bb72b607c27ceeab07c886d590ee7839385858c",
+ "sha": "ea202710dd18e4d30fd887bda53fdbf8ef5f0d73e54c8cbfafd1607192d42567",
  "strings": [
   {
    "key": "error.knowledge_module_disabled",
@@ -52,5 +52,6 @@
     "BATCH": "sync.BATCH"
    }
   }
- ]
+ ],
+ "injected": true
 }

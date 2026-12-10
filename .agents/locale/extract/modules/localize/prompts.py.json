@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/prompts.py",
  "namespace": "modules.localize.prompts",
- "sha": "1eaae448f47897c504a99cb4a550b05c330982da3df75c73cef8a4e1f4246a2c",
+ "sha": "cf91d4985471ceab6d99ebfb152d8e86fadcc24b3697bc9825becfcf28897f25",
  "strings": [
   {
    "key": "error.prompt_not_found",
@@ -11,5 +11,6 @@
     "paths": "paths[-1]"
    }
   }
- ]
+ ],
+ "injected": true
 }

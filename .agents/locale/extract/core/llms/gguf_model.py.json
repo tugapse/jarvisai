@@ -1,7 +1,7 @@
 {
  "file": "core/llms/gguf_model.py",
  "namespace": "core.llms.gguf_model",
- "sha": "8ad8ec0d1fe6394399adc533e7883962f0c6533f42661a2994ebb980ce0a0059",
+ "sha": "56734e3baaf3754936d68f89d0211d52b52e6fe0dac585a1bc19f03c3ec33a5d",
  "strings": [
   {
    "key": "error.gpu_oom_memory_not_found",
@@ -73,5 +73,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

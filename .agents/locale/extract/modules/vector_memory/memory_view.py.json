@@ -1,7 +1,7 @@
 {
  "file": "modules/vector_memory/memory_view.py",
  "namespace": "modules.vector_memory.memory_view",
- "sha": "41c955c072a38b78ceba6373d89fae9ed1fc9ec9932b470f06e75cb0a391fbaa",
+ "sha": "da7af47551d8e59d263c4ce6840408772f44a085bd3a7530bb66c28fa6d3dc42",
  "strings": [
   {
    "key": "label.last_used",
@@ -77,5 +77,6 @@
     "report3": "report['superseded']"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/builder.py",
  "namespace": "modules.knowledge.builder",
- "sha": "94a790f078b2e028018746d84355817ee93205cf8b800ec7ecafe25c8f7e9402",
+ "sha": "c2794d11002c1c36c7d2c079acbda7f7e9ee578fe9acc21593b8be04f68b88f2",
  "strings": [
   {
    "key": "help.all_text_files",
@@ -123,5 +123,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

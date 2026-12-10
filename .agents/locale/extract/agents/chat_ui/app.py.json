@@ -1,7 +1,7 @@
 {
  "file": "agents/chat_ui/app.py",
  "namespace": "agents.chat_ui.app",
- "sha": "ccc89de10dd3154c3d563201a3e309cbf82d7bd959410aa14082e30c5aec51cd",
+ "sha": "11c609df0c73f4c24c0aa18648d8426728936408f56b5fe91051e906aaaccf39",
  "strings": [
   {
    "key": "status.hint",

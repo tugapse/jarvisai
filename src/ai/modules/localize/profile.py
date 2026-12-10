@@ -11,12 +11,17 @@ import json
 import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.profile.{key}", **kwargs)
+
 
 PROFILE_FILE = os.path.join(".agents", "locale.json")
 DEFAULT_STATE_DIR = os.path.join(".agents", "locale")
 DEFAULT_SOURCE_LANG = "en-EN"
-DEFAULT_KEY_STYLE = ("group.name in lowercase snake_case, grouped by role: help.*, group.*, label.*, "
-                     "status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)")
+DEFAULT_KEY_STYLE = (_t("help.key_style"))
 
 
 class ProfileError(Exception):

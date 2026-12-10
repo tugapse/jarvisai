@@ -1,7 +1,7 @@
 {
  "file": "cli/sprite.py",
  "namespace": "cli.sprite",
- "sha": "31273c3a5c4828d83f73d86c5b7485dfba53b7896bbff8426fd5ef9f9fa2985d",
+ "sha": "ba7c3723a63bb9bfddb44e6d6c902ae6bfa7d37261f24f673b21ef460708bce6",
  "strings": [
   {
    "key": "help.sprite",

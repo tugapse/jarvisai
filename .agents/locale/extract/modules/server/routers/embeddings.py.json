@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/embeddings.py",
  "namespace": "modules.server.routers.embeddings",
- "sha": "509f3040d38603f4c0a90f9f7f05170538cd4fc0294231a60f2e10c8e68fd97e",
+ "sha": "daf1661a47c71e2ea1fe78ba639890a48f9c4580bcb9761da01f0b9ae3f5b339",
  "strings": [
   {
    "key": "error.embedding_model_restricted",
@@ -33,5 +33,6 @@
    "text": "Embedding request relayed twice: check SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.",
    "source": "\"Embedding request relayed twice: check SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.\""
   }
- ]
+ ],
+ "injected": true
 }

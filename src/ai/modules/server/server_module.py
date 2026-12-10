@@ -10,8 +10,13 @@ from ai.modules.base_module import BaseModule
 
 from ai.modules.server.brain_hub import BrainHub
 from ai.modules.server.app import create_app  
+from ai.services.locale_service import LocaleService
 
-        
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.server_module.{key}", **kwargs)
+
+
 class JarvisServerModule(BaseModule):
     """
     A module wrapper for the JARVIS Brain Server.
@@ -79,10 +84,10 @@ class JarvisServerModule(BaseModule):
         the main Program execution.
         """
         if not self._uvicorn_server:
-            func.error("Cannot start server: Not initialized.")
+            func.error(_t("error.server_not_initialized"))
             return
 
-        func.out(f"Starting Neural Link on http://{self.host}:{self.port}")
+        func.out(_t("status.neural_link_starting", host=self.host, port=self.port))
         self._server_thread = threading.Thread(target=self._uvicorn_server.run, daemon=True)
         self._server_thread.start()
         self._server_thread.join()
@@ -98,7 +103,7 @@ class JarvisServerModule(BaseModule):
             atexit.register(self._remove_local_token)  # Ctrl+C / SIGTERM skip shutdown()
         except Exception as e:
             self._token_file = None
-            func.error(f"Cannot write the local CLI token: {e}. 'ai models load|unload' will need pairing.")
+            func.error(_t("error.local_token_write_failed", e=e))
 
     def _remove_local_token(self) -> None:
         path = getattr(self, "_token_file", None)

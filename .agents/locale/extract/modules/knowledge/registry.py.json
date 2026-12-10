@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/registry.py",
  "namespace": "modules.knowledge.registry",
- "sha": "d4972bcd0e405184f85e123ca3a2bb0b78b920c06024954248fa48fd333b3064",
+ "sha": "29796eadf6c802bea8ce0494093e14032f3f8cb52b54efa99b9d13fd0cd51e4a",
  "strings": [
   {
    "key": "error.knowledge_registry_unreadable",
@@ -12,5 +12,6 @@
     "os": "os.getpid()"
    }
   }
- ]
+ ],
+ "injected": true
 }

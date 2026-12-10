@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/python_literals.py",
  "namespace": "modules.localize.python_literals",
- "sha": "125299a0ebb090286c617a40eb4fcf991aa5a4b22ad519a6dcaedbb56fdb43e2",
+ "sha": "c4d22737ec45895fbed58d0a1fd144d932c03729d05bfe9dc14d4ec341f63bd4",
  "strings": [
   {
    "key": "error.unreadable_expression",
@@ -33,5 +33,6 @@
    "text": "raise ...",
    "source": "\"raise ...\""
   }
- ]
+ ],
+ "injected": true
 }

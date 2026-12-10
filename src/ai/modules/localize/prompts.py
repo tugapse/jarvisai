@@ -10,6 +10,12 @@ import os
 from typing import Dict, List
 
 from ai.modules.localize.profile import LocaleProfile
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.prompts.{key}", **kwargs)
+
 
 _ASSETS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "assets", "templates"))
 _FALLBACK_SYSTEM = "You are a headless localization engine. Answer only in the .lang format the task shows."
@@ -24,7 +30,7 @@ def _first(paths: List[str]) -> str:
     for path in paths:
         if path and os.path.isfile(path):
             return _read(path)
-    raise FileNotFoundError(f"Prompt not found: {paths[-1]}")
+    raise FileNotFoundError(_t("error.prompt_not_found", paths=paths[-1]))
 
 
 def _user_dir() -> str:

@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/json_repair.py",
  "namespace": "modules.knowledge.json_repair",
- "sha": "032b074d8de55a6a025d4676140280a3258639aa46d5ea83317e06ee27a96f9b",
+ "sha": "99ccec996ff3fecdbe97053667857496db6bcddc0b41b720e716789a1584e872",
  "strings": [
   {
    "key": "error.json_decode_error",
@@ -13,5 +13,6 @@
     "colno": "e.colno"
    }
   }
- ]
+ ],
+ "injected": true
 }

@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/sync.py",
  "namespace": "modules.knowledge.sync",
- "sha": "ea8746aebf02cea2166e80655dfbe4c9f225d71511877dfad1af049b35b86db6",
+ "sha": "40b29a2571a2fc36f1f5c62ecaf6c5898d98c2206e856979762745c728f20e9f",
  "strings": [
   {
    "key": "error.several_projects_same_git_remote",
@@ -112,5 +112,6 @@
     "rels": "len(rels)"
    }
   }
- ]
+ ],
+ "injected": true
 }

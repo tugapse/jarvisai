@@ -1,7 +1,7 @@
 {
  "file": "core/images/sd_cpp_engine.py",
  "namespace": "core.images.sd_cpp_engine",
- "sha": "388ad1702de884481b33d6cf789f17f97fc3e2a93d3fa7c736d89cbfe086eabe",
+ "sha": "2a1f99d7149c59fd287bb5f1029e0e06112ce1857e2c65f4fab50df24b99f712",
  "strings": [
   {
    "key": "error.image_generation_needs_source",
@@ -49,5 +49,6 @@
     "value1": "self._tail()"
    }
   }
- ]
+ ],
+ "injected": true
 }

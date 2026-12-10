@@ -903,20 +903,20 @@ class AgentChatApp:
         with patch_stdout(raw=True):
             self.write(self.banner())
             if self.full_access:
-                self.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+                self.write(_t("status.full_access_warning", RED=R.RED, RESET=R.RESET))
             self.show_history()
             if initial_message:
                 self.loop.call_soon(self.submit, initial_message)
             await self.app.run_async()
         await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
-        print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
+        print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     async def _run_fullscreen(self, initial_message: Optional[str]) -> None:
         """Runs on the alternate screen; afterwards the terminal is as it was, plus a short recap."""
         with alt_screen(self.screen_stream), \
                 capture_output(self._captured_line, native_stderr=self.capture_native_stderr):
             if self.full_access:
-                self.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+                self.write(_t("status.full_access_warning", RED=R.RED, RESET=R.RESET))
             self.show_history()
             if initial_message:
                 self.loop.call_soon(self.submit, initial_message)
@@ -924,7 +924,7 @@ class AgentChatApp:
         if self.io.last_answer:
             print(R.render_message(self.io.last_answer))
         await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
-        print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
+        print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     def run(self, initial_message: Optional[str] = None) -> None:
         try:

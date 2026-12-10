@@ -21,6 +21,12 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.images.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/images")
 
@@ -51,7 +57,7 @@ class ImageRequest(BaseModel):
 def _hub(request: Request):
     hub = getattr(request.app.state, "brain_hub", None)
     if hub is None:
-        raise HTTPException(status_code=503, detail="This server has no model hub.")
+        raise HTTPException(status_code=503, detail=_t("error.no_model_hub"))
     return hub
 
 
@@ -60,12 +66,12 @@ def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] =
     import httpx
     if request.headers.get(RELAYED_HEADER):
         # A relay pointing at another relay (or at itself) would forward forever.
-        raise HTTPException(status_code=508, detail="Image request relayed twice: check SERVER_RELAY_URL.")
+        raise HTTPException(status_code=508, detail=_t("error.request_relayed_twice"))
     try:
         response = httpx.request(method, f"{hub.relay_url}{path}", json=body, timeout=RELAY_TIMEOUT,
                                  headers={RELAYED_HEADER: "1"})
     except httpx.HTTPError as e:
-        raise HTTPException(status_code=502, detail=f"The Brain Server {hub.relay_url} did not answer: {e}")
+        raise HTTPException(status_code=502, detail=_t("error.brain_server_timeout", relay_url=hub.relay_url, e=e))
     if response.status_code >= 400:
         try:
             detail = response.json().get("detail")
@@ -73,7 +79,7 @@ def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] =
             detail = response.text
         # Name the Brain Server: its "on this server" would otherwise read as this relay.
         raise HTTPException(status_code=response.status_code,
-                            detail=f"Brain Server {hub.relay_url}: {detail or f'HTTP {response.status_code}'}")
+                            detail=_t("error.brain_server_error", relay_url=hub.relay_url, detail=detail or f'HTTP {response.status_code}'))
     return response.json()
 
 
@@ -95,7 +101,7 @@ async def generate(payload: ImageRequest, request: Request):
     hub = _hub(request)
     body = payload.model_dump(exclude_none=True)
     if payload.response_format not in (None, "b64_json"):
-        raise HTTPException(status_code=400, detail="Only response_format 'b64_json' is supported.")
+        raise HTTPException(status_code=400, detail=_t("error.unsupported_response_format"))
     if hub.relay_url:
         body.setdefault("client", request.client.host if request.client else "")
         return await asyncio.to_thread(_relay, hub, request, "POST", "/api/v1/images/generations", body)
@@ -107,10 +113,10 @@ async def generate(payload: ImageRequest, request: Request):
 
     on_busy = payload.on_busy or ON_BUSY_WAIT
     if on_busy not in ON_BUSY_POLICIES:
-        raise HTTPException(status_code=400, detail=f"on_busy must be one of: {', '.join(ON_BUSY_POLICIES)}.")
+        raise HTTPException(status_code=400, detail=_t("error.invalid_on_busy_policy", ON_BUSY_POLICIES=', '.join(ON_BUSY_POLICIES)))
     client = payload.client or (request.client.host if request.client else "")
     try:
-        result = await asyncio.to_thread(hub.generate_image, payload.model, body, on_busy, f"{client}: image")
+        result = await asyncio.to_thread(hub.generate_image, payload.model, body, on_busy, _t("status.activity_line", client=client))
     except ImageConfigError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ModelNotFoundError as e:
@@ -118,7 +124,7 @@ async def generate(payload: ImageRequest, request: Request):
     except ModelBusyError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except (ModelLoadError, ImageEngineError) as e:
-        func.error(f"Image generation failed: {e}")
+        func.error(_t("error.generation_failed", e=e))
         raise HTTPException(status_code=500, detail=str(e))
     return {
         "created": int(time.time()),

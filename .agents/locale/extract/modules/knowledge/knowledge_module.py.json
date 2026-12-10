@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/knowledge_module.py",
  "namespace": "modules.knowledge.knowledge_module",
- "sha": "5133324a30fa8664fe5631168a2d3783578615628537aa51d6868b33b824a21c",
+ "sha": "5f216b76212304596e8c622f013ea7d99ed0813946df5a8e96985cbdbd35db18",
  "strings": [
   {
    "key": "error.knowledge_load_failed",
@@ -20,5 +20,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

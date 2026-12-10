@@ -1,7 +1,7 @@
 {
  "file": "modules/server/schemas.py",
  "namespace": "modules.server.schemas",
- "sha": "3a937b7b263541495359ea7b596c640efec4cb46d0d59b62f2c5ff5c2696397c",
+ "sha": "502169a7e5c4df5321669144f8403ec271edf939c2fb91d352ddf2fad10c2302",
  "strings": [
   {
    "key": "error.image_count_exceeded",
@@ -24,5 +24,6 @@
     "MAX_IMAGE_BYTES": "MAX_IMAGE_BYTES // (1024 * 1024)"
    }
   }
- ]
+ ],
+ "injected": true
 }

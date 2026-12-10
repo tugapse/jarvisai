@@ -15,6 +15,12 @@ from ai.chat.chat import ChatRoles
 from ai.core.hf_cache import load_pretrained
 from ai.core.llms.base_llm import BaseModel
 from ai.tools.memory.tools import MemoryTools
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.vector_memory.vector_memory.{key}", **kwargs)
+
 
 DEFAULT_EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
@@ -319,21 +325,20 @@ class RemoteEmbeddingProvider(EmbeddingProvider):
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
             local = self._local_fallback()
             if local is None:
-                raise RuntimeError(f"Embedding server {self.base_url} unreachable: {e}") from e
-            func.out(f"Embedding server {self.base_url} unreachable ({type(e).__name__}): computing "
-                     f"{len(texts)} embedding(s) on this machine (RELAY_FALLBACK_ENABLED).", level="WARNING")
+                raise RuntimeError(_t("warn.embedding_server_unreachable", base_url=self.base_url, e=e)) from e
+            func.out(_t("warn.embedding_server_unreachable_fallback", base_url=self.base_url, __name__=type(e).__name__, texts=len(texts)), level="WARNING")
             return local.embed_many(texts)
         except httpx.HTTPError as e:
-            raise RuntimeError(f"Embedding server {self.base_url} unreachable: {e}") from e
+            raise RuntimeError(_t("warn.embedding_server_unreachable", base_url=self.base_url, e=e)) from e
         if response.status_code != 200:
             try:
                 detail = response.json().get("detail")
             except Exception:
                 detail = response.text[:200]
-            raise RuntimeError(f"Embedding server {self.base_url} refused ({response.status_code}): {detail}")
+            raise RuntimeError(_t("error.embedding_server_refused", base_url=self.base_url, status_code=response.status_code, detail=detail))
         data = sorted(response.json().get("data") or [], key=lambda d: d.get("index", 0))
         if len(data) != len(texts):
-            raise RuntimeError(f"Embedding server {self.base_url} returned {len(data)} vectors for {len(texts)} texts.")
+            raise RuntimeError(_t("error.embedding_server_mismatch", base_url=self.base_url, data=len(data), texts=len(texts)))
         return [d["embedding"] for d in data]
 
 
@@ -436,10 +441,7 @@ class LLMProvider(LanguageModelProvider):
         memories_str = "\n".join(f"- {m}" for m in memories)
         prompt = {
             "instruction": (
-                "Analyze these memories of past work. Extract durable insights: decisions taken, "
-                "facts about the project or the user, preferences, and lessons learned (what worked, what failed). "
-                "Ignore conversational filler and anything already obvious. "
-                "Output a bulleted list of concise, self-contained insights."
+                _t("question.synthesis_prompt")
             ),
             "task_context": memories_str
         }
@@ -483,14 +485,7 @@ class LLMProvider(LanguageModelProvider):
                            for i, e in enumerate(entries, 1))
         prompt = {
             "instruction": (
-                "These memories are about the same subject. Rewrite them as the FEWEST statements that are true now.\n"
-                "Rules:\n"
-                "- When they conflict, the newer one (later date) wins.\n"
-                "- What the user stated (decision, user_preference, fact) outranks reflection (the assistant's own summaries).\n"
-                "- Keep every detail that is still true. Never invent anything.\n"
-                "- A memory that is still correct and not repeated elsewhere: copy it unchanged.\n"
-                "Output one line per statement: 'KIND: text', KIND being decision, user_preference, fact or reflection. "
-                "Nothing else."
+                _t("error.consolidation_output_format")
             ),
             "task_context": listed,
         }
@@ -558,7 +553,7 @@ class LLMProvider(LanguageModelProvider):
             return ""
 
         except Exception as e:
-            func.error(f"LLM Execution failed: {e}")
+            func.error(_t("error.llm_execution_failed", e=e))
             return ""
         finally:
             try:
@@ -576,7 +571,7 @@ def get_chroma_client(path: str):
     try:
         import chromadb
     except ImportError as e:
-        raise ImportError("chromadb is not installed. Run: ai install (Long Term Memory).") from e
+        raise ImportError(_t("error.chroma_db_not_installed")) from e
     path = os.path.abspath(path)
     with _CHROMA_LOCK:
         if path not in _CHROMA_CLIENTS:
@@ -1266,7 +1261,7 @@ class VectorMemory:
         if not self.llm:
             return 0
 
-        recent = self.retrieve_memories("current context and recent interactions", top_k=lookback_k)
+        recent = self.retrieve_memories(_t("question.reflection_trigger_prompt"), top_k=lookback_k)
 
         if len(recent) < 5:
             return 0

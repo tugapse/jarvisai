@@ -18,6 +18,12 @@ from typing import Any, Dict, Iterable, List, Optional
 
 import ai.functions as func
 from ai.modules.knowledge.sources import SourceSpec
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.registry.{key}", **kwargs)
+
 
 _LOCK = threading.RLock()
 
@@ -61,7 +67,7 @@ class KnowledgeRegistry:
 
     def _save(self, data: Dict[str, Any]) -> None:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        tmp = f"{self.path}.{os.getpid()}.tmp"
+        tmp = _t("error.knowledge_registry_unreadable", path=self.path, os=os.getpid())
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         os.replace(tmp, self.path)

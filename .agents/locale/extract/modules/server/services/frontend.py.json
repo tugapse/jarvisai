@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/frontend.py",
  "namespace": "modules.server.services.frontend",
- "sha": "1c5488b4da69f2823033b71e86342191db90a4250d1bbbc93773fca740b0dbcb",
+ "sha": "1bd2c19979d7a0e79eb18bbdbce0171b2b50bdc872fce89cfb3118d8ee4e3e76",
  "strings": [
   {
    "key": "error.unsafe_path_in_archive",
@@ -90,5 +90,6 @@
    "text": "No frontend found: serving the API only.",
    "source": "\"No frontend found: serving the API only.\""
   }
- ]
+ ],
+ "injected": true
 }

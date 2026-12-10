@@ -1,7 +1,7 @@
 {
  "file": "cli/knowledge.py",
  "namespace": "cli.knowledge",
- "sha": "dae4e98be11d6767a14dbd9fd5d201e16d2df256c1a08a410325b98c784feb9c",
+ "sha": "f72d5c50c3c206145fad877f6d204b91dc812689a81fd00bd91ef29555422b90",
  "strings": [
   {
    "key": "help.knowledge_description",

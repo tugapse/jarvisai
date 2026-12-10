@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/brain.py",
  "namespace": "modules.server.routers.brain",
- "sha": "3ff4fcf288db2fd1c4910d405fffebe1e5a1ecec9cc5f6de43fdfb3c678bba9c",
+ "sha": "8cf88458b308951beb07feec944046c373121107384f0b88aecef28bf63d77ca",
  "strings": [
   {
    "key": "error.brain_server_too_old",
@@ -39,5 +39,6 @@
     "hub": "hub._describe_usage()"
    }
   }
- ]
+ ],
+ "injected": true
 }

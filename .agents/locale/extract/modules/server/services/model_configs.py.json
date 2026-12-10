@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/model_configs.py",
  "namespace": "modules.server.services.model_configs",
- "sha": "254f75165139e2bf3aac497fea4d290b5e0af0169e24f325ddbc6c23141f350f",
+ "sha": "8110405fa0b346220029df6329c87625a300bce453ea20933cd67527ed1de53e",
  "strings": [
   {
    "key": "error.model_name_invalid",
@@ -82,5 +82,6 @@
     "key": "key"
    }
   }
- ]
+ ],
+ "injected": true
 }

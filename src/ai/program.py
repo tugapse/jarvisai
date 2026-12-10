@@ -404,7 +404,7 @@ class Program:
                 self.agent = build_orchestrator(self)
             self.agent.run_loop(prompt, str(uuid.uuid4()))
         except Exception as e:
-            func.error(f"Agent execution failed: {e}")
+            func.error(_t("error.agent_execution_failed", e=e))
             func.log(traceback.format_exc(), level="ERROR")
         finally:
             # Give the prompt back to the user (the chat waits while running_command is set).
@@ -435,7 +435,7 @@ class Program:
             reason = getattr(result, "reason", "error")
             io.write(R.render_turn_summary("done" if reason == "awaiting_user" else reason, io.state))
         except Exception as e:
-            func.error(f"Agent execution failed: {e}")
+            func.error(_t("error.agent_execution_failed", e=e))
             func.log(traceback.format_exc(), level="ERROR")
         finally:
             if io is not None:
@@ -468,7 +468,7 @@ class Program:
         """
         func.log("Program: Interface active.")
         if not self.llm:
-            raise RuntimeError("LLM failed to initialize. Cannot start chat loop.")
+            raise RuntimeError(_t("error.llm_not_initialized_on_run"))
 
         self._bind_chat()
 
@@ -498,7 +498,7 @@ class Program:
         """
         func.log("Program: Voice interface active.")
         if not self.llm:
-            raise RuntimeError("LLM failed to initialize. Cannot start chat loop.")
+            raise RuntimeError(_t("error.llm_not_initialized_on_run"))
         self._bind_chat()
         try:
             voice_loop(self.chat)

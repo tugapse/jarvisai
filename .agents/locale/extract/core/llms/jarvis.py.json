@@ -1,7 +1,7 @@
 {
  "file": "core/llms/jarvis.py",
  "namespace": "core.llms.jarvis",
- "sha": "e796a9d4a99bbdf257162d42e83ca516c78275486bedaf428718aaa125b00f79",
+ "sha": "f9dd4091581df1594c474b94a1852b4fd2df14947f79085a7c5f3b8273adf531",
  "strings": [
   {
    "key": "status.provider_name",
@@ -94,5 +94,6 @@
     "chunk_data": "chunk_data['error']"
    }
   }
- ]
+ ],
+ "injected": true
 }

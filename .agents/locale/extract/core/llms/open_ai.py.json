@@ -1,7 +1,7 @@
 {
  "file": "core/llms/open_ai.py",
  "namespace": "core.llms.open_ai",
- "sha": "eea41ac70a239f23797f74409716410b0f307ff1ab08576a279692de6645fca9",
+ "sha": "d167989217c77fb80a3e8f2b862dc30475aa0afc900fa9b28ec1eab657286056",
  "strings": [
   {
    "key": "error.openai_package_missing",
@@ -17,5 +17,6 @@
     "args_str": "args_str"
    }
   }
- ]
+ ],
+ "injected": true
 }

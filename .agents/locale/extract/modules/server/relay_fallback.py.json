@@ -1,7 +1,7 @@
 {
  "file": "modules/server/relay_fallback.py",
  "namespace": "modules.server.relay_fallback",
- "sha": "f48d8d67d9077bdf2ed4edd0bf80564a234a50876c60bc5573c79fa2a986a1c7",
+ "sha": "bb37184426fa53b9b0b6d1767fff8a5357f52469adfc4047725c31c4602bdd3f",
  "strings": [
   {
    "key": "label.this_machine",
@@ -100,5 +100,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

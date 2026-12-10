@@ -204,7 +204,7 @@ class CliArgs:
             found_path = os.path.join(user_tasks_dir, task_name)
             
             if not os.path.exists(found_path):
-                func.error(f"Task template '{args.task}' not found in {user_tasks_dir}.")
+                func.error(_t("error.task_template_not_found", task=args.task, user_tasks_dir=user_tasks_dir))
                 sys.exit(1)
             _task = func.read_file(found_path)
 
@@ -234,7 +234,7 @@ class CliArgs:
                                   directory_manager=directory_manager,
                                   full_access=getattr(args, "full_access", False))
         except ValueError as e:
-            func.error(f"{e} Aborting.")
+            func.error(_t("error.agent_run_aborted", e=e))
             sys.exit(1)
         except Exception as e:
             func.error(_t("error.orchestrator_error", e=e))
@@ -310,7 +310,7 @@ class CliArgs:
                 share=not getattr(args, "no_share", False),
             )
         except ValueError as e:
-            func.error(f"{e} Aborting.")
+            func.error(_t("error.agent_run_aborted", e=e))
             sys.exit(1)
         except Exception as e:
             func.error(_t("error.agent_chat_error", e=e))
@@ -423,7 +423,7 @@ class CliArgs:
             found_path = os.path.join(user_tasks_dir, task_name)
             
             if not os.path.exists(found_path):
-                func.error(f"Task template '{args.task}' not found in {user_tasks_dir}.")
+                func.error(_t("error.task_template_not_found", task=args.task, user_tasks_dir=user_tasks_dir))
                 sys.exit(1)
 
             prog.chat._add_message(BaseModel.create_message(ChatRoles.USER, func.read_file(found_path)))

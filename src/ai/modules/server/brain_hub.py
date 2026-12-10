@@ -10,6 +10,11 @@ from ai.services.model_orchestrator import ModelOrchestrator
 from ai.services.engine_manager import EngineManager
 from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 from ai.services.process_manager import ProcessManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.brain_hub.{key}", **kwargs)
 
 
 ON_BUSY_WAIT = "wait"    # queue the swap until the current work finishes
@@ -182,7 +187,7 @@ class BrainHub:
                         self.history["messages"] = [] # Clear messages
                         self.history["last_updated"] = None # Reset last updated timestamp
             except json.JSONDecodeError:
-                func.error(f"BrainHub: Corrupted session file at {filepath}. Starting fresh.")
+                func.error(_t("error.corrupted_session_file", filepath=filepath))
                 self.history["messages"] = [] # Clear messages
                 self.history["last_updated"] = None # Reset last updated timestamp
         else:
@@ -329,7 +334,7 @@ class BrainHub:
     def _describe_usage(self) -> str:
         parts = []
         if self.agent_running:
-            parts.append("an agent run" if self._agent_runs == 1 else f"{self._agent_runs} agent runs")
+            parts.append(_t("label.agent_run") if self._agent_runs == 1 else _t("label.multiple_agent_runs", _agent_runs=self._agent_runs))
         if self._generations:
             usage = self.slot_usage()
             if usage is None or self.agent_running:
@@ -337,15 +342,15 @@ class BrainHub:
             else:
                 text = f"{usage['generating']} generating"
                 if usage["queued"]:
-                    text += f", {usage['queued']} queued"
+                    text += _t("label.queued_requests", usage=usage['queued'])
                 parts.append(text)
         if self._image_jobs:
-            parts.append("1 image request" if self._image_jobs == 1 else f"{self._image_jobs} image requests")
+            parts.append(_t("label.single_image_request") if self._image_jobs == 1 else _t("label.multiple_image_requests", _image_jobs=self._image_jobs))
         text = " and ".join(parts) or "nothing"
         clients = list(dict.fromkeys([lease.client for lease in self._leases if lease.client]
                                      + [c for c in self._image_clients if c]))
         if clients:
-            text += f" · for {'; '.join(clients)}"
+            text += (" " + _t("label.activity_for_clients", clients='; '.join(clients)))
         return text
 
     def _publish_activity(self) -> None:
@@ -355,12 +360,12 @@ class BrainHub:
         if self.agent_running:
             return
         if self.busy:
-            text = f"busy: {self._describe_usage()}"
+            text = _t("status.busy_state", value1=self._describe_usage())
         else:
             loaded = self.current_model_id or (self.image_engine.key if self.image_engine is not None else None)
-            text = f"idle ({loaded})" if loaded else "idle (no model)"
+            text = _t("status.idle_state", loaded=loaded) if loaded else _t("status.idle_no_model")
         if self._swap_target:
-            text += f", swap to {self._swap_target} pending"
+            text += _t("status.swap_pending", _swap_target=self._swap_target)
         ProcessManager.set_state("activity", text)
 
     def _wait_until_idle(self, key: str, on_busy: str) -> None:
@@ -372,18 +377,18 @@ class BrainHub:
         """
         current = self.current_model_id or "unknown"
         if on_busy not in ON_BUSY_POLICIES:
-            raise ValueError(f"Unknown on_busy '{on_busy}'. Use one of: {', '.join(ON_BUSY_POLICIES)}.")
+            raise ValueError(_t("error.unknown_on_busy_policy", on_busy=on_busy, ON_BUSY_POLICIES=', '.join(ON_BUSY_POLICIES)))
         if on_busy == ON_BUSY_FAIL:
-            raise ModelBusyError(f"Model '{current}' is in use by {self._describe_usage()}; not swapping to '{key}'.")
+            raise ModelBusyError(_t("error.model_busy_not_swapping", current=current, value1=self._describe_usage(), key=key))
 
         timeout = self.SWAP_WAIT_TIMEOUT
         if on_busy == ON_BUSY_FORCE:
-            func.out(f"BrainHub: Forced swap {current} -> {key}: cancelling {self._describe_usage()}.", level="WARNING")
+            func.out(_t("warn.forced_swap_cancellation", current=current, key=key, value1=self._describe_usage()), level="WARNING")
             for hook in self._cancel_hooks:
                 try:
                     hook()
                 except Exception as e:
-                    func.error(f"BrainHub: cancel hook failed: {e}")
+                    func.error(_t("error.cancel_hook_failed", e=e))
             stop_event = getattr(self.orchestrator.llm, "stop_generation_event", None)
             if stop_event is not None:
                 stop_event.set()
@@ -391,14 +396,13 @@ class BrainHub:
                 self.image_engine.cancel()
             timeout = self.FORCE_STOP_TIMEOUT
 
-        func.out(f"BrainHub: {current} is in use by {self._describe_usage()}; swap to {key} waits.")
+        func.out(_t("status.waiting_for_swap", current=current, value1=self._describe_usage(), key=key))
         self._swap_target = key
         self._publish_activity()
         try:
             if not self._idle.wait_for(lambda: not self.busy, timeout=timeout):
                 raise ModelBusyError(
-                    f"Model '{current}' is still in use by {self._describe_usage()} after {int(timeout)}s; "
-                    f"not swapping to '{key}'.")
+                    _t("error.model_busy_timeout", current=current, value1=self._describe_usage(), timeout=int(timeout), key=key))
         finally:
             self._swap_target = None
             self._idle.notify_all()  # requests queued behind the swap re-check once we release the lock
@@ -458,16 +462,16 @@ class BrainHub:
                         or self.orchestrator.find_config_file(key))
                 if path is None:
                     raise ModelNotFoundError(
-                        f"Model '{key}' not found. Available: {', '.join(self.list_available_models()) or 'none'}")
+                        _t("error.model_not_found", key=key, value1=', '.join(self.list_available_models()) or 'none'))
                 try:
                     config_data = EngineManager.load_config(path)
                 except Exception as e:
-                    raise ModelLoadError(f"Invalid model config '{path}': {e}") from e
+                    raise ModelLoadError(_t("error.invalid_model_config", path=path, e=e)) from e
 
             if not self.relay_url and not self.is_loadable(config_data):
                 # A Jarvis config is a client of this server: loading it would call itself.
                 raise ModelLoadError(
-                    f"Model '{key}' is a Jarvis client config; the server needs a local engine (e.g. gguf).")
+                    _t("error.jarvis_client_config", key=key))
 
             if llm is not None:
                 if self.busy:
@@ -476,7 +480,7 @@ class BrainHub:
                     if llm is not None and self.current_model_id == key:
                         return llm  # another waiter already loaded it
                 if llm is not None:
-                    func.out(f"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key}")
+                    func.out(_t("status.model_swapping", current_model_id=self.current_model_id or 'unknown', key=key))
                     self.unload_brain()
             elif self.image_engine is not None:
                 if self._image_jobs:
@@ -497,7 +501,7 @@ class BrainHub:
             except Exception as e:
                 self.orchestrator.llm = None
                 self.current_model_id = None
-                raise ModelLoadError(f"Failed to load model '{key}': {e}") from e
+                raise ModelLoadError(_t("error.model_load_failed", key=key, e=e)) from e
 
             self.current_model_id = key
             # Inference only: the chat's tool interception would cut answers at '____' / '<|'.
@@ -512,7 +516,7 @@ class BrainHub:
             ProcessManager.set_state("model", key)
             self._idle.notify_all()
             self._publish_activity()
-            func.out(f"BrainHub: {key} is now HOT.")
+            func.out(_t("status.model_is_hot", key=key))
             return self.orchestrator.llm
 
     def unload_brain(self):
@@ -532,11 +536,11 @@ class BrainHub:
             self.current_model_id = None
             if llm is None:
                 return image_key
-            func.out(f"BrainHub: Unloading {model_id or 'unknown'}...")
+            func.out(_t("status.unloading_model", model_id=model_id or 'unknown'))
             try:
                 llm.unload()
             except Exception as e:
-                func.error(f"BrainHub: Unload of {model_id or 'unknown'} failed: {e}")
+                func.error(_t("error.unload_failed", model_id=model_id or 'unknown', e=e))
             return model_id
 
     # --- image generation -----------------------------------------------------------------
@@ -546,13 +550,13 @@ class BrainHub:
         path = self.orchestrator.find_config_file(key)
         if path is None:
             available = ", ".join(c["key"] for c in self.list_image_models()) or "none"
-            raise ModelNotFoundError(f"Image model '{key}' not found. Available: {available}")
+            raise ModelNotFoundError(_t("error.image_model_not_found", key=key, available=available))
         try:
             return ImageModelConfig.from_dict(EngineManager.load_config(path), key)
         except ImageConfigError as e:
             raise ModelLoadError(str(e)) from e
         except Exception as e:
-            raise ModelLoadError(f"Invalid model config '{path}': {e}") from e
+            raise ModelLoadError(_t("error.invalid_model_config", path=path, e=e)) from e
 
     def list_image_models(self) -> list:
         """The image model configs (``model_type`` sd_cpp), as list_model_configs lists them."""
@@ -565,11 +569,11 @@ class BrainHub:
             engine, self.image_engine = self.image_engine, None
             if engine is None:
                 return None
-            func.out(f"BrainHub: Unloading image model {engine.key}...")
+            func.out(_t("status.unloading_image_model", key=engine.key))
             try:
                 engine.unload()
             except Exception as e:
-                func.error(f"BrainHub: Unload of image model {engine.key} failed: {e}")
+                func.error(_t("error.image_model_unload_failed", key=engine.key, e=e))
             ProcessManager.set_state("model", "")
             return engine.key
 
@@ -599,11 +603,10 @@ class BrainHub:
         from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
 
         if self.relay_url:
-            raise ModelLoadError("A relay server sends image requests to its Brain Server.")
+            raise ModelLoadError(_t("error.relay_image_requests_not_supported"))
         from ai.entities.model_enums import ModelType
         if not EngineManager.is_engine_installed(ModelType.SD_CPP):
-            raise ModelLoadError("The image engine (stable-diffusion.cpp) is not installed on this server: "
-                                 "run 'ai install' and pick 'Image generation'.")
+            raise ModelLoadError(_t("error.image_engine_not_installed"))
         key = self.model_key(model_id or DEFAULT_IMAGE_MODEL)
         config = self._image_config(key)
         job = build_job(config, request)
@@ -615,7 +618,7 @@ class BrainHub:
                 if self.busy:
                     self._wait_until_idle(key, on_busy)
                 if self.orchestrator.llm is not None:
-                    func.out(f"BrainHub: Swapping {self.current_model_id or 'unknown'} -> {key} (image)")
+                    func.out(_t("status.image_model_swapping", current_model_id=self.current_model_id or 'unknown', key=key))
                     self.unload_brain()
                     ProcessManager.set_state("model", "")
             if self.image_engine is not None and self.image_engine.key != key:
@@ -632,11 +635,11 @@ class BrainHub:
         try:
             fresh = engine.load_s is None
             if fresh:
-                func.out(f"BrainHub: Loading image model {key}...")
+                func.out(_t("status.loading_image_model", key=key))
             load_s = engine.load(on_progress)
             if fresh:
                 ProcessManager.set_state("model", key)
-                func.out(f"BrainHub: image model {key} is now HOT ({load_s:g}s).")
+                func.out(_t("status.image_model_is_hot", key=key, load_s=load_s))
             result = engine.generate(job, on_progress)
         except ImageEngineError:
             with self._lock:
@@ -674,8 +677,7 @@ class BrainHub:
         try:
             minutes = float(value)
         except ValueError:
-            func.error(f"BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value}'; "
-                       f"using {self.IDLE_UNLOAD_DEFAULT_MINUTES}.")
+            func.error(_t("error.invalid_idle_setting", value1=value, IDLE_UNLOAD_DEFAULT_MINUTES=self.IDLE_UNLOAD_DEFAULT_MINUTES))
             minutes = self.IDLE_UNLOAD_DEFAULT_MINUTES
         return max(0.0, minutes * 60.0)
 
@@ -699,7 +701,7 @@ class BrainHub:
                 return None
             key = self.unload_brain()
             if key:
-                func.out(f"BrainHub: idle {int(idle // 60)} min, unloaded {key}.")
+                func.out(_t("status.model_unloaded_idle", idle=int(idle // 60), key=key))
                 ProcessManager.set_state("model", "")
             self._publish_activity()
             return key
@@ -736,11 +738,11 @@ class BrainHub:
                 try:
                     self.unload_if_idle(limit)
                 except Exception as e:  # the unloader must never die on one bad check
-                    func.error(f"BrainHub: idle unload check failed: {e}")
+                    func.error(_t("error.idle_unload_check_failed", e=e))
 
         self._idle_thread = threading.Thread(target=loop, name="brain-idle-unload", daemon=True)
         self._idle_thread.start()
-        func.out(f"BrainHub: the model is unloaded after {limit / 60:g} idle minutes.")
+        func.out(_t("status.idle_unloader_started", limit=limit / 60))
         return True
 
     def stop_idle_unloader(self) -> None:
@@ -836,9 +838,9 @@ class BrainHub:
         try:
             data = self._relay_get("/api/v1/model-configs")
             if not isinstance(data, list):
-                raise ValueError(f"expected a list, got {type(data).__name__}")
+                raise ValueError(_t("error.remote_model_list_format_error", data=type(data).__name__))
         except Exception as e:
-            func.error(f"BrainHub: Brain Server {self.relay_url} model list failed: {e}")
+            func.error(_t("error.brain_server_model_list_failed", relay_url=self.relay_url, e=e))
             self._relay_list_failed = True
             return cached[1] if cached else self._fallback_model_configs()
         self._relay_list_failed = False
@@ -878,12 +880,11 @@ class BrainHub:
         if entry is None and self._relay_list_failed:
             # The Brain Server did not answer the listing (e.g. busy generating): send the request
             # anyway, it answers 404 with the reason if it has no such model.
-            func.out(f"BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.", level="WARNING")
+            func.out(_t("warn.brain_server_model_list_unavailable", key=key), level="WARNING")
             entry = {"key": key, "loadable": True, "vision": True}  # the Brain Server refuses images it cannot read
         if entry is None or not entry.get("loadable"):
             raise ModelNotFoundError(
-                f"Model '{key}' not found on Brain Server {self.relay_url}. "
-                f"Available: {', '.join(self.list_available_models()) or 'none'}")
+                _t("error.model_not_found_on_brain_server", key=key, relay_url=self.relay_url, value1=', '.join(self.list_available_models()) or 'none'))
         properties = {
             "base_url": self.relay_url,
             "server_model": key,

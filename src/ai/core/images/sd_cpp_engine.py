@@ -13,6 +13,12 @@ from typing import Callable, Optional
 
 import ai.functions as func
 from ai.core.images.image_config import ImageModelConfig
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.images.sd_cpp_engine.{key}", **kwargs)
+
 
 ProgressFn = Callable[[dict], None]
 
@@ -51,7 +57,7 @@ class SdCppImageEngine:
     def _start(self) -> None:
         python = os.environ.get(WORKER_PYTHON_ENV) or sys.executable
         if getattr(sys, "frozen", False) and not os.environ.get(WORKER_PYTHON_ENV):
-            raise ImageEngineError("Image generation needs JARVIS run from source (run.sh), not a frozen build.")
+            raise ImageEngineError(_t("error.image_generation_needs_source"))
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(p for p in (_src_root(), env.get("PYTHONPATH", "")) if p)
         env["PYTHONUNBUFFERED"] = "1"
@@ -76,7 +82,7 @@ class SdCppImageEngine:
             self._process.stdin.write(json.dumps(request) + "\n")
             self._process.stdin.flush()
         except (OSError, ValueError, AttributeError) as e:
-            raise ImageEngineError(f"The image worker is not running: {e}{self._tail()}") from e
+            raise ImageEngineError(_t("error.worker_not_running", e=e, value1=self._tail())) from e
 
     def _read_until(self, final: str, on_progress: Optional[ProgressFn]) -> dict:
         """Reads events until ``final`` (returned) or an error (raised)."""
@@ -84,7 +90,7 @@ class SdCppImageEngine:
             line = self._process.stdout.readline() if self._process and self._process.stdout else ""
             if not line:
                 code = self._process.poll() if self._process else None
-                raise ImageEngineError(f"The image worker stopped (exit code {code}).{self._tail()}")
+                raise ImageEngineError(_t("error.worker_stopped", code=code, value1=self._tail()))
             try:
                 event = json.loads(line)
             except json.JSONDecodeError:
@@ -94,7 +100,7 @@ class SdCppImageEngine:
             if kind == final:
                 return event
             if kind == "error":
-                raise ImageEngineError(event.get("message") or "Image worker error.")
+                raise ImageEngineError(event.get("message") or _t("error.image_worker_error"))
             if on_progress is not None:
                 try:
                     on_progress(event)
@@ -104,7 +110,7 @@ class SdCppImageEngine:
     def _tail(self) -> str:
         if not self._stderr_tail:
             return ""
-        return "\nLast worker output:\n  " + "\n  ".join(list(self._stderr_tail)[-8:])
+        return ("\n" + _t("status.worker_tail", _stderr_tail="\n  ".join(list(self._stderr_tail)[-8:])))
 
     # --- public -------------------------------------------------------------------------
 
@@ -127,7 +133,7 @@ class SdCppImageEngine:
         """Runs one job: ``{"images": [{"png_b64", "seed"}], "generate_s"}``."""
         with self._lock:
             if not self.alive:
-                raise ImageEngineError(f"Image model '{self.key}' is not loaded.{self._tail()}")
+                raise ImageEngineError(_t("error.image_model_not_loaded", key=self.key, value1=self._tail()))
             self._send({"op": "generate", "job": job})
             return self._read_until("images", on_progress)
 

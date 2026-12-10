@@ -1,4 +1,9 @@
 """A stand-in for the program's model that loads it on first use."""
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.lazy_model.{key}", **kwargs)
 
 
 class LazyModel:
@@ -13,7 +18,7 @@ class LazyModel:
     def _model(self):
         model = self._load()
         if model is None:
-            raise RuntimeError("No model loaded.")
+            raise RuntimeError(_t("error.memory_not_found"))
         return model
 
     def __getattr__(self, name):

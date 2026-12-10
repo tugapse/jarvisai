@@ -7,6 +7,11 @@ from ai.modules.base_module import BaseModule
 from ai.modules.knowledge.registry import KnowledgeRegistry, project_key
 from ai.modules.knowledge.sources import SourceSpec, resolve_sources
 from ai.modules.knowledge.store import KnowledgeStore
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.knowledge_module.{key}", **kwargs)
 
 
 class KnowledgeModule(BaseModule):
@@ -74,13 +79,13 @@ class KnowledgeModule(BaseModule):
             except FileNotFoundError as e:
                 func.error(f"Knowledge: {e}")
             except Exception as e:
-                func.error(f"Knowledge: could not load '{spec.path}': {e}")
+                func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))
         owner = project or base_dir
         if remember and owner and loaded:
             try:
                 self.registry.add_sources(owner, loaded)
             except Exception as e:
-                func.error(f"Knowledge: could not remember sources: {e}")
+                func.error(_t("error.knowledge_remember_failed", e=e))
         return loaded
 
     def ensure_project(self, project: str) -> List[SourceSpec]:
@@ -97,7 +102,7 @@ class KnowledgeModule(BaseModule):
             except FileNotFoundError:
                 func.log(f"Knowledge: registered source missing, skipped: {spec.path}", level="WARN")
             except Exception as e:
-                func.error(f"Knowledge: could not load '{spec.path}': {e}")
+                func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))
         if loaded and key not in self._projects_loaded:
             func.log(f"Knowledge: loaded {len(loaded)} registered source(s) for {key}")
         self._projects_loaded.add(key)

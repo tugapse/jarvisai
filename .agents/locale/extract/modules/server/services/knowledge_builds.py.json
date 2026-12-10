@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/knowledge_builds.py",
  "namespace": "modules.server.services.knowledge_builds",
- "sha": "ff4c5d99f24637b34577bd1588728c3fe78375139d9215d76f99c5c3d99ea452",
+ "sha": "56eb693e2cddda2e410ecf0c3ab062cde59cb37e4cc751ac0b694f56ec976108",
  "strings": [
   {
    "key": "error.build_already_running",
@@ -35,5 +35,6 @@
     "job_id": "job_id"
    }
   }
- ]
+ ],
+ "injected": true
 }

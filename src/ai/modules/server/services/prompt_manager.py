@@ -11,6 +11,11 @@ default back. A prompt that exists only in ``system/`` can't be deleted (it woul
 from pathlib import Path
 from typing import List, Dict, Optional, Any
 import os
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.prompt_manager.{key}", **kwargs)
 
 
 class PromptError(Exception):
@@ -83,12 +88,12 @@ class PromptManager:
             InvalidPathError: The path contains '..' or resolves outside ``base``.
         """
         if ".." in prompt_path.replace("\\", "/").split("/"):
-            self._log(f"Invalid path component '..' in prompt path: {prompt_path}")
-            raise InvalidPathError("Path cannot contain '..'")
+            self._log(_t("error.invalid_path_component", prompt_path=prompt_path))
+            raise InvalidPathError(_t("error.path_cannot_contain_dot_dot"))
         resolved = (base / prompt_path).with_suffix(".md").resolve()
         if base not in resolved.parents:
-            self._log(f"Invalid path access attempt: {resolved} is outside {base}")
-            raise InvalidPathError("Access outside allowed prompt directory")
+            self._log(_t("error.invalid_path_access_attempt", resolved=resolved, base=base))
+            raise InvalidPathError(_t("error.access_outside_allowed_prompt_directory"))
         return resolved
 
     def _resolve_prompt_path(self, prompt_path: str) -> Path:
@@ -123,7 +128,7 @@ class PromptManager:
             if sub_folder:
                 search = (base / sub_folder).resolve()
                 if search != base and base not in search.parents:
-                    raise InvalidPathError("Access outside allowed prompt directory")
+                    raise InvalidPathError(_t("error.access_outside_allowed_prompt_directory"))
             if not search.is_dir():
                 continue
             try:
@@ -143,8 +148,8 @@ class PromptManager:
                         "has_default": source == "user" and key in entries,
                     }
             except Exception as e:
-                self._log(f"Failed to read prompts: {e}")
-                raise PromptAccessError(f"Failed to read prompts: {e}")
+                self._log(_t("error.failed_to_read_prompts", e=e))
+                raise PromptAccessError(_t("error.failed_to_read_prompts", e=e))
         return sorted(entries.values(), key=lambda item: item["name"])
 
     def load_prompt(self, prompt_path: str) -> str:
@@ -157,12 +162,12 @@ class PromptManager:
         """
         found = self._existing(prompt_path)
         if not found:
-            raise PromptNotFoundError(f"Prompt not found: {prompt_path}")
+            raise PromptNotFoundError(_t("error.prompt_not_found", prompt_path=prompt_path))
         path = found.get("user") or found["system"]
         try:
             return path.read_text(encoding="utf-8")
         except Exception as e:
-            raise PromptAccessError(f"Error reading prompt {prompt_path}: {e}")
+            raise PromptAccessError(_t("error.error_reading_prompt", prompt_path=prompt_path, e=e))
 
     def save_prompt(self, prompt_path: str, content: str) -> None:
         """
@@ -178,7 +183,7 @@ class PromptManager:
             tmp.write_text(content, encoding="utf-8")
             os.replace(tmp, path)
         except Exception as e:
-            raise PromptAccessError(f"Failed to save prompt {prompt_path}: {e}")
+            raise PromptAccessError(_t("error.failed_to_save_prompt", prompt_path=prompt_path, e=e))
 
     def read_prompt(self, prompt_path: str) -> str:
         """Alias for load_prompt."""
@@ -187,13 +192,13 @@ class PromptManager:
     def create_prompt(self, prompt_path: str, content: str) -> Dict[str, str]:
         """Saves a new prompt in the user folder."""
         self.save_prompt(prompt_path, content)
-        return {"message": f"Prompt '{prompt_path}' created successfully.", "path": prompt_path,
+        return {"message": _t("status.prompt_created_successfully", prompt_path=prompt_path), "path": prompt_path,
                 "source": "user" if self.user_dir else "system"}
 
     def update_prompt(self, prompt_path: str, content: str) -> Dict[str, str]:
         """Saves a prompt in the user folder, overriding a system default of the same path."""
         self.save_prompt(prompt_path, content)
-        return {"message": f"Prompt '{prompt_path}' saved.", "path": prompt_path,
+        return {"message": _t("status.prompt_saved", prompt_path=prompt_path), "path": prompt_path,
                 "source": "user" if self.user_dir else "system"}
 
     def delete_prompt(self, prompt_path: str) -> Dict[str, Any]:
@@ -210,13 +215,13 @@ class PromptManager:
         """
         found = self._existing(prompt_path)
         if not found:
-            raise PromptNotFoundError(f"Prompt not found: {prompt_path}")
+            raise PromptNotFoundError(_t("error.prompt_not_found", prompt_path=prompt_path))
         if self.user_dir is not None and "user" not in found:
             raise PromptConflictError(
-                f"'{prompt_path}' is a built-in prompt and can't be deleted; save it to make your own copy.")
+                _t("error.built_in_prompt_cannot_be_deleted", prompt_path=prompt_path))
         path = found.get("user") or found["system"]
         try:
             path.unlink()
         except Exception as e:
-            raise PromptAccessError(f"Failed to delete prompt {prompt_path}: {e}")
+            raise PromptAccessError(_t("error.failed_to_delete_prompt", prompt_path=prompt_path, e=e))
         return {"reverted": "system" in found and "user" in found}

@@ -20,6 +20,12 @@ Fixers (default order):
 import json
 import re
 from typing import Iterable, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.json_repair.{key}", **kwargs)
+
 
 # --------------------------------------------------------------------------
 # FIXERS
@@ -508,7 +514,7 @@ def parse_error(text: str):
         json.loads(text)
         return None
     except json.JSONDecodeError as e:
-        return f"{e.msg} at line {e.lineno}, column {e.colno}"
+        return _t("error.json_decode_error", msg=e.msg, lineno=e.lineno, colno=e.colno)
 
 
 def repair_text(text: str, fixers) -> Tuple[str, Optional[str]]:

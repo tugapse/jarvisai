@@ -31,6 +31,12 @@ from ai.modules.knowledge.json_repair import repair as repair_json
 from ai.modules.knowledge.registry import KnowledgeRegistry, project_key, project_slug
 from ai.modules.knowledge.schema import looks_like_component, parse_component, parse_symbols
 from ai.modules.knowledge.sources import SourceSpec
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.builder.{key}", **kwargs)
+
 
 KINDS = ("docs", "knowledge", "symbols")
 JSON_KINDS = ("knowledge", "symbols")
@@ -106,7 +112,7 @@ class BuildConfig:
 
     @property
     def extensions_label(self) -> str:
-        return ", ".join(self.extensions) if self.extensions else "all text files"
+        return ", ".join(self.extensions) if self.extensions else _t("help.all_text_files")
 
     def kind_dir(self, kind: str) -> str:
         return os.path.join(self.output_dir, kind)
@@ -205,7 +211,7 @@ def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:
         return {}
     export = cfg.export_dir
     if os.path.normpath(export) == os.path.normpath(cfg.output_dir):
-        raise ValueError("The export folder is the build output itself.")
+        raise ValueError(_t("error.export_folder_is_output"))
     copied = removed = 0
     for kind in KINDS:
         src_dir, dst_dir = cfg.kind_dir(kind), os.path.join(export, kind)
@@ -381,31 +387,31 @@ def _schema_error(e: Exception) -> str:
 def validate_output(kind: str, text: str) -> Optional[str]:
     """None when valid, else the reason."""
     if not text or not text.strip():
-        return "empty output"
+        return _t("error.empty_output")
     if kind == "knowledge":
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            return f"invalid JSON: {e}"
+            return _t("error.invalid_json", e=e)
         if not looks_like_component(data):
-            return "JSON has no 'component' object"
+            return _t("error.no_component_object")
         try:
             parse_component(data)
         except Exception as e:
-            return f"schema: {_schema_error(e)}"
+            return _t("error.schema_validation_failed", value1=_schema_error(e))
         return None
     if kind == "symbols":
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            return f"invalid JSON: {e}"
+            return _t("error.invalid_json", e=e)
         try:
             parse_symbols(data)
         except Exception as e:
-            return f"schema: {_schema_error(e)}"
+            return _t("error.schema_validation_failed", value1=_schema_error(e))
         return None
     if len(text.split()) < 20:
-        return "documentation too short"
+        return _t("error.documentation_too_short")
     return None
 
 
@@ -616,7 +622,7 @@ class KnowledgeBuilder:
             try:
                 os.remove(path)
             except OSError as e:
-                func.error(f"Knowledge: could not remove {path}: {e}")
+                func.error(_t("error.knowledge_could_not_remove_file", path=path, e=e))
                 continue
             removed.append({"kind": kind, "file": rel})
         for kind in KINDS:
@@ -642,7 +648,7 @@ class KnowledgeBuilder:
             names = subprocess.run(["git", "-C", self.config.source_root, "diff", "--name-only", "--diff-filter=d",
                                     f"{target}..."], capture_output=True, text=True, check=True).stdout.split()
         except Exception as e:
-            raise RuntimeError(f"git diff against '{target}' failed: {e}")
+            raise RuntimeError(_t("error.git_diff_failed", target=target, e=e))
         out = []
         for name in names:
             rel = self.to_rel(os.path.join(top, name))
@@ -670,7 +676,7 @@ class KnowledgeBuilder:
             return all_files
         wanted = {"missing": ("missing", "error"), "changed": ("missing", "error", "outdated")}.get(mode)
         if wanted is None:
-            raise ValueError(f"Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.")
+            raise ValueError(_t("error.unknown_build_mode", mode=mode))
         return [rel for rel in all_files if any(self.file_status(k, rel) in wanted for k in self.config.kinds)]
 
     def status(self, limit: int = 20) -> Dict[str, Any]:
@@ -723,7 +729,7 @@ class KnowledgeBuilder:
         for c in candidates:
             if os.path.isfile(c):
                 return self._read_text(c)
-        raise FileNotFoundError(f"Task template '{name}' not found.")
+        raise FileNotFoundError(_t("help.task_template_not_found", name=name))
 
     def _system_prompt(self) -> str:
         from ai.services.directory_manager import DirectoryManager
@@ -766,7 +772,7 @@ class KnowledgeBuilder:
     def build_file(self, kind: str, rel: str, files: Optional[List[str]] = None) -> Optional[str]:
         """Generates one output. Returns None on success, else the error (also recorded in the state)."""
         if self.llm_call is None:
-            raise RuntimeError("No LLM available to build knowledge.")
+            raise RuntimeError(_t("error.no_llm_available"))
         files = files if files is not None else self.scan()
         source_path = os.path.join(self.config.source_root, rel)
         messages, system = self.build_messages(kind, rel, files)
@@ -776,13 +782,13 @@ class KnowledgeBuilder:
         error: Optional[str] = None
         text = ""
         if limit and est > limit:
-            error = f"too large for the model context (~{est} tokens > {limit})"
+            error = _t("warn.context_too_large", est=est, limit=limit)
         else:
             for attempt in range(self.max_retries + 1):
                 try:
                     text = clean_output(kind, self.llm_call(messages, system))
                 except Exception as e:
-                    error = f"LLM call failed: {e}"
+                    error = _t("error.llm_call_failed", e=e)
                     break
                 error = validate_output(kind, text)
                 if error is None:
@@ -924,7 +930,7 @@ class KnowledgeService:
               diff_target: str = "master", **overrides) -> Dict[str, Any]:
         cfg = self.build_config(project, **overrides)
         if not self._lock.acquire(blocking=False):
-            raise RuntimeError("A knowledge build is already running.")
+            raise RuntimeError(_t("error.build_already_running"))
         try:
             builder = KnowledgeBuilder(cfg, llm=llm, llm_call=llm_call, on_progress=on_progress, cancel_event=cancel_event)
             report = builder.run(mode=mode, files=files, max_files=max_files, force=force, diff_target=diff_target)
@@ -948,7 +954,7 @@ class KnowledgeService:
         """
         cfg = self.build_config(project, **overrides)
         if not self._lock.acquire(blocking=False):
-            raise RuntimeError("A knowledge build is already running.")
+            raise RuntimeError(_t("error.build_already_running"))
         try:
             result = KnowledgeBuilder(cfg).prune()
         finally:
@@ -979,7 +985,7 @@ class KnowledgeService:
         try:
             return export_outputs(cfg)
         except Exception as e:
-            func.error(f"Knowledge: could not export to {cfg.export_dir}: {e}")
+            func.error(_t("error.knowledge_export_failed", export_dir=cfg.export_dir, e=e))
             return {"path": cfg.export_dir, "error": str(e)}
 
     def register_outputs(self, cfg: BuildConfig) -> None:
@@ -992,4 +998,4 @@ class KnowledgeService:
             try:
                 self.store.add_source(spec, reload=True)
             except Exception as e:
-                func.error(f"Knowledge: could not load {spec.path}: {e}")
+                func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))

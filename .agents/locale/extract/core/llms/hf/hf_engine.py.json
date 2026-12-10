@@ -1,7 +1,7 @@
 {
  "file": "core/llms/hf/hf_engine.py",
  "namespace": "core.llms.hf.hf_engine",
- "sha": "98adc046463b511a638551f31e476b24b561e070b4e8b467623e3c9a87fbb63c",
+ "sha": "ae6a610c8a94ae028d1ceecc0de0adfc733c42fe367200942b544e2ea9b7a940",
  "strings": [
   {
    "key": "error.critical_generation_failure",
@@ -34,5 +34,6 @@
     "error_message_log": "error_message_log"
    }
   }
- ]
+ ],
+ "injected": true
 }

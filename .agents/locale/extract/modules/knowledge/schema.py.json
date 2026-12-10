@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/schema.py",
  "namespace": "modules.knowledge.schema",
- "sha": "803462f0c8e903a98687c1f4c0a6e94b0999c15bb539da7be939ab87500077fa",
+ "sha": "ea4c5b52b90737fa065f1265b4500c227dad6fe2e3705de66d22e930ffcbff52",
  "strings": [
   {
    "key": "error.component_source_path_required",
@@ -18,5 +18,6 @@
    "text": "source_path is required",
    "source": "\"source_path is required\""
   }
- ]
+ ],
+ "injected": true
 }

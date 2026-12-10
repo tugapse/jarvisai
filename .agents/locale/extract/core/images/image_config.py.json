@@ -1,7 +1,7 @@
 {
  "file": "core/images/image_config.py",
  "namespace": "core.images.image_config",
- "sha": "7de2990f6470d02fa60fc8c3ed38d05551b3611bd02022222d8803a0c34521b6",
+ "sha": "1a9157db84f30f80ea33e9801c18ff2a0c305129c8a6c25438294a58234bbd91",
  "strings": [
   {
    "key": "error.model_not_image",
@@ -207,5 +207,6 @@
     "path": "path"
    }
   }
- ]
+ ],
+ "injected": true
 }

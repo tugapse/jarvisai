@@ -1,7 +1,7 @@
 {
  "file": "core/llms/huggingface_model.py",
  "namespace": "core.llms.huggingface_model",
- "sha": "19a847d0a2f38609cfdac52f3110ff5ae61a2ffe7b9676e29a3be164bc17e950",
+ "sha": "32f3445c11a99f4d65b106957eda0a47ef21ad43c1199678e468e1b34d152d26",
  "strings": [
   {
    "key": "error.gated_repo_load_failed",
@@ -86,5 +86,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

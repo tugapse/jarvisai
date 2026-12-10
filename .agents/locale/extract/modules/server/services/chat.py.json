@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/chat.py",
  "namespace": "modules.server.services.chat",
- "sha": "eeaa297cedc2c9fb43ea4ca8225049cddc0bc8bfa2eb923d852bcf0e365e0a13",
+ "sha": "d5297a12e0339530883eec8618b9242533acbe04cdb9f3131232accbb5f81185",
  "strings": [
   {
    "key": "error.llm_not_initialized",
@@ -101,5 +101,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

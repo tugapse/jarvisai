@@ -1,7 +1,7 @@
 {
  "file": "modules/server/routers/agent.py",
  "namespace": "modules.server.routers.agent",
- "sha": "3162ecc0a1cd62e9e7d385d9f8c7fb5aef5f5fa8d07fb1d8680865846ce0ba95",
+ "sha": "9f4d2ebb03395e79e5ced494a2ce005b8ef2b20a37980fd71c91f46382a12f1e",
  "strings": [
   {
    "key": "error.agent_api_not_configured",
@@ -41,5 +41,6 @@
    },
    "trail": "\n\n"
   }
- ]
+ ],
+ "injected": true
 }

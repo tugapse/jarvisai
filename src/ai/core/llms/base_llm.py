@@ -6,6 +6,11 @@ from ai.config import ProgramConfig, ProgramSetting
 from ai import functions
 from ai.entities.model_enums import InferenceBackend
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.base_llm.{key}", **kwargs)
 
 
 class TokenCountInfo:
@@ -37,8 +42,7 @@ class TokenCountInfo:
             else 0
         )
         return (
-            f"Tokens: [P: {self.prompt_count} | T: {self.total_prompt_count} | Out: {self.printed_tokens_count}] "
-            f"Window: {self.max_context_window-self.max_output_tokens} ({usage:.1f}%)"
+            _t("status.token_usage_log", prompt_count=self.prompt_count, total_prompt_count=self.total_prompt_count, printed_tokens_count=self.printed_tokens_count, max_context_window=self.max_context_window-self.max_output_tokens, usage=usage)
         )
 
 
@@ -187,11 +191,11 @@ class BaseModel:
 
             if torch.cuda.is_available():
                 self.inference_device = InferenceBackend.GPU_CUDA
-                functions.log("PyTorch CUDA available. Set inference device to GPU.")
+                functions.log(_t("status.cuda_available"))
             else:
-                functions.log("PyTorch CUDA not available. Using CPU.")
+                functions.log(_t("status.cuda_unavailable"))
         except ImportError:
-            functions.log("PyTorch not found. Using CPU.")
+            functions.log(_t("status.pytorch_not_found"))
 
     def _prepare_input(self, messages: List[Dict[str, Any]]):
         """
@@ -207,7 +211,7 @@ class BaseModel:
             ValueError: If the tokenizer has not been defined.
         """
         if not self.tokenizer:
-            raise ValueError("Tokenizer we not defined")
+            raise ValueError(_t("error.tokenizer_not_defined"))
         
         if self.system_prompt and not any(m["role"] == "system" for m in messages):
             messages.insert(0, BaseModel.create_message("system", self.system_prompt))
@@ -225,7 +229,7 @@ class BaseModel:
             for msg in messages:
                 role = msg.get("role", "user").capitalize()
                 input_text += f"{role}: {msg.get('content', '')}\n"
-            input_text += "Jarvis Ai:"
+            input_text += _t("label.jarvis_ai_prompt")
             return self.tokenizer(input_text, return_tensors="pt")
 
     def add_event(self, event_name: str, listener: Callable) -> None:
@@ -274,9 +278,9 @@ class BaseModel:
             str: A formatted string containing current system time and OS information.
         """
         system_info = functions.get_system_info_prompt_concise()
-        current_time_str = system_info.get("time", "Unknown Time")
-        os_info = system_info.get("os", "Unknown OS")
-        return f"System Context: (Time: {current_time_str} | OS: {os_info})"
+        current_time_str = system_info.get("time", _t("error.unknown_time"))
+        os_info = system_info.get("os", _t("error.unknown_os"))
+        return _t("status.system_context_info", current_time_str=current_time_str, os_info=os_info)
 
     def check_system_prompt(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -372,7 +376,7 @@ class BaseModel:
             mime = mimetypes.guess_type(image)[0] or ""
             if mime in BaseModel.DATA_URL_IMAGE_TYPES:
                 with open(image, "rb") as f:
-                    return f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
+                    return _t("status.data_url_image_prefix", mime=mime, base64=base64.b64encode(f.read()).decode())
             from PIL import Image
             with Image.open(image) as opened:  # e.g. bmp/tiff: re-encoded below
                 image = opened.copy()
@@ -425,4 +429,4 @@ class BaseModel:
         """
         self.stop_generation_event.set()
         self.join_generation_thread(5)
-        functions.debug(f"{type(self).__name__}: nothing to unload.")
+        functions.debug(_t("status.unload_message", __name__=type(self).__name__))

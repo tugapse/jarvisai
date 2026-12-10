@@ -1,7 +1,7 @@
 {
  "file": "core/llms/hf/hf_pipeline.py",
  "namespace": "core.llms.hf.hf_pipeline",
- "sha": "2eb5296639bc067411b87800a4b1051f125e728fa0cd82471f9fa03dd219124e",
+ "sha": "22a7f27b2f47836a4a816e7112e2be7876fda78adc7824b284b6e9d8bfef0106",
  "strings": [
   {
    "key": "label.system_message",
@@ -35,5 +35,6 @@
    "text": "Jarvis Ai:",
    "source": "\"Jarvis Ai:\""
   }
- ]
+ ],
+ "injected": true
 }

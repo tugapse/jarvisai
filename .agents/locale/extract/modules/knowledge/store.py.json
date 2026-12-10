@@ -1,7 +1,7 @@
 {
  "file": "modules/knowledge/store.py",
  "namespace": "modules.knowledge.store",
- "sha": "138da7f9772fce4cfcdd8496ddef6b228d10a03fcdadde3348059179eff67a41",
+ "sha": "d50cf06ca3cc68af47084c9e2b05e6e7655231e2c81f30f3f52eb4404424b671",
  "strings": [
   {
    "key": "error.knowledge_source_not_found",
@@ -73,5 +73,6 @@
     "section": "section"
    }
   }
- ]
+ ],
+ "injected": true
 }

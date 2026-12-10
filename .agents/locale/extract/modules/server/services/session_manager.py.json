@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/session_manager.py",
  "namespace": "modules.server.services.session_manager",
- "sha": "461dc78340d1dee29077fb3f8a831ae8c5c370cbf64ef89631e926d2e16d80fa",
+ "sha": "b16a2895ff13a9a653089accdc521bd1ca210ee02800e791ecf98e4d44172a65",
  "strings": [
   {
    "key": "error.invalid_path_access",
@@ -115,5 +115,6 @@
     "e": "e"
    }
   }
- ]
+ ],
+ "injected": true
 }

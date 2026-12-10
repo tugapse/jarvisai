@@ -1,7 +1,7 @@
 {
  "file": "core/llms/llm_params_configurator.py",
  "namespace": "core.llms.llm_params_configurator",
- "sha": "9d278502595ee8a6b84193a6073cd5fcf6a9d55de70ecf96170e1ef8c75c703b",
+ "sha": "56029a26bc3b03397ccdf63cda89b850f019ec910c65d01d78344dedc8eac0a7",
  "strings": [
   {
    "key": "error.unsupported_model_type",
@@ -29,5 +29,6 @@
     "user_param_name": "user_param_name"
    }
   }
- ]
+ ],
+ "injected": true
 }

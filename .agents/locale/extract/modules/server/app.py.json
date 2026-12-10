@@ -1,7 +1,7 @@
 {
  "file": "modules/server/app.py",
  "namespace": "modules.server.app",
- "sha": "87f8a11bee8a03ce855bd91e8c5b379efde41457dc202d6b511523d40832d0d2",
+ "sha": "c69bfa54c5ed2c9bf8183cdb17b6e98aa77f1a6cdb64671f313a3095163b49a0",
  "strings": [
   {
    "key": "help.app_title",
@@ -51,5 +51,6 @@
    "text": "Authorization",
    "source": "\"Authorization\""
   }
- ]
+ ],
+ "injected": true
 }

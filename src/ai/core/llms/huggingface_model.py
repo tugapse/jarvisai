@@ -25,6 +25,12 @@ from ai.color import Color
 from ai.tools.tool_registry import ToolRegistry
 
 from .hf import HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.huggingface_model.{key}", **kwargs)
+
 
 PROVIDER = "HuggingFace"
 
@@ -82,17 +88,17 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
         except GatedRepoError as e:
             self.model = None
             self.tokenizer = None
-            raise RuntimeError(f"Failed to load gated model '{self.model_name}'. Access denied or not authenticated. Details: {e}") from e
+            raise RuntimeError(_t("error.gated_repo_load_failed", model_name=self.model_name, e=e)) from e
         except RepositoryNotFoundError as e:
             self.model = None
             self.tokenizer = None
-            raise RuntimeError(f"Model '{self.model_name}' not found on Hugging Face Hub. Check spelling.") from e
+            raise RuntimeError(_t("error.model_not_found", model_name=self.model_name)) from e
         except requests.exceptions.HTTPError as e:
             self.model = None
             self.tokenizer = None
-            raise RuntimeError(f"Could not download model files for '{self.model_name}'. Check network, disk space, or proxy settings. Details: {e}") from e
+            raise RuntimeError(_t("error.download_failed", model_name=self.model_name, e=e)) from e
         except Exception as e:
-            func.error(f"CRITICAL ERROR: Model initialization failed for {self.model_name}: {e}")
+            func.error(_t("error.model_init_critical", model_name=self.model_name, e=e))
             import traceback
             traceback.print_exc()
             self.model = None
@@ -118,7 +124,7 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
         func.debug(f"HuggingFaceModel chat() called. Stream: {stream}")
 
         if self.model is None or self.tokenizer is None:
-            yield "Model loading failed during initialization. Check logs for details."
+            yield _t("status.model_loading_failed")
             return
 
         self.stop_generation_event.clear()
@@ -151,7 +157,7 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
 
         max_tokens, sample, tk, tp, temp, eos_id = self._extract_generation_params(options)
             
-        text = f"Generation options: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}"
+        text = _t("status.generation_options_info", max_tokens=max_tokens, sample=sample, tk=tk, tp=tp, temp=temp, eos_id=eos_id)
         func.debug(Color.GREEN + text)
 
         streamer = None
@@ -245,7 +251,7 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
                 # truncated reply.
                 error_message = self.error_queue.get()
                 func.log(f"ERROR: Error received from generation thread after streaming: {error_message}")
-                summary = error_message.split("\nTraceback:")[0].strip()
+                summary = error_message.split(("\n" + _t("error.generation_thread_traceback")))[0].strip()
                 raise LLMAPIError(summary, provider=PROVIDER, partial=bool(full_content))
 
         else:
@@ -263,16 +269,14 @@ class HuggingFaceModel(HFModelLoaderMixin, HFPipelineMixin, HFEngineMixin, BaseM
 
             except RuntimeError as e:
                 error_message = (
-                    f"ERROR: Model generation failed due to a CUDA/Runtime error."
-                    f"\nDetails: {e}"
-                    f"\nSuggestion: Try reducing 'temperature', disable sampling (`do_sample=False`), or ensure bitsandbytes is correctly installed."
+                    _t("error.cuda_runtime_failure", e=e)
                 )
                 func.error(error_message)
                 # Raised, not sys.exit: a server must answer this request with an error and keep
                 # serving; the CLI reports LLMAPIError and keeps the chat alive.
                 raise LLMAPIError(error_message, provider=PROVIDER) from e
             except Exception as e:
-                func.error(f"CRITICAL ERROR: An unexpected error occurred during model generation: {e}")
+                func.error(_t("error.generation_unexpected_critical", e=e))
                 import traceback
                 traceback.print_exc()
-                raise LLMAPIError(f"generation failed: {e}", provider=PROVIDER) from e
+                raise LLMAPIError(_t("error.generation_failed", e=e), provider=PROVIDER) from e

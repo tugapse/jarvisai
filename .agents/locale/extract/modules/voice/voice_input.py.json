@@ -1,7 +1,7 @@
 {
  "file": "modules/voice/voice_input.py",
  "namespace": "modules.voice.voice_input",
- "sha": "1a6e9fb572625bf6ae2deaee27cc9a724668a41e2226012f235f9432d78283b3",
+ "sha": "c0994d50891580f502bedb48b60d139ed89e874aaf44ff442950d6e2663d0124",
  "strings": [
   {
    "key": "warn.unknown_wake_target",
@@ -89,5 +89,6 @@
     "RESET": "Color.RESET"
    }
   }
- ]
+ ],
+ "injected": true
 }

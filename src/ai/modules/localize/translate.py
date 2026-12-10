@@ -10,6 +10,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ai.modules.localize.extract import field_names
 from ai.services.lang_format import lang_problem
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.translate.{key}", **kwargs)
+
 
 _TOKENS_RE = re.compile(r"%\(\w+\)[sdifr]|%[sdifr]|\[/?[a-z][a-z0-9 _#-]*\]")
 
@@ -23,11 +29,11 @@ def check_translation(key: str, source: str, translation: Any) -> Optional[str]:
         return problem
     src_fields, tr_fields = field_names(source), field_names(translation)
     if src_fields is not None and Counter(src_fields) != Counter(tr_fields or []):
-        return f"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}"
+        return _t("error.placeholders_differ", src_fields=sorted(set(src_fields)), tr_fields=sorted(set(tr_fields or [])))
     if Counter(_TOKENS_RE.findall(source)) != Counter(_TOKENS_RE.findall(translation)):
-        return "formatting tokens differ"
+        return _t("error.formatting_tokens_differ")
     if source.count("\n") != translation.count("\n"):
-        return f"{source.count(chr(10)) + 1} lines became {translation.count(chr(10)) + 1}"
+        return _t("error.line_count_mismatch", source=source.count(chr(10)) + 1, translation=translation.count(chr(10)) + 1)
     return None
 
 
