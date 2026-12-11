@@ -174,3 +174,20 @@ def test_loras_become_prompt_tags_and_refs_are_images(tmp_path, monkeypatch):
         engine.unload()
     seen = json.loads(record.read_text())
     assert seen["prompt"] == f"a fox <lora:{lora}:0.8>" and seen["ref_sizes"] == [[40, 20]]
+
+
+class TestParentGone:
+    """The worker exits at start-up only when its server is not the parent it was started by."""
+
+    def test_server_as_pid_1_is_alive(self):
+        from ai.core.images.sd_worker import parent_gone
+        assert parent_gone(1, "1") is False
+
+    def test_reparented_worker_is_orphaned(self):
+        from ai.core.images.sd_worker import parent_gone
+        assert parent_gone(1, "4242") is True
+
+    def test_no_recorded_parent_skips_the_check(self):
+        from ai.core.images.sd_worker import parent_gone
+        assert parent_gone(1, None) is False
+        assert parent_gone(1, "x") is False

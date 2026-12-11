@@ -13,6 +13,7 @@ from typing import Callable, Optional
 
 import ai.functions as func
 from ai.core.images.image_config import ImageModelConfig
+from ai.core.images.sd_worker import PARENT_PID_ENV
 from ai.services.locale_service import LocaleService
 
 
@@ -61,6 +62,7 @@ class SdCppImageEngine:
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(p for p in (_src_root(), env.get("PYTHONPATH", "")) if p)
         env["PYTHONUNBUFFERED"] = "1"
+        env[PARENT_PID_ENV] = str(os.getpid())
         self._process = self._popen(
             [python, "-m", "ai.core.images.sd_worker"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

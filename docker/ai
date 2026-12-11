@@ -1,0 +1,3 @@
+#!/bin/sh
+# The ai command inside the image: `docker compose exec jarvis ai ...`.
+exec python3 -X faulthandler /opt/jarvis/src/ai/main.py "$@"
