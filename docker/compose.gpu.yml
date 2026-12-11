@@ -1,0 +1,37 @@
+# The Brain Server in a container, with the GPU: replaces run.sh install + `ai service`.
+# Needs the NVIDIA Container Toolkit on the host (nvidia-ctk runtime configure --runtime=docker).
+#
+#   cp docker/env.example docker/.env      # then set JARVIS_UID, JARVIS_HOME
+#   docker compose -f docker/compose.gpu.yml up -d --build
+name: jarvis
+services:
+  jarvis:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: gpu
+      args:
+        WITH_IMAGES: ${JARVIS_WITH_IMAGES:-1}                    # stable-diffusion.cpp (ai image)
+        CUDA_ARCHITECTURES: ${JARVIS_CUDA_ARCHITECTURES:-89}      # nvidia-smi --query-gpu=compute_cap
+    image: jarvis-server:gpu
+    container_name: jarvis
+    network_mode: host
+    restart: unless-stopped
+    user: "${JARVIS_UID:-1000}:${JARVIS_GID:-1000}"
+    environment:
+      HOME: ${JARVIS_HOME:?set JARVIS_HOME in docker/.env}
+      AI_ASSISTANT_DIRECTORY: ${JARVIS_AI_DIR:-}
+      JARVIS_LOCALE: ${JARVIS_LOCALE:-}
+      HF_HOME: ${JARVIS_HF_HOME:-}
+    # The home folder at the same path: ~/Ai, the Hugging Face cache (~/.cache/huggingface, where
+    # the GGUF and image models are) and the paths in config.json stay what they are on the host.
+    volumes:
+      - ${JARVIS_HOME}:${JARVIS_HOME}
+    working_dir: ${JARVIS_HOME}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

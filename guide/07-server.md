@@ -13,6 +13,7 @@ the web UI for every other device: another computer's terminal, a phone, a table
 - [VS Code](#vs-code)
 - [Sharing one model](#sharing-one-model)
 - [Keeping it running](#keeping-it-running)
+- [Docker](#docker)
 - [API overview](#api-overview)
 - [Settings](#settings)
 - [Code map](#code-map)
@@ -375,6 +376,51 @@ watchdog: it runs `$AI_ENGINE server` and restarts it after a crash or a clean s
 export AI_ENGINE="$HOME/Code/ai/run.sh"
 scripts/server/jarvis.sh
 ```
+
+## Docker
+
+Instead of `run.sh install` and `ai service`, the server can run in a container. It is the same
+`ai server` (web UI, pairing, relay, fallback, idle unload), with `restart: unless-stopped` in
+place of the service. Two images, from `docker/Dockerfile`:
+
+| Image | For | Has |
+|-------|-----|-----|
+| `relay` (`docker/compose.relay.yml`) | A machine without a GPU | No model engines: agents and tools run here, inference and embeddings go to `JARVIS_RELAY_URL` |
+| `gpu` (`docker/compose.gpu.yml`) | The Brain Server (NVIDIA GPU) | llama.cpp with CUDA (GGUF), embeddings on CUDA torch, transformers, Gemini and, unless `JARVIS_WITH_IMAGES=0`, stable-diffusion.cpp with CUDA (`ai image`) |
+
+```bash
+cp docker/env.example docker/.env      # JARVIS_UID, JARVIS_GID, JARVIS_HOME (and JARVIS_RELAY_URL for relay)
+docker compose -f docker/compose.relay.yml up -d --build
+docker compose -f docker/compose.relay.yml logs -f
+docker compose -f docker/compose.relay.yml exec jarvis ai server totp-setup   # any other ai command
+docker compose -f docker/compose.relay.yml down
+```
+
+How it fits the host:
+
+- **It runs as you** (`JARVIS_UID`/`JARVIS_GID`), so what it writes stays yours.
+- **Your home folder is mounted at the same path** (`JARVIS_HOME`), so the AI folder (`~/Ai`, or
+  `JARVIS_AI_DIR`), the Hugging Face cache with the models, the files agents work on and every
+  path in `config.json` and the model configs are the same as with a host install. A host install
+  and the container can share one AI folder, but only one of them may run at a time.
+- **The host's network** (`network_mode: host`): `SERVER_HOST`/`SERVER_PORT` in `config.json`
+  apply as they are, clients keep their own address (trusted networks, pairing) and the local CLI
+  token on 127.0.0.1 keeps working: an `ai` on the host uses the server in the container.
+- **Health**: Docker marks the container healthy when `/api/health` answers on `SERVER_PORT`.
+- **Updating**: pull the repo, then `up -d --build` again. Settings, sessions, memory and pairing
+  live in the AI folder, outside the image.
+
+The `gpu` image needs the NVIDIA Container Toolkit on the host (Arch: `nvidia-container-toolkit`,
+Debian/Ubuntu: NVIDIA's apt repository), then `sudo nvidia-ctk runtime configure --runtime=docker`
+and a Docker restart. Check it with
+`docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi`. Its build arguments:
+`JARVIS_CUDA_ARCHITECTURES` (the GPU's `compute_cap` without the dot, default `89`) for
+stable-diffusion.cpp, and in the Dockerfile `CUDA_VERSION`, `LLAMA_CPP_INDEX` and `TORCH_INDEX`.
+The CUDA 12.6 image runs with any driver from the 560 series on.
+
+Before starting the container, stop the host service (`ai service disable`) or move one of them to
+another port: both would want `SERVER_PORT`. Docker installed as a snap cannot read hidden folders
+in your home: keep `docker/.env` in the repo, as above.
 
 ## API overview
 
