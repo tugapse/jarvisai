@@ -3,8 +3,14 @@
 JARVIS shows its interface (CLI help, messages, the agent chat) in the user's language. The
 texts live in catalogs, one per source file and language, and the code looks them up by key.
 `ai localize` keeps those catalogs and the code in step: it finds the user-facing strings,
-translates them and puts the lookups in the code. It isn't tied to JARVIS: any project can use it
-through a profile.
+translates them and puts the lookups in the code.
+
+> **Built for JARVIS first.** `ai localize` was made for the JARVIS CLI and server (Python) and
+> its web client, jarvis-web (Angular): its scanners, prompts and checks are tuned on that code.
+> Other projects can use it through a profile — it has been run on a Rust CLI (git-repo-rs) and
+> an Angular editor (omega-editor) — but expect less of it there: more strings to review by hand,
+> more hand fixes after inject, and a lookup runtime the project has to write itself. See
+> [Using it in another project](#using-it-in-another-project).
 
 ## Which language is shown
 
@@ -135,6 +141,72 @@ projects); the shipped ones are in `assets/templates/user/task/localize/`.
 
 Set `JARVIS_LOCALIZE_DEBUG=1` to keep each model call in `~/Ai/logs/localize/`.
 
+## Using it in another project
+
+The tool finds the texts, keeps the catalogs, translates them and edits the code. It does not
+ship anything that runs inside the other program. Before a first `extract`, the project needs:
+
+1. **A lookup at run time.** A function from a full key (`namespace.group.name`) to the text in
+   the current language, falling back to `en-EN` and then to the key itself, which fills `{name}`
+   placeholders and reads `{{` / `}}` as braces. When the catalogs are read as they are, the
+   `.lang` rules are short: `@[key]` starts an entry, the lines after it are the value without
+   its first and last blank lines, a line starting with `//` is a comment.
+2. **A way for the catalogs to reach the program.** git-repo-rs embeds them at build time
+   (`build.rs` writes `include_str!` entries, `src/i18n.rs` parses them). omega-editor turns them
+   into one JSON file per language at build time (`assets/locales/<lang>.json`) plus the English
+   built into the bundle, so a missing file still shows words. jarvis-web asks its server
+   (`GET /api/v1/locale`).
+3. **Texts loaded before they are read.** A web app loads them before it starts (before
+   `bootstrapApplication`), and no lookup may run at module level (top-level constants): inject
+   leaves those for a hand fix.
+4. **A language choice.** For a CLI: an environment variable, then the system language. For a web
+   app: the choice stored in the browser, then the browser's languages, then a default — and a
+   visible picker (a header select that stores the choice and reloads the page).
+5. **A per-file helper.** Each file gets a short function bound to its namespace, so a lookup
+   reads `tr('button.save')`. Its code, its import and the lookup syntax go in the profile
+   (`helper`, `accessor`). Choose a name the code does not use already: omega-editor uses `tr`,
+   because `t` is time and interpolation in its 3D code.
+6. **A profile** (`.agents/locale.json`): sources and excludes (generated files, the runtime,
+   tests, API models), catalog folder and `namespace_rules`, `rules.extract` for the model (what
+   is and is not shown to the user in *this* project), `skip_calls` (logging, storage, DOM and
+   HTTP calls), `skip_patterns` for project-specific junk, a `glossary`, `language_notes` and
+   `avoid` words, and `checks.inject`, the build that must keep passing. The check runs with the
+   environment `ai localize` was started in: start it with the right toolchain on `PATH` (for
+   example after `nvm use 22`).
+
+The lookup an Angular project needs to offer, as omega-editor writes it (`src/i18n/i18n.ts`):
+
+```ts
+export function scoped(namespace: string): (key: string, params?: Record<string, unknown>) => string;
+export async function loadLocale(urlOf: (path: string) => string): Promise<void>;  // before bootstrap
+export function chooseLocale(lang: string): void;   // store the choice, reload the page
+```
+
+and the parts of its profile that differ from jarvis-web's:
+
+```json
+{
+  "catalog": {"dir": "locales", "namespace_rules": [["/components/", "/"], ["\\.(component|service)$", ""],
+                                                     ["([^/]+)/\\1$", "\\1"], ["-", "_"]]},
+  "accessor": {"plain": "tr('{key}')", "with_args": "tr('{key}', { {args} })", "arg": "{name}: {expr}"},
+  "helper": {"detect": "= scoped(", "import": "import { scoped } from '{rel:src/i18n/i18n}';",
+             "code": "const tr = scoped('{namespace}');"},
+  "templates": {"ext": ["html"], "member": "protected readonly tr = tr;"},
+  "rules": {"skip_patterns": ["(?:float|int|vec\\d?|mat\\d?)\\s+\\w+\\s*\\(.*\\)"]}
+}
+```
+
+Then the work goes in rounds: `extract` → read the source catalogs and `check`, and `ignore` what
+is not for the user → `translate` → `inject` → build, test and look at the app. Things to expect
+by hand in a new project:
+
+- strings that are data, not text: folder names the program creates, enum values, entity and
+  class names, file names, colours and code written into new files;
+- lookups in module-level constants, which inject leaves where they are;
+- plurals built in code (`item${n > 1 ? 's' : ''}`), which reach the catalog as a placeholder
+  (`item{s}`) and may need a hand-written translation;
+- a text cut in pieces by inline markup (`Type <b>{name}</b> to confirm`).
+
 ## Other languages
 
 Python files are read through their syntax tree. C-like sources (Rust, TypeScript/JavaScript, C#,
@@ -198,7 +270,13 @@ rename the variable, extract and inject again.
 A text or attribute the model left out that reads exactly like one it picked gets the same key.
 A template has no helper of its own: injecting it adds the helper to its companion code file
 (`x.component.html` → `x.component.ts`) and `templates.member` to the component class, and the
-two files share one catalog. The jarvis-web profile:
+two files share one catalog.
+
+An inline template (`template: \`...\`` in a `.ts` file of a profile with `templates`) is scanned
+as a template too, and its lookups take the template's form; the member goes in the file's own
+class. One built with `${}` is code, left to the C-like scanner. A bare template text (`Cancel`)
+is only replaced inside the template, never where the same letters appear in the code
+(`onCancel()`). The jarvis-web profile:
 
 ```json
 {

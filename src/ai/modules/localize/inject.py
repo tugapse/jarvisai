@@ -26,6 +26,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from ai.modules.localize.extract import Item
 from ai.modules.localize.profile import LocaleProfile
+from ai.modules.localize.clike_literals import JS_LIKE
 
 
 @dataclass
@@ -85,8 +86,23 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     ext = ext or ("py" if python else "")
     if ext in ("html", "htm"):
         return _by_position(profile, code, items, ext)
+    items = list(items)
+    template_only: Set[str] = set()
+    if profile.template_ext and ext in JS_LIKE:
+        from ai.modules.localize.extract import inline_templates
+        spans = inline_templates(code)
+        if spans:
+            # Angular inline templates first, by position; a bare template text (no quotes) is never
+            # looked for in the rest of the file, where it could be part of a name (Cancel, onCancel)
+            inline = _by_position(profile, code, items, ext, spans)
+            result.code = inline.code
+            template_only = {i.key for i in items if i.source[:1] not in "'\"`"}
+            result.leftovers = [i for i in inline.leftovers if i.key in template_only]
+            result.applied = [k for k in inline.applied if k in template_only]
     # longest first: a short literal may be part of a longer one
     for item in sorted(items, key=lambda i: len(i.source), reverse=True):
+        if item.key in template_only:
+            continue
         count = result.code.count(item.source)
         if count == 1 or (count > 1 and ext and _all_literals(profile, result.code, item.source, count, ext)):
             result.code = result.code.replace(item.source, lookup_expression(profile, item))
@@ -98,14 +114,18 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     return result
 
 
-def _by_position(profile: LocaleProfile, code: str, items: Iterable[Item], ext: str) -> InjectResult:
+def _by_position(profile: LocaleProfile, code: str, items: Iterable[Item], ext: str,
+                 within: Optional[List[Tuple[int, int]]] = None) -> InjectResult:
     """Templates: the scanner gives each text's offset, so every literal with an item's source is
-    replaced where it is (the same text gets the same key), and nothing else in the file is touched."""
+    replaced where it is (the same text gets the same key), and nothing else in the file is touched.
+    ``within``: only the literals inside these spans (the inline templates of a TS file)."""
     from ai.modules.localize.extract import index_literals
     result = InjectResult(code=code)
     by_source = {source: item for item in items for source in [item.source] + list(item.also)}
     spans = []
     for literal in index_literals(profile, code, ext) or []:
+        if within is not None and not any(a <= literal.start < b for a, b in within):
+            continue
         item = by_source.get(literal.source)
         if item is not None and literal.start >= 0:
             spans.append((literal.start, literal.start + len(literal.source), item, literal.wrap))
@@ -297,9 +317,9 @@ _TOP_DECL_RE = re.compile(r"^(export\s+)?(const|let|var)\s")
 
 def module_level_spans(code: str) -> List[Tuple[int, int]]:
     """
-    TS/JS: the spans of top-level ``const``/``let``/``var`` statements with no function in them.
-    They run when the module is imported, before the texts are loaded, so a lookup there would
-    always give the built-in language.
+    TS/JS: the spans of the parts of top-level ``const``/``let``/``var`` statements that run when
+    the module is imported (function bodies inside them are left out: they run later). A lookup
+    there would run before the texts are loaded, and always give the built-in language.
     """
     spans, offset = [], 0
     lines = code.splitlines(keepends=True)
@@ -318,15 +338,79 @@ def module_level_spans(code: str) -> List[Tuple[int, int]]:
             j += 1
             if depth <= 0 and (text.rstrip().endswith(";") or j >= len(lines) or not lines[j].startswith((" ", "\t", ")", "]", "}"))):
                 break
-        statement = code[start:end]
-        if "=>" not in statement and not re.search(r"\bfunction\b", statement):
-            spans.append((start, end))
+        cursor = start
+        for lazy_start, lazy_end in _function_bodies(code[start:end]):
+            if start + lazy_start > cursor:
+                spans.append((cursor, start + lazy_start))
+            cursor = max(cursor, start + lazy_end)
+        if cursor < end:
+            spans.append((cursor, end))
         offset, i = end, j
     return spans
 
 
+def _function_bodies(statement: str) -> List[Tuple[int, int]]:
+    """The function bodies in a JS/TS statement, in order, outermost only: an arrow's body (a
+    block, or an expression up to the next comma or closing bracket), and a ``{`` block right
+    after ``)`` or ``): Type`` (``function f() {``, a method ``label() {``)."""
+    from ai.modules.localize.clike_literals import tokenize
+    tokens = tokenize(statement, "ts")
+    bodies: List[Tuple[int, int]] = []
+
+    def matching(k: int) -> int:
+        depth = 0
+        for m in range(k, len(tokens)):
+            depth += (tokens[m].kind == "open") - (tokens[m].kind == "close")
+            if depth == 0:
+                return m
+        return len(tokens) - 1
+
+    k = 0
+    while k < len(tokens):
+        tok = tokens[k]
+        arrow = tok.text == ">" and k and tokens[k - 1].text == "=" and tokens[k - 1].end == tok.start
+        block = tok.kind == "open" and tok.text == "{" and _after_parameters(tokens, k)
+        if arrow and k + 1 < len(tokens):
+            first = k + 1
+            if tokens[first].kind == "open" and tokens[first].text == "{":
+                last = matching(first)
+            else:                                      # expression body: to a comma or a close
+                depth, last = 0, first
+                for m in range(first, len(tokens)):
+                    if tokens[m].kind == "open":
+                        depth += 1
+                    elif tokens[m].kind == "close":
+                        if depth == 0:
+                            break
+                        depth -= 1
+                    elif depth == 0 and (tokens[m].kind == "comma" or tokens[m].text == ";"):
+                        break
+                    last = m
+            bodies.append((tokens[first].start, tokens[last].end))
+            k = last + 1
+            continue
+        if block:
+            last = matching(k)
+            bodies.append((tok.start, tokens[last].end))
+            k = last + 1
+            continue
+        k += 1
+    return bodies
+
+
+def _after_parameters(tokens, k: int) -> bool:
+    """Token k (a ``{``) follows a parameter list: ``)`` or ``): Type``."""
+    m = k - 1
+    while m >= 0 and tokens[m].kind in ("word", "other") and tokens[m].text not in (")", ":", "=", ";"):
+        m -= 1                                         # a return type: Promise<string>, x is Y
+    if m >= 0 and tokens[m].text == ":":
+        m -= 1
+    return m >= 0 and tokens[m].kind == "close" and tokens[m].text == ")"
+
+
 def module_level_items(code: str, items: Iterable[Item]) -> List[Item]:
-    """The items whose literal sits (somewhere) in a top-level statement: see module_level_spans."""
+    """The items whose literal sits (somewhere) where a top-level statement runs on import: see
+    module_level_spans."""
     spans = module_level_spans(code)
     out = []
     for item in items:

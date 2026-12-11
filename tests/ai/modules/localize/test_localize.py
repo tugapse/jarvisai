@@ -208,6 +208,8 @@ def test_apply_edits_needs_unique_old():
     ("Usage: %(prog)s", "Uso:", False),
     ("Two\nlines", "Duas linhas", False),
     ("Text", "", False),
+    ("Updated {n} item{s}.", "{n} item{s} atualizado{s}.", True),    # a named field twice
+    ("{} of {}", "{} de {} {}", False),                               # positional: the count stays
 ])
 def test_check_translation(source, translation, ok):
     assert (check_translation("a.b", source, translation) is None) == ok

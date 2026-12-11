@@ -115,3 +115,24 @@ def test_compared_strings_are_values():
     ts = ("if (event.key === 'Enter' && 'Escape' !== k) {}\nswitch (s) { case 'idle': x = 'Shown text'; }\n"
           "const f = () => 'Arrow text';\nif (a == \"Loose\") {}\n")
     assert _texts(cl.index(ts, "ts")) == ["Shown text", "Arrow text"]
+
+
+def test_skip_calls_through_optional_calls_and_generics():
+    code = ("el.closest?.('input, select'); document.querySelector<HTMLInputElement>('.search input');\n"
+            "pick<Map<string, A>, B>('not this'); if (a < b) show('Keep me'); x = y > (say('Also kept'));\n")
+    texts = [lit.template for lit in cl.index(code, "ts", ["closest", "querySelector", "pick"])]
+    assert texts == ["Keep me", "Also kept"]
+
+
+def test_css_values_and_snippets_are_not_candidates():
+    code = ("a('rgba(45, 226, 255, 0.9)'); b('#ffcc00'); c('translateX(10px) rotate(3deg)'.trim());\n"
+            "d('pow(${1:x}, ${2:y})'); e('url(data:x)'); f('Move it (slowly).');\n")
+    texts = [lit.template for lit in pl.candidates(cl.index(code, "ts"))]
+    assert texts == ["Move it (slowly)."]
+
+
+def test_regex_literals_hide_their_quotes():
+    code = ("if (/[\\\\/<>:\"|?*]/.test(n)) return 'Names cannot contain these';\n"
+            "const half = total / 2; const r = a / b / c; x = s.replace(/'/g, \"Quote's here\");\n")
+    texts = [lit.template for lit in cl.index(code, "ts")]
+    assert texts == ["Names cannot contain these", "Quote's here"]

@@ -57,8 +57,36 @@ def index_literals(profile, code: str, ext: str) -> Optional[List[pl.Literal]]:
         calls = [cl.FormatCall(names=list(c.get("names") or []), arg=int(c.get("arg", 0)),
                                wrap=str(c.get("wrap") or cl.FormatCall.wrap), style=str(c.get("style") or "rust"))
                  for c in profile.format_calls]
-        return cl.index(code, ext, skip, calls)
+        literals = cl.index(code, ext, skip, calls)
+        spans = inline_templates(code) if profile.template_ext and ext in cl.JS_LIKE else []
+        if not spans:
+            return literals
+        # Angular inline templates (template: `...`): their texts come from the template scanner
+        inside = [lit for lit in literals if any(a - 1 <= lit.start < b + 1 for a, b in spans)]
+        literals = [lit for lit in literals if lit not in inside]
+        for a, b in spans:
+            for lit in hl.index(code[a:b], skip, profile.template_attributes or None):
+                lit.start += a
+                lit.line += code.count("\n", 0, a)
+                literals.append(lit)
+        return sorted(literals, key=lambda lit: lit.start)
     return None
+
+
+_INLINE_TEMPLATE_RE = re.compile(r"\btemplate\s*:\s*`")
+
+
+def inline_templates(code: str) -> List[Tuple[int, int]]:
+    """TS/JS: the bodies (start, end offsets) of Angular inline templates, ``template: `...` ``.
+    One with ``${}`` in it is code that builds the template, not a template: left out."""
+    from ai.modules.localize import clike_literals as cl
+    spans = []
+    for m in _INLINE_TEMPLATE_RE.finditer(code):
+        end = cl._quoted_end(code, m.end() - 1, "`")
+        body = code[m.end():end - 1]
+        if end <= len(code) and code[end - 1:end] == "`" and "${" not in body and "\\`" not in body:
+            spans.append((m.end(), end - 1))
+    return spans
 
 
 def _docstring_nodes(tree: ast.AST) -> set:

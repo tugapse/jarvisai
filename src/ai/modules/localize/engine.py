@@ -529,8 +529,10 @@ class LocalizeEngine:
         else:
             items_to_apply = items
 
-        if self.profile.is_template(rel):
-            shadow = inj.template_shadows(self.profile, code)
+        inline = ex.inline_templates(code) if self.profile.template_ext and ext in JS_LIKE else []
+        if self.profile.is_template(rel) or inline:
+            shadow = inj.template_shadows(self.profile, code if not inline else
+                                          "\n".join(code[a:b] for a, b in inline))
             if shadow:
                 entry.update(status="error", error=f"the template declares '{shadow}', which hides the lookup "
                                                      f"'{shadow}(...)' there: rename it, extract and inject again")
@@ -552,6 +554,8 @@ class LocalizeEngine:
                 self.profile, companion_code, self.profile.namespace(companion), rel=companion))
         elif new_code != code:
             new_code = inj.insert_helper(self.profile, new_code, namespace, rel=rel)
+            if any(inj.used_keys(self.profile, new_code[a:b]) for a, b in ex.inline_templates(new_code)):
+                new_code = inj.add_member(self.profile, new_code)    # its inline template calls the helper
         error = inj.check_code(self.profile, new_code, rel, keys, original=code)
         if error:
             entry.update(status="error", error=error)

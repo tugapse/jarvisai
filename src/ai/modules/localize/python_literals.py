@@ -267,6 +267,11 @@ _USAGE_RE = re.compile(r"%\(\w+\)[sd]|\[[^\]]*\]")
 _REGEX_RE = re.compile(r"\\[sbdwSBDW]|\[\^|\(\?[:=!<P]")
 
 
+_CSS_VALUE_RE = re.compile(
+    r"#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|url|calc|var|(?:linear|radial|conic)-gradient|"
+    r"translate(?:[XYZ]|3d)?|rotate[XYZ]?|scale(?:[XYZ]|3d)?|matrix(?:3d)?|cubic-bezier)\(.*\)", re.S)
+
+
 def looks_like_text(literal: Literal) -> bool:
     """Words a person reads: a space between words, or a sentence end. Not identifiers or flags."""
     text = literal.template.replace("\0", " ").strip()
@@ -274,6 +279,8 @@ def looks_like_text(literal: Literal) -> bool:
         return False
     if _REGEX_RE.search(text) or "%(prog)s" in text:
         return False       # regular expressions; argparse usage lines
+    if _CSS_VALUE_RE.fullmatch(text) or "${" in text:
+        return False       # colours and CSS functions; editor snippets ('pow(${1:x})')
     if _LABEL_RE.fullmatch(text):
         return True        # a one-word label, e.g. Deleted, Cancelled.
     if " " not in text and re.fullmatch(r"[\w.:/\\-]+", literal.template.replace("\0", "x")):

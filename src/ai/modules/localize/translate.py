@@ -39,8 +39,13 @@ def check_translation(key: str, source: str, translation: Any,
     if problem:
         return problem
     src_fields, tr_fields = field_names(source), field_names(translation)
-    if src_fields is not None and Counter(src_fields) != Counter(tr_fields or []):
-        return f"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}"
+    if src_fields is not None:
+        tr_fields = tr_fields or []
+        named = all(f and not f.isdigit() for f in src_fields + tr_fields)
+        # a named field may appear twice in a language that needs it so (plural endings); `{}` and
+        # `{0}` are filled by position, so their count must stay
+        if (set(src_fields) != set(tr_fields)) if named else (Counter(src_fields) != Counter(tr_fields)):
+            return f"placeholders differ: {src_fields} -> {tr_fields}"
     if Counter(_TOKENS_RE.findall(source)) != Counter(_TOKENS_RE.findall(translation)):
         return "formatting tokens differ"
     problem = avoided(translation, avoid)

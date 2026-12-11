@@ -215,3 +215,61 @@ def test_helper_after_a_multiline_import_without_trailing_comma(tmp_path):
     out = inj.insert_helper(profile, code, "x", rel="components/x.ts")
     assert out.index("} from '@angular/core';") < out.index("import { C }") < out.index("import { scoped }") \
         < out.index("const t = scoped('x');") < out.index("@Component")
+
+
+INLINE = """import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-dialog',
+  template: `
+    <h3>Delete {{ name() }}?</h3>
+    <button title="Close (Esc)" (click)="onCancel()">Cancel</button>
+    <span>{{ busy() ? 'Deleting…' : 'Delete project' }}</span>
+  `,
+  styles: `.a { color: red; }`,
+})
+export class Dialog {
+  label = 'Cancel';
+  onCancel(): void {}
+}
+"""
+
+
+def test_inline_template_end_to_end(tmp_path):
+    folder = tmp_path / "src" / "components"
+    folder.mkdir(parents=True)
+    (tmp_path / "src" / "i18n").mkdir()
+    (tmp_path / "src" / "i18n" / "i18n.ts").write_text("export function scoped() {}\n", encoding="utf-8")
+    ts = folder / "dialog.ts"
+    ts.write_text(INLINE, encoding="utf-8")
+    profile = _profile(tmp_path, exclude=["i18n/*"])
+    literals = [lit for lit in __import__("ai.modules.localize.extract", fromlist=["x"]).index_literals(
+        profile, INLINE, "ts") if lit.markup]
+    assert [lit.source for lit in literals] == ["Delete {{ name() }}?", 'title="Close (Esc)"', "Cancel"]
+    assert all(INLINE[lit.start:lit.start + len(lit.source)] == lit.source for lit in literals)
+    engine = LocalizeEngine(profile, llm_call=_PickAll())
+    engine.run("extract")
+    engine.run("inject")
+    code = ts.read_text(encoding="utf-8")
+    assert "<h3>{{ t('s.s1', { name: name() }) }}</h3>" in code
+    assert "[title]=\"t('s.s2')\"" in code and ">{{ t('s.s3') }}</button>" in code
+    assert "busy() ? t('s.s4') : t('s.s5')" in code
+    # the bare template text "Cancel" is not looked for in the code: names stay, literals have their own key
+    assert '(click)="onCancel()"' in code and "onCancel(): void {}" in code and "label = t('s.s" in code
+    assert "const t = scoped('dialog');" in code and "  protected readonly t = t;\n" in code
+    assert engine.status("inject", "components/dialog.ts") == "ok"
+
+
+def test_inline_template_built_with_interpolation_is_code():
+    from ai.modules.localize.extract import inline_templates
+    assert inline_templates("x = { template: `<p>${title}</p>` };") == []
+    assert inline_templates("x = { template: `<p>Hi</p>` };") == [(17, 26)]
+
+
+def test_module_level_constants_with_functions_inside():
+    code = ("export const PRIMITIVES = [\n  { name: 'Cube shape', make: () => new Cube('Inside arrow') },\n"
+            "  { label() { return 'Method text'; }, f: function () { return 'Function text'; } },\n];\n"
+            "export const make = (): string => 'Lazy text here';\nconst g = async () => { return 'Block text'; };\n")
+    items = [Item(key=f"a.k{n}", text=t, source=f"'{t}'") for n, t in enumerate(
+        ["Cube shape", "Inside arrow", "Method text", "Function text", "Lazy text here", "Block text"])]
+    assert [i.text for i in inj.module_level_items(code, items)] == ["Cube shape"]

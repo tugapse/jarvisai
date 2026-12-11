@@ -205,6 +205,12 @@ def tokenize(code: str, ext: str) -> List[_Token]:
             tokens.append(_Token("str", i, j + 1, code[i + 2:j].replace('""', '"')))
             i = j + 1
             continue
+        if js and ch == "/" and _regex_may_start(tokens):
+            end = _regex_end(code, i)
+            if end > 0:                                # /["|?*]/.test(n): its quotes are no strings
+                tokens.append(_Token("other", i, end, code[i:end]))
+                i = end
+                continue
         if js and ch == "`":
             end, template, exprs, specs = _interpolated(code, i, "${", "`")
             tokens.append(_Token("str", i, end, template, exprs, specs))
@@ -240,6 +246,47 @@ def tokenize(code: str, ext: str) -> List[_Token]:
             tokens.append(_Token("other", i, i + 1, ch))
         i += 1
     return tokens
+
+
+_VALUE_WORDS_BEFORE_REGEX = {"return", "typeof", "case", "do", "else", "in", "of", "new", "delete",
+                             "void", "throw", "yield", "await", "instanceof"}
+
+
+def _regex_may_start(tokens: List[_Token]) -> bool:
+    """JS/TS: a ``/`` here starts a regular expression, not a division (no value before it)."""
+    if not tokens:
+        return True
+    prev = tokens[-1]
+    if prev.kind in ("str", "close"):
+        return False
+    if prev.kind == "word":
+        return prev.text in _VALUE_WORDS_BEFORE_REGEX
+    if prev.kind == "other" and (prev.text.isalnum() or prev.text in "_$"):
+        return False                                   # a digit: 10 / 2
+    return True
+
+
+def _regex_end(code: str, i: int) -> int:
+    """Index just after the regular expression literal at i (with its flags), or -1."""
+    j, in_class = i + 1, False
+    while j < len(code):
+        ch = code[j]
+        if ch == "\\":
+            j += 2
+            continue
+        if ch == "\n":
+            return -1
+        if ch == "[":
+            in_class = True
+        elif ch == "]":
+            in_class = False
+        elif ch == "/" and not in_class:
+            j += 1
+            while j < len(code) and code[j].isalpha():
+                j += 1
+            return j if j > i + 2 else -1
+        j += 1
+    return -1
 
 
 def _decode_raw(body: str) -> str:
@@ -321,7 +368,7 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
         tok = tokens[i]
         if tok.kind == "open":
             prev = tokens[i - 1] if i else None
-            name = prev.text if prev is not None and prev.kind == "word" and tok.text == "(" else ""
+            name = _call_name(tokens, i) if tok.text == "(" else ""
             if prev is not None and prev.kind == "other" and prev.text == "!" and i >= 2 and tokens[i - 2].kind == "word":
                 name = tokens[i - 2].text + "!"
             inherited = bool(stack and stack[-1]["skip"])
@@ -360,6 +407,29 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
                                usage=usage, start=tok.start))
         i += 1
     return out
+
+
+def _call_name(tokens: List[_Token], i: int) -> str:
+    """The name of the call whose ``(`` is token i: ``f(``, also ``el.closest?.(`` and
+    ``querySelector<HTMLInputElement>(``; "" when it is no call."""
+    j = i - 1
+    if j >= 1 and _is(tokens[j], ".") and _is(tokens[j - 1], "?"):
+        j -= 2                                       # optional call: a?.(
+    elif j >= 0 and _is(tokens[j], ">"):
+        depth = 0
+        while j >= 0:                                # generic type arguments: f<A<B>, C>(
+            tok = tokens[j]
+            if _is(tok, ">"):
+                depth += 1
+            elif _is(tok, "<"):
+                depth -= 1
+                if depth == 0:
+                    break
+            elif tok.kind not in ("word", "comma", "other") or _is(tok, ";"):
+                return ""
+            j -= 1
+        j -= 1
+    return tokens[j].text if j >= 0 and tokens[j].kind == "word" else ""
 
 
 def _is(tok: _Token, text: str) -> bool:
