@@ -16,6 +16,7 @@ DESCRIPTION = (_t("help.localization_steps") + "\n")
 DEFAULTS = {
     "localize_action": None, "localize_status": False, "loc_ignore_file": None, "loc_ignore_keys": [], "loc_revert_file": None, "loc_revert_keys": [], "loc_files": None, "loc_max": 0, "loc_mode": "changed",
     "loc_force": False, "loc_reset": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
+    "loc_out": None, "loc_single": False, "loc_nested": False, "loc_fallback": False,
 }
 
 LEGACY = {}
@@ -46,6 +47,15 @@ def register(subparsers, parent):
     revert.add_argument("loc_revert_file", metavar="FILE", help=_t("help.ignore_file_description"))
     revert.add_argument("loc_revert_keys", nargs="+", metavar="KEY")
     revert.set_defaults(localize_status=True)
+
+    export = add_command(actions, "export", _t("help.export_command"), usage="%(prog)s [OPTIONS]")
+    export.add_argument("--out", dest="loc_out", metavar="PATH", help=_t("help.export_out_description"))
+    export.add_argument("--to", dest="loc_to", metavar="LANGS", help=_t("help.export_languages_description"))
+    export.add_argument("--single", dest="loc_single", action="store_true", help=_t("help.export_single_description"))
+    export.add_argument("--nested", dest="loc_nested", action="store_true", help=_t("help.export_nested_description"))
+    export.add_argument("--fallback", dest="loc_fallback", action="store_true",
+                        help=_t("help.export_fallback_description"))
+    export.set_defaults(localize_status=True)
 
     def common(command, files_help="Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)"):
         command.add_argument("--model", "-md", type=str, help=_t("help.model_config_description"))
@@ -95,12 +105,12 @@ def _engine(llm=None, on_progress=None):
 
 
 def status_command(prog, args, directory_manager) -> None:
-    """``status``, ``check``, ``ignore`` and ``revert``: no model needed."""
+    """``status``, ``check``, ``ignore``, ``revert`` and ``export``: no model needed."""
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
     action = getattr(args, "localize_action", None)
-    if action not in ("status", "ignore", "check", "revert"):
+    if action not in ("status", "ignore", "check", "revert", "export"):
         return
     try:
         engine = _engine()
@@ -113,6 +123,12 @@ def status_command(prog, args, directory_manager) -> None:
             problems = report["failed"] or report["suspicious"] or any(
                 info["mismatched"] or info["orphans"] for info in report["languages"].values())
             sys.exit(2 if problems else 0)
+        if action == "export":
+            languages = [x.strip() for x in (args.loc_to or "").split(",") if x.strip()] or None
+            result = engine.export(args.loc_out, languages, single=args.loc_single, nested=args.loc_nested,
+                                   fallback=args.loc_fallback)
+            func.out(render_export(result))
+            sys.exit(0)
         if action == "revert":
             result = engine.revert(args.loc_revert_file, args.loc_revert_keys)
             if result["reverted"]:
@@ -138,6 +154,19 @@ def render_summary(summary) -> str:
         lines.append(f"  {step:<9} {parts}")
     for lang, info in summary["languages"].items():
         lines.append(("  " + _t("status.language_summary", lang=lang, info=info['translated'], info1=info['missing'])))
+    return "\n".join(lines)
+
+
+def render_export(result) -> str:
+    lines = [_t("status.export_written", files=", ".join(result["files"]))]
+    for lang, info in result["languages"].items():
+        line = "  " + _t("status.export_language", lang=lang, keys=info["keys"])
+        if info["missing"]:
+            key = "status.export_missing_filled" if result["fallback"] else "status.export_missing_left_out"
+            line += _t(key, count=info["missing"])
+        if info["orphans"]:
+            line += _t("status.export_orphans_left_out", count=info["orphans"])
+        lines.append(line)
     return "\n".join(lines)
 
 

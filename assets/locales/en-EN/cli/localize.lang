@@ -141,3 +141,36 @@ Nothing to do.
 
 @[help.files_help]
 Forgotten (no longer in the profile): {report}
+
+@[help.export_command]
+Write the catalogs as JSON, one file per language or one with them all
+
+@[help.export_out_description]
+Folder for the files, or a .json file with --single (default .agents/locale/export)
+
+@[help.export_languages_description]
+Only these languages, comma separated (default: every language with catalogs)
+
+@[help.export_single_description]
+One file with every language: {"en-EN": {...}, "pt-PT": {...}}
+
+@[help.export_nested_description]
+Keys nested by their dots ({"cli": {"memory": {...}}}) instead of flat full keys
+
+@[help.export_fallback_description]
+Fill keys missing in a language with the source text
+
+@[status.export_written]
+Written: {files}
+
+@[status.export_language]
+{lang}: {keys} keys
+
+@[status.export_missing_filled]
+, {count} missing filled with the source text
+
+@[status.export_missing_left_out]
+, {count} missing left out (--fallback fills them)
+
+@[status.export_orphans_left_out]
+, {count} with no source text left out

@@ -80,9 +80,27 @@ from the project), which may run without the project on the path.
 | `ai localize revert FILE KEY...` | Puts the literal back for keys already in the code that must not be translated (protocol tokens, text a model reads, values the code compares), then ignores them. `check` lists such lookups | no |
 | `ai localize inject` | Replaces the strings in the code with lookups (`--dry-run --diff` to look first) | only for leftovers |
 | `ai localize translate --to pt-PT` | Translates the keys missing in a language | yes |
+| `ai localize export` | Writes the catalogs as JSON: one file per language, or one with them all (`--single`) | no |
 
 Common options: `--mode missing|changed|all` (default `changed`), `--files cli/memory.py,cli/*`,
 `--max N`, `--model`. `extract --reset` redoes a file from scratch.
+
+`export` writes `.agents/locale/export/<lang>.json` by default, each a flat object from full key
+to text (`{"cli.memory.help.list": "List the memories"}`), in the source catalog's order:
+
+```bash
+ai localize export --out public/i18n                    # public/i18n/en-EN.json, pt-PT.json, ...
+ai localize export --out i18n.json --single             # {"en-EN": {...}, "pt-PT": {...}}
+ai localize export --out public/i18n --nested           # {"cli": {"memory": {"help": {...}}}}
+ai localize export --to pt-PT --fallback                # missing keys take the en-EN text
+```
+
+`--to` picks languages (default: the source, the profile's `languages` and any other language
+folder). Without `--fallback` a key missing in a language is left out, so the program's own
+fallback applies; a key the source no longer has is always left out. Values keep `{name}`
+placeholders and `{{` / `}}` braces: the program fills them (i18next reads `{{name}}`, so set its
+`interpolation.prefix`/`suffix` to `{`/`}`). `--nested` refuses a catalog where a key is also the
+start of another (`a.b` and `a.b.c`).
 
 How it works:
 
@@ -156,6 +174,8 @@ ship anything that runs inside the other program. Before a first `extract`, the 
    into one JSON file per language at build time (`assets/locales/<lang>.json`) plus the English
    built into the bundle, so a missing file still shows words. jarvis-web asks its server
    (`GET /api/v1/locale`).
+   The simplest way is `ai localize export --out <assets folder>`, run after each `translate`:
+   the program then needs only a JSON reader (or an i18n library that takes JSON).
 3. **Texts loaded before they are read.** A web app loads them before it starts (before
    `bootstrapApplication`), and no lookup may run at module level (top-level constants): inject
    leaves those for a hand fix.

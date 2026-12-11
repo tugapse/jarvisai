@@ -859,6 +859,34 @@ class LocalizeEngine:
         return {"files": len(files), "steps": counts, "keys": total, "catalogs": len(catalogs),
                 "languages": languages, "source_lang": self.profile.source_lang}
 
+    # ------------------------------------------------------------------ export
+    def export(self, out: Optional[str] = None, languages: Optional[Iterable[str]] = None, single: bool = False,
+               nested: bool = False, fallback: bool = False) -> Dict[str, Any]:
+        """
+        The catalogs as JSON (see export.py). ``out``: relative to the project unless absolute;
+        default .agents/locale/export. ``languages``: default the source language, the profile's
+        languages and any other language folder in the catalog folder.
+        """
+        from ai.modules.localize import export as xp
+        root = os.path.join(self.profile.project, self.profile.catalog_dir)
+        source = self.profile.source_lang
+        if languages:
+            chosen = list(dict.fromkeys(languages))
+            unknown = [lang for lang in chosen if lang != source and not os.path.isdir(os.path.join(root, lang))]
+            if unknown:
+                raise ValueError(f"no catalogs for {', '.join(unknown)} in {self.profile.catalog_dir}/")
+        else:
+            chosen = list(dict.fromkeys([source] + list(self.profile.languages) + xp.languages_on_disk(root)))
+        result = xp.build(root, source, chosen, fallback=fallback)
+        target = os.path.join(self.profile.project, out or xp.DEFAULT_OUT)
+        paths = xp.write(result, target, single=single, nested=nested)
+        project = os.path.abspath(self.profile.project)
+        shown = [os.path.relpath(p, project) if os.path.abspath(p).startswith(project + os.sep) else p for p in paths]
+        return {"files": shown,
+                "languages": {lang: {"keys": len(info["texts"]), "missing": len(info["missing"]),
+                                     "orphans": len(info["orphans"])} for lang, info in result.items()},
+                "fallback": fallback}
+
 
 def _candidate_list(candidates) -> str:
     """CANDIDATES as .lang: @[N], '// line', '// name = expression' comments, then the text."""
