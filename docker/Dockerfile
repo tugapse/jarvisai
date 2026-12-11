@@ -79,7 +79,7 @@ RUN if ls /tmp/wheels/*.whl >/dev/null 2>&1; then pip install /tmp/wheels/*.whl 
 
 COPY . /opt/jarvis
 RUN ENGINES='"server_hub": {"installed": true}, "client_link": {"installed": true}, "vector_memory": {"installed": true}, "gguf": {"installed": true}, "transformers": {"installed": true}, "gemini": {"installed": true}, "gemini_api": {"installed": true}, "gemini_vertex": {"installed": true}' \
-    && if python3 -c "import stable_diffusion_cpp" 2>/dev/null; then ENGINES="$ENGINES"', "sd_cpp": {"installed": true}'; fi \
+    && if python3 -c "import importlib.metadata as m; m.version('stable_diffusion_cpp_python')" 2>/dev/null; then ENGINES="$ENGINES"', "sd_cpp": {"installed": true}'; fi \
     && echo "{$ENGINES}" > installed_engines.json \
     && chmod -R a+rX /opt/jarvis && chmod +x docker/entrypoint.sh
 
