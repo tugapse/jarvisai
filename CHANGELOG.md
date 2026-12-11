@@ -1,5 +1,14 @@
 # Changelog
 
+## [v3.38.0] - 2026-12-11
+
+### Features
+- feat(i18n): The interface in the user's language (en-EN, pt-PT): CLI help and messages, agents, services and the web UI. The language is `JARVIS_LOCALE`, else the `LOCALE` setting, else the machine's language; a key missing in a language shows in `en-EN`. Catalogs in `assets/locales/<lang>/`, one `.lang` file per source file
+- feat(localize): `ai localize` keeps catalogs and code in step for any project with a profile (`.agents/locale.json`): `extract` (a model picks the user-facing strings, checked against the code), `translate` (with glossary, language notes and words to avoid), `inject` (lookups put in the code, the project's build run after each file), `check`, `ignore`, `revert` and `status`. Python, C-like languages (Rust, TypeScript, C#…) and Angular templates, inline ones included
+- feat(server): `GET /api/v1/locale` serves the web UI's texts in one language (`?lang=`, else the browser's, else the server's), from the bundled frontend's `locales/` or `SERVER_WEB_LOCALES_DIR` (API level 11)
+- feat(frontend): Bundled jarvis-web v0.9.0: the web UI in en-EN and pt-PT with a language picker in the header, and the holographic 3D head panel beside the chat
+- docs: New guide page [Localization](guide/12-localization.md), with what another project needs to use `ai localize`
+
 ## [v3.37.0] - 2026-12-07
 
 ### Features
