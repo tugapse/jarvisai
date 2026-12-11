@@ -1,0 +1,54 @@
+{
+ "file": "system_service/windows_task.py",
+ "namespace": "system_service.windows_task",
+ "sha": "2d4c25d3372a9dd67294bbbdf2a164fbb82c947124e0c95a66f04fff574febd5",
+ "strings": [
+  {
+   "key": "label.task_scheduler_task",
+   "text": "Task Scheduler task",
+   "source": "\"Task Scheduler task\""
+  },
+  {
+   "key": "error.schtasks_not_found",
+   "text": "schtasks was not found.",
+   "source": "\"schtasks was not found.\""
+  },
+  {
+   "key": "status.task_scheduler_task",
+   "text": "Task Scheduler › {TASK}",
+   "source": "f\"Task Scheduler › {TASK}\"",
+   "placeholders": {
+    "TASK": "TASK"
+   }
+  },
+  {
+   "key": "error.powershell_unavailable",
+   "text": "unknown (PowerShell unavailable)",
+   "source": "\"unknown (PowerShell unavailable)\""
+  },
+  {
+   "key": "status.task_not_installed",
+   "text": "not installed",
+   "source": "\"not installed\""
+  },
+  {
+   "key": "status.last_run",
+   "text": "last run",
+   "source": "\"last run\""
+  },
+  {
+   "key": "status.last_result",
+   "text": "last result",
+   "source": "\"last result\""
+  },
+  {
+   "key": "status.no_log_yet",
+   "text": "No log yet ({path}).",
+   "source": "f\"No log yet ({path}).\"",
+   "placeholders": {
+    "path": "path"
+   }
+  }
+ ],
+ "injected": true
+}

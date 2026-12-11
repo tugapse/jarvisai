@@ -1,0 +1,11 @@
+@[error.migration_failed]
+AgentSessionManager: não foi possível mover sessões de {old_root}: {e}
+
+@[error.manifest_write_failed]
+AgentSessionManager: Falha ao escrever o manifesto: {value1}
+
+@[error.commit_failed]
+AgentSessionManager: Falha ao confirmar para {session_id}: {value1}
+
+@[error.hydration_failed]
+AgentSessionManager: Falha na hidratação: {value1}

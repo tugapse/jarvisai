@@ -1,0 +1,98 @@
+@[help.models_list]
+Listar as configs de modelo ou gerar uma nova
+
+@[help.models_generate]
+As configs de modelo encontram-se em user/models/ (suas, win) e system/models/ (enviadas).
+
+  ai models list                       o que está disponível
+  ai models generate NAME --type gguf  escrever uma config inicial em user/models/
+  ai -md agents/lite -m "hi"           usar uma para uma execução
+
+No servidor JARVIS a correr nesta máquina (servidor ai / serviço ai):
+  ai models status                     o que carregou e o que está a fazer
+  ai models load agents/lite           carregar uma config agora (substitui a carregada)
+  ai models unload                     libertar GPU/RAM
+
+@[help.models_list_desc]
+Listar as configs de modelo disponíveis
+
+@[help.models_generate_desc]
+Escrever uma nova config de modelo em user/models/
+
+@[label.generate_config_name]
+Nome do ficheiro (.json opcional)
+
+@[label.generate_config_type]
+Tipo de provedor
+
+@[label.generate_config_force]
+Substituir a config se já existir
+
+@[help.models_status_desc]
+Mostrar o que o servidor JARVIS local carregou
+
+@[help.models_load_desc]
+Carregar uma config de modelo no servidor JARVIS local
+
+@[label.load_model_desc]
+Config de modelo (como em 'ai models list')
+
+@[label.load_force_desc]
+Cancelar o que o modelo carregado está a fazer (um chat ou uma execução de agente) e substituir agora
+
+@[help.models_unload_desc]
+Descarregar o modelo do servidor JARVIS local
+
+@[help.server_option_desc]
+Qual servidor, quando vários estão a correr (porta ou endpoint)
+
+@[error.config_unreadable]
+{RED}não legível: {e}{RESET}
+
+@[warn.config_hidden]
+{DIM}(oculto por user/models){RESET}
+
+@[error.generate_missing_type]
+Gerar uma config de modelo necessita de um tipo: ai models generate NAME --type TYPE
+
+@[error.config_exists]
+Config de modelo já existe: {full_filepath} (usar --force para substituir)
+
+@[status.config_saved]
+Configuração guardada em: {full_filepath}
+
+@[error.config_generation_failed]
+Falha na geração da config: {e}
+
+@[status.jarvis_server_info]
+{CYAN}Servidor JARVIS{RESET}  {endpoint}  {DIM}pid {control}{RESET}
+
+@[status.jarvis_relay]
+retransmissão para  {health}
+
+@[status.can_load_configs]
+pode carregar  {available} configs  {DIM}(ai models list){RESET}
+
+@[status.loading_model_prompt]
+A carregar {load_model} em {endpoint}{wait}...
+
+@[status.model_swapped_message]
+(era {previous})
+
+@[status.model_loaded_message]
+{GREEN}{result} está carregado{RESET}{swapped}.
+
+@[status.model_unloaded_message]
+{GREEN}Descarregado {result}{RESET} de {endpoint}.
+
+@[status.no_model_loaded_message]
+Nenhum modelo foi carregado em {endpoint}.
+
+@[label.load_no_wait_desc]
+Desistir se o modelo carregado estiver em uso (predefinição: esperar até ficar livre)
+
+@[status.list_usage_prompt]
+Utilizar com: ai -md NAME ... (predefinição: MODEL_CONFIG_NAME em config.json)
+
+@[status.load_waiting_message]
+(a aguardar que o modelo em uso fique livre)

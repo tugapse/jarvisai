@@ -193,6 +193,17 @@ Which build is served, first match wins:
 ./run.sh server frontend use bundled        # back to the bundled one
 ```
 
+### Web UI languages
+
+The web UI's texts come from `GET /api/v1/locale?lang=pt-PT` (API level 11, no pairing needed):
+`{locale, default_locale, available_locales, translations}`. The catalogs are jarvis-web's own
+`.lang` files (`public/locales/<lang>/…`), shipped inside the build and read from
+`<frontend>/locales`, so each frontend version brings the keys it uses. While developing the web
+UI, point `SERVER_WEB_LOCALES_DIR` at `jarvis-web/public/locales`.
+
+The language, first match wins: `?lang=` (the browser's choice), the browser's
+`Accept-Language`, the server's own language, en-EN. Missing keys fall back to en-EN.
+
 ## Agents from the web
 
 The web UI runs the same pipelines, tasks and tools as `ai agent`:
@@ -393,6 +404,7 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
 | `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |
+| `SERVER_WEB_LOCALES_DIR` | `<frontend>/locales` | Web UI catalogs (development: `jarvis-web/public/locales`). |
 | `USE_LOCAL_SERVER` | `auto` | CLI side: `auto` sends local models to a server running on this machine; `never` always loads them in the CLI (same as `--local`). |
 | `AGENT_SHARE_SESSION` | `true` | CLI side: an `ai agent` chat is shared with a server running on this machine, so the web UI can watch and drive it; `false` = same as `--no-share`. |
 | `SERVER_TOTP_ENABLED` | `false` | Require authenticator codes. |

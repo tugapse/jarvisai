@@ -1,4 +1,3 @@
-// Ajuda do comando
 @[help.summary]
 Trabalhar com os agentes: chat, tarefa única ou retomar uma sessão
 
@@ -11,11 +10,9 @@ Executa a pipeline de agentes nesta pasta.
   ai agent --resume [ID]           continuar uma sessão guardada desta pasta
   ai agent --pipeline small        outra pipeline
 
-// Grupos de argumentos
 @[group.agent]
 AGENTE
 
-// Opções da CLI
 @[options.resume]
 Retomar uma sessão desta pasta: escolher de uma lista ou indicar um id/prefixo
 

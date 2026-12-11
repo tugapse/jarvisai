@@ -1,4 +1,3 @@
-// Headers
 @[header.resuming_session]
 Resuming Session: {session_id}
 
@@ -16,10 +15,6 @@ Sentinel loop error!
 
 @[header.format_loop_subtitle]
 {agent} stuck in format loop.
-
-// Info & Status
-@[info.pipeline_finished]
-Pipeline execution finished.
 
 @[info.context_distilled]
 Sentinel: Context distilled for {agent}
@@ -42,11 +37,9 @@ Malformed response from {agent}, retrying ({attempt}/{max_attempts})
 @[info.oneshot_approval_stop]
 Stopped before running {tool_name}: in one-shot mode it needs the user's approval (oneshot_hil_tools in the pipeline). Resume the session interactively to approve it.
 
-// Prompts
 @[prompt.clarification_required]
 Clarification required.
 
-// Errors
 @[error.agent_not_found]
 Agent '{agent}' not found in memory or is invalid. Stopping.
 
@@ -55,9 +48,6 @@ Agent {agent} undefined.
 
 @[error.session_saved_retry_hint]
 Session saved: send a message (e.g. 'continue') to retry.
-
-@[error.unknown_parsing]
-Unknown parsing error.
 
 @[error.iteration_budget_exhausted]
 Iteration budget exhausted ({max_iterations}).
@@ -68,7 +58,6 @@ Stopped: {agent} called {tool_name} with the same parameters {repeats} times in 
 @[error.format_loop_halt]
 Agent {agent} failed to produce valid output {max_attempts} times. Halting loop.
 
-// Tool Results
 @[tool.unauthorized]
 '{tool_name}' is not allowed for {agent}
 

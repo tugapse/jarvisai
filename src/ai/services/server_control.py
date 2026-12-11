@@ -9,6 +9,12 @@ entry, readable only by the same user), so it needs no pairing.
 from typing import Callable, List, Optional
 
 from ai.services.local_server import LocalServerFinder, read_local_token
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.server_control.{key}", **kwargs)
+
 
 ON_BUSY = ("wait", "fail", "force")
 
@@ -30,19 +36,16 @@ def pick_server(servers: List[dict], target: Optional[str] = None) -> dict:
         ServerControlError: None is running, none matches, or several do and none was named.
     """
     if not servers:
-        raise ServerControlError("No JARVIS server is running on this machine. "
-                                 "Start one with 'ai server' or 'ai service start'.")
+        raise ServerControlError(_t("error.no_server_running"))
     if target:
         wanted = str(target).strip().rstrip("/")
         found = [s for s in servers
                  if s["endpoint"].rstrip("/") == wanted or _port(s["endpoint"]) == wanted]
         if not found:
-            raise ServerControlError(f"No JARVIS server at '{target}'. Running: "
-                                     + ", ".join(s["endpoint"] for s in servers))
+            raise ServerControlError(_t("error.no_server_at_target", target=target, s=", ".join(s["endpoint"] for s in servers)))
         return found[0]
     if len(servers) > 1:
-        raise ServerControlError("Several JARVIS servers are running; pick one with --server PORT: "
-                                 + ", ".join(s["endpoint"] for s in servers))
+        raise ServerControlError(_t("error.multiple_servers_running", s=", ".join(s["endpoint"] for s in servers)))
     return servers[0]
 
 
@@ -76,14 +79,13 @@ class ServerControl:
         if protected:
             if not self.token:
                 raise ServerControlError(
-                    f"The server at {self.endpoint} has no local token for the CLI "
-                    "(it runs an older JARVIS, or as another user). Restart it with this version.")
+                    _t("error.no_local_token", endpoint=self.endpoint))
             headers["Authorization"] = f"Bearer {self.token}"
         try:
             response = self._request(method, f"{self.endpoint}{path}", headers=headers, json=body,
                                      timeout=timeout)
         except Exception as e:
-            raise ServerControlError(f"The server at {self.endpoint} is not answering: {e}") from e
+            raise ServerControlError(_t("error.server_not_answering", endpoint=self.endpoint, e=e)) from e
         if response.status_code >= 400:
             try:
                 detail = response.json().get("detail")
@@ -91,7 +93,7 @@ class ServerControl:
                 detail = None
             detail = detail or getattr(response, "text", "") or f"HTTP {response.status_code}"
             if response.status_code == 401:
-                detail = f"{detail} (the local token was refused; restart the server with this version)"
+                detail = _t("error.token_refused", detail=detail)
             raise ServerControlError(f"{self.endpoint}: {detail}")
         return response.json()
 
@@ -99,14 +101,14 @@ class ServerControl:
         """``/api/health`` plus the registry's activity line."""
         health = self._call("GET", "/api/health")
         if not isinstance(health, dict):
-            raise ServerControlError(f"{self.endpoint}: unexpected answer from /api/health")
+            raise ServerControlError(_t("error.unexpected_health_response", endpoint=self.endpoint))
         health["activity"] = self.server.get("activity") or ""
         return health
 
     def load(self, model: str, on_busy: str = "wait") -> dict:
         """Loads config ``model`` (swapping out another); waits as long as the load takes."""
         if on_busy not in ON_BUSY:
-            raise ValueError(f"on_busy must be one of {ON_BUSY}")
+            raise ValueError(_t("error.invalid_on_busy", ON_BUSY=ON_BUSY))
         return self._call("POST", "/api/v1/model/load", {"model": model.strip(), "on_busy": on_busy},
                           timeout=None, protected=True)
 

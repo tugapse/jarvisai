@@ -1,0 +1,222 @@
+{
+ "file": "cli/models.py",
+ "namespace": "cli.models",
+ "sha": "a19a8c2848b513b4f436eb05287c9639b509ca3ef1e7456d33676599d8daffde",
+ "strings": [
+  {
+   "key": "help.models_list",
+   "text": "List the model configs or generate a new one",
+   "source": "\"List the model configs or generate a new one\""
+  },
+  {
+   "key": "help.models_generate",
+   "text": "Model configs live in user/models/ (yours, win) and system/models/ (shipped).\n\n  ai models list                       what's available\n  ai models generate NAME --type gguf  write a starting config to user/models/\n  ai -md agents/lite -m \"hi\"           use one for a run\n\nOn the JARVIS server running on this machine (ai server / ai service):\n  ai models status                     what it has loaded and what it is doing\n  ai models load agents/lite           load a config now (swaps out the loaded one)\n  ai models unload                     free the GPU/RAM",
+   "source": "\"\"\"Model configs live in user/models/ (yours, win) and system/models/ (shipped).\n\n  ai models list                       what's available\n  ai models generate NAME --type gguf  write a starting config to user/models/\n  ai -md agents/lite -m \"hi\"           use one for a run\n\nOn the JARVIS server running on this machine (ai server / ai service):\n  ai models status                     what it has loaded and what it is doing\n  ai models load agents/lite           load a config now (swaps out the loaded one)\n  ai models unload                     free the GPU/RAM\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.models_list_desc",
+   "text": "List the available model configs",
+   "source": "\"List the available model configs\""
+  },
+  {
+   "key": "help.models_generate_desc",
+   "text": "Write a new model config to user/models/",
+   "source": "\"Write a new model config to user/models/\""
+  },
+  {
+   "key": "label.generate_config_name",
+   "text": "File name (.json optional)",
+   "source": "\"File name (.json optional)\""
+  },
+  {
+   "key": "label.generate_config_type",
+   "text": "Provider type",
+   "source": "\"Provider type\""
+  },
+  {
+   "key": "label.generate_config_force",
+   "text": "Replace the config if it already exists",
+   "source": "\"Replace the config if it already exists\""
+  },
+  {
+   "key": "help.models_status_desc",
+   "text": "Show what the local JARVIS server has loaded",
+   "source": "\"Show what the local JARVIS server has loaded\""
+  },
+  {
+   "key": "help.models_load_desc",
+   "text": "Load a model config on the local JARVIS server",
+   "source": "\"Load a model config on the local JARVIS server\""
+  },
+  {
+   "key": "label.load_model_desc",
+   "text": "Model config (as in 'ai models list')",
+   "source": "\"Model config (as in 'ai models list')\""
+  },
+  {
+   "key": "label.load_force_desc",
+   "text": "Cancel what the loaded model is doing (a chat or an agent run) and swap now",
+   "source": "\"Cancel what the loaded model is doing (a chat or an agent run) and swap now\""
+  },
+  {
+   "key": "label.load_no_wait_desc",
+   "text": "Give up if the loaded model is in use (default: wait until it is free)",
+   "source": "\"Give up if the loaded model is in use (default: wait until it is free)\""
+  },
+  {
+   "key": "help.models_unload_desc",
+   "text": "Unload the model from the local JARVIS server",
+   "source": "\"Unload the model from the local JARVIS server\""
+  },
+  {
+   "key": "help.server_option_desc",
+   "text": "Which server, when several are running (port or endpoint)",
+   "source": "\"Which server, when several are running (port or endpoint)\""
+  },
+  {
+   "key": "error.config_unreadable",
+   "text": "{RED}unreadable: {e}{RESET}",
+   "source": "f\"{Color.RED}unreadable: {e}{Color.RESET}\"",
+   "placeholders": {
+    "RED": "Color.RED",
+    "e": "e",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "warn.config_hidden",
+   "text": "{DIM}(hidden by user/models){RESET}",
+   "source": "f\"  {Color.DIM}(hidden by user/models){Color.RESET}\"",
+   "placeholders": {
+    "DIM": "Color.DIM",
+    "RESET": "Color.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.list_usage_prompt",
+   "text": "Use one with: ai -md NAME ...   (default: MODEL_CONFIG_NAME in config.json)",
+   "source": "\"\\nUse one with: ai -md NAME ...   (default: MODEL_CONFIG_NAME in config.json)\"",
+   "lead": "\n"
+  },
+  {
+   "key": "error.generate_missing_type",
+   "text": "Generating a model config needs a type: ai models generate NAME --type TYPE",
+   "source": "\"Generating a model config needs a type: ai models generate NAME --type TYPE\""
+  },
+  {
+   "key": "error.config_exists",
+   "text": "Model config already exists: {full_filepath} (use --force to replace it)",
+   "source": "f\"Model config already exists: {full_filepath} (use --force to replace it)\"",
+   "placeholders": {
+    "full_filepath": "full_filepath"
+   }
+  },
+  {
+   "key": "status.config_saved",
+   "text": "Configuration saved to: {full_filepath}",
+   "source": "f\"\\nConfiguration saved to: {full_filepath}\"",
+   "placeholders": {
+    "full_filepath": "full_filepath"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.config_generation_failed",
+   "text": "Config generation failed: {e}",
+   "source": "f\"Config generation failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.jarvis_server_info",
+   "text": "{CYAN}JARVIS server{RESET}  {endpoint}  {DIM}pid {control}{RESET}",
+   "source": "f\"{Color.CYAN}JARVIS server{Color.RESET}  {control.endpoint}  {Color.DIM}pid {control.server.get('pid', '?')}{Color.RESET}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "RESET": "Color.RESET",
+    "endpoint": "control.endpoint",
+    "DIM": "Color.DIM",
+    "control": "control.server.get('pid', '?')"
+   }
+  },
+  {
+   "key": "status.jarvis_relay",
+   "text": "relay to  {health}",
+   "source": "f\"  relay to  {health['relay']}\"",
+   "placeholders": {
+    "health": "health['relay']"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.can_load_configs",
+   "text": "can load  {available} configs  {DIM}(ai models list){RESET}",
+   "source": "f\"  can load  {len(available)} configs  {Color.DIM}(ai models list){Color.RESET}\"",
+   "placeholders": {
+    "available": "len(available)",
+    "DIM": "Color.DIM",
+    "RESET": "Color.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "status.load_waiting_message",
+   "text": "(waiting for the model in use to be free)",
+   "source": "\" (waiting for the model in use to be free)\"",
+   "lead": " "
+  },
+  {
+   "key": "status.loading_model_prompt",
+   "text": "Loading {load_model} on {endpoint}{wait}...",
+   "source": "f\"Loading {args.load_model} on {control.endpoint}{wait}...\"",
+   "placeholders": {
+    "load_model": "args.load_model",
+    "endpoint": "control.endpoint",
+    "wait": "wait"
+   }
+  },
+  {
+   "key": "status.model_swapped_message",
+   "text": "(was {previous})",
+   "source": "f\" (was {previous})\"",
+   "placeholders": {
+    "previous": "previous"
+   },
+   "lead": " "
+  },
+  {
+   "key": "status.model_loaded_message",
+   "text": "{GREEN}{result} is loaded{RESET}{swapped}.",
+   "source": "f\"{Color.GREEN}{result.get('model')} is loaded{Color.RESET}{swapped}.\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "result": "result.get('model')",
+    "RESET": "Color.RESET",
+    "swapped": "swapped"
+   }
+  },
+  {
+   "key": "status.model_unloaded_message",
+   "text": "{GREEN}Unloaded {result}{RESET} from {endpoint}.",
+   "source": "f\"{Color.GREEN}Unloaded {result['model']}{Color.RESET} from {control.endpoint}.\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "result": "result['model']",
+    "RESET": "Color.RESET",
+    "endpoint": "control.endpoint"
+   }
+  },
+  {
+   "key": "status.no_model_loaded_message",
+   "text": "No model was loaded on {endpoint}.",
+   "source": "f\"No model was loaded on {control.endpoint}.\"",
+   "placeholders": {
+    "endpoint": "control.endpoint"
+   }
+  }
+ ],
+ "injected": true
+}

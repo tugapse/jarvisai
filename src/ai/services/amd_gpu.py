@@ -16,6 +16,12 @@ import glob
 import os
 import sys
 from typing import List, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.amd_gpu.{key}", **kwargs)
+
 
 AMD_VENDOR_ID = 0x1002
 DRM_ROOT = "/sys/class/drm"  # Linux: one cardN folder per GPU

@@ -1,0 +1,11 @@
+@[error.unreadable_expression]
+expressão ilegível
+
+@[error.nested_format_spec]
+especificação de formato aninhada
+
+@[error.no_source]
+sem fonte
+
+@[error.no_text]
+sem texto

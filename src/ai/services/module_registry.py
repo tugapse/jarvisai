@@ -5,6 +5,12 @@ from ai.services.engine_manager import EngineManager
 from ai.config import ProgramConfig, ProgramSetting
 from ai.tools import builtin as builtin_tools
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.module_registry.{key}", **kwargs)
+
 
 # Shipped in assets/voices/ (from microsoft/VibeVoice demo/voices/streaming_model).
 DEFAULT_VOICE_FILE = "pt-Spk1_man"
@@ -132,7 +138,7 @@ class ModuleRegistry:
             module.initialize()
             return module
         except Exception as e:
-            func.error(f"ModuleRegistry: failed to load tool module '{name}': {e}")
+            func.error(_t("error.tool_load_failed", name=name, e=e))
             return None
 
     def tool_categories(self) -> List[Any]:
@@ -207,7 +213,7 @@ class ModuleRegistry:
             func.log("VectorMemoryModule loaded (pending initialization).")
             return memory_module
         except ImportError as e:
-            func.error(f"Failed to import VectorMemoryModule. Error: {e}", level="ERROR")
+            func.error(_t("error.vector_memory_import_failed", e=e), level="ERROR")
             return None
 
     def _load_knowledge_logic(self):
@@ -235,7 +241,7 @@ class ModuleRegistry:
             module.initialize()
             return module
         except Exception as e:
-            func.error(f"Failed to load KnowledgeModule. Error: {e}", level="ERROR")
+            func.error(_t("error.knowledge_load_failed", e=e), level="ERROR")
             return None
 
     def unload_module(self, name: str):
@@ -266,7 +272,7 @@ class ModuleRegistry:
             del self._active_modules[name]
             
         except Exception as e:
-            func.error(f"ModuleRegistry: Error unloading '{name}': {e}", level="ERROR")
+            func.error(_t("error.module_unload_failed", name=name, e=e), level="ERROR")
 
     def unload_all(self):
         """

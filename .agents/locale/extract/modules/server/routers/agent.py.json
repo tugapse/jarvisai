@@ -1,0 +1,31 @@
+{
+ "file": "modules/server/routers/agent.py",
+ "namespace": "modules.server.routers.agent",
+ "sha": "ea7a575f026ca18b304f42aa2e105e168346fefef855724cd24c2d6ad8134eee",
+ "strings": [
+  {
+   "key": "error.agent_api_not_configured",
+   "text": "Agent API not configured.",
+   "source": "\"Agent API not configured.\""
+  },
+  {
+   "key": "error.pipeline_in_use",
+   "text": "Pipeline '{name}' is used by a run in progress.",
+   "source": "f\"Pipeline '{name}' is used by a run in progress.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.attached_sessions_not_configured",
+   "text": "Attached sessions not configured.",
+   "source": "\"Attached sessions not configured.\""
+  },
+  {
+   "key": "error.only_cli_can_attach",
+   "text": "Only the CLI on the server's machine can attach a session.",
+   "source": "\"Only the CLI on the server's machine can attach a session.\""
+  }
+ ],
+ "injected": true
+}

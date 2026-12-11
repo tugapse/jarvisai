@@ -1,0 +1,7 @@
+{
+ "file": "services/session_manager.py",
+ "namespace": "services.session_manager",
+ "sha": "97ecdb410c32c2393812301d44c2bb7df63bbe7d5dca85eefbc4977b228572b1",
+ "strings": [],
+ "injected": true
+}

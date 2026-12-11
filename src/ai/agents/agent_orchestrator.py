@@ -141,7 +141,7 @@ class AgentOrchestrator(Events):
         self.session_id = None
 
     @staticmethod
-    def _t(key: str, **kwargs: object) -> str:
+    def _t(key: str, /, **kwargs: object) -> str:
         return LocaleService.get_instance().get(f"orchestrator.{key}", **kwargs)
 
     def emit(self, event_type: AgentEventType, agent: Optional[str] = None, text: str = "", **data):
@@ -236,7 +236,7 @@ class AgentOrchestrator(Events):
                 return self._finish("cancelled", current_agent, executed)
 
             if current_agent in [None, STOP_SIGNAL]:
-                self.emit(AgentEventType.INFO, text=self._t("info.pipeline_finished"), status="SUCCESS")
+                self.emit(AgentEventType.INFO, text="Pipeline execution finished.", status="SUCCESS")
                 return self._finish("done", current_agent, executed)
 
             agent_mem = self.memory.get_agent_memory(current_agent)
@@ -306,7 +306,7 @@ class AgentOrchestrator(Events):
                 return self._finish("api_error", current_agent, executed, message=response.get("error", ""))
 
             if response.get("status") == "FAILED":
-                if not self._handle_format_error(current_agent, response.get("error") or self._t("error.unknown_parsing"), fmt):
+                if not self._handle_format_error(current_agent, response.get("error") or "Unknown parsing error.", fmt):
                     return self._finish("error", current_agent, executed)
                 continue
 
@@ -328,7 +328,7 @@ class AgentOrchestrator(Events):
             current_agent = next_agent
 
         if current_agent in [None, STOP_SIGNAL]:
-            self.emit(AgentEventType.INFO, text=self._t("info.pipeline_finished"), status="SUCCESS")
+            self.emit(AgentEventType.INFO, text="Pipeline execution finished.", status="SUCCESS")
             return self._finish("done", current_agent, executed)
 
         self.emit(

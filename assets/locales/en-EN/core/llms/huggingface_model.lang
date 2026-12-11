@@ -1,0 +1,28 @@
+@[error.gated_repo_load_failed]
+Failed to load gated model '{model_name}'. Access denied or not authenticated. Details: {e}
+
+@[error.model_not_found]
+Model '{model_name}' not found on Hugging Face Hub. Check spelling.
+
+@[error.download_failed]
+Could not download model files for '{model_name}'. Check network, disk space, or proxy settings. Details: {e}
+
+@[error.model_init_critical]
+CRITICAL ERROR: Model initialization failed for {model_name}: {e}
+
+@[status.model_loading_failed]
+Model loading failed during initialization. Check logs for details.
+
+@[status.generation_options_info]
+Generation options: max_new_tokens={max_tokens}, do_sample={sample}, top_k={tk}, top_p={tp}, temperature={temp}, eos_token_id={eos_id}
+
+@[error.cuda_runtime_failure]
+ERROR: Model generation failed due to a CUDA/Runtime error.
+Details: {e}
+Suggestion: Try reducing 'temperature', disable sampling (`do_sample=False`), or ensure bitsandbytes is correctly installed.
+
+@[error.generation_unexpected_critical]
+CRITICAL ERROR: An unexpected error occurred during model generation: {e}
+
+@[error.generation_failed]
+generation failed: {e}

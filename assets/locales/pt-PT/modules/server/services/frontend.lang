@@ -1,0 +1,35 @@
+@[error.unsafe_path_in_archive]
+Caminho inseguro no ficheiro: {name}
+
+@[error.links_and_special_files_not_allowed]
+Ligações e ficheiros especiais não são permitidos no ficheiro: {name}
+
+@[error.version_json_no_version]
+version.json não tem versão.
+
+@[error.archive_no_version_json]
+O ficheiro não tem version.json na raiz.
+
+@[error.invalid_version]
+Versão inválida '{version}'.
+
+@[error.archive_no_index_html]
+O ficheiro não tem index.html na raiz.
+
+@[status.frontend_extracted]
+Frontend {version} extraído para {target}
+
+@[error.bundled_frontend_unusable]
+Frontend empacotado inutilizável: {e}
+
+@[warn.pinned_frontend_not_in_cache]
+O frontend fixado {pinned} não está no cache; a versão empacotada é servida.
+
+@[warn.pinned_frontend_api_level_mismatch]
+O frontend fixado {pinned} necessita do nível de API {info}, mas este servidor tem {API_LEVEL}; a versão empacotada é servida.
+
+@[warn.dir_no_index_html]
+SERVER_FRONTEND_DIR '{folder}' não tem index.html; a ignorar.
+
+@[warn.no_frontend_found]
+Nenhuma interface de utilizador encontrada: a API está a ser servida apenas.

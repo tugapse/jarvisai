@@ -1,0 +1,107 @@
+@[status.failed_before]
+failed before
+
+@[status.up_to_date]
+up to date
+
+@[status.knowledge_build_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}knowledge build{RESET}
+
+@[status.knowledge_build_process_start]
+{GREEN}{BULLET}{RESET} {BOLD}{files}{RESET} to process {GREY}· {preview}{split}{RESET}
+
+@[status.file_to_process_count]
+{GREY}… +{MAX_LISTED} more{RESET}
+
+@[status.more_files_remaining]
+{GREY}{preview} left for a later run (--max).{RESET}
+
+@[status.no_orphans_to_remove]
+{GREY}{BULLET} No outputs of deleted or moved sources to remove{RESET}
+
+@[status.orphans_to_remove_count]
+{RED}{BULLET}{RESET} {BOLD}{orphans}{RESET} to remove {GREY}· {sources} deleted or moved{RESET}
+
+@[status.pruned_output_summary]
+{GREY}removed: {removed} of deleted or moved sources ({split}){RESET}
+
+@[status.knowledge_up_to_date_message]
+{GREEN}✓{RESET} Knowledge is up to date {GREY}· {preview} (--mode all regenerates it){RESET}
+
+@[question.remove_orphans_prompt]
+{WARN}?{RESET} {BOLD}Remove {removed}{RESET} of deleted or moved sources {GREY}(no model calls){RESET}
+
+@[question.remove_orphans_options]
+{head}
+  {GREEN}y{RESET} remove   {RED}n{RESET} cancel
+
+@[question.remove_orphans_removal_note]
+and remove {removed}
+
+@[question.build_knowledge_prompt]
+{WARN}?{RESET} {BOLD}Build knowledge{RESET} for {files}{also} {GREY}({preview}, writes to the output folder){RESET}
+
+@[question.build_knowledge_options]
+{head}
+  {GREEN}y{RESET} build   {RED}n{RESET} cancel
+
+@[status.interrupted]
+✗ Interrupted
+
+@[status.file_failed_count]
+✗ {failed} failed
+
+@[status.build_completed]
+✓ Done in
+
+@[status.output_path_display]
+{GREY}──{text}{rule}{RESET}
+  {GREY}output: {report}{RESET}
+
+@[error.export_failed]
+{RED}export to {path} failed: {export}{RESET}
+
+@[status.copied_to_path]
+{GREY}copied to: {path} ({export} copied, {export1} removed){RESET}
+
+@[status.time_ago_just_now]
+just now
+
+@[status.time_ago_minutes]
+{seconds}m ago
+
+@[status.time_ago_hours]
+{seconds}h ago
+
+@[status.time_ago_days]
+{seconds}d ago
+
+@[status.knowledge_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}knowledge{RESET}
+
+@[status.all_text_files_label]
+all text files
+
+@[status.coverage_header]
+{GREEN}{BULLET}{RESET} {BOLD}Coverage{RESET}
+
+@[status.knowledge_build_fills_gaps_note]
+{GREY}ai knowledge build fills the gaps (only new and changed files).{RESET}
+
+@[status.sources_loaded_by_agents]
+{GREEN}{BULLET}{RESET} {BOLD}{sources}{RESET} {GREY}loaded by agents in this folder{RESET}
+
+@[status.no_knowledge_yet_prompt]
+{GREY}No knowledge here yet. Build it with: ai knowledge build (or bring it from another machine: ai knowledge sync HOST).{RESET}
+
+@[status.no_project_knowledge_yet_prompt]
+{GREY}No project has knowledge yet. Build it in a project folder with: ai knowledge build (or: ai knowledge sync HOST).{RESET}
+
+@[status.knowledge_list_title]
+{GREEN}{BULLET}{RESET} {BOLD}Knowledge{RESET} {GREY}· {projects}{RESET}
+
+@[status.folder_missing]
+{RED}folder missing{RESET}
+
+@[status.project_details_note]
+{GREY}  Details for one project: ai knowledge list (in its folder).{RESET}

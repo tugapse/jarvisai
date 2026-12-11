@@ -16,6 +16,12 @@ from ai.modules.server.routers.auth import require_device
 from ai.modules.server.services.agent_runs import AgentApiError, AgentRunService
 from ai.modules.server.services.attached_sessions import AttachedSessionHub
 from ai.modules.server.services.auth import LOCAL_DEVICE_ID
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.agent.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/agent", dependencies=[Depends(require_device)])
 HEARTBEAT_SECONDS = 5
@@ -45,7 +51,7 @@ class PermissionAnswer(BaseModel):
 def _service(request: Request) -> AgentRunService:
     service: Optional[AgentRunService] = getattr(request.app.state, "agent_service", None)
     if service is None:
-        raise HTTPException(status_code=503, detail="Agent API not configured.")
+        raise HTTPException(status_code=503, detail=_t("error.agent_api_not_configured"))
     return service
 
 
@@ -136,7 +142,7 @@ async def delete_pipeline(name: str, request: Request):
     from ai.modules.server.services import pipelines
     service = _service(request)
     if service.uses_pipeline(name):
-        raise HTTPException(status_code=409, detail=f"Pipeline '{name}' is used by a run in progress.")
+        raise HTTPException(status_code=409, detail=_t("error.pipeline_in_use", name=name))
     result = _pipeline_call(pipelines.delete, name)
     _audit(request, "pipeline_delete", name=name, source=result["source"])
     return result
@@ -327,7 +333,7 @@ class AttachMessage(BaseModel):
 def _hub(request: Request) -> AttachedSessionHub:
     hub: Optional[AttachedSessionHub] = getattr(request.app.state, "attached_sessions", None)
     if hub is None:
-        raise HTTPException(status_code=503, detail="Attached sessions not configured.")
+        raise HTTPException(status_code=503, detail=_t("error.attached_sessions_not_configured"))
     return hub
 
 
@@ -335,7 +341,7 @@ def _cli_hub(request: Request) -> AttachedSessionHub:
     """The hub, for routes only this machine's CLI (the ``local-cli`` device) may call."""
     device = getattr(request.state, "device", None) or {}
     if device.get("device_id") != LOCAL_DEVICE_ID:
-        raise HTTPException(status_code=403, detail="Only the CLI on the server's machine can attach a session.")
+        raise HTTPException(status_code=403, detail=_t("error.only_cli_can_attach"))
     return _hub(request)
 
 

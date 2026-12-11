@@ -2,14 +2,16 @@
 import re
 
 from ai.cli.base import SUPPRESS, add_actions, add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.tools.{key}", **kwargs)
+
 
 NAME = "tools"
-HELP = "Create your own agent tools"
-DESCRIPTION = """User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a
-ToolCategory. Add the tool names to an agent's "tools" list in a pipeline to use them.
-
-  ai tools create NAME             write a ready-to-load skeleton
-"""
+HELP = _t("help.tools")
+DESCRIPTION = (_t("help.tools_description") + "\n")
 
 DEFAULTS = {"create_tool": None}
 
@@ -19,8 +21,8 @@ LEGACY = {"--create-tool": "ai tools create"}
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "tools_command")
-    create = add_command(actions, "create", "Write a new tool skeleton to user/tools/", usage="%(prog)s NAME")
-    create.add_argument("create_tool", metavar="NAME", help="Tool (and file) name")
+    create = add_command(actions, "create", _t("help.tools_create_description"), usage="%(prog)s NAME")
+    create.add_argument("create_tool", metavar="NAME", help=_t("label.create_tool_name"))
 
 
 def add_legacy(parser):
@@ -113,7 +115,7 @@ def create_tool(prog, args, directory_manager) -> None:
     base_name = tool_base_name(tool_name)
 
     if not base_name:
-        func.error("Invalid tool name. Please use alphanumeric characters, spaces, or hyphens.")
+        func.error(_t("error.invalid_tool_name"))
         sys.exit(1)
 
     filename = f"{base_name}.py"
@@ -125,7 +127,7 @@ def create_tool(prog, args, directory_manager) -> None:
     file_path = os.path.join(user_tools_dir, filename)
 
     if os.path.exists(file_path):
-        func.error(f"Tool file already exists: {file_path}")
+        func.error(_t("error.tool_file_exists", file_path=file_path))
         sys.exit(1)
 
     skeleton_content = build_tool_skeleton(function_name)
@@ -133,11 +135,11 @@ def create_tool(prog, args, directory_manager) -> None:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(skeleton_content.strip())
 
-        func.out(f"{Color.GREEN}[+] Tool skeleton created successfully at: {file_path}{Color.RESET}")
-        func.out(f"    Add '{function_name}' to an agent's \"tools\" list in your pipeline to use it.")
+        func.out(_t("status.tool_skeleton_created", GREEN=Color.GREEN, file_path=file_path, RESET=Color.RESET))
+        func.out(("    " + _t("status.add_tool_to_pipeline", function_name=function_name)))
 
     except Exception as e:
-        func.error(f"Failed to create tool file: {e}")
+        func.error(_t("error.failed_to_create_tool_file", e=e))
         sys.exit(1)
 
     sys.exit(0)

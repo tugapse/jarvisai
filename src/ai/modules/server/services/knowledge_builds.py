@@ -11,6 +11,12 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.knowledge_builds.{key}", **kwargs)
+
 
 MAX_EVENTS = 200
 
@@ -59,12 +65,12 @@ class KnowledgeBuildService:
         from ai.modules.server.services.agent_runs import AgentApiError
         with self._lock:
             if self.busy:
-                raise AgentApiError(409, "A knowledge build is already running.")
+                raise AgentApiError(409, _t("error.build_already_running"))
             if self.agent_service is not None and self.agent_service.busy:
-                raise AgentApiError(409, "An agent run is in progress; try again when it ends.")
+                raise AgentApiError(409, _t("error.agent_run_in_progress"))
             with self.brain_hub._lock:
                 if self.brain_hub.orchestrator.llm is None:
-                    raise AgentApiError(409, "No model loaded.")
+                    raise AgentApiError(409, _t("error.no_model_loaded"))
                 self.brain_hub.agent_running = True
                 self.brain_hub.knowledge_building = True
             job = KnowledgeBuildJob(project, {k: v for k, v in params.items() if v is not None})
@@ -80,7 +86,7 @@ class KnowledgeBuildService:
                                        on_progress=job.progress, cancel_event=job.cancel_event, **params)
             job.state = "cancelled" if job.report.get("cancelled") else "done"
         except Exception as e:
-            func.error(f"Knowledge build {job.job_id} failed: {e}")
+            func.error(_t("error.build_failed", job_id=job.job_id, e=e))
             job.state, job.error = "failed", str(e)
         finally:
             job.finished_at = time.time()
@@ -91,7 +97,7 @@ class KnowledgeBuildService:
         from ai.modules.server.services.agent_runs import AgentApiError
         job = self.jobs.get(job_id)
         if job is None:
-            raise AgentApiError(404, f"Unknown build '{job_id}'.")
+            raise AgentApiError(404, _t("error.unknown_build", job_id=job_id))
         return job
 
     def cancel(self, job_id: str) -> None:

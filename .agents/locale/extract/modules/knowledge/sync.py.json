@@ -1,0 +1,117 @@
+{
+ "file": "modules/knowledge/sync.py",
+ "namespace": "modules.knowledge.sync",
+ "sha": "40b29a2571a2fc36f1f5c62ecaf6c5898d98c2206e856979762745c728f20e9f",
+ "strings": [
+  {
+   "key": "error.several_projects_same_git_remote",
+   "text": "Several projects on the server have this git remote: {p}. Pick one with --remote-project.",
+   "source": "\"Several projects on the server have this git remote: \"\n                            + \", \".join(p[\"project\"] for p in same) + \". Pick one with --remote-project.\"",
+   "placeholders": {
+    "p": "\", \".join(p[\"project\"] for p in same)"
+   }
+  },
+  {
+   "key": "error.several_projects_same_name",
+   "text": "Several projects on the server are called '{local}': {p}. Pick one with --remote-project.",
+   "source": "\"Several projects on the server are called '\" + local[\"name\"] + \"': \"\n                        + \", \".join(p[\"project\"] for p in named) + \". Pick one with --remote-project.\"",
+   "placeholders": {
+    "local": "local[\"name\"]",
+    "p": "\", \".join(p[\"project\"] for p in named)"
+   }
+  },
+  {
+   "key": "error.invalid_target_path",
+   "text": "Invalid target path '{target}'.",
+   "source": "f\"Invalid target path '{target}'.\"",
+   "placeholders": {
+    "target": "target"
+   }
+  },
+  {
+   "key": "error.unknown_kind",
+   "text": "Unknown kind '{kind}'.",
+   "source": "f\"Unknown kind '{kind}'.\"",
+   "placeholders": {
+    "kind": "kind"
+   }
+  },
+  {
+   "key": "error.missing_file_data",
+   "text": "Each file needs rel and content.",
+   "source": "\"Each file needs rel and content.\""
+  },
+  {
+   "key": "error.file_too_large",
+   "text": "'{rel}' is larger than {MAX_FILE_BYTES} bytes.",
+   "source": "f\"'{rel}' is larger than {MAX_FILE_BYTES} bytes.\"",
+   "placeholders": {
+    "rel": "rel",
+    "MAX_FILE_BYTES": "MAX_FILE_BYTES"
+   }
+  },
+  {
+   "key": "error.invalid_source_root",
+   "text": "Invalid source root '{source_root}'.",
+   "source": "f\"Invalid source root '{source_root}'.\"",
+   "placeholders": {
+    "source_root": "source_root"
+   }
+  },
+  {
+   "key": "error.no_knowledge_for_project",
+   "text": "The server has no knowledge for '{local_id}' (its projects: {names}). Name it with --remote-project.",
+   "source": "f\"The server has no knowledge for '{local_id['name']}' (its projects: {names}). \"\n                            \"Name it with --remote-project.\"",
+   "placeholders": {
+    "local_id": "local_id['name']",
+    "names": "names"
+   }
+  },
+  {
+   "key": "status.remote_project",
+   "text": "Remote project: {target}",
+   "source": "f\"Remote project: {target}\"",
+   "placeholders": {
+    "target": "target"
+   }
+  },
+  {
+   "key": "status.pulled_progress",
+   "text": "Pulled {kind}: {start}/{rels}",
+   "source": "f\"Pulled {kind}: {min(start + BATCH, len(rels))}/{len(rels)}\"",
+   "placeholders": {
+    "kind": "kind",
+    "start": "min(start + BATCH, len(rels))",
+    "rels": "len(rels)"
+   }
+  },
+  {
+   "key": "status.removed_there_progress",
+   "text": "Removed {kind} there: {rels}",
+   "source": "f\"Removed {kind} there: {len(rels)}\"",
+   "placeholders": {
+    "kind": "kind",
+    "rels": "len(rels)"
+   }
+  },
+  {
+   "key": "warn.could_not_remove_stale_knowledge",
+   "text": "Could not remove stale knowledge there (update that server): {report}",
+   "source": "f\"Could not remove stale knowledge there (update that server): {report['removed_there_error']}\"",
+   "placeholders": {
+    "report": "report['removed_there_error']"
+   }
+  },
+  {
+   "key": "status.pushed_progress",
+   "text": "Pushed {kind}: {start}/{rels}",
+   "source": "f\"Pushed {kind}: {min(start + BATCH, len(rels))}/{len(rels)}\"",
+   "placeholders": {
+    "kind": "kind",
+    "start": "min(start + BATCH, len(rels))",
+    "rels": "len(rels)"
+   }
+  }
+ ],
+ "injected": true
+}

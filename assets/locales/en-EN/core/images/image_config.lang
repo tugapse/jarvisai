@@ -1,0 +1,74 @@
+@[error.model_not_image]
+Model '{key}' is not an image model (model_type must be one of: {IMAGE_MODEL_TYPES}).
+
+@[error.no_model_properties]
+Image model '{key}' has no model_properties.files.
+
+@[error.unknown_file_keys]
+Image model '{key}': unknown file keys {unknown}; use {FILE_KEYS}.
+
+@[error.missing_model_path]
+Image model '{key}' needs model_path or diffusion_model_path.
+
+@[error.missing_repo_or_filename]
+Image model '{key}': files.{name} needs repo_id and filename.
+
+@[error.invalid_file_spec]
+Image model '{key}': files.{name} must be a path or {{repo_id, filename}}.
+
+@[error.unknown_engine_options]
+Image model '{key}': unknown engine_options {unknown}.
+
+@[error.loras_not_list]
+Image model '{key}': loras must be a list.
+
+@[error.invalid_lora_spec]
+Image model '{key}': each lora needs path, or repo_id and filename.
+
+@[error.lora_strength_not_number]
+Image model '{key}': lora strength must be a number.
+
+@[error.template_missing_prompt]
+Image model '{key}': {name} needs a {{prompt}} placeholder.
+
+@[error.invalid_size]
+Invalid size '{size}': use WIDTHxHEIGHT, e.g. 1024x1024.
+
+@[error.side_not_number]
+{name} must be a number.
+
+@[error.side_out_of_range]
+{name} must be between {MIN_SIDE} and {MAX_SIDE}.
+
+@[error.prompt_empty]
+The prompt is empty.
+
+@[error.prompt_too_long]
+The prompt is longer than {MAX_PROMPT_CHARS} characters.
+
+@[error.invalid_request_number]
+Invalid number in the request: {e}
+
+@[error.n_out_of_range]
+n must be between 1 and {MAX_IMAGES}.
+
+@[error.steps_out_of_range]
+steps must be between 1 and {MAX_STEPS}.
+
+@[error.invalid_vae_tiling]
+vae_tiling must be true, false or "auto".
+
+@[error.ref_images_list_too_long]
+ref_images must be a list of at most {MAX_REF_IMAGES} base64 images.
+
+@[error.invalid_base64]
+ref_images[{index}] is not valid base64.
+
+@[error.ref_image_too_large]
+ref_images[{index}] is larger than {MAX_REF_IMAGE_BYTES} MB.
+
+@[error.invalid_image_format]
+ref_images[{index}] must be a PNG, JPEG or WebP image.
+
+@[error.model_file_not_found]
+Model file not found: {path}

@@ -1,0 +1,2 @@
+@[error.module_not_initialized]
+Tentativa de aceder a '{module_name}' antes da inicialização.

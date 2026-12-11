@@ -1,0 +1,27 @@
+@[error.llm_not_initialized]
+LLM não inicializada
+
+@[label.permission_request_action]
+Ação: {name}
+Argumentos: {args}
+
+@[warn.agent_step_limit_reached]
+AVISO DO SISTEMA: O ciclo autónomo atingiu {step_count} passos. Se não encontrou uma solução, resuma o seu progresso e peça orientação ao utilizador.
+
+@[error.agent_execution_failed]
+A execução do agente falhou: {e}
+
+@[error.llm_not_initialized_on_run]
+LLM falhou ao inicializar. Não é possível iniciar o ciclo de chat.
+
+@[error.llm_shutdown_failed]
+Programa: Erro durante o encerramento da LLM: {e}
+
+@[label.chat_mode_description]
+chat · /agent executa uma tarefa
+
+@[question.permission_prompt]
+{CYAN}Prosseguir? (y/n): {RESET}
+
+@[status.tool_called]
+Usando ferramenta: {name} Argumentos: {args}

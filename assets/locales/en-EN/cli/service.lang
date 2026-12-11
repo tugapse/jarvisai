@@ -1,0 +1,153 @@
+@[help.service_run]
+Run the Brain Server as a background service: install, status, start/stop, disable, uninstall
+
+@[help.service_description]
+Keep the Brain Server running in the background, started with your session (or at boot).
+It always starts in standby, with no model loaded: the first request that needs a model loads it,
+and SERVER_IDLE_UNLOAD_MINUTES without use unloads it again.
+
+  ai service install               install it, turn on autostart and start it now
+  ai service install --boot        start at boot, before anyone logs in
+  ai service install --print       only show the unit / task it would install
+  ai service status                installed? running? and is the server answering?
+  ai service start | stop | restart
+  ai service disable               stop it and turn autostart off (kept installed)
+  ai service enable                turn autostart back on and start it
+  ai service logs [-f] [-n 200]    its output (journal on Linux, service.log on Windows)
+  ai service uninstall             stop it and remove it
+
+Linux: a systemd user service (~/.config/systemd/user/jarvis.service). Windows: a Task Scheduler
+task (JARVIS) that runs as you. Host, port and relay come from config.json: after changing them,
+run 'ai service restart'. API keys go in <AI>/user/config/service.env (KEY=VALUE lines).
+
+@[action.status]
+Is it installed and running, and is the server answering
+
+@[action.start]
+Start it now
+
+@[action.stop]
+Stop it now (autostart stays as it is)
+
+@[action.restart]
+Restart it (e.g. after changing config.json)
+
+@[action.enable]
+Turn autostart on and start it
+
+@[action.disable]
+Stop it and turn autostart off (stays installed)
+
+@[action.uninstall]
+Stop it and remove it
+
+@[action.install]
+Install it, turn on autostart and start it
+
+@[help.install_boot]
+Start at boot instead of at login (Linux: lingering; Windows: needs admin)
+
+@[help.install_no_start]
+Install and turn on autostart, but don't start it now
+
+@[help.install_force]
+Reinstall over an existing service (e.g. after moving JARVIS or the AI folder)
+
+@[help.install_print]
+Print the unit / task definition and change nothing
+
+@[action.logs]
+Show its output
+
+@[help.logs_follow]
+Keep following
+
+@[help.logs_lines]
+How many lines to show (default 100)
+
+@[help.run_root]
+AI folder (AI_ASSISTANT_DIRECTORY)
+
+@[status.not_answering]
+not answering
+
+@[status.online_relay]
+online, relay -> {health}
+
+@[status.online_loaded]
+online, model {health} loaded
+
+@[status.online_standby]
+online, standby (no model loaded)
+
+@[error.can_not_manage_service]
+Can't manage the service here: {reason}
+
+@[warn.no_service_manager]
+Without a service manager, scripts/server/jarvis.sh keeps the server running (see guide/07).
+
+@[error.service_not_installed]
+The service isn't installed. Run: ai service install
+
+@[status.service_removed]
+Service removed ({definition}).
+
+@[error.something_already_answers]
+Something already answers on port {port} (another 'ai server'?). Stop it first.
+
+@[status.service_started]
+Service started. The server comes up at {url} in a few seconds (ai service status).
+
+@[status.service_stopped]
+Service stopped.
+
+@[status.service_restarted]
+Service restarted ({url}).
+
+@[status.autostart_on]
+Autostart on; service started.
+
+@[status.autostart_off]
+Service stopped and autostart turned off (still installed: ai service enable).
+
+@[error.service_already_installed]
+The service is already installed ({definition}). Use --force to reinstall, or: ai service uninstall
+
+@[warn.server_engine_missing]
+{YELLOW}[ ! ] The server engine (fastapi, uvicorn) isn't installed: run 'ai install' and pick the Neural Hub, or the service will fail to start.{RESET}
+
+@[status.service_installed]
+{GREEN}[ OK ] Installed the JARVIS {kind}:{RESET} {where}
+
+@[status.service_runs]
+runs: {launch}
+
+@[status.autostart_setting]
+autostart: {args}
+
+@[warn.service_not_started]
+not started (--no-start): ai service start
+
+@[warn.something_already_answers_install]
+{YELLOW}[ ! ] Something already answers on port {port} (another 'ai server'?), so the service wasn't started. Stop it, then: ai service start{RESET}
+
+@[status.server_comes_up]
+started; the server comes up at {url} in a few seconds (ai service status)
+
+@[warn.env_vars_missing]
+{YELLOW}[ ! ] Set in this shell but not seen by the service: {missing}.{RESET}
+
+@[warn.env_vars_missing_prompt]
+Add them to {env_path} (KEY=VALUE lines), then: ai service restart
+
+@[status.service_not_installed_prompt]
+JARVIS service: {DIM}not installed{RESET} (ai service install)
+
+@[status.server_answers_prompt]
+a server (not the service) answers at {url}: {health}
+
+@[status.service_state]
+JARVIS service ({kind}): {color}{status}{RESET}
+
+@[status.another_server_prompt]
+(not this service: another 'ai server'?)

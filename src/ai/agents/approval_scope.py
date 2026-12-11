@@ -18,6 +18,12 @@ import os
 import re
 import shlex
 from typing import Any, Dict, Iterable, Optional
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.approval_scope.{key}", **kwargs)
+
 
 SHELL_TOOLS = ("execute_command",)
 FILE_TOOLS = ("write_file", "patch_file", "delete_file")
@@ -95,10 +101,10 @@ def is_allowed(tool: str, params: Dict[str, Any], rules: Iterable[str]) -> bool:
 def describe(rule: Optional[str]) -> str:
     """Short text for the user: what "always" will cover."""
     if not rule:
-        return "this call only"
+        return _t("help.describe_no_rule")
     tool, _, scope = rule.partition("|")
     if scope.startswith("cmd:"):
-        return f"'{scope[4:]}' commands"
+        return _t("help.describe_cmd", scope=scope[4:])
     if scope.startswith("dir:"):
         return f"{tool} in {scope[4:]}"
-    return f"every {tool} call"
+    return _t("help.describe_all", tool=tool)

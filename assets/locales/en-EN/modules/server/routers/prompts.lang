@@ -1,0 +1,35 @@
+@[error.prompt_manager_not_configured]
+Prompt manager not configured.
+
+@[error.invalid_prompt_folder]
+Invalid prompt folder
+
+@[error.failed_to_load_prompts]
+Failed to load prompts: {e}
+
+@[error.prompt_not_found]
+Prompt not found
+
+@[error.invalid_prompt_path]
+Invalid prompt path
+
+@[error.failed_to_load_prompt]
+Failed to load prompt: {e}
+
+@[error.brain_hub_not_configured]
+Brain hub not configured.
+
+@[error.failed_to_create_prompt]
+Failed to create prompt: {e}
+
+@[error.failed_to_update_prompt]
+Failed to update prompt: {e}
+
+@[status.prompt_reverted_to_default]
+Prompt {prompt_path} reverted to its default.
+
+@[status.prompt_deleted]
+Prompt {prompt_path} deleted.
+
+@[error.failed_to_delete_prompt]
+Failed to delete prompt: {e}

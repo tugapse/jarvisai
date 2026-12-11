@@ -1,0 +1,38 @@
+{
+ "file": "modules/server/routers/embeddings.py",
+ "namespace": "modules.server.routers.embeddings",
+ "sha": "daf1661a47c71e2ea1fe78ba639890a48f9c4580bcb9761da01f0b9ae3f5b339",
+ "strings": [
+  {
+   "key": "error.embedding_model_restricted",
+   "text": "Only the '{DEFAULT_EMBEDDING_MODEL}' embedding model is served.",
+   "source": "f\"Only the '{DEFAULT_EMBEDDING_MODEL}' embedding model is served.\"",
+   "placeholders": {
+    "DEFAULT_EMBEDDING_MODEL": "DEFAULT_EMBEDDING_MODEL"
+   }
+  },
+  {
+   "key": "error.request_too_large",
+   "text": "At most {MAX_TEXTS} texts and {MAX_CHARS} characters per request.",
+   "source": "f\"At most {MAX_TEXTS} texts and {MAX_CHARS} characters per request.\"",
+   "placeholders": {
+    "MAX_TEXTS": "MAX_TEXTS",
+    "MAX_CHARS": "MAX_CHARS"
+   }
+  },
+  {
+   "key": "error.embeddings_unavailable",
+   "text": "Embeddings unavailable on this server: {e}",
+   "source": "f\"Embeddings unavailable on this server: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.embedding_relayed_twice",
+   "text": "Embedding request relayed twice: check SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.",
+   "source": "\"Embedding request relayed twice: check SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.\""
+  }
+ ],
+ "injected": true
+}

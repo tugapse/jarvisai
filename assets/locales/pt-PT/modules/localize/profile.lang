@@ -1,0 +1,5 @@
+@[error.no_profile]
+Nenhum perfil de localização: {path} (crie-o primeiro)
+
+@[error.read_failure]
+Não é possível ler {path}: {e}

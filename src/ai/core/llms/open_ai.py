@@ -10,6 +10,11 @@ from ai.tools.tool_registry import ToolRegistry
 from ai.core.llms.base_llm import BaseModel
 from ai.core.llms.api_retry import LLMAPIError, RetryPolicy, call_with_retry, stream_with_retry, wrap_error
 from ai.color import Color
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.open_ai.{key}", **kwargs)
 
 
 class OpenAIAPIModel(BaseModel):
@@ -43,7 +48,7 @@ class OpenAIAPIModel(BaseModel):
             self._AzureClient = AzureOpenAI
         except ImportError:
             func.log("ERROR: 'openai' package not found.")
-            raise ImportError("Please install the requirement: pip install openai")
+            raise ImportError(_t("error.openai_package_missing"))
 
         self.api_key = api_key or os.environ.get("AI_API_KEY")
         self.base_url = kargs.get("base_url")

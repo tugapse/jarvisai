@@ -1,0 +1,16 @@
+{
+ "file": "modules/localize/prompts.py",
+ "namespace": "modules.localize.prompts",
+ "sha": "9ab4074f65dbd4f93271415b686f9cff2bd10008194e7c65ab5e14a7ab21fe4e",
+ "strings": [
+  {
+   "key": "error.prompt_not_found",
+   "text": "Prompt not found: {paths}",
+   "source": "f\"Prompt not found: {paths[-1]}\"",
+   "placeholders": {
+    "paths": "paths[-1]"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -20,6 +20,12 @@ from pydantic import BaseModel
 from ai.modules.server.routers.auth import require_device
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.brain.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/brain")
 
@@ -67,12 +73,12 @@ async def brain_status(request: Request):
         remote = await asyncio.to_thread(hub._relay_get, "/api/v1/brain")
     except Exception as e:
         status = getattr(getattr(e, "response", None), "status_code", None)
-        error = ("The Brain Server is too old to report its status: update it." if status == 404
-                 else f"The Brain Server did not answer: {e}")
+        error = (_t("error.brain_server_too_old") if status == 404
+                 else _t("error.brain_server_did_not_answer", e=e))
         func.debug(f"Brain status from {relay} failed: {e}")
         return {"relay": relay, "brain": None, "error": error}
     brain = remote.get("brain") if isinstance(remote, dict) else None
-    return {"relay": relay, "brain": brain, "error": None if brain else "The Brain Server sent no status."}
+    return {"relay": relay, "brain": brain, "error": None if brain else _t("status.brain_server_no_status")}
 
 
 class FallbackUpdate(BaseModel):
@@ -120,7 +126,7 @@ async def brain_unload(request: Request, device: dict = Depends(require_device))
     """
     hub = getattr(request.app.state, "brain_hub", None)
     if hub is None:
-        raise HTTPException(status_code=503, detail="No model hub on this server.")
+        raise HTTPException(status_code=503, detail=_t("error.no_model_hub"))
     relay: Optional[str] = getattr(hub, "relay_url", None)
     auth = getattr(request.app.state, "auth", None)
     if relay:
@@ -131,7 +137,7 @@ async def brain_unload(request: Request, device: dict = Depends(require_device))
     else:
         agents = getattr(request.app.state, "agent_service", None)
         if (agents is not None and getattr(agents, "busy", False)) or hub.busy:
-            raise HTTPException(status_code=409, detail=f"The model is in use: {hub._describe_usage()}.")
+            raise HTTPException(status_code=409, detail=_t("error.model_in_use", hub=hub._describe_usage()))
         model = await asyncio.to_thread(hub.unload_brain)
         host = socket.gethostname()
     if auth is not None and hasattr(auth, "audit"):

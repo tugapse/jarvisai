@@ -12,6 +12,12 @@ from typing import List, Optional, Union
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.embeddings.{key}", **kwargs)
+
 
 router = APIRouter()
 
@@ -32,20 +38,20 @@ async def embeddings(payload: EmbeddingRequest, request: Request):
                                                         get_embedder)
     model = payload.model or DEFAULT_EMBEDDING_MODEL
     if model != DEFAULT_EMBEDDING_MODEL:
-        raise HTTPException(status_code=400, detail=f"Only the '{DEFAULT_EMBEDDING_MODEL}' embedding model is served.")
+        raise HTTPException(status_code=400, detail=_t("error.embedding_model_restricted", DEFAULT_EMBEDDING_MODEL=DEFAULT_EMBEDDING_MODEL))
     texts = [payload.input] if isinstance(payload.input, str) else list(payload.input)
     if not texts:
         return {"object": "list", "model": model, "data": []}
     if len(texts) > MAX_TEXTS or sum(len(t) for t in texts) > MAX_CHARS:
-        raise HTTPException(status_code=413, detail=f"At most {MAX_TEXTS} texts and {MAX_CHARS} characters per request.")
+        raise HTTPException(status_code=413, detail=_t("error.request_too_large", MAX_TEXTS=MAX_TEXTS, MAX_CHARS=MAX_CHARS))
     try:
         embedder = get_embedder(model)
     except ImportError as e:
-        raise HTTPException(status_code=503, detail=f"Embeddings unavailable on this server: {e}")
+        raise HTTPException(status_code=503, detail=_t("error.embeddings_unavailable", e=e))
     if isinstance(embedder, RemoteEmbeddingProvider):
         if request.headers.get(RELAYED_HEADER):
             # A relay pointing at another relay (or at itself) would forward forever.
-            raise HTTPException(status_code=508, detail="Embedding request relayed twice: check SERVER_RELAY_URL / VECTOR_EMBEDDING_URL.")
+            raise HTTPException(status_code=508, detail=_t("error.embedding_relayed_twice"))
         embedder = RemoteEmbeddingProvider(embedder.base_url, model, relayed=True)
     try:
         vectors = await run_in_threadpool(embedder.embed_many, texts)

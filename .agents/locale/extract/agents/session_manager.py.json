@@ -1,0 +1,42 @@
+{
+ "file": "agents/session_manager.py",
+ "namespace": "agents.session_manager",
+ "sha": "743b3b23939b9a0bacd3c25507c4a29e92b4b8e61e46145ff248423416270344",
+ "strings": [
+  {
+   "key": "error.migration_failed",
+   "text": "AgentSessionManager: could not move sessions from {old_root}: {e}",
+   "source": "f\"AgentSessionManager: could not move sessions from {old_root}: {e}\"",
+   "placeholders": {
+    "old_root": "old_root",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.manifest_write_failed",
+   "text": "AgentSessionManager: Failed to write manifest: {value1}",
+   "source": "f\"AgentSessionManager: Failed to write manifest: {str(e)}\"",
+   "placeholders": {
+    "value1": "str(e)"
+   }
+  },
+  {
+   "key": "error.commit_failed",
+   "text": "AgentSessionManager: Commit failed for {session_id}: {value1}",
+   "source": "f\"AgentSessionManager: Commit failed for {self.session_id}: {str(e)}\"",
+   "placeholders": {
+    "session_id": "self.session_id",
+    "value1": "str(e)"
+   }
+  },
+  {
+   "key": "error.hydration_failed",
+   "text": "AgentSessionManager: Hydration failed: {value1}",
+   "source": "f\"AgentSessionManager: Hydration failed: {str(e)}\"",
+   "placeholders": {
+    "value1": "str(e)"
+   }
+  }
+ ],
+ "injected": true
+}

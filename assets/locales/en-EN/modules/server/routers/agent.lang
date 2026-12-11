@@ -1,0 +1,11 @@
+@[error.agent_api_not_configured]
+Agent API not configured.
+
+@[error.pipeline_in_use]
+Pipeline '{name}' is used by a run in progress.
+
+@[error.attached_sessions_not_configured]
+Attached sessions not configured.
+
+@[error.only_cli_can_attach]
+Only the CLI on the server's machine can attach a session.

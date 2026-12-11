@@ -1,0 +1,85 @@
+{
+  "profile": "jarvis",
+  "source_lang": "en-EN",
+  "languages": [
+    "pt-PT"
+  ],
+  "src": "src/ai",
+  "ext": [
+    "py"
+  ],
+  "exclude": [
+    "modules/server/frontend/**",
+    "**/__pycache__/**",
+    "tools/**",
+    "agents/context_enricher.py",
+    "agents/context_sentinel.py",
+    "agents/llm_connector.py",
+    "agents/memory_manager.py",
+    "agents/payload_limits.py",
+    "agents/response_parser.py",
+    "agents/tool_catalog.py",
+    "agents/xml_response_parser.py"
+  ],
+  "catalog": {
+    "dir": "assets/locales",
+    "namespace_overrides": {
+      "cli/__init__.py": "cli.main",
+      "agents/agent_orchestrator.py": "orchestrator"
+    }
+  },
+  "state_dir": ".agents/locale",
+  "key_style": "group.name in lowercase snake_case, group by role: help.*, group.*, label.*, status.*, question.*, error.*, warn.* (e.g. help.model, error.agent_not_found)",
+  "accessor": {
+    "plain": "_t(\"{key}\")",
+    "with_args": "_t(\"{key}\", {args})",
+    "arg": "{name}={expr}"
+  },
+  "helper": {
+    "detect": "def _t(",
+    "import": "from ai.services.locale_service import LocaleService",
+    "code": "def _t(key: str, /, **kwargs: object) -> str:\n    return LocaleService.get_instance().get(f\"{namespace}.{key}\", **kwargs)"
+  },
+  "rules": {
+    "extract": [
+      "Do not extract func.log or func.debug messages: they are logs. func.error and func.out messages are always shown to the user: extract them.",
+      "Do not extract SYSTEM messages or any text added to an agent's memory or prompt.",
+      "Do not extract tool docstrings: they are the agent's prompt."
+    ],
+    "skip_patterns": [
+      "ai( [\\w-]+)*( --?[\\w-]+)*"
+    ],
+    "skip_calls": [
+      "func.log",
+      "func.debug",
+      "logger.debug",
+      "logger.info",
+      "create_message"
+    ]
+  },
+  "glossary": [
+    "JARVIS",
+    "Brain Server",
+    "server-x",
+    "MCP",
+    "pipeline",
+    "LTM"
+  ],
+  "language_notes": {
+    "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'pasta' not 'diretório' (for folder), 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar', 'predefinição'/'predefinido' not 'padrão' (default), 'a carregar' not 'carregando' (no gerund). Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
+  },
+  "avoid": {
+    "pt-PT": {
+      "padrão|padrões": "'predefinição'/'predefinido' (or rephrase)",
+      "diretório|diretórios": "'pasta'",
+      "arquivo|arquivos": "'ficheiro'",
+      "tela": "'ecrã'",
+      "usuário|usuários": "'utilizador'",
+      "salvar|salvo": "'guardar'/'guardado'",
+      "deletar|deletado": "'apagar'/'apagado'",
+      "você": "the imperative or an impersonal form",
+      "digite|digitar": "'escreva'/'escrever'",
+      "\\w{3,}(?<!com)ando|\\w{3,}endo|\\w{3,}indo": "'a' + infinitive (a carregar), not a gerund"
+    }
+  }
+}

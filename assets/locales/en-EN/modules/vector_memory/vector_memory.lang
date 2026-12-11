@@ -1,0 +1,17 @@
+@[warn.embedding_server_unreachable]
+Embedding server {base_url} unreachable: {e}
+
+@[warn.embedding_server_unreachable_fallback]
+Embedding server {base_url} unreachable ({__name__}): computing {texts} embedding(s) on this machine (RELAY_FALLBACK_ENABLED).
+
+@[error.embedding_server_refused]
+Embedding server {base_url} refused ({status_code}): {detail}
+
+@[error.embedding_server_mismatch]
+Embedding server {base_url} returned {data} vectors for {texts} texts.
+
+@[error.llm_execution_failed]
+LLM Execution failed: {e}
+
+@[error.chroma_db_not_installed]
+chromadb is not installed. Run: ai install (Long Term Memory).

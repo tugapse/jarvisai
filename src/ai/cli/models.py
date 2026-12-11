@@ -1,20 +1,16 @@
 """``ai models``: list model configs and write new ones."""
 from ai.cli.base import SUPPRESS, add_actions, add_command
 from ai.entities.model_enums import ModelType
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.models.{key}", **kwargs)
+
 
 NAME = "models"
-HELP = "List the model configs or generate a new one"
-DESCRIPTION = """Model configs live in user/models/ (yours, win) and system/models/ (shipped).
-
-  ai models list                       what's available
-  ai models generate NAME --type gguf  write a starting config to user/models/
-  ai -md agents/lite -m "hi"           use one for a run
-
-On the JARVIS server running on this machine (ai server / ai service):
-  ai models status                     what it has loaded and what it is doing
-  ai models load agents/lite           load a config now (swaps out the loaded one)
-  ai models unload                     free the GPU/RAM
-"""
+HELP = _t("help.models_list")
+DESCRIPTION = (_t("help.models_generate") + "\n")
 
 DEFAULTS = {"list_models": False, "generate_config": None, "model_type": None, "force": False,
             "load_model": None, "unload_model": False, "model_status": False,
@@ -31,30 +27,30 @@ _TYPES = [t.value for t in ModelType]
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "models_command")
-    add_command(actions, "list", "List the available model configs", usage="%(prog)s").set_defaults(list_models=True)
+    add_command(actions, "list", _t("help.models_list_desc"), usage="%(prog)s").set_defaults(list_models=True)
 
-    generate = add_command(actions, "generate", "Write a new model config to user/models/",
+    generate = add_command(actions, "generate", _t("help.models_generate_desc"),
                            usage="%(prog)s NAME --type TYPE")
-    generate.add_argument("generate_config", metavar="NAME", help="File name (.json optional)")
-    generate.add_argument("--type", dest="model_type", choices=_TYPES, required=True, help="Provider type")
-    generate.add_argument("--force", action="store_true", help="Replace the config if it already exists")
+    generate.add_argument("generate_config", metavar="NAME", help=_t("label.generate_config_name"))
+    generate.add_argument("--type", dest="model_type", choices=_TYPES, required=True, help=_t("label.generate_config_type"))
+    generate.add_argument("--force", action="store_true", help=_t("label.generate_config_force"))
 
-    status = add_command(actions, "status", "Show what the local JARVIS server has loaded",
+    status = add_command(actions, "status", _t("help.models_status_desc"),
                          usage="%(prog)s [--server PORT]")
     status.set_defaults(model_status=True)
     _add_server_option(status)
 
-    load = add_command(actions, "load", "Load a model config on the local JARVIS server",
+    load = add_command(actions, "load", _t("help.models_load_desc"),
                        usage="%(prog)s NAME [--force | --no-wait] [--server PORT]")
-    load.add_argument("load_model", metavar="NAME", help="Model config (as in 'ai models list')")
+    load.add_argument("load_model", metavar="NAME", help=_t("label.load_model_desc"))
     busy = load.add_mutually_exclusive_group()
     busy.add_argument("--force", dest="on_busy", action="store_const", const="force",
-                      help="Cancel what the loaded model is doing (a chat or an agent run) and swap now")
+                      help=_t("label.load_force_desc"))
     busy.add_argument("--no-wait", dest="on_busy", action="store_const", const="fail",
-                      help="Give up if the loaded model is in use (default: wait until it is free)")
+                      help=_t("label.load_no_wait_desc"))
     _add_server_option(load)
 
-    unload = add_command(actions, "unload", "Unload the model from the local JARVIS server",
+    unload = add_command(actions, "unload", _t("help.models_unload_desc"),
                          usage="%(prog)s [--server PORT]")
     unload.set_defaults(unload_model=True)
     _add_server_option(unload)
@@ -62,7 +58,7 @@ def register(subparsers, parent):
 
 def _add_server_option(parser):
     parser.add_argument("--server", dest="server_target", metavar="PORT|URL",
-                        help="Which server, when several are running (port or endpoint)")
+                        help=_t("help.server_option_desc"))
 
 
 def add_legacy(parser):
@@ -101,8 +97,8 @@ def list_models(out=None) -> int:
                         data = json.load(f)
                     detail = f"{data.get('model_type', '?')}  {data.get('model_name', '')}"
                 except Exception as e:
-                    detail = f"{Color.RED}unreadable: {e}{Color.RESET}"
-                hidden = f"  {Color.DIM}(hidden by user/models){Color.RESET}" if key in seen else ""
+                    detail = _t("error.config_unreadable", RED=Color.RED, e=e, RESET=Color.RESET)
+                hidden = ("  " + _t("warn.config_hidden", DIM=Color.DIM, RESET=Color.RESET)) if key in seen else ""
                 rows.append((key, detail, hidden))
                 seen.add(key)
         out(f"{Color.CYAN}{label}/models{Color.RESET}  {Color.DIM}{folder}{Color.RESET}")
@@ -112,7 +108,7 @@ def list_models(out=None) -> int:
         for key, detail, hidden in sorted(rows):
             out(f"  {key.ljust(width)}  {detail}{hidden}")
             count += 1
-    out("\nUse one with: ai -md NAME ...   (default: MODEL_CONFIG_NAME in config.json)")
+    out(("\n" + _t("status.list_usage_prompt")))
     return count
 
 
@@ -138,7 +134,7 @@ def generate_config(prog, args, directory_manager) -> None:
         return
 
     if not args.model_type:
-        func.error("Generating a model config needs a type: ai models generate NAME --type TYPE")
+        func.error(_t("error.generate_missing_type"))
         sys.exit(2)
 
     try:
@@ -150,15 +146,15 @@ def generate_config(prog, args, directory_manager) -> None:
 
         full_filepath = os.path.join(models_dir, config_filename)
         if os.path.exists(full_filepath) and not getattr(args, "force", False):
-            func.error(f"Model config already exists: {full_filepath} (use --force to replace it)")
+            func.error(_t("error.config_exists", full_filepath=full_filepath))
             sys.exit(1)
         model_name = config_filename[:-len(".json")]
         new_config = ModelConfigManager.generate_default_config(model_name=model_name, model_type=model_type_enum)
 
         ModelConfigManager.save_config(new_config, full_filepath) 
-        print(format_text(f"\nConfiguration saved to: {full_filepath}", Color.GREEN))
+        print(format_text(("\n" + _t("status.config_saved", full_filepath=full_filepath)), Color.GREEN))
     except Exception as e:
-        func.error(f"Config generation failed: {e}")
+        func.error(_t("error.config_generation_failed", e=e))
         sys.exit(1)
     sys.exit(0)
 
@@ -181,13 +177,13 @@ def _print_status(control, out) -> None:
     from ai.color import Color
     health = control.status()
     loaded = health.get("model") if health.get("loaded") else None
-    out(f"{Color.CYAN}JARVIS server{Color.RESET}  {control.endpoint}  {Color.DIM}pid {control.server.get('pid', '?')}{Color.RESET}")
+    out(_t("status.jarvis_server_info", CYAN=Color.CYAN, RESET=Color.RESET, endpoint=control.endpoint, DIM=Color.DIM, control=control.server.get('pid', '?')))
     if health.get("relay"):
-        out(f"  relay to  {health['relay']}")
+        out(("  " + _t("status.jarvis_relay", health=health['relay'])))
     out(f"  model     {Color.GREEN + loaded + Color.RESET if loaded else '(none loaded)'}")
     out(f"  activity  {health.get('activity') or '?'}")
     available = health.get("available") or []
-    out(f"  can load  {len(available)} configs  {Color.DIM}(ai models list){Color.RESET}")
+    out(("  " + _t("status.can_load_configs", available=len(available), DIM=Color.DIM, RESET=Color.RESET)))
 
 
 def server_command(prog, args, directory_manager) -> None:
@@ -204,18 +200,18 @@ def server_command(prog, args, directory_manager) -> None:
         if args.model_status:
             _print_status(control, func.out)
         elif args.load_model:
-            wait = " (waiting for the model in use to be free)" if args.on_busy == "wait" else ""
-            func.out(f"Loading {args.load_model} on {control.endpoint}{wait}...")
+            wait = (" " + _t("status.load_waiting_message")) if args.on_busy == "wait" else ""
+            func.out(_t("status.loading_model_prompt", load_model=args.load_model, endpoint=control.endpoint, wait=wait))
             result = control.load(args.load_model, args.on_busy or "wait")
             previous = result.get("previous")
-            swapped = f" (was {previous})" if previous and previous != result.get("model") else ""
-            func.out(f"{Color.GREEN}{result.get('model')} is loaded{Color.RESET}{swapped}.")
+            swapped = (" " + _t("status.model_swapped_message", previous=previous)) if previous and previous != result.get("model") else ""
+            func.out(_t("status.model_loaded_message", GREEN=Color.GREEN, result=result.get('model'), RESET=Color.RESET, swapped=swapped))
         else:
             result = control.unload()
             if result.get("model"):
-                func.out(f"{Color.GREEN}Unloaded {result['model']}{Color.RESET} from {control.endpoint}.")
+                func.out(_t("status.model_unloaded_message", GREEN=Color.GREEN, result=result['model'], RESET=Color.RESET, endpoint=control.endpoint))
             else:
-                func.out(f"No model was loaded on {control.endpoint}.")
+                func.out(_t("status.no_model_loaded_message", endpoint=control.endpoint))
     except ServerControlError as e:
         func.error(str(e))
         sys.exit(1)

@@ -1,0 +1,13 @@
+{
+ "file": "core/llms/open_ai.py",
+ "namespace": "core.llms.open_ai",
+ "sha": "0d5a28c30648f4ae6e8e93ffe65af105940b229401efab2a4b935f1c0fbf80ed",
+ "strings": [
+  {
+   "key": "error.openai_package_missing",
+   "text": "Please install the requirement: pip install openai",
+   "source": "\"Please install the requirement: pip install openai\""
+  }
+ ],
+ "injected": true
+}

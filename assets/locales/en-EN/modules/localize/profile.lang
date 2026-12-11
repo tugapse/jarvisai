@@ -1,0 +1,5 @@
+@[error.no_profile]
+No localization profile: {path} (create it first)
+
+@[error.read_failure]
+Can't read {path}: {e}

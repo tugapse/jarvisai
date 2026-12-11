@@ -6,6 +6,12 @@ from typing import Dict, Any
 import ai.functions as func
 from ai.config import ProgramConfig, ProgramSetting
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.session_manager.{key}", **kwargs)
+
 
 class SessionManager:
     """

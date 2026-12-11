@@ -1,0 +1,120 @@
+{
+ "file": "core/llms/t5_model.py",
+ "namespace": "core.llms.t5_model",
+ "sha": "583abe52ab8dfac3d8233f5276354173f9d2c25809496bc0575a72cfa5951048",
+ "strings": [
+  {
+   "key": "error.gated_model_access_required",
+   "text": "To use '{model_name}', you need to:",
+   "source": "f\"To use '{self.model_name}', you need to:\"",
+   "placeholders": {
+    "model_name": "self.model_name"
+   }
+  },
+  {
+   "key": "error.gated_model_access_required_url",
+   "text": "1. Request access on Hugging Face: {url}",
+   "source": "f\"1. Request access on Hugging Face: {e.url.replace('/resolve/main/', '/')}\"",
+   "placeholders": {
+    "url": "e.url.replace('/resolve/main/', '/')"
+   }
+  },
+  {
+   "key": "error.gated_model_access_required_instruction_1",
+   "text": "2. Log in to Hugging Face from your terminal: `huggingface-cli login`",
+   "source": "f\"2. Log in to Hugging Face from your terminal: `huggingface-cli login`\""
+  },
+  {
+   "key": "error.gated_model_access_required_instruction_2",
+   "text": "(Get your token from: https://huggingface.co/settings/tokens)",
+   "source": "f\"   (Get your token from: https://huggingface.co/settings/tokens)\"",
+   "lead": "   "
+  },
+  {
+   "key": "error.gated_model_not_found",
+   "text": "Model '{model_name}' not found on Hugging Face Hub. Check spelling.",
+   "source": "f\"Model '{self.model_name}' not found on Hugging Face Hub. Check spelling.\"",
+   "placeholders": {
+    "model_name": "self.model_name"
+   }
+  },
+  {
+   "key": "error.network_download_failed",
+   "text": "Could not download model files for '{model_name}'. Check network, disk space, or proxy settings. Details: {e}",
+   "source": "f\"Could not download model files for '{self.model_name}'. Check network, disk space, or proxy settings. Details: {e}\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.model_initialization_critical",
+   "text": "CRITICAL ERROR: Model initialization failed for {model_name}: {e}",
+   "source": "f\"CRITICAL ERROR: Model initialization failed for {self.model_name}: {e}\"",
+   "placeholders": {
+    "model_name": "self.model_name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.quantization_config_error",
+   "text": "ERROR: Could not create BitsAndBytesConfig for {quantization_bits}-bit quantization: {e}",
+   "source": "f\"ERROR: Could not create BitsAndBytesConfig for {self.quantization_bits}-bit quantization: {e}\"",
+   "placeholders": {
+    "quantization_bits": "self.quantization_bits",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.model_loading_failed",
+   "text": "Model loading failed during initialization. Check logs for details.",
+   "source": "\"Model loading failed during initialization. Check logs for details.\""
+  },
+  {
+   "key": "warn.generation_interrupted",
+   "text": "INFO: Ctrl+C detected. Stopping T5Model generation...",
+   "source": "\"\\nINFO: Ctrl+C detected. Stopping T5Model generation...\"",
+   "lead": "\n"
+  },
+  {
+   "key": "error.generation_unexpected_error",
+   "text": "CRITICAL ERROR: An unexpected error occurred during T5Model generation: {e}",
+   "source": "f\"\\nCRITICAL ERROR: An unexpected error occurred during T5Model generation: {e}\"",
+   "placeholders": {
+    "e": "e"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "error.generation_failed",
+   "text": "generation failed: {e}",
+   "source": "f\"generation failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.model_not_loaded",
+   "text": "Model not loaded.",
+   "source": "\"Model not loaded.\""
+  },
+  {
+   "key": "status.model_pulled_success",
+   "text": "Model {model_name} 'pulled' (downloaded/loaded) successfully.",
+   "source": "f\"Model {model_name} 'pulled' (downloaded/loaded) successfully.\"",
+   "placeholders": {
+    "model_name": "model_name"
+   }
+  },
+  {
+   "key": "error.model_pulling_failed",
+   "text": "Error 'pulling' model {model_name}: {e}",
+   "source": "f\"Error 'pulling' model {model_name}: {e}\"",
+   "placeholders": {
+    "model_name": "model_name",
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

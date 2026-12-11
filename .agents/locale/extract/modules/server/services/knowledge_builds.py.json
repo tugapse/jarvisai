@@ -1,0 +1,40 @@
+{
+ "file": "modules/server/services/knowledge_builds.py",
+ "namespace": "modules.server.services.knowledge_builds",
+ "sha": "56eb693e2cddda2e410ecf0c3ab062cde59cb37e4cc751ac0b694f56ec976108",
+ "strings": [
+  {
+   "key": "error.build_already_running",
+   "text": "A knowledge build is already running.",
+   "source": "\"A knowledge build is already running.\""
+  },
+  {
+   "key": "error.agent_run_in_progress",
+   "text": "An agent run is in progress; try again when it ends.",
+   "source": "\"An agent run is in progress; try again when it ends.\""
+  },
+  {
+   "key": "error.no_model_loaded",
+   "text": "No model loaded.",
+   "source": "\"No model loaded.\""
+  },
+  {
+   "key": "error.build_failed",
+   "text": "Knowledge build {job_id} failed: {e}",
+   "source": "f\"Knowledge build {job.job_id} failed: {e}\"",
+   "placeholders": {
+    "job_id": "job.job_id",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.unknown_build",
+   "text": "Unknown build '{job_id}'.",
+   "source": "f\"Unknown build '{job_id}'.\"",
+   "placeholders": {
+    "job_id": "job_id"
+   }
+  }
+ ],
+ "injected": true
+}

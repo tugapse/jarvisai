@@ -24,6 +24,12 @@ from typing import Any, Callable, Dict, Optional, TextIO
 from ai.agents.agent_io import AgentEventType, PERMISSION_ALWAYS, PERMISSION_NO, PERMISSION_YES
 from ai.agents.chat_ui import renderer as R
 from ai.agents.chat_ui.bridge import ChatIO
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.oneshot.{key}", **kwargs)
+
 
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 MAX_PROMPT_LINES = 6
@@ -69,9 +75,9 @@ class OneShotIO(ChatIO):
             if self._auto_replied and self._tools_since_reply == 0:
                 return ""
             self._auto_replied, self._tools_since_reply = True, 0
-            self.write(f"{R.GREY}  › {self.auto_reply}  (oneshot_auto_reply){R.RESET}")
+            self.write(_t("status.auto_reply_message", GREY=R.GREY, auto_reply=self.auto_reply, RESET=R.RESET))
             return self.auto_reply or ""
-        self.write(f"{R.GREY}  reply to continue, Ctrl+C to finish{R.RESET}")
+        self.write(_t("status.prompt_continuation_message", GREY=R.GREY, RESET=R.RESET))
         started = time.monotonic()
         reply = ""
         # The app's SIGINT handler shuts the program down; here Ctrl+C only ends the run.
@@ -104,7 +110,7 @@ class OneShotIO(ChatIO):
         box = R.render_permission(tool, params, keys=False)
         self.write(box)
         if not self.interactive:
-            self.write(f"  {R.RED}denied: no terminal to ask for permission{R.RESET}")
+            self.write(("  " + _t("error.permission_denied_no_tty", RED=R.RED, RESET=R.RESET)))
             return PERMISSION_NO
         try:
             answer = self.read("  › ").strip().lower()
@@ -155,7 +161,7 @@ def _prompt_preview(prompt: str) -> str:
     lines = prompt.strip().splitlines() or [""]
     if len(lines) <= MAX_PROMPT_LINES:
         return "\n".join(lines)
-    return "\n".join(lines[:MAX_PROMPT_LINES] + [f"… (+{len(lines) - MAX_PROMPT_LINES} lines)"])
+    return "\n".join(lines[:MAX_PROMPT_LINES] + [_t("status.prompt_preview_truncated", MAX_PROMPT_LINES=len(lines) - MAX_PROMPT_LINES)])
 
 
 def _pipeline_option(pipeline: str) -> str:
@@ -188,7 +194,7 @@ def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: 
     orchestrator.llm_connector.on_token = io.on_token
     orchestrator.full_access = bool(full_access)
     if full_access:
-        io.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+        io.write(_t("status.full_access_warning", RED=R.RED, RESET=R.RESET))
     io.auto_reply = (getattr(orchestrator, "pipeline_config", None) or {}).get("oneshot_auto_reply") or None
     try:
         io.write(R.render_user_message(_prompt_preview(prompt)))
@@ -201,11 +207,11 @@ def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: 
         resume = f"ai agent --resume {session_id}{_pipeline_option(pipeline)}"
         if getattr(orchestrator, "_approval_stop", None):
             # Stopped before a tool listed in oneshot_hil_tools: approve it in the interactive chat.
-            io.write(f"{R.GREY}  approve and continue: {resume}{R.RESET}")
+            io.write(_t("status.resume_hint_approve", GREY=R.GREY, resume=resume, RESET=R.RESET))
         elif reason in ("done", "awaiting_user", "api_error"):
             # The session is saved: the same conversation continues with --resume (also after a
             # final answer, which used to end as awaiting_user).
-            io.write(f"{R.GREY}  continue: {resume} --msg \"...\"{R.RESET}")
+            io.write(_t("status.resume_hint_continue", GREY=R.GREY, resume=resume, RESET=R.RESET))
         return result
     finally:
         io.state.busy = False

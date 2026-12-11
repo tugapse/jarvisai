@@ -1,0 +1,105 @@
+{
+ "file": "modules/server/relay_fallback.py",
+ "namespace": "modules.server.relay_fallback",
+ "sha": "bb37184426fa53b9b0b6d1767fff8a5357f52469adfc4047725c31c4602bdd3f",
+ "strings": [
+  {
+   "key": "label.this_machine",
+   "text": "this machine",
+   "source": "\"this machine\""
+  },
+  {
+   "key": "label.brain_server_unreachable",
+   "text": "{notice} is unreachable: answered by the local model '{notice1}' on {where}.",
+   "source": "f\"{notice.get('relay') or 'The Brain Server'} is unreachable: answered by the local model \"\n            f\"'{notice.get('model')}' on {where}.\"",
+   "placeholders": {
+    "notice": "notice.get('relay') or 'The Brain Server'",
+    "notice1": "notice.get('model')",
+    "where": "where"
+   }
+  },
+  {
+   "key": "label.context_trimmed",
+   "text": "The oldest {notice} message(s) were left out to fit its context.",
+   "source": "f\" The oldest {notice['trimmed']} message(s) were left out to fit its context.\"",
+   "placeholders": {
+    "notice": "notice['trimmed']"
+   },
+   "lead": " "
+  },
+  {
+   "key": "error.cannot_list_local_model_configs",
+   "text": "RelayFallback: cannot list local model configs: {e}",
+   "source": "f\"RelayFallback: cannot list local model configs: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.invalid_model_config",
+   "text": "'{new_model}' is not a local model config. Available: {available}",
+   "source": "f\"'{new_model}' is not a local model config. \"\n                                        f\"Available: {', '.join(available) or 'none'}\"",
+   "placeholders": {
+    "new_model": "new_model",
+    "available": "', '.join(available) or 'none'"
+   }
+  },
+  {
+   "key": "error.must_select_model_first",
+   "text": "Choose the local model first (RELAY_FALLBACK_MODEL).",
+   "source": "\"Choose the local model first (RELAY_FALLBACK_MODEL).\""
+  },
+  {
+   "key": "status.fallback_enabled_state",
+   "text": "RelayFallback: {new_enabled}.",
+   "source": "f\"RelayFallback: {'on, local model ' + new_model if new_enabled else 'off'}.\"",
+   "placeholders": {
+    "new_enabled": "'on, local model ' + new_model if new_enabled else 'off'"
+   }
+  },
+  {
+   "key": "warn.loading_local_model",
+   "text": "RelayFallback: loading local model '{key}'...",
+   "source": "f\"RelayFallback: loading local model '{key}'...\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "warn.brain_server_unreachable_local_answer",
+   "text": "RelayFallback: Brain Server {relay_url} unreachable ({reason}); answered with local model '{last}'.",
+   "source": "f\"RelayFallback: Brain Server {self.relay_url} unreachable ({reason}); \"\n                 f\"answered with local model '{self.last['model']}'.\"",
+   "placeholders": {
+    "relay_url": "self.relay_url",
+    "reason": "reason",
+    "last": "self.last['model']"
+   }
+  },
+  {
+   "key": "error.unload_failed",
+   "text": "RelayFallback: unload of '{key}' failed: {e}",
+   "source": "f\"RelayFallback: unload of '{key}' failed: {e}\"",
+   "placeholders": {
+    "key": "key",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.local_model_unloaded",
+   "text": "RelayFallback: unloaded local model '{key}'.",
+   "source": "f\"RelayFallback: unloaded local model '{key}'.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.idle_unload_check_failed",
+   "text": "RelayFallback: idle unload check failed: {e}",
+   "source": "f\"RelayFallback: idle unload check failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

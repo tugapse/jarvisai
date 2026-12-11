@@ -1,0 +1,36 @@
+{
+ "file": "system_service/systemd.py",
+ "namespace": "system_service.systemd",
+ "sha": "9e0d7bbde2d20eac779d80f733932d894a65bf1836a6e79a7458cb2efa9bd805",
+ "strings": [
+  {
+   "key": "error.systemctl_not_found",
+   "text": "systemctl was not found (this Linux doesn't use systemd).",
+   "source": "\"systemctl was not found (this Linux doesn't use systemd).\""
+  },
+  {
+   "key": "error.systemd_manager_unreachable",
+   "text": "the systemd user manager isn't reachable ({result}).",
+   "source": "\"the systemd user manager isn't reachable \"\n                    f\"({(result.stderr or '').strip() or 'no user session bus'}).\"",
+   "placeholders": {
+    "result": "(result.stderr or '').strip() or 'no user session bus'"
+   }
+  },
+  {
+   "key": "help.service_description",
+   "text": "Description=JARVIS Brain Server (standby, no model preloaded)",
+   "source": "\"Description=JARVIS Brain Server (standby, no model preloaded)\""
+  },
+  {
+   "key": "help.service_install_note",
+   "text": "# Written by `ai service install`. Regenerate with `ai service install --force`.",
+   "source": "\"# Written by `ai service install`. Regenerate with `ai service install --force`.\""
+  },
+  {
+   "key": "error.journalctl_not_found",
+   "text": "journalctl was not found.",
+   "source": "\"journalctl was not found.\""
+  }
+ ],
+ "injected": true
+}

@@ -15,6 +15,12 @@ from ai.tools.tool_registry import ToolRegistry
 from ai.agents.llm_connector import LLMConnector
 from ai.agents.agent_orchestrator import AgentOrchestrator
 from ai.core.events import Events
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.agent.{key}", **kwargs)
+
 
 def load_pipeline_config(prog, pipeline_file: str) -> dict:
     """
@@ -53,7 +59,7 @@ def load_pipeline_config(prog, pipeline_file: str) -> dict:
             break
     
     if not pipeline_path:
-        func.error(f"Pipeline config '{pipeline_file}' not found. Checked: {potential_paths}")
+        func.error(_t("error.pipeline_not_found", pipeline_file=pipeline_file, potential_paths=potential_paths))
         return {}
         
     try:
@@ -70,14 +76,13 @@ def load_pipeline_config(prog, pipeline_file: str) -> dict:
                     # user/system-prompt/ wins over system/system-prompt/ (like models and pipelines)
                     full_prompt_path = directory.resolve_prompt_file(prompt_file)
                 if not full_prompt_path:
-                    func.error(f"Prompt file missing for agent {agent_name}: {prompt_file} "
-                               f"(looked in user/system-prompt/ and system/system-prompt/)")
+                    func.error(_t("error.prompt_file_missing", agent_name=agent_name, prompt_file=prompt_file))
                     return {}
                 agent_data["prompt_file_path"] = full_prompt_path
         
         return config
     except Exception as e:
-        func.error(f"Failed to parse pipeline config: {e}")
+        func.error(_t("error.config_parse_failed", e=e))
         return {}
 
 def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, directory_manager: Optional[DirectoryManager] = None,
@@ -102,10 +107,10 @@ def build_orchestrator(prog, pipeline_file: str = "default.json", io=None, direc
 
     pipeline_config = load_pipeline_config(prog, pipeline_file)
     if not pipeline_config:
-        raise ValueError(f"Failed to load pipeline config '{pipeline_file}'.")
+        raise ValueError(_t("error.pipeline_load_failed", pipeline_file=pipeline_file))
 
     if not prog.llm:
-        raise ValueError("LLM not initialized. Cannot proceed with agent mode.")
+        raise ValueError(_t("error.llm_not_initialized"))
 
     connector = LLMConnector(prog.llm)
     # The server runs several orchestrators at once: each gets its own registry, so the tools a
@@ -153,7 +158,7 @@ class Agent(Events):
         self.pipeline_config = load_pipeline_config(prog, pipeline_file)
         
         if not self.pipeline_config:
-            raise ValueError("Failed to load agent pipeline configuration.")
+            raise ValueError(_t("error.agent_config_load_failed"))
 
         # Core Components
         self.registry = ToolRegistry() # Singleton

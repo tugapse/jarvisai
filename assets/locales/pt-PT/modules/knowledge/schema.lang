@@ -1,0 +1,8 @@
+@[error.component_source_path_required]
+component.source_path é obrigatório
+
+@[error.symbol_name_required]
+nome do símbolo é obrigatório
+
+@[error.source_path_required]
+source_path é obrigatório

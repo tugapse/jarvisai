@@ -1,0 +1,23 @@
+@[label.last_used]
+last used
+
+@[label.replaced_by]
+replaced by
+
+@[warn.stale_since]
+{YELLOW}changed since: {record}{RESET}
+
+@[status.no_groups]
+{GREY}No groups of similar memories: nothing to consolidate.{RESET}
+
+@[group.similar_memories]
+{BOLD}Similar memories{RESET} {GREY}({groups} group(s); the newest is last; 'ai memory consolidate' or /compact resolves them){RESET}
+
+@[status.no_changes]
+{GREY}{report} group(s) checked: everything still holds.{RESET}
+
+@[status.dry_run]
+{YELLOW}Dry run: nothing changed. {report} of {report1} group(s) would change.{RESET}
+
+@[status.consolidated]
+{GREEN}{report} of {report1} group(s) consolidated:{RESET} {report2} new, {report3} marked out of date (ai memory restore ID undoes it).

@@ -1,0 +1,80 @@
+@[error.exit_code]
+código de saída {result}
+
+@[status.turn_summary_stats]
+{state} · {turn_steps} passo{state1} · {state2} tokens
+
+@[error.interrupted]
+✗ Interrompido
+
+@[error.turn_ended_with_error]
+✗ Turn terminado com erro
+
+@[error.model_api_unavailable]
+✗ API do modelo indisponível
+
+@[error.iteration_budget_exhausted]
+✗ Orçamento de iteração esgotado
+
+@[status.turn_summary_done]
+✓ Terminado em
+
+@[help.jarvis_agent_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}agente{RESET}
+
+@[help.banner_hint]
+{GREY}/help comandos · @ficheiro anexar · esc interromper · ctrl+d sair{RESET}
+
+@[status.interrupting]
+A interromper…
+
+@[status.iteration_progress]
+passo {iteration}/{max_iterations}
+
+@[status.interrupt_prompt]
+esc para interromper
+
+@[status.queued_items]
+{GREY}enfileirado: {state}{state1}{RESET}
+
+@[status.no_model_selected]
+nenhum modelo
+
+@[help.status_bar_hint]
+/help · ctrl+j nova linha · ctrl+c sair
+
+@[status.resumed_session_header]
+{GREY}── sessão retomada {session_id}{request} ──{RESET}
+
+@[status.no_messages_in_history]
+{GREY}  (nenhuma mensagem para mostrar){RESET}
+
+@[status.end_of_history]
+{GREY}── fim do histórico ──{RESET}
+
+@[permission.always_allowed_label]
+{GREEN}a{RESET} sempre {GREY}({scope}){RESET}
+
+@[permission.allow_deny_choices]
+{GREEN}s{RESET} permitir{always}   {RED}n{RESET} negar{keys}
+
+@[permission.choice_allow]
+Permitir
+
+@[permission.choice_always]
+Sempre · {scope}
+
+@[permission.choice_deny]
+Negar
+
+@[permission.required_title]
+{warn}{BOLD}⚠ Permissão necessária{RESET}
+
+@[permission.selection_hint]
+{GREY}←/→ escolher · enter confirmar · esc negar{RESET}
+
+@[permission.always_allowed_transcript]
+{GREY}✓ sempre permitido: {scope}{RESET}
+
+@[status.waiting_for_reply]
+? Aguarda a sua resposta

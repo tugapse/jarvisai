@@ -1,0 +1,47 @@
+{
+ "file": "cli/ps.py",
+ "namespace": "cli.ps",
+ "sha": "1b1661b8bc8f69b34ba91abf79882ad5ef9fb9b992be58e04b3dd5a0650e5504",
+ "strings": [
+  {
+   "key": "help.list",
+   "text": "List the JARVIS instances running on this machine",
+   "source": "\"List the JARVIS instances running on this machine\""
+  },
+  {
+   "key": "help.description",
+   "text": "Every running JARVIS (chat, agent, knowledge build, server) registers itself with its\nfolder, model and what it is doing right now. This lists them.\n\n  ai ps                            table of the running instances\n  ai ps --json                     the same as JSON, every field\n  ai sessions running              same as ai ps",
+   "source": "\"\"\"Every running JARVIS (chat, agent, knowledge build, server) registers itself with its\nfolder, model and what it is doing right now. This lists them.\n\n  ai ps                            table of the running instances\n  ai ps --json                     the same as JSON, every field\n  ai sessions running              same as ai ps\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.json_option",
+   "text": "Print JSON with every field",
+   "source": "\"Print JSON with every field\""
+  },
+  {
+   "key": "status.waiting_prefix",
+   "text": "waiting for {waiting}",
+   "source": "f\"waiting for {waiting}\"",
+   "placeholders": {
+    "waiting": "waiting"
+   }
+  },
+  {
+   "key": "status.session_detail",
+   "text": "· session {inst}",
+   "source": "f\"  · session {inst['session'][:8]}\"",
+   "placeholders": {
+    "inst": "inst['session'][:8]"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "error.no_instances_running",
+   "text": "No JARVIS instances running.",
+   "source": "\"No JARVIS instances running.\\n\"",
+   "trail": "\n"
+  }
+ ],
+ "injected": true
+}

@@ -6,6 +6,12 @@ from tqdm import tqdm
 from ai.core.llms.api_retry import wrap_error
 from ai.core.llms.base_llm import BaseModel, ModelParams
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.ollama_model.{key}", **kwargs)
+
 
 PROVIDER = "Ollama"
 
@@ -48,7 +54,7 @@ class OllamaModel(BaseModel):
         Args:
             timeout (float, optional): The timeout duration for joining. Defaults to 60.0.
         """
-        func.out("INFO: OllamaModel does not use a separate generation thread for generation. Clearing stop event.")
+        func.out(_t("status.info_ollama_no_thread"))
         self.stop_generation_event.clear()
 
 
@@ -109,7 +115,7 @@ class OllamaModel(BaseModel):
                     response.close()
                     break
         except KeyboardInterrupt:
-            func.error("\nINFO: Ctrl+C detected. Stopping Ollama generation...")
+            func.error(("\n" + _t("error.ctrl_c_detected")))
             if 'response' in locals() and hasattr(response, 'close'):
                 try:
                     response.close()

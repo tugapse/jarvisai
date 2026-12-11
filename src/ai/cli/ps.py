@@ -4,16 +4,16 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from ai.cli.base import add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.ps.{key}", **kwargs)
+
 
 NAME = "ps"
-HELP = "List the JARVIS instances running on this machine"
-DESCRIPTION = """Every running JARVIS (chat, agent, knowledge build, server) registers itself with its
-folder, model and what it is doing right now. This lists them.
-
-  ai ps                            table of the running instances
-  ai ps --json                     the same as JSON, every field
-  ai sessions running              same as ai ps
-"""
+HELP = _t("help.list")
+DESCRIPTION = (_t("help.description") + "\n")
 
 DEFAULTS = {"list_running": False, "ps_json": False}
 
@@ -24,7 +24,7 @@ COLUMNS = ("PID", "MODE", "FOLDER", "UP", "MODEL", "ACTIVITY")
 
 
 def add_json_option(parser) -> None:
-    parser.add_argument("--json", dest="ps_json", action="store_true", help="Print JSON with every field")
+    parser.add_argument("--json", dest="ps_json", action="store_true", help=_t("help.json_option"))
 
 
 def register(subparsers, parent):
@@ -79,7 +79,7 @@ def activity_text(inst: Dict[str, str]) -> str:
     activity = inst.get("activity") or ""
     waiting = inst.get("waiting")
     if waiting and inst.get("mode") != "server":
-        prefix = f"waiting for {waiting}"
+        prefix = _t("status.waiting_prefix", waiting=waiting)
         return f"{prefix} · {activity}" if activity and activity not in ("ready", "starting") else prefix
     return activity or "-"
 
@@ -129,7 +129,7 @@ def render_table(instances: List[Dict[str, str]], width: int = 120, color: bool 
         lines.append(line(cells))
         detail = inst.get("command", "")
         if inst.get("session"):
-            detail += f"  · session {inst['session'][:8]}"
+            detail += ("  " + _t("status.session_detail", inst=inst['session'][:8]))
         if detail:
             lines.append(f"{dim}{indent}{_truncate(detail, max(10, width - len(indent)))}{reset}")
     return "\n".join(lines)
@@ -164,7 +164,7 @@ def list_running(prog, args, directory_manager) -> None:
         sys.stdout.write(json.dumps(instances, indent=2) + "\n")
         sys.exit(0)
     if not instances:
-        sys.stdout.write("No JARVIS instances running.\n")
+        sys.stdout.write((_t("error.no_instances_running") + "\n"))
         sys.exit(0)
     width = shutil.get_terminal_size((120, 24)).columns
     sys.stdout.write(render_table(instances, width=width, color=sys.stdout.isatty()) + "\n")

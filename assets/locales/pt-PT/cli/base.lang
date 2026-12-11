@@ -1,4 +1,3 @@
-// Groups
 @[group.message_model]
 MENSAGEM & MODELO
 
@@ -8,7 +7,6 @@ FICHEIROS & CONTEXTO
 @[group.output_debug]
 SAÍDA & DEBUG
 
-// Help - Message & Model
 @[help.msg]
 Envia uma mensagem e imprime a resposta
 
@@ -33,7 +31,6 @@ Executa uma tarefa a partir de um ficheiro
 @[help.output_file]
 Escreve a resposta para um ficheiro
 
-// Help - Files & Context
 @[help.file]
 Adiciona um ficheiro ao contexto
 
@@ -46,7 +43,6 @@ Adiciona uma pasta ao contexto
 @[help.ext]
 Carrega apenas ficheiros com estas extensões
 
-// Help - Output & Debug
 @[help.print_chat]
 Imprime o histórico de um chat guardado
 
@@ -65,7 +61,6 @@ Desativa a animação de pensamento
 @[help.debug_console]
 Não limpa o ecrã
 
-// Commands & Actions
 @[usage.default]
 %(prog)s [OPÇÕES]
 

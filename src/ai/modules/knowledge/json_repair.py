@@ -20,6 +20,12 @@ Fixers (default order):
 import json
 import re
 from typing import Iterable, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.json_repair.{key}", **kwargs)
+
 
 # --------------------------------------------------------------------------
 # FIXERS

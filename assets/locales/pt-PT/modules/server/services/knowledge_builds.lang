@@ -1,0 +1,14 @@
+@[error.build_already_running]
+Um ficheiro de conhecimento já está a correr.
+
+@[error.agent_run_in_progress]
+Uma execução do agente está em curso; tente novamente quando terminar.
+
+@[error.no_model_loaded]
+Nenhum modelo carregado.
+
+@[error.build_failed]
+O ficheiro de conhecimento {job_id} falhou: {e}
+
+@[error.unknown_build]
+Ficheiro desconhecido '{job_id}'.

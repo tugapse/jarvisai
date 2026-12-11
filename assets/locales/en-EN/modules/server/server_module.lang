@@ -1,0 +1,8 @@
+@[error.server_not_initialized]
+Cannot start server: Not initialized.
+
+@[status.neural_link_starting]
+Starting Neural Link on http://{host}:{port}
+
+@[error.local_token_write_failed]
+Cannot write the local CLI token: {e}. 'ai models load|unload' will need pairing.

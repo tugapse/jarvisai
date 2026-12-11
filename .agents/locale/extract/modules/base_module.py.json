@@ -1,0 +1,16 @@
+{
+ "file": "modules/base_module.py",
+ "namespace": "modules.base_module",
+ "sha": "0be93d8d9420d0813c8a80f8c38203494a2af72a4d260ea9d777f0dfec676a1c",
+ "strings": [
+  {
+   "key": "error.module_not_initialized",
+   "text": "Attempted to access '{module_name}' before initialization.",
+   "source": "f\"Attempted to access '{self.module_name}' before initialization.\"",
+   "placeholders": {
+    "module_name": "self.module_name"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -17,6 +17,11 @@ from typing import Any, Dict, Optional
 import ai.functions as func
 from ai.color import Color
 from ai.agents.terminal_ui import TerminalUI
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.agent_io.{key}", **kwargs)
 
 
 class AgentEventType(str, Enum):
@@ -99,7 +104,7 @@ class ConsoleIO(AgentIO):
         elif t == AgentEventType.TOOL_CALL:
             # Gated tools were already announced by the authorization box.
             if not event.data.get("gated"):
-                TerminalUI.agent_step(f"Executing tool: {event.data.get('tool')} with params: {event.data.get('params')}")
+                TerminalUI.agent_step(_t("status.tool_call", event=event.data.get('tool'), event1=event.data.get('params')))
         elif t == AgentEventType.INFO:
             TerminalUI.log_step(event.text, event.data.get("status", "INFO"))
         elif t == AgentEventType.ERROR:

@@ -15,6 +15,12 @@ import json
 import os
 import re
 from typing import Any, List, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.model_configs.{key}", **kwargs)
+
 
 SEGMENT_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 
@@ -46,8 +52,7 @@ def check_key(key: str) -> str:
         key = key[:-len(".json")]
     segments = key.split("/")
     if not key or not all(SEGMENT_RE.fullmatch(s) and s != ".." for s in segments):
-        raise ModelConfigError(400, "A model name may only use lowercase letters, digits, '_', '-', '.' "
-                                    "and '/' for subfolders (e.g. chat/small).")
+        raise ModelConfigError(400, _t("error.model_name_invalid"))
     return key
 
 
@@ -80,13 +85,13 @@ def read(key: str) -> dict:
     key = check_key(key)
     found = locate(key)
     if found is None:
-        raise ModelConfigError(404, f"Model '{key}' not found.")
+        raise ModelConfigError(404, _t("error.model_not_found", key=key))
     source, path = found
     try:
         with open(path, encoding="utf-8") as f:
             content = json.load(f)
     except (OSError, ValueError) as e:
-        raise ModelConfigError(500, f"Model '{key}' can't be read: {e}")
+        raise ModelConfigError(500, _t("error.model_read_failed", key=key, e=e))
     return {"key": key, "source": source, "has_default": source == "user" and has_default(key),
             "content": content}
 
@@ -102,28 +107,28 @@ def validate(content: Any) -> List[str]:
         Warnings (e.g. a model type no installed engine handles).
     """
     if not isinstance(content, dict):
-        raise ModelConfigError(400, ["The model config must be a JSON object."])
+        raise ModelConfigError(400, [_t("error.config_not_json")])
     errors: List[str] = []
     warnings: List[str] = []
     model_type = content.get("model_type")
     if not isinstance(model_type, str) or not model_type.strip():
-        errors.append("'model_type' is required (e.g. gguf, hf, ollama, jarvis).")
+        errors.append(_t("error.model_type_missing"))
     if "model_name" in content and not isinstance(content["model_name"], str):
-        errors.append("'model_name' must be text.")
+        errors.append(_t("error.model_name_invalid_type"))
     if "model_properties" in content and not isinstance(content["model_properties"], dict):
-        errors.append("'model_properties' must be an object.")
+        errors.append(_t("error.model_properties_invalid_type"))
     else:
         properties = content.get("model_properties") or {}
         for name in ("n_ctx", "max_new_tokens", "n_gpu_layers"):
             value = properties.get(name)
             if value is not None and (not isinstance(value, int) or isinstance(value, bool)):
-                errors.append(f"'model_properties.{name}' must be a whole number.")
+                errors.append(_t("error.property_not_integer", name=name))
         for name in ("temperature", "top_p", "presence_penalty", "frequency_penalty"):
             value = properties.get(name)
             if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)):
-                errors.append(f"'model_properties.{name}' must be a number.")
+                errors.append(_t("error.property_not_number", name=name))
         if model_type == "jarvis" and not properties.get("base_url"):
-            warnings.append("A 'jarvis' config needs 'model_properties.base_url' (the Brain Server).")
+            warnings.append(_t("warn.jarvis_missing_base_url"))
     if errors:
         raise ModelConfigError(400, errors)
     return warnings
@@ -142,7 +147,7 @@ def save(key: str, content: Any) -> dict:
     """Saves an existing config to the user folder (a system one gets a user copy that overrides it)."""
     key = check_key(key)
     if locate(key) is None:
-        raise ModelConfigError(404, f"Model '{key}' not found.")
+        raise ModelConfigError(404, _t("error.model_not_found", key=key))
     warnings = validate(content)
     _write(_path(dict(_folders())["user"], key), content)
     return {"key": key, "source": "user", "has_default": has_default(key), "warnings": warnings}
@@ -152,7 +157,7 @@ def create(key: str, content: Any) -> dict:
     """Creates a config in the user folder; 409 when one with that key exists in either folder."""
     key = check_key(key)
     if locate(key) is not None:
-        raise ModelConfigError(409, f"Model '{key}' already exists.")
+        raise ModelConfigError(409, _t("error.model_already_exists", key=key))
     warnings = validate(content)
     _write(_path(dict(_folders())["user"], key), content)
     return {"key": key, "source": "user", "has_default": False, "warnings": warnings}
@@ -166,10 +171,9 @@ def delete(key: str) -> dict:
     key = check_key(key)
     found = locate(key)
     if found is None:
-        raise ModelConfigError(404, f"Model '{key}' not found.")
+        raise ModelConfigError(404, _t("error.model_not_found", key=key))
     source, path = found
     if source == "system":
-        raise ModelConfigError(409, f"'{key}' is a built-in model and can't be deleted; "
-                                    "save it to make your own copy.")
+        raise ModelConfigError(409, _t("error.system_model_cannot_be_deleted", key=key))
     os.remove(path)
     return {"key": key, "source": source, "reverted": has_default(key)}

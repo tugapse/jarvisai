@@ -1,0 +1,107 @@
+@[status.failed_before]
+falhou antes
+
+@[status.up_to_date]
+atualizado
+
+@[status.knowledge_build_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}construção de conhecimento{RESET}
+
+@[status.file_to_process_count]
+{GREY}… +{MAX_LISTED} mais{RESET}
+
+@[status.more_files_remaining]
+{GREY}{preview} restantes para uma execução posterior (--max).{RESET}
+
+@[status.no_orphans_to_remove]
+{GREY}{BULLET} Nenhum ficheiro de saída de fontes apagadas ou movidas para remover{RESET}
+
+@[status.pruned_output_summary]
+{GREY}removido: {removed} de fontes apagadas ou movidas ({split}){RESET}
+
+@[status.knowledge_up_to_date_message]
+{GREEN}✓{RESET} O conhecimento está atualizado {GREY}· {preview} (--mode all regenera){RESET}
+
+@[question.remove_orphans_prompt]
+{WARN}?{RESET} {BOLD}Remover {removed}{RESET} de fontes apagadas ou movidas {GREY}(sem chamadas ao modelo){RESET}
+
+@[question.remove_orphans_options]
+{head}
+  {GREEN}s{RESET} remover   {RED}n{RESET} cancelar
+
+@[question.remove_orphans_removal_note]
+e remover {removed}
+
+@[question.build_knowledge_options]
+{head}
+  {GREEN}s{RESET} construir   {RED}n{RESET} cancelar
+
+@[status.interrupted]
+✗ Interrompido
+
+@[status.file_failed_count]
+✗ {failed} falhou
+
+@[status.build_completed]
+✓ Concluído em
+
+@[status.output_path_display]
+{GREY}──{text}{rule}{RESET}
+  {GREY}saída: {report}{RESET}
+
+@[error.export_failed]
+{RED}exportar para {path} falhou: {export}{RESET}
+
+@[status.copied_to_path]
+{GREY}copiado para: {path} ({export} copiado, {export1} removido){RESET}
+
+@[status.time_ago_just_now]
+agora mesmo
+
+@[status.time_ago_minutes]
+{seconds}m atrás
+
+@[status.time_ago_hours]
+{seconds}h atrás
+
+@[status.time_ago_days]
+{seconds}d atrás
+
+@[status.knowledge_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}conhecimento{RESET}
+
+@[status.all_text_files_label]
+todos os ficheiros de texto
+
+@[status.coverage_header]
+{GREEN}{BULLET}{RESET} {BOLD}Cobertura{RESET}
+
+@[status.knowledge_build_fills_gaps_note]
+{GREY}a construção do conhecimento por IA preenche as lacunas (apenas ficheiros novos e alterados).{RESET}
+
+@[status.no_knowledge_yet_prompt]
+{GREY}Nenhum conhecimento aqui ainda. Construa com: ai knowledge build (ou traga de outra máquina: ai knowledge sync HOST).{RESET}
+
+@[status.no_project_knowledge_yet_prompt]
+{GREY}Nenhum projeto tem conhecimento ainda. Construa num ficheiro de projeto com: ai knowledge build (ou: ai knowledge sync HOST).{RESET}
+
+@[status.knowledge_list_title]
+{GREEN}{BULLET}{RESET} {BOLD}Conhecimento{RESET} {GREY}· {projects}{RESET}
+
+@[status.folder_missing]
+{RED}ficheiro ausente{RESET}
+
+@[status.project_details_note]
+{GREY}  Detalhes de um projeto: ai knowledge list (no seu ficheiro).{RESET}
+
+@[status.knowledge_build_process_start]
+{GREEN}{BULLET}{RESET} {BOLD}{files}{RESET} para processar {GREY}· {preview}{split}{RESET}
+
+@[status.orphans_to_remove_count]
+{RED}{BULLET}{RESET} {BOLD}{orphans}{RESET} para remover {GREY}· {sources} apagadas ou movidas{RESET}
+
+@[question.build_knowledge_prompt]
+{WARN}?{RESET} {BOLD}Gerar conhecimento{RESET} para {files}{also} {GREY}({preview}, escreve na pasta de saída){RESET}
+
+@[status.sources_loaded_by_agents]
+{GREEN}{BULLET}{RESET} {BOLD}{sources}{RESET} {GREY}carregadas pelos agentes nesta pasta{RESET}

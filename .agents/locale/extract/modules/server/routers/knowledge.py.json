@@ -1,0 +1,57 @@
+{
+ "file": "modules/server/routers/knowledge.py",
+ "namespace": "modules.server.routers.knowledge",
+ "sha": "ea202710dd18e4d30fd887bda53fdbf8ef5f0d73e54c8cbfafd1607192d42567",
+ "strings": [
+  {
+   "key": "error.knowledge_module_disabled",
+   "text": "Knowledge module disabled (KNOWLEDGE_ENABLED).",
+   "source": "\"Knowledge module disabled (KNOWLEDGE_ENABLED).\""
+  },
+  {
+   "key": "error.id_required_with_documents",
+   "text": "'id' is required with 'documents'.",
+   "source": "\"'id' is required with 'documents'.\""
+  },
+  {
+   "key": "error.path_or_documents_required",
+   "text": "Send 'path' or 'documents'.",
+   "source": "\"Send 'path' or 'documents'.\""
+  },
+  {
+   "key": "error.invalid_source",
+   "text": "Invalid source.",
+   "source": "\"Invalid source.\""
+  },
+  {
+   "key": "error.unknown_source",
+   "text": "Unknown source '{source_id}'.",
+   "source": "f\"Unknown source '{source_id}'.\"",
+   "placeholders": {
+    "source_id": "source_id"
+   }
+  },
+  {
+   "key": "error.component_not_found",
+   "text": "'{path}' is not in the knowledge base.",
+   "source": "f\"'{path}' is not in the knowledge base.\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.project_must_be_absolute",
+   "text": "project must be an absolute path.",
+   "source": "\"project must be an absolute path.\""
+  },
+  {
+   "key": "error.batch_size_exceeded",
+   "text": "At most {BATCH} files per request.",
+   "source": "f\"At most {sync.BATCH} files per request.\"",
+   "placeholders": {
+    "BATCH": "sync.BATCH"
+   }
+  }
+ ],
+ "injected": true
+}

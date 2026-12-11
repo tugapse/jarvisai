@@ -8,6 +8,12 @@ consolidate; they return ANSI strings.
 from typing import Any, Dict, List
 
 from ai.modules.vector_memory.vector_memory import STATUS_ACTIVE, memory_date, short_id
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.vector_memory.memory_view.{key}", **kwargs)
+
 
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -55,13 +61,13 @@ def render_detail(record: Dict[str, Any]) -> str:
         ("kind", record.get("type", "")),
         ("status", f"{STATUS_COLORS.get(record.get('status'), GREY)}{record.get('status')}{RESET}"),
         ("written", memory_date(record.get("created_at"))),
-        ("last used", memory_date(record.get("last_accessed_at"))),
+        (_t("label.last_used"), memory_date(record.get("last_accessed_at"))),
         ("source", record.get("source", "")),
     ]
     if record.get("superseded_by"):
-        rows.append(("replaced by", short_id(record["superseded_by"])))
+        rows.append((_t("label.replaced_by"), short_id(record["superseded_by"])))
     if record.get("stale"):
-        rows.append(("stale", f"{YELLOW}changed since: {', '.join(record['stale'])}{RESET}"))
+        rows.append(("stale", _t("warn.stale_since", YELLOW=YELLOW, record=', '.join(record['stale']), RESET=RESET)))
     out = [f"  {GREY}{label:<12}{RESET}{value}" for label, value in rows]
     out += ["", f"  {record.get('content', '')}"]
     return "\n".join(out)
@@ -70,9 +76,8 @@ def render_detail(record: Dict[str, Any]) -> str:
 def render_groups(groups: List[List[Dict[str, Any]]], width: int = 100) -> str:
     """Groups of similar memories (possible conflicts), oldest first in each group."""
     if not groups:
-        return f"{GREY}No groups of similar memories: nothing to consolidate.{RESET}"
-    lines = [f"{BOLD}Similar memories{RESET} {GREY}({len(groups)} group(s); the newest is last; "
-             f"'ai memory consolidate' or /compact resolves them){RESET}"]
+        return _t("status.no_groups", GREY=GREY, RESET=RESET)
+    lines = [_t("group.similar_memories", BOLD=BOLD, RESET=RESET, GREY=GREY, groups=len(groups))]
     for n, group in enumerate(groups, 1):
         lines.append(f"\n{BOLD}{n}.{RESET}")
         lines += ["  " + render_row(r, width - 2) for r in group]
@@ -81,9 +86,9 @@ def render_groups(groups: List[List[Dict[str, Any]]], width: int = 100) -> str:
 
 def render_consolidation(report: Dict[str, Any], dry_run: bool = False) -> str:
     if not report.get("groups"):
-        return f"{GREY}No groups of similar memories: nothing to consolidate.{RESET}"
+        return _t("status.no_groups", GREY=GREY, RESET=RESET)
     if not report.get("changed"):
-        return f"{GREY}{report['groups']} group(s) checked: everything still holds.{RESET}"
+        return _t("status.no_changes", GREY=GREY, report=report['groups'], RESET=RESET)
     lines = []
     for detail in report.get("details", []):
         lines.append(f"{GREY}before:{RESET}")
@@ -92,8 +97,7 @@ def render_consolidation(report: Dict[str, Any], dry_run: bool = False) -> str:
         lines += [f"  {GREEN}+ {_clip(t, 110)}{RESET}" for t in detail["after"]]
         lines.append("")
     if dry_run:
-        lines.append(f"{YELLOW}Dry run: nothing changed. {report['changed']} of {report['groups']} group(s) would change.{RESET}")
+        lines.append(_t("status.dry_run", YELLOW=YELLOW, report=report['changed'], report1=report['groups'], RESET=RESET))
     else:
-        lines.append(f"{GREEN}{report['changed']} of {report['groups']} group(s) consolidated:{RESET} "
-                     f"{report['stored']} new, {report['superseded']} marked out of date (ai memory restore ID undoes it).")
+        lines.append(_t("status.consolidated", GREEN=GREEN, report=report['changed'], report1=report['groups'], RESET=RESET, report2=report['stored'], report3=report['superseded']))
     return "\n".join(lines)

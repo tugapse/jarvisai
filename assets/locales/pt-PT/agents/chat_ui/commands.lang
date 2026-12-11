@@ -1,0 +1,134 @@
+@[help.commands]
+{BOLD}Comandos{RESET}
+
+@[help.pipelines]
+{BOLD}Pipelines{RESET} {GREY}(mudar para ele; o texto após o comando é enviado como a primeira mensagem){RESET}
+
+@[help.keys]
+{BOLD}Teclas{RESET}
+
+@[help.key_enter]
+{GREEN}{value1:<11}{RESET} enviar (enfileirado se o agente estiver ocupado)
+
+@[help.key_newline]
+{GREEN}{value1:<11}{RESET} nova linha (também alt+enter)
+
+@[help.key_interrupt]
+{GREEN}{value1:<11}{RESET} interromper a turno em execução
+
+@[help.key_interrupt_exit]
+{GREEN}{value1:<11}{RESET} interromper a turno em execução; sair quando inativo
+
+@[help.key_exit_empty]
+{GREEN}{value1:<11}{RESET} sair numa linha vazia
+
+@[help.key_attach_file]
+{GREEN}{value1:<11}{RESET} anexar um ficheiro (autocompleta com tab)
+
+@[status.new_session_started]
+{GREY}Nova sessão iniciada {app}.{RESET}
+
+@[status.model_usage_prompt]
+{GREY}modelo{RESET} {current}
+{GREY}Uso: /model <config> (ver: lista de modelos ai){RESET}
+
+@[status.session_info]
+{GREY}sessão{RESET} {session_id}
+{GREY}pipeline{RESET} {pipeline}
+{GREY}cwd{RESET} {os}
+
+@[status.older_sessions_count]
+{GREY}   … {sessions} sessões mais antigas{RESET}
+
+@[status.session_no_state]
+{GREY}A sessão {target} ainda não tem estado guardado; a sua próxima mensagem inicia-a.{RESET}
+
+@[status.current_pipeline_info]
+{GREY}Pipeline atual:{RESET} {pipeline}  {GREY}(/pipeline <nome> para mudar){RESET}
+
+@[status.pipeline_switched]
+{GREY}Pipeline mudada para{RESET} {arg}{GREY}; iniciada uma nova sessão {app}.{RESET}
+
+@[error.pipeline_load_failed]
+{RED}✗ Não foi possível carregar a pipeline '{arg}': {e}{RESET}
+
+@[status.no_agents_in_pipeline]
+{GREY}Nenhum agente na pipeline.{RESET}
+
+@[status.agent_thoughts_status]
+{GREY}Pensamentos do agente {value1}.{RESET}
+
+@[status.memory_usage_prompt]
+{GREY}Uso: /memory [all] · /memory search TEXT · /memory show ID · /memory forget ID... · /memory restore ID... · /memory conflicts{RESET}
+
+@[status.memory_disabled]
+{GREY}A memória de longo prazo está desativada.{RESET}
+
+@[status.memory_project_info]
+{GREY}Esta pipeline lê a memória de todos os projetos; gerir um com: ai memory (no seu ficheiro).{RESET}
+
+@[status.memory_list_all]
+Todas as memórias (mais recentes primeiro)
+
+@[status.memory_list_recent]
+Memórias recentes
+
+@[status.memory_search_prompt]
+Memórias sobre '{rest}'
+
+@[error.memory_not_found]
+{RED}Nenhuma memória '{rest}'.{RESET}
+
+@[status.memory_forgotten]
+Esquecida
+
+@[status.memory_restored]
+Restaurada
+
+@[error.memory_not_found_specific]
+{RED}Não encontrada:{RESET} {unknown}
+
+@[error.memory_general]
+{RED}✗ Memória: {e}{RESET}
+
+@[help.command_list]
+mostrar comandos e teclas
+
+@[help.model_description]
+mostrar ou mudar o modelo (nome da configuração)
+
+@[help.clear_description]
+iniciar uma sessão nova
+
+@[help.compact_description]
+comprimir o contexto e consolidar a memória
+
+@[help.resume_description]
+listar ou retomar sessões guardadas
+
+@[help.session_description]
+mostrar a sessão atual
+
+@[help.pipeline_description]
+mostrar ou mudar a pipeline do agente
+
+@[help.tools_description]
+listar ferramentas disponíveis para cada agente
+
+@[help.thoughts_description]
+alternar exibição do raciocínio do agente
+
+@[help.memory_description]
+memória de longo prazo: recente, procurar, mostrar, esquecer, restaurar, conflitos
+
+@[help.quit_description]
+sair do chat
+
+@[help.pipeline_shortcut_description]
+mudar para o pipeline {name}
+
+@[status.no_sessions_found]
+{GREY}Nenhuma sessão guardada para esta pasta.{RESET}
+
+@[status.sessions_in_directory]
+{BOLD}Sessões nesta pasta{RESET} {GREY}(/resume <n|id>){RESET}

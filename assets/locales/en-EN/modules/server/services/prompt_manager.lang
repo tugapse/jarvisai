@@ -1,0 +1,35 @@
+@[error.invalid_path_component]
+Invalid path component '..' in prompt path: {prompt_path}
+
+@[error.path_cannot_contain_dot_dot]
+Path cannot contain '..'
+
+@[error.invalid_path_access_attempt]
+Invalid path access attempt: {resolved} is outside {base}
+
+@[error.access_outside_allowed_prompt_directory]
+Access outside allowed prompt directory
+
+@[error.failed_to_read_prompts]
+Failed to read prompts: {e}
+
+@[error.prompt_not_found]
+Prompt not found: {prompt_path}
+
+@[error.error_reading_prompt]
+Error reading prompt {prompt_path}: {e}
+
+@[error.failed_to_save_prompt]
+Failed to save prompt {prompt_path}: {e}
+
+@[status.prompt_created_successfully]
+Prompt '{prompt_path}' created successfully.
+
+@[status.prompt_saved]
+Prompt '{prompt_path}' saved.
+
+@[error.built_in_prompt_cannot_be_deleted]
+'{prompt_path}' is a built-in prompt and can't be deleted; save it to make your own copy.
+
+@[error.failed_to_delete_prompt]
+Failed to delete prompt {prompt_path}: {e}

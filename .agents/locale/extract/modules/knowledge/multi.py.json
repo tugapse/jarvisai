@@ -1,0 +1,25 @@
+{
+ "file": "modules/knowledge/multi.py",
+ "namespace": "modules.knowledge.multi",
+ "sha": "48a8871b59f47441caf6afa64868f60dd73091a2cd5c82c0d6b3775d2fd4083d",
+ "strings": [
+  {
+   "key": "error.knowledge_load_failed",
+   "text": "Knowledge: could not load '{path}': {e}",
+   "source": "f\"Knowledge: could not load '{spec.path}': {e}\"",
+   "placeholders": {
+    "path": "spec.path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.search_failed",
+   "text": "search_knowledge failed: {e}",
+   "source": "f\"search_knowledge failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

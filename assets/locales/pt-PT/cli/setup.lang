@@ -1,0 +1,26 @@
+@[help.install_description]
+Instalar ou remover motores opcionais (GGUF, Ollama, servidor, memória, voz...)
+
+@[help.install_details]
+Abre o menu de motores. O que está instalado é registado em installed_engines.json.
+
+@[help.config_description]
+Reiniciar a configuração do ficheiro AI
+
+@[error.engine_installer_not_found]
+Instalador de motor não encontrado em '{installer_path}'. Execute 'ai install' a partir do checkout do projeto.
+
+@[status.engine_installation_updated]
+A instalação do motor atualizou o ambiente do projeto. Execute .\compile.ps1 para incluir as alterações no executável.
+
+@[error.installer_load_failed]
+Não foi possível carregar o instalador de motor a partir de '{installer_path}'.
+
+@[help.config_reset_details]
+O ficheiro AI é AI_ASSISTANT_DIRECTORY (predefinição ~/Ai).
+
+  ai config reset                  reseta config.json para as predefinições (as suas definições são perdidas)
+                                   e copia ficheiros de modelo em falta; os modelos existentes são mantidos
+
+@[help.config_reset_action]
+Reseta config.json para as predefinições e copia modelos em falta

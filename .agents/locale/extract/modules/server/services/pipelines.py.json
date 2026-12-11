@@ -1,0 +1,179 @@
+{
+ "file": "modules/server/services/pipelines.py",
+ "namespace": "modules.server.services.pipelines",
+ "sha": "0e50ddd38eaaea1223ca062e69675a79b47226df7d687ab1dff2e3f3131f74b3",
+ "strings": [
+  {
+   "key": "error.pipeline_name_invalid",
+   "text": "A pipeline name may only use letters, digits, '_' and '-'.",
+   "source": "\"A pipeline name may only use letters, digits, '_' and '-'.\""
+  },
+  {
+   "key": "error.pipeline_not_found",
+   "text": "Pipeline '{name}' not found.",
+   "source": "f\"Pipeline '{name}' not found.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.pipeline_read_failed",
+   "text": "Pipeline '{name}' can't be read: {e}",
+   "source": "f\"Pipeline '{name}' can't be read: {e}\"",
+   "placeholders": {
+    "name": "name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.invalid_json",
+   "text": "The pipeline must be a JSON object.",
+   "source": "\"The pipeline must be a JSON object.\""
+  },
+  {
+   "key": "error.agents_missing",
+   "text": "'agents' must be a non-empty object.",
+   "source": "\"'agents' must be a non-empty object.\""
+  },
+  {
+   "key": "error.entry_point_invalid",
+   "text": "'entry_point' must be one of the agents ({agents}).",
+   "source": "f\"'entry_point' must be one of the agents ({', '.join(agents)}).\"",
+   "placeholders": {
+    "agents": "', '.join(agents)"
+   }
+  },
+  {
+   "key": "error.max_iterations_invalid",
+   "text": "'max_iterations' must be a positive integer.",
+   "source": "\"'max_iterations' must be a positive integer.\""
+  },
+  {
+   "key": "error.field_must_be_text",
+   "text": "'{key}' must be text.",
+   "source": "f\"'{key}' must be text.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.response_format_invalid",
+   "text": "{where}'response_format' must be one of: {FORMATS}.",
+   "source": "f\"{where}'response_format' must be one of: {', '.join(FORMATS)}.\"",
+   "placeholders": {
+    "where": "where",
+    "FORMATS": "', '.join(FORMATS)"
+   }
+  },
+  {
+   "key": "error.tool_categories_invalid",
+   "text": "'tool_categories' must be true or false.",
+   "source": "\"'tool_categories' must be true or false.\""
+  },
+  {
+   "key": "error.agent_name_invalid",
+   "text": "Agent '{agent_name}'",
+   "source": "f\"Agent '{agent_name}'\"",
+   "placeholders": {
+    "agent_name": "agent_name"
+   }
+  },
+  {
+   "key": "error.agent_name_format_invalid",
+   "text": "{where}: the name may only use letters, digits, '_' and '-'.",
+   "source": "f\"{where}: the name may only use letters, digits, '_' and '-'.\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "error.agent_not_object",
+   "text": "{where}: must be an object.",
+   "source": "f\"{where}: must be an object.\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "error.prompt_file_missing",
+   "text": "{where}: 'prompt_file' is required (e.g. agents/default.md).",
+   "source": "f\"{where}: 'prompt_file' is required (e.g. agents/default.md).\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "error.prompt_file_path_invalid",
+   "text": "{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).",
+   "source": "f\"{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "error.prompt_file_not_found",
+   "text": "{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.",
+   "source": "f\"{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.\"",
+   "placeholders": {
+    "where": "where",
+    "prompt_file": "prompt_file"
+   }
+  },
+  {
+   "key": "error.tools_not_list",
+   "text": "{where}: 'tools' must be a list of tool names.",
+   "source": "f\"{where}: 'tools' must be a list of tool names.\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "warn.unknown_tools",
+   "text": "{where}: no active module provides {unknown}.",
+   "source": "f\"{where}: no active module provides {', '.join(unknown)}.\"",
+   "placeholders": {
+    "where": "where",
+    "unknown": "', '.join(unknown)"
+   }
+  },
+  {
+   "key": "error.allowed_targets_not_list",
+   "text": "{where}: 'allowed_targets' must be a list of names.",
+   "source": "f\"{where}: 'allowed_targets' must be a list of names.\"",
+   "placeholders": {
+    "where": "where"
+   }
+  },
+  {
+   "key": "error.unknown_targets",
+   "text": "{where}: unknown targets {bad} (use agent names, USER or STOP).",
+   "source": "f\"{where}: unknown targets {', '.join(bad)} (use agent names, USER or STOP).\"",
+   "placeholders": {
+    "where": "where",
+    "bad": "', '.join(bad)"
+   }
+  },
+  {
+   "key": "error.pipeline_already_exists",
+   "text": "Pipeline '{name}' already exists.",
+   "source": "f\"Pipeline '{name}' already exists.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.system_pipeline_cannot_be_deleted",
+   "text": "'{name}' is a built-in pipeline and can't be deleted; save it to make your own copy.",
+   "source": "f\"'{name}' is a built-in pipeline and can't be deleted; \"\n                                 \"save it to make your own copy.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.default_pipeline_cannot_be_deleted",
+   "text": "The default pipeline can't be deleted.",
+   "source": "\"The default pipeline can't be deleted.\""
+  }
+ ],
+ "injected": true
+}

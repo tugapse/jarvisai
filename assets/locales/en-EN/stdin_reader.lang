@@ -1,0 +1,2 @@
+@[status.waiting_for_stdin]
+{YELLOW}[ * ] Waiting for input on stdin... (end it with Ctrl+D, or run with < /dev/null){RESET}

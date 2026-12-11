@@ -1,0 +1,143 @@
+@[help.localize]
+Extract, translate and inject the user-facing strings of this project (catalogs per language)
+
+@[help.localization_steps]
+Localization in three steps, driven by the project's profile (.agents/locale.json):
+
+  ai localize status                     files per step, keys, translations per language
+  ai localize extract                    strings of new/changed files -> source language catalog
+  ai localize extract --files cli/x.py   only these files (relative to the profile's src)
+  ai localize inject --dry-run           show the code changes, write nothing
+  ai localize inject                     replace the extracted strings by lookups
+  ai localize translate --to pt-PT       missing keys of the catalogs, in that language
+
+Each step only takes files that need it (--mode missing | changed | all); --max N stops early.
+
+@[help.status_command]
+Files per step, keys and translations per language
+
+@[help.check_command]
+What to review: rejected and suspicious strings, translation problems
+
+@[help.ignore_command]
+Drop extracted strings that are not user-facing (before inject)
+
+@[help.ignore_file_description]
+Source file, relative to the profile's src
+
+@[help.model_config_description]
+Model config to use (default: MODEL_CONFIG_NAME)
+
+@[help.load_model_description]
+Load the model here even if a JARVIS server on this machine could run it
+
+@[help.max_files_description]
+Stop after N files (or batches)
+
+@[help.extract_command]
+Strings of the source files -> source language catalog
+
+@[help.extract_mode_description]
+missing | changed (default) | all
+
+@[help.extract_force_description]
+Also files that are up to date or localized by hand
+
+@[help.extract_reset_description]
+First remove the keys the file's last extraction added (all languages), then extract
+
+@[help.inject_command]
+Replace the extracted strings by catalog lookups
+
+@[help.inject_dry_run_description]
+Show the changes, write nothing
+
+@[help.inject_diff_description]
+Show each file's diff
+
+@[help.translate_command]
+Translate the missing keys of the catalogs
+
+@[help.translate_files_description]
+Only the catalogs of these source files, comma separated
+
+@[help.translate_languages_description]
+Target languages, comma separated (default: the profile's languages)
+
+@[status.dropped_message]
+Dropped from {loc_ignore_file}: {result} (never proposed again)
+
+@[status.unknown_message]
+Not in its extraction: {result}
+
+@[status.summary_header]
+Localization: {summary} source files, {summary1} keys in {summary2} catalogs ({summary3})
+
+@[status.language_summary]
+{lang:<9} {info} translated, {info1} missing
+
+@[status.check_header]
+Check: {report} keys
+
+@[status.more_items_indicator]
+... +{limit} more
+
+@[status.failed_files_title]
+Failed files
+
+@[status.suspicious_title]
+Suspicious (ai localize ignore FILE KEY to drop)
+
+@[status.rejected_title]
+Rejected while extracting
+
+@[status.missing_keys_per_language]
+{lang}: {info} missing
+
+@[status.translations_to_fix_title]
+{lang}: translations to fix
+
+@[status.keys_with_no_source_title]
+{lang}: keys with no source
+
+@[status.nothing_to_review]
+Nothing to review.
+
+@[status.localized_by_hand_kept]
+localized by hand, kept
+
+@[status.no_user_facing_strings]
+no user-facing strings
+
+@[status.strings_added_new]
+{event} strings, {event1} new
+
+@[status.rejected_count]
+, {rejected} rejected
+
+@[status.lookups_applied]
+{event} lookups ({event1} direct, {event2} via model)
+
+@[status.not_placed_count]
+, {event} not placed
+
+@[status.translated_count]
+{event}/{event1} translated
+
+@[status.rejected_in_result]
+, {event} rejected
+
+@[error.no_model_loaded]
+No model loaded.
+
+@[status.nothing_to_do]
+Nothing to do.
+
+@[status.command_summary]
+{action}: {results} ok, {failed} failed in {report}s{args}
+
+@[status.dry_run_note]
+(dry run: nothing written)
+
+@[help.files_help]
+Forgotten (no longer in the profile): {report}

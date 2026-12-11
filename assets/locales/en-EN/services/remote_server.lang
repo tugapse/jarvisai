@@ -1,0 +1,32 @@
+@[error.no_server_given]
+No server given (e.g. server-x:9999).
+
+@[error.server_not_answering]
+{url} is not answering: {e}
+
+@[warn.token_expired]
+{url} no longer accepts this machine ({response}). Pairing again.
+
+@[error.pairing_refused]
+{url}: pairing refused: {started}
+
+@[status.pairing_started]
+Pairing '{device_name}' with {url}. The server printed a 6-digit code in its terminal (as a service: 'ai service logs' on that machine).
+
+@[question.code_prompt]
+Code:
+
+@[error.pairing_requires_input]
+Pairing needs the code typed in a terminal.
+
+@[status.pairing_successful]
+Paired with {url}.
+
+@[error.pairing_failed]
+{url}: pairing failed: {finished}
+
+@[warn.wrong_code]
+Wrong code, try again.
+
+@[error.pairing_failed_max_attempts]
+Pairing failed: too many wrong codes.

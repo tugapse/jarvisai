@@ -1,0 +1,49 @@
+{
+ "file": "system_service/runner.py",
+ "namespace": "system_service.runner",
+ "sha": "550885f9381d92bf10a9ea595b54f45422867c7a28ddb2da953637a72db7b361",
+ "strings": [
+  {
+   "key": "status.service_starting",
+   "text": "[{datetime:%Y-%m-%d %H:%M:%S}] [service] starting: {command}",
+   "source": "f\"\\n[{datetime.now():%Y-%m-%d %H:%M:%S}] [service] starting: {' '.join(command)}\\n\"",
+   "placeholders": {
+    "datetime": "datetime.now()",
+    "command": "' '.join(command)"
+   },
+   "lead": "\n",
+   "trail": "\n"
+  },
+  {
+   "key": "status.service_stopped_cleanly",
+   "text": "{stamp} server stopped cleanly; the service ends.",
+   "source": "f\"{stamp} server stopped cleanly; the service ends.\\n\"",
+   "placeholders": {
+    "stamp": "stamp"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "status.service_crashed_too_often",
+   "text": "{stamp} server exited with {code}; it crashed too often, giving up (see the lines above).",
+   "source": "f\"{stamp} server exited with {code}; it crashed too often, giving up \"\n                          f\"(see the lines above).\\n\"",
+   "placeholders": {
+    "stamp": "stamp",
+    "code": "code"
+   },
+   "trail": "\n"
+  },
+  {
+   "key": "status.service_restarting",
+   "text": "{stamp} server exited with {code}; restarting in {RESTART_DELAY}s.",
+   "source": "f\"{stamp} server exited with {code}; restarting in {RESTART_DELAY}s.\\n\"",
+   "placeholders": {
+    "stamp": "stamp",
+    "code": "code",
+    "RESTART_DELAY": "RESTART_DELAY"
+   },
+   "trail": "\n"
+  }
+ ],
+ "injected": true
+}

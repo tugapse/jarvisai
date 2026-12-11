@@ -1,0 +1,68 @@
+@[error.pipeline_name_invalid]
+A pipeline name may only use letters, digits, '_' and '-'.
+
+@[error.pipeline_not_found]
+Pipeline '{name}' not found.
+
+@[error.pipeline_read_failed]
+Pipeline '{name}' can't be read: {e}
+
+@[error.invalid_json]
+The pipeline must be a JSON object.
+
+@[error.agents_missing]
+'agents' must be a non-empty object.
+
+@[error.entry_point_invalid]
+'entry_point' must be one of the agents ({agents}).
+
+@[error.max_iterations_invalid]
+'max_iterations' must be a positive integer.
+
+@[error.field_must_be_text]
+'{key}' must be text.
+
+@[error.response_format_invalid]
+{where}'response_format' must be one of: {FORMATS}.
+
+@[error.tool_categories_invalid]
+'tool_categories' must be true or false.
+
+@[error.agent_name_invalid]
+Agent '{agent_name}'
+
+@[error.agent_name_format_invalid]
+{where}: the name may only use letters, digits, '_' and '-'.
+
+@[error.agent_not_object]
+{where}: must be an object.
+
+@[error.prompt_file_missing]
+{where}: 'prompt_file' is required (e.g. agents/default.md).
+
+@[error.prompt_file_path_invalid]
+{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).
+
+@[error.prompt_file_not_found]
+{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.
+
+@[error.tools_not_list]
+{where}: 'tools' must be a list of tool names.
+
+@[warn.unknown_tools]
+{where}: no active module provides {unknown}.
+
+@[error.allowed_targets_not_list]
+{where}: 'allowed_targets' must be a list of names.
+
+@[error.unknown_targets]
+{where}: unknown targets {bad} (use agent names, USER or STOP).
+
+@[error.pipeline_already_exists]
+Pipeline '{name}' already exists.
+
+@[error.system_pipeline_cannot_be_deleted]
+'{name}' is a built-in pipeline and can't be deleted; save it to make your own copy.
+
+@[error.default_pipeline_cannot_be_deleted]
+The default pipeline can't be deleted.

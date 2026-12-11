@@ -1,0 +1,74 @@
+@[help.greeting_1]
+What are we working on?
+
+@[help.greeting_2]
+Ready when you are.
+
+@[help.greeting_3]
+What shall we build today?
+
+@[help.greeting_4]
+Tell me what you need.
+
+@[help.tip_1]
+Tip: @path attaches a file to your message.
+
+@[help.tip_2]
+Tip: /help lists the commands.
+
+@[help.tip_3]
+Tip: ctrl+j (or alt+enter) adds a new line.
+
+@[help.tip_4]
+Tip: esc interrupts me while I work.
+
+@[help.tip_5]
+Tip: /compact squeezes the context when it gets full.
+
+@[help.tip_6]
+Tip: /resume picks up an earlier session.
+
+@[help.tip_7]
+Tip: pgup/pgdn or the mouse wheel scroll the conversation.
+
+@[help.tip_8]
+Tip: /model switches the model without leaving.
+
+@[help.greeting_morning]
+Good morning.
+
+@[help.greeting_afternoon]
+Good afternoon.
+
+@[help.greeting_evening]
+Good evening.
+
+@[error.permission_required]
+I need your approval to run {permission_tool}.
+
+@[status.loading]
+Loading {loading}…
+
+@[status.compacting]
+Consolidating context and memory…
+
+@[status.running]
+Running {status}…
+
+@[status.thinking]
+Thinking…
+
+@[status.turn_cancelled]
+Stopped. What next?
+
+@[error.turn_failed]
+Something went wrong; the details are above.
+
+@[status.turn_steps_info]
+· {turn_steps} step{status}
+
+@[status.turn_complete]
+Done in {status}{steps}. Anything else?
+
+@[help.idle_after_turn]
+Anything else?

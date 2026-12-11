@@ -27,6 +27,12 @@ from typing import Any, Dict, Iterable, List, Optional
 from ai.modules.knowledge.builder import (KINDS, STATE_FILE, TASKS, BuildConfig, KnowledgeBuilder,
                                           KnowledgeService, _sha)
 from ai.modules.knowledge.registry import project_key
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.sync.{key}", **kwargs)
+
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 BATCH = 100
@@ -91,15 +97,13 @@ def match_project(local: Dict[str, Any], remote_projects: List[Dict[str, Any]]) 
             exact = [p for p in same if p.get("project") == local["project"]]
             if exact:
                 return exact[0]
-            raise SyncError("Several projects on the server have this git remote: "
-                            + ", ".join(p["project"] for p in same) + ". Pick one with --remote-project.")
+            raise SyncError(_t("error.several_projects_same_git_remote", p=", ".join(p["project"] for p in same)))
     exact = [p for p in remote_projects if p.get("project") == local["project"]]
     if exact:
         return exact[0]
     named = [p for p in remote_projects if p.get("name") == local["name"]]
     if len(named) > 1:
-        raise SyncError("Several projects on the server are called '" + local["name"] + "': "
-                        + ", ".join(p["project"] for p in named) + ". Pick one with --remote-project.")
+        raise SyncError(_t("error.several_projects_same_name", local=local["name"], p=", ".join(p["project"] for p in named)))
     return named[0] if named else None
 
 
@@ -221,14 +225,14 @@ def _safe_target(target: str) -> str:
     parts = target.split("/")
     if not target or target.startswith("/") or re.match(r"^[A-Za-z]:", target) or ".." in parts \
             or any(p in ("", ".") for p in parts) or parts[-1] == STATE_FILE:
-        raise SyncError(f"Invalid target path '{target}'.")
+        raise SyncError(_t("error.invalid_target_path", target=target))
     return target
 
 
 def read_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> List[Dict[str, Any]]:
     """The generated files of ``rels`` with their state entries (unknown ones are left out)."""
     if kind not in KINDS:
-        raise SyncError(f"Unknown kind '{kind}'.")
+        raise SyncError(_t("error.unknown_kind", kind=kind))
     builder = KnowledgeBuilder(cfg)
     source_rels = builder.scan() if os.path.isdir(cfg.source_root) else []
     files = generated(cfg, builder, kind, source_rels)
@@ -246,7 +250,7 @@ def read_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> List[Dict[st
 def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) -> int:
     """Writes received files into the kind folder and records their state entries. Returns the count."""
     if kind not in KINDS:
-        raise SyncError(f"Unknown kind '{kind}'.")
+        raise SyncError(_t("error.unknown_kind", kind=kind))
     builder = KnowledgeBuilder(cfg)
     state = builder._state(kind)
     kind_dir = os.path.realpath(cfg.kind_dir(kind))
@@ -254,13 +258,13 @@ def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) ->
     for item in files:
         rel, sha, content = str(item.get("rel") or ""), item.get("sha"), item.get("content")
         if not rel or not isinstance(content, str):
-            raise SyncError("Each file needs rel and content.")
+            raise SyncError(_t("error.missing_file_data"))
         if len(content.encode("utf-8")) > MAX_FILE_BYTES:
-            raise SyncError(f"'{rel}' is larger than {MAX_FILE_BYTES} bytes.")
+            raise SyncError(_t("error.file_too_large", rel=rel, MAX_FILE_BYTES=MAX_FILE_BYTES))
         target = _safe_target(item.get("target"))
         path = os.path.realpath(os.path.join(kind_dir, target))
         if not path.startswith(kind_dir + os.sep):
-            raise SyncError(f"Invalid target path '{target}'.")
+            raise SyncError(_t("error.invalid_target_path", target=target))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -279,7 +283,7 @@ def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) ->
 def delete_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> int:
     """Removes the generated files of ``rels`` (sources gone) and their state entries. Returns the count."""
     if kind not in KINDS:
-        raise SyncError(f"Unknown kind '{kind}'.")
+        raise SyncError(_t("error.unknown_kind", kind=kind))
     builder = KnowledgeBuilder(cfg)
     state = builder._state(kind)
     kind_dir = os.path.realpath(cfg.kind_dir(kind))
@@ -291,7 +295,7 @@ def delete_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> int:
         if target is not None:
             path = os.path.realpath(os.path.join(kind_dir, _safe_target(target)))
             if not path.startswith(kind_dir + os.sep):
-                raise SyncError(f"Invalid target path '{target}'.")
+                raise SyncError(_t("error.invalid_target_path", target=target))
             os.remove(path)
             removed += 1
         state["files"].pop(rel, None)
@@ -341,7 +345,7 @@ def build_config_for(service: KnowledgeService, project: str, source_root: Optio
     if not saved.get("source_root") and source_root:
         root = str(source_root).replace("\\", "/")
         if root.startswith("/") or ".." in root.split("/"):
-            raise SyncError(f"Invalid source root '{source_root}'.")
+            raise SyncError(_t("error.invalid_source_root", source_root=source_root))
         overrides["source_root"] = root
     if "extensions" not in saved and extensions:
         overrides["extensions"] = extensions
@@ -371,10 +375,9 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
         found = match_project(local_id, projects)
         if found is None and not push:
             names = ", ".join(p["project"] for p in projects) or "none"
-            raise SyncError(f"The server has no knowledge for '{local_id['name']}' (its projects: {names}). "
-                            "Name it with --remote-project.")
+            raise SyncError(_t("error.no_knowledge_for_project", local_id=local_id['name'], names=names))
         target = found["project"] if found else local_id["project"]
-    say(f"Remote project: {target}")
+    say(_t("status.remote_project", target=target))
 
     saved = service.registry.build_config(project)
     params = {"project": target}
@@ -410,7 +413,7 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
                 files = remote.call("POST", "/api/v1/knowledge/sync/read",
                                     json={"project": target, "kind": kind, "rels": batch}).get("files", [])
                 write_files(cfg, kind, files)
-                say(f"Pulled {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
+                say(_t("status.pulled_progress", kind=kind, start=min(start + BATCH, len(rels)), rels=len(rels)))
         report["export"] = finish(service, cfg)
 
     source_root = os.path.relpath(cfg.source_root, cfg.project).replace(os.sep, "/")
@@ -421,11 +424,11 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
                     remote.call("POST", "/api/v1/knowledge/sync/delete",
                                 json={"project": target, "kind": kind, "rels": rels[start:start + BATCH]})
                 if rels:
-                    say(f"Removed {kind} there: {len(rels)}")
+                    say(_t("status.removed_there_progress", kind=kind, rels=len(rels)))
         except Exception as e:
             # A server from before /sync/delete: the rest of the sync still goes on.
             report["removed_there_error"] = str(getattr(e, "detail", e))
-            say(f"Could not remove stale knowledge there (update that server): {report['removed_there_error']}")
+            say(_t("warn.could_not_remove_stale_knowledge", report=report['removed_there_error']))
     if _count(to_push):
         for kind, rels in to_push.items():
             for start in range(0, len(rels), BATCH):
@@ -433,7 +436,7 @@ def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool =
                 remote.call("POST", "/api/v1/knowledge/sync/write",
                             json={"project": target, "kind": kind, "files": files,
                                   "source_root": source_root, "extensions": cfg.extensions})
-                say(f"Pushed {kind}: {min(start + BATCH, len(rels))}/{len(rels)}")
+                say(_t("status.pushed_progress", kind=kind, start=min(start + BATCH, len(rels)), rels=len(rels)))
     if _count(to_push) or _count(to_delete):
         remote.call("POST", "/api/v1/knowledge/sync/finish",
                     json={"project": target, "source_root": source_root, "extensions": cfg.extensions})

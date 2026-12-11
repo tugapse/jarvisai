@@ -11,8 +11,6 @@ import gc
 import re
 from pathlib import Path
 
-from ai.services.locale_service import LocaleService
-
 # Before any 'ai.' import: lets 'python <src>/ai/main.py' run without PYTHONPATH (the service does).
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -24,10 +22,12 @@ from ai.config import ProgramConfig, ProgramSetting
 from ai.entities.model_enums import ModelType
 import ai.functions as func
 from ai.color import Color
+from ai.services.locale_service import LocaleService
 
-locale_service = LocaleService.get_instance()
-locale_service.set_locale("pt-PT")
-    
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"main.{key}", **kwargs)
+
 
 def get_project_version() -> str:
     """
@@ -49,7 +49,7 @@ def get_project_version() -> str:
             pyproject_path = Path(__file__).resolve().parent.parent.parent / "pyproject.toml"
 
         if not pyproject_path.exists():
-            return "0.0.0-dev (pyproject.toml not found)"
+            return _t("error.project_version_not_found")
 
         with open(pyproject_path, "r", encoding="utf-8") as f:
             content = f.read()
@@ -60,10 +60,10 @@ def get_project_version() -> str:
         if version_match:
             return version_match.group(1)
         
-        return "0.0.0-dev (version key not found)"
+        return _t("error.project_version_key_not_found")
     except Exception:
         # Fallback version in case of any other error (e.g., parsing error)
-        return "0.0.0-dev (fallback)"
+        return _t("error.project_version_fallback")
 
 __version__ = get_project_version()
 __logo = func.get_logo_asci()
@@ -87,8 +87,8 @@ def check_dependencies():
         YLW_B = "\033[93;1m"
         WHITE = "\033[0m"
         print(f"\n{RED_B}[!] SYSTEM REJECT: MISSING DEPENDENCIES{WHITE}")
-        print(f"Missing Modules : {RED_B}{', '.join(missing)}{WHITE}")
-        print(f"\n{YLW_B}[*] RESOLUTION: Run 'run.sh install'{WHITE}")
+        print(_t("error.missing_dependencies", RED_B=RED_B, missing=', '.join(missing), WHITE=WHITE))
+        print(("\n" + _t("status.resolution_missing_dependencies", YLW_B=YLW_B, WHITE=WHITE)))
         sys.exit(1)
 
 def hack_warnings():
@@ -122,17 +122,7 @@ def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
 
     :return: The ArgumentParser and the parsed Namespace.
     """
-    description = f"""
-  JUST A REASONING VIRTUAL INTELLIGENT SENTINEL AGENTIC INTERFACE
-  Version: {__version__}
-
-  My own JARVIS: chat, one-shot tasks, agents that work on your files, a Brain Server for
-  your other devices. Run it with no arguments for the chat.
-
-  {Color.CYAN}ai{Color.RESET}                              chat
-  {Color.CYAN}ai -m "..."{Color.RESET}                     one message, then exit (add -f FILE, -t TASK, -o OUT...)
-  {Color.CYAN}ai agent{Color.RESET}                        agents in this folder (ai agent --help)
-"""
+    description = ("\n  " + _t("help.program_description", __version__=__version__, CYAN=Color.CYAN, RESET=Color.RESET) + "\n")
     if '-h' in sys.argv or '--help' in sys.argv:
         func.out(f"\n{__logo}")
 
@@ -181,7 +171,7 @@ def run():
     if getattr(args, "build_knowledge", None) is not None:
         # The start takes a few seconds (config, modules, embedding model): show it's running.
         from ai.cli.knowledge_view import busy
-        busy.start("Preparing the knowledge build")
+        busy.start(_t("status.knowledge_build_start"))
     if getattr(args, "service_run", False):
         # Started by the service definition: set its environment before the config loads. On
         # Windows this supervises 'ai server' and exits; on Linux the run carries on as the server.
@@ -235,7 +225,7 @@ def run():
     directory_manager = DirectoryManager()
     process_manager = ProcessManager(directory_manager)
     
-    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'server_fallback_command', 'knowledge_list', 'knowledge_forget', 'knowledge_sync', 'list_sessions', 'list_running', 'mcp_action', 'service_action']
+    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'server_fallback_command', 'knowledge_list', 'knowledge_forget', 'knowledge_sync', 'list_sessions', 'list_running', 'mcp_action', 'service_action', 'localize_status']
     ProcessManager.set_state("mode", _instance_mode(args, maintenance_keys))
     ProcessManager.set_state("cwd", os.getcwd())
     ProcessManager.set_state("command", _instance_command(sys.argv[1:]))
@@ -263,7 +253,7 @@ def run():
             cli_args_processor.parse_args(prog=prog, args=args, args_parser=parser,directory_manager=directory_manager)
             if is_server:
                 ProcessManager.set_state("activity", "online")
-                func.out(f"{Color.GREEN}[  ] Neural Hub is online. Press Ctrl+C to shut down.{Color.RESET}")
+                func.out(_t("status.server_online", GREEN=Color.GREEN, RESET=Color.RESET))
                 if prog.modules:
                     prog.modules.load_all()
             
@@ -283,7 +273,7 @@ def run():
             if getattr(args, 'debug_console', False):
                 traceback.print_exc()
             else:
-                func.out(f"{Color.RED}[ ! ] Error: {e}{Color.RESET}") 
+                func.out(_t("error.runtime_error", RED=Color.RED, e=e, RESET=Color.RESET)) 
             sys.exit(1)
     finally:
         if not is_server:

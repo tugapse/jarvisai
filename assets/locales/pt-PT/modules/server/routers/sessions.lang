@@ -1,0 +1,41 @@
+@[error.session_manager_not_configured]
+Gestor de sessões não configurado.
+
+@[error.failed_to_load_sessions]
+Falha ao carregar sessões: {e}
+
+@[error.session_not_found]
+Sessão não encontrada
+
+@[error.invalid_path]
+Caminho inválido
+
+@[error.failed_to_load_session]
+Falha ao carregar sessão: {e}
+
+@[error.missing_session_title]
+session_title em falta no pedido.
+
+@[error.failed_to_update_session_title]
+Falha ao atualizar título da sessão: {e}
+
+@[error.missing_session_content]
+session_content em falta no pedido.
+
+@[error.invalid_message_format]
+Cada mensagem necessita de 'role' e 'content'.
+
+@[error.invalid_session_content_structure]
+session_content deve ser um objeto de sessão com uma lista 'messages', ou uma lista de mensagens.
+
+@[status.session_content_updated_successfully]
+Conteúdo da sessão atualizado com sucesso
+
+@[error.failed_to_update_session]
+Falha ao atualizar sessão: {e}
+
+@[status.session_deleted]
+Sessão {session_path} apagada.
+
+@[error.failed_to_delete_session]
+Falha ao apagar sessão: {e}

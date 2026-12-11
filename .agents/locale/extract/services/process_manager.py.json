@@ -1,0 +1,26 @@
+{
+ "file": "services/process_manager.py",
+ "namespace": "services.process_manager",
+ "sha": "1707f10f81b58e99713650a4bc3157ed6fe324a844a4a6ba8a39740be7ac760d",
+ "strings": [
+  {
+   "key": "error.process_manager_save_error",
+   "text": "ProcessManager - Save error, no ProcessManager instance was found!",
+   "source": "\"ProcessManager - Save error, no ProcessManager instance was found!\""
+  },
+  {
+   "key": "error.process_lock_not_active",
+   "text": "Process lock is not active.",
+   "source": "\"Process lock is not active.\""
+  },
+  {
+   "key": "error.process_already_running",
+   "text": "Process {process_id} is already running.",
+   "source": "f\"Process {self.process_id} is already running.\"",
+   "placeholders": {
+    "process_id": "self.process_id"
+   }
+  }
+ ],
+ "injected": true
+}

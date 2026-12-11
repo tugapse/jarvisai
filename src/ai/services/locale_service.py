@@ -1,11 +1,18 @@
+import json
+import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Protocol
 
 import ai.functions as func
+from ai.services.lang_format import parse_lang
+from ai.services.system_locale import detect_system_locale, normalize_tag
 
 DEFAULT_LOCALES_DIR = Path(__file__).resolve().parents[3] / "assets" / "locales"
+DEFAULT_LOCALE = "en-EN"
+LOCALE_ENV = "JARVIS_LOCALE"        # overrides everything: JARVIS_LOCALE=pt-PT ai ...
+LOCALE_SETTING = "LOCALE"           # config.json setting (ProgramSetting.LOCALE)
 
 
 @dataclass(frozen=True)
@@ -26,7 +33,7 @@ class LocaleServiceProtocol(Protocol):
     def load(self) -> None: ...
     def set_locale(self, locale: str) -> None: ...
     def get_available_locales(self) -> list[LocaleInfo]: ...
-    def get(self, key: str, locale: str | None = None, **kwargs: object) -> str: ...
+    def get(self, key: str, locale: str | None = None, /, **kwargs: object) -> str: ...
     def get_locale_data(
         self, locale: str, scopes: list[str] | None = None
     ) -> dict[str, str]: ...
@@ -42,7 +49,7 @@ class LocaleService(LocaleServiceProtocol):
     def __init__(
         self,
         locales_dir: str | Path = DEFAULT_LOCALES_DIR,
-        default_locale: str = "en-US",
+        default_locale: str = DEFAULT_LOCALE,
         extension: str = ".lang",
         label_key: str = "meta.label",
     ) -> None:
@@ -57,13 +64,19 @@ class LocaleService(LocaleServiceProtocol):
     def get_instance(
         cls,
         locales_dir: str | Path = DEFAULT_LOCALES_DIR,
-        default_locale: str = "en-US",
+        default_locale: str = DEFAULT_LOCALE,
     ) -> "LocaleService":
+        """
+        The shared service, created on first use with the user's language already active, so
+        strings looked up at import time (``HELP = _t(...)``) are in the right language whatever
+        the import order.
+        """
         if cls._instance is None:
             with cls._lock:
                 if cls._instance is None:
                     instance = cls(locales_dir=locales_dir, default_locale=default_locale)
                     instance.load()
+                    instance.apply_preferred_locale()
                     cls._instance = instance
         return cls._instance
 
@@ -72,10 +85,55 @@ class LocaleService(LocaleServiceProtocol):
         with cls._lock:
             cls._instance = None
 
+    def match_locale(self, tag: str | None) -> str | None:
+        """
+        The available locale for a tag: the exact one ('pt_PT.UTF-8' -> 'pt-PT'), else one of the
+        same language ('en-US' -> 'en-EN', the default first). None when nothing fits.
+        """
+        wanted = normalize_tag(tag)
+        if not wanted:
+            return None
+        by_tag = {normalize_tag(code): code for code in self._translations}
+        if wanted in by_tag:
+            return by_tag[wanted]
+        language = wanted.split("-")[0]
+        same_language = [code for norm, code in by_tag.items() if norm and norm.split("-")[0] == language]
+        if self.default_locale in same_language:
+            return self.default_locale
+        return sorted(same_language)[0] if same_language else None
+
+    def preferred_locale(self, environ: dict[str, str] | None = None) -> tuple[str, str]:
+        """
+        The locale to start with and where it came from, first match wins:
+        JARVIS_LOCALE, the LOCALE setting in config.json, the machine's language, the default.
+        """
+        environ = dict(os.environ) if environ is None else environ
+        candidates = (
+            (LOCALE_ENV, environ.get(LOCALE_ENV)),
+            (LOCALE_SETTING, _configured_locale(environ)),
+            ("system", detect_system_locale(environ)),
+        )
+        for source, tag in candidates:
+            if not tag:
+                continue
+            match = self.match_locale(tag)
+            if match:
+                return match, source
+            if source != "system":
+                func.log(f"[LocaleService] {source}='{tag}' has no locale files; trying the next choice",
+                         level="WARN")
+        return self.default_locale, "default"
+
+    def apply_preferred_locale(self, environ: dict[str, str] | None = None) -> None:
+        locale, source = self.preferred_locale(environ)
+        self.current_locale = locale
+        func.debug(f"[LocaleService] Active locale '{locale}' (from {source})")
+
     def set_locale(self, locale: str) -> None:
-        if locale in self._translations:
-            self.current_locale = locale
-            func.debug(f"[LocaleService] Active locale set to '{locale}'")
+        match = self.match_locale(locale)
+        if match:
+            self.current_locale = match
+            func.debug(f"[LocaleService] Active locale set to '{match}'")
         else:
             func.log(
                 f"[LocaleService] Locale '{locale}' not found. Available: {list(self._translations.keys())}",
@@ -118,9 +176,9 @@ class LocaleService(LocaleServiceProtocol):
                     self._translations[locale_code][full_key] = value
 
         summary = {code: len(entries) for code, entries in self._translations.items()}
-        func.log(f"[LocaleService] Loaded locales: {summary}")
+        func.debug(f"[LocaleService] Loaded locales: {summary}")
 
-    def get(self, key: str, locale: str | None = None, **kwargs: object) -> str:
+    def get(self, key: str, locale: str | None = None, /, **kwargs: object) -> str:
         target_locale = locale or self.current_locale
 
         value = self._translations.get(target_locale, {}).get(key)
@@ -137,8 +195,9 @@ class LocaleService(LocaleServiceProtocol):
         if kwargs:
             try:
                 return value.format(**kwargs)
-            except KeyError as e:
-                func.log(f"[LocaleService] Format error for key '{key}': missing param {e}", level="WARN")
+            except (KeyError, IndexError, ValueError) as e:
+                # A bad translation must never break the program: show it unformatted.
+                func.log(f"[LocaleService] Format error for key '{key}': {type(e).__name__}: {e}", level="WARN")
                 return value
 
         return value
@@ -175,35 +234,18 @@ class LocaleService(LocaleServiceProtocol):
         return ".".join(relative.parts)
 
     def _parse_file(self, file_path: Path) -> dict[str, str]:
-        entries: dict[str, str] = {}
-        current_key: str | None = None
-        buffer: list[str] = []
+        return parse_lang(file_path.read_text(encoding="utf-8"))
 
-        def flush() -> None:
-            if current_key is None:
-                return
-            # Trim blank lines only at the edges to preserve internal paragraphs
-            start = 0
-            end = len(buffer)
-            while start < end and buffer[start] == "":
-                start += 1
-            while end > start and buffer[end - 1] == "":
-                end -= 1
-            entries[current_key] = "\n".join(buffer[start:end])
-
-        with file_path.open("r", encoding="utf-8") as f:
-            for raw_line in f:
-                stripped = raw_line.strip()
-
-                if stripped.startswith("//"):
-                    continue
-
-                if stripped.startswith("@[") and stripped.endswith("]"):
-                    flush()
-                    current_key = stripped[2:-1].strip()
-                    buffer = []
-                elif current_key is not None:
-                    buffer.append(raw_line.rstrip())
-
-        flush()
-        return entries
+def _configured_locale(environ: dict[str, str]) -> str | None:
+    """
+    The LOCALE setting of the user's config.json. Read straight from the file: the service starts
+    before ProgramConfig is loaded (the CLI modules look strings up at import time).
+    """
+    root = environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
+    path = os.path.join(root, "config.json")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            value = json.load(f).get(LOCALE_SETTING)
+    except (OSError, ValueError, AttributeError):
+        return None
+    return str(value).strip() if value else None

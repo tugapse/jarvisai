@@ -1,0 +1,30 @@
+// Command help
+@[help.usage_hint]
+ai COMMAND --help for each command
+
+@[help.epilog]
+Old flags such as --agent or --server still work.
+
+// Argument groups
+@[group.general]
+GENERAL
+
+@[group.commands]
+COMMANDS
+
+// CLI options
+@[options.help]
+Show this help (ai COMMAND --help for a command)
+
+@[options.version]
+Show the version
+
+@[options.show_logo]
+Show the JARVIS banner
+
+// Version & warnings
+@[version.format]
+JARVIS Version {version}
+
+@[warning.legacy_flags]
+Old flags still work but will go away: {hints}

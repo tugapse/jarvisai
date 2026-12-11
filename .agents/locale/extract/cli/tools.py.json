@@ -1,0 +1,69 @@
+{
+ "file": "cli/tools.py",
+ "namespace": "cli.tools",
+ "sha": "a18fecd04d7bb417bb79e0b519db3a0937aebef621e6d907d2df26aef3a2991b",
+ "strings": [
+  {
+   "key": "help.tools",
+   "text": "Create your own agent tools",
+   "source": "\"Create your own agent tools\""
+  },
+  {
+   "key": "help.tools_description",
+   "text": "User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a\nToolCategory. Add the tool names to an agent's \"tools\" list in a pipeline to use them.\n\n  ai tools create NAME             write a ready-to-load skeleton",
+   "source": "\"\"\"User tools are Python files in <AI folder>/user/tools/: each @tool belongs to a\nToolCategory. Add the tool names to an agent's \"tools\" list in a pipeline to use them.\n\n  ai tools create NAME             write a ready-to-load skeleton\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.tools_create_description",
+   "text": "Write a new tool skeleton to user/tools/",
+   "source": "\"Write a new tool skeleton to user/tools/\""
+  },
+  {
+   "key": "label.create_tool_name",
+   "text": "Tool (and file) name",
+   "source": "\"Tool (and file) name\""
+  },
+  {
+   "key": "status.tool_skeleton_created",
+   "text": "{GREEN}[+] Tool skeleton created successfully at: {file_path}{RESET}",
+   "source": "f\"{Color.GREEN}[+] Tool skeleton created successfully at: {file_path}{Color.RESET}\"",
+   "placeholders": {
+    "GREEN": "Color.GREEN",
+    "file_path": "file_path",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.add_tool_to_pipeline",
+   "text": "Add '{function_name}' to an agent's \"tools\" list in your pipeline to use it.",
+   "source": "f\"    Add '{function_name}' to an agent's \\\"tools\\\" list in your pipeline to use it.\"",
+   "placeholders": {
+    "function_name": "function_name"
+   },
+   "lead": "    "
+  },
+  {
+   "key": "error.invalid_tool_name",
+   "text": "Invalid tool name. Please use alphanumeric characters, spaces, or hyphens.",
+   "source": "\"Invalid tool name. Please use alphanumeric characters, spaces, or hyphens.\""
+  },
+  {
+   "key": "error.tool_file_exists",
+   "text": "Tool file already exists: {file_path}",
+   "source": "f\"Tool file already exists: {file_path}\"",
+   "placeholders": {
+    "file_path": "file_path"
+   }
+  },
+  {
+   "key": "error.failed_to_create_tool_file",
+   "text": "Failed to create tool file: {e}",
+   "source": "f\"Failed to create tool file: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -1,0 +1,94 @@
+{
+ "file": "modules/voice/voice_input.py",
+ "namespace": "modules.voice.voice_input",
+ "sha": "c0994d50891580f502bedb48b60d139ed89e874aaf44ff442950d6e2663d0124",
+ "strings": [
+  {
+   "key": "warn.unknown_wake_target",
+   "text": "{YELLOW}[ * ] Unknown WAKE_TARGET '{target}' (chat or router); using chat.{RESET}",
+   "source": "f\"{Color.YELLOW}[ * ] Unknown WAKE_TARGET '{s.target}' (chat or router); using chat.{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "target": "s.target",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "error.voice_input_unavailable",
+   "text": "Voice input isn't installed. Run `ai install` and pick \"Voice input\" (it installs jarvis-wake), and run a jarvis-stt service.",
+   "source": "\"Voice input isn't installed. Run `ai install` and pick \\\"Voice input\\\" \"\n            \"(it installs jarvis-wake), and run a jarvis-stt service.\""
+  },
+  {
+   "key": "status.listening",
+   "text": "listening… say \"hey jarvis\"",
+   "source": "\"listening… say \\\"hey jarvis\\\"\""
+  },
+  {
+   "key": "status.recording",
+   "text": "recording…",
+   "source": "\"recording…\""
+  },
+  {
+   "key": "status.no_speech",
+   "text": "didn't hear anything",
+   "source": "\"didn't hear anything\""
+  },
+  {
+   "key": "status.empty",
+   "text": "didn't catch that",
+   "source": "\"didn't catch that\""
+  },
+  {
+   "key": "status.wake_yes",
+   "text": "yes?",
+   "source": "\"yes?\""
+  },
+  {
+   "key": "status.transcribing",
+   "text": "thinking about what you said…",
+   "source": "\"thinking about what you said…\""
+  },
+  {
+   "key": "warn.stt_warmup_failed",
+   "text": "speech-to-text warmup failed: {info}",
+   "source": "f\"speech-to-text warmup failed: {info.get('error')}\"",
+   "placeholders": {
+    "info": "info.get('error')"
+   }
+  },
+  {
+   "key": "status.stt_status_info",
+   "text": "{DIM}[ * ] speech-to-text: {url} ({health}), language {language}, wake word {wake_model} ≥ {threshold}. Ctrl+C to stop.{RESET}",
+   "source": "f\"{Color.DIM}[ * ] speech-to-text: {s.url} ({health.get('device', '?')}), \"\n                  f\"language {s.language}, wake word {s.wake_model} ≥ {s.threshold}. Ctrl+C to stop.{Color.RESET}\"",
+   "placeholders": {
+    "DIM": "Color.DIM",
+    "url": "s.url",
+    "health": "health.get('device', '?')",
+    "language": "s.language",
+    "wake_model": "s.wake_model",
+    "threshold": "s.threshold",
+    "RESET": "Color.RESET"
+   }
+  },
+  {
+   "key": "status.user_utterance",
+   "text": "{CYAN}you ▸{RESET} {text}",
+   "source": "f\"{Color.CYAN}you ▸{Color.RESET} {utt.text}\"",
+   "placeholders": {
+    "CYAN": "Color.CYAN",
+    "RESET": "Color.RESET",
+    "text": "utt.text"
+   }
+  },
+  {
+   "key": "status.voice_engine_not_loaded",
+   "text": "{YELLOW}[ * ] The voice engine isn't loaded, so answers are only printed (`ai install` → Voice Module).{RESET}",
+   "source": "f\"{Color.YELLOW}[ * ] The voice engine isn't loaded, so answers are only printed \"\n                 f\"(`ai install` → Voice Module).{Color.RESET}\"",
+   "placeholders": {
+    "YELLOW": "Color.YELLOW",
+    "RESET": "Color.RESET"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -1,0 +1,8 @@
+@[error.process_manager_save_error]
+ProcessManager - Erro ao guardar, nenhuma instância de ProcessManager foi encontrada!
+
+@[error.process_lock_not_active]
+O bloqueio do processo não está ativo.
+
+@[error.process_already_running]
+O processo {process_id} já está a correr.

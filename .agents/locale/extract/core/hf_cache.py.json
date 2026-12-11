@@ -1,0 +1,18 @@
+{
+ "file": "core/hf_cache.py",
+ "namespace": "core.hf_cache",
+ "sha": "72698552be23a529b88b775853f20c13376295e387b8e2cc4dd2fbb16a89178f",
+ "strings": [
+  {
+   "key": "error.model_not_found_offline",
+   "text": "Model '{model_id}' is not in the local Hugging Face cache and offline mode is enabled ({OFFLINE_ENV_VARS}). Searched: {searched}",
+   "source": "f\"Model '{model_id}' is not in the local Hugging Face cache and offline mode is enabled \"\n            f\"({'/'.join(OFFLINE_ENV_VARS)}). Searched: {searched}\"",
+   "placeholders": {
+    "model_id": "model_id",
+    "OFFLINE_ENV_VARS": "'/'.join(OFFLINE_ENV_VARS)",
+    "searched": "searched"
+   }
+  }
+ ],
+ "injected": true
+}

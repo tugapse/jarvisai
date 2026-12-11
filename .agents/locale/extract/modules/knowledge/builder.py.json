@@ -1,0 +1,97 @@
+{
+ "file": "modules/knowledge/builder.py",
+ "namespace": "modules.knowledge.builder",
+ "sha": "0f48bb3671a54979cb7b0c9cee589e6c8afbc25a748ef5fa4c1525bcaa132f31",
+ "strings": [
+  {
+   "key": "help.all_text_files",
+   "text": "all text files",
+   "source": "\"all text files\""
+  },
+  {
+   "key": "error.export_folder_is_output",
+   "text": "The export folder is the build output itself.",
+   "source": "\"The export folder is the build output itself.\""
+  },
+  {
+   "key": "error.knowledge_could_not_remove_file",
+   "text": "Knowledge: could not remove {path}: {e}",
+   "source": "f\"Knowledge: could not remove {path}: {e}\"",
+   "placeholders": {
+    "path": "path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.git_diff_failed",
+   "text": "git diff against '{target}' failed: {e}",
+   "source": "f\"git diff against '{target}' failed: {e}\"",
+   "placeholders": {
+    "target": "target",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.unknown_build_mode",
+   "text": "Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.",
+   "source": "f\"Unknown mode '{mode}'. Use one of: missing, changed, all, diff[:branch], or files.\"",
+   "placeholders": {
+    "mode": "mode"
+   }
+  },
+  {
+   "key": "help.task_template_not_found",
+   "text": "Task template '{name}' not found.",
+   "source": "f\"Task template '{name}' not found.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.no_llm_available",
+   "text": "No LLM available to build knowledge.",
+   "source": "\"No LLM available to build knowledge.\""
+  },
+  {
+   "key": "warn.context_too_large",
+   "text": "too large for the model context (~{est} tokens > {limit})",
+   "source": "f\"too large for the model context (~{est} tokens > {limit})\"",
+   "placeholders": {
+    "est": "est",
+    "limit": "limit"
+   }
+  },
+  {
+   "key": "error.llm_call_failed",
+   "text": "LLM call failed: {e}",
+   "source": "f\"LLM call failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.build_already_running",
+   "text": "A knowledge build is already running.",
+   "source": "\"A knowledge build is already running.\""
+  },
+  {
+   "key": "error.knowledge_export_failed",
+   "text": "Knowledge: could not export to {export_dir}: {e}",
+   "source": "f\"Knowledge: could not export to {cfg.export_dir}: {e}\"",
+   "placeholders": {
+    "export_dir": "cfg.export_dir",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.knowledge_load_failed",
+   "text": "Knowledge: could not load {path}: {e}",
+   "source": "f\"Knowledge: could not load {spec.path}: {e}\"",
+   "placeholders": {
+    "path": "spec.path",
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

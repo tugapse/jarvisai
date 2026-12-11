@@ -1,0 +1,14 @@
+@[error.no_config_template]
+No config template for model type '{value1}'.
+
+@[error.file_not_found]
+Model configuration file '{filepath}' not found.
+
+@[error.invalid_json]
+Invalid JSON in '{filepath}'
+
+@[status.config_saved]
+INFO: Saved model config to {filepath}
+
+@[error.save_failed]
+ERROR: Failed to save model config to {filepath}: {e}

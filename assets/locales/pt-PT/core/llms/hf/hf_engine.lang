@@ -1,0 +1,8 @@
+@[error.model_not_loaded]
+Modelo não carregado.
+
+@[status.model_pulled_success]
+Modelo {model_name} 'puxado' (descarregado/carregado) com sucesso.
+
+@[error.model_pull_failure]
+Erro ao 'puxar' o modelo {model_name}: {error_message_log}

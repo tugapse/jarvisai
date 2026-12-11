@@ -22,6 +22,11 @@ import random
 import subprocess
 import sys
 import time
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.images.sd_worker.{key}", **kwargs)
 
 
 def open_b64_image(data: str):
@@ -83,7 +88,7 @@ class Worker:
 
     def generate(self, job: dict) -> None:
         if self.sd is None:
-            raise RuntimeError("No model loaded.")
+            raise RuntimeError(_t("error.no_model_loaded"))
         start = time.time()
         seed = int(job.get("seed", -1))
         if seed < 0:
@@ -130,7 +135,7 @@ class Worker:
                 elif op == "generate":
                     self.generate(request["job"])
                 else:
-                    self.send("error", message=f"Unknown op '{op}'.")
+                    self.send("error", message=_t("error.unknown_op", op=op))
             except Exception as e:
                 self.send("error", message=f"{type(e).__name__}: {e}")
 

@@ -1,0 +1,13 @@
+{
+ "file": "core/lazy_model.py",
+ "namespace": "core.lazy_model",
+ "sha": "abde969b1a14f31235e2cb4575a28a47bcf722439a180851893a12f8946d1b48",
+ "strings": [
+  {
+   "key": "error.memory_not_found",
+   "text": "No model loaded.",
+   "source": "\"No model loaded.\""
+  }
+ ],
+ "injected": true
+}

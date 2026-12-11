@@ -1,0 +1,14 @@
+@[error.systemctl_not_found]
+systemctl não foi encontrado (este Linux não usa systemd).
+
+@[error.systemd_manager_unreachable]
+o gestor de utilizador systemd não é alcançável ({result}).
+
+@[help.service_description]
+Descrição=Servidor JARVIS Brain (em espera, sem modelo pré-carregado)
+
+@[help.service_install_note]
+# Escrito por `ai service install`. Regenerar com `ai service install --force`.
+
+@[error.journalctl_not_found]
+journalctl não foi encontrado.

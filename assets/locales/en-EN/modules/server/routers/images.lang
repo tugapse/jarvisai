@@ -1,0 +1,23 @@
+@[error.no_model_hub]
+This server has no model hub.
+
+@[error.request_relayed_twice]
+Image request relayed twice: check SERVER_RELAY_URL.
+
+@[error.brain_server_timeout]
+The Brain Server {relay_url} did not answer: {e}
+
+@[error.brain_server_error]
+Brain Server {relay_url}: {detail}
+
+@[error.unsupported_response_format]
+Only response_format 'b64_json' is supported.
+
+@[error.invalid_on_busy_policy]
+on_busy must be one of: {ON_BUSY_POLICIES}.
+
+@[status.activity_line]
+{client}: image
+
+@[error.generation_failed]
+Image generation failed: {e}

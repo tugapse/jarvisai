@@ -1,0 +1,17 @@
+@[help.resume_session]
+{BOLD}Resume an agent session{RESET}  {GREY}(↑/↓ move · type to filter · enter open · esc cancel){RESET}
+
+@[help.filter_sessions]
+{GREY}filter:{RESET} {query}
+
+@[help.no_sessions]
+{GREY}no sessions match{RESET}
+
+@[help.more_sessions_up]
+{GREY}↑ {start} more{RESET}
+
+@[help.more_sessions_down]
+{GREY}↓ {end} more{RESET}
+
+@[error.session_ambiguous]
+Session prefix '{query}' is ambiguous ({matches} matches).

@@ -1,0 +1,13 @@
+{
+ "file": "extras/think_parser.py",
+ "namespace": "extras.think_parser",
+ "sha": "af0bc5e05772456dd7600e29fc7d46c6a3e1c7b913c1c2f79e1c90b332c005eb",
+ "strings": [
+  {
+   "key": "help.thinking_prefix",
+   "text": "Thinking",
+   "source": "\"Thinking\""
+  }
+ ],
+ "injected": true
+}

@@ -2,6 +2,12 @@ import re
 
 from pydantic import BaseModel, Field, field_validator
 from typing import List, Literal, Optional, Dict, Any
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.schemas.{key}", **kwargs)
+
 
 MAX_IMAGES_PER_MESSAGE = 4
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -28,12 +34,12 @@ class ChatMessage(BaseModel):
         if not images:
             return None
         if len(images) > MAX_IMAGES_PER_MESSAGE:
-            raise ValueError(f"At most {MAX_IMAGES_PER_MESSAGE} images per message.")
+            raise ValueError(_t("error.image_count_exceeded", MAX_IMAGES_PER_MESSAGE=MAX_IMAGES_PER_MESSAGE))
         for image in images:
             if not _IMAGE_DATA_URL.match(image):
-                raise ValueError("Images must be data URLs: data:image/<png|jpeg|webp|gif>;base64,...")
+                raise ValueError(_t("error.invalid_image_url"))
             if (len(image) - image.index(",") - 1) * 3 // 4 > MAX_IMAGE_BYTES:
-                raise ValueError(f"Each image must be at most {MAX_IMAGE_BYTES // (1024 * 1024)} MB.")
+                raise ValueError(_t("error.image_size_exceeded", MAX_IMAGE_BYTES=MAX_IMAGE_BYTES // (1024 * 1024)))
         return images
 
 class ChatCompletionRequest(BaseModel):

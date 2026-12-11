@@ -1,4 +1,3 @@
-// Headers
 @[header.resuming_session]
 A retomar sessão: {session_id}
 
@@ -16,10 +15,6 @@ Erro de ciclo no Sentinel!
 
 @[header.format_loop_subtitle]
 {agent} preso num ciclo de formatação.
-
-// Info & Status
-@[info.pipeline_finished]
-Execução da pipeline concluída.
 
 @[info.context_distilled]
 Sentinel: Contexto destilado para {agent}
@@ -42,11 +37,9 @@ Resposta malformada de {agent}, a tentar novamente ({attempt}/{max_attempts})
 @[info.oneshot_approval_stop]
 Interrompido antes de executar {tool_name}: em modo one-shot precisa da aprovação do utilizador (oneshot_hil_tools na pipeline). Retoma a sessão interativamente para aprovar.
 
-// Prompts
 @[prompt.clarification_required]
 Esclarecimento necessário.
 
-// Errors
 @[error.agent_not_found]
 Agente '{agent}' não encontrado em memória ou inválido. A parar.
 
@@ -55,9 +48,6 @@ Agente {agent} indefinido.
 
 @[error.session_saved_retry_hint]
 Sessão guardada: envia uma mensagem (ex: 'continuar') para tentar novamente.
-
-@[error.unknown_parsing]
-Erro de parsing desconhecido.
 
 @[error.iteration_budget_exhausted]
 Limite de iterações esgotado ({max_iterations}).
@@ -68,7 +58,6 @@ Interrompido: {agent} chamou {tool_name} com os mesmos parâmetros {repeats} vez
 @[error.format_loop_halt]
 O agente {agent} falhou ao produzir uma saída válida {max_attempts} vezes. A interromper o ciclo.
 
-// Tool Results
 @[tool.unauthorized]
 '{tool_name}' não é permitido para {agent}
 

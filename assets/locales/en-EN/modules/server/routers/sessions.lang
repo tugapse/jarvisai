@@ -1,0 +1,41 @@
+@[error.session_manager_not_configured]
+Session manager not configured.
+
+@[error.failed_to_load_sessions]
+Failed to load sessions: {e}
+
+@[error.session_not_found]
+Session not found
+
+@[error.invalid_path]
+Invalid path
+
+@[error.failed_to_load_session]
+Failed to load session: {e}
+
+@[error.missing_session_title]
+Missing session_title in request.
+
+@[error.failed_to_update_session_title]
+Failed to update session title: {e}
+
+@[error.missing_session_content]
+Missing session_content in request.
+
+@[error.invalid_message_format]
+Each message needs 'role' and 'content'.
+
+@[error.invalid_session_content_structure]
+session_content must be a session object with a 'messages' list, or a list of messages.
+
+@[status.session_content_updated_successfully]
+Session content updated successfully
+
+@[error.failed_to_update_session]
+Failed to update session: {e}
+
+@[status.session_deleted]
+Session {session_path} deleted.
+
+@[error.failed_to_delete_session]
+Failed to delete session: {e}

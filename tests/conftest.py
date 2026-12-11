@@ -36,4 +36,6 @@ def pytest_configure(config):
     (config.json migrations, sessions, logs, knowledge registry).
     """
     os.environ["AI_ASSISTANT_DIRECTORY"] = tempfile.mkdtemp(prefix="ai-tests-")
+    # Tests check English texts: never pick up the machine's language.
+    os.environ["JARVIS_LOCALE"] = "en-EN"
     ProgramConfig.load()

@@ -20,6 +20,12 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from ai.system_service import launcher
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"system_service.runner.{key}", **kwargs)
+
 
 LOG_NAME = "service.log"
 STATE_NAME = "service.json"
@@ -190,7 +196,7 @@ def supervise(root: str, command: Optional[List[str]] = None, popen=subprocess.P
     while True:
         rotate_log(log_path)
         with open(log_path, "a", encoding="utf-8", errors="replace") as log:
-            log.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] [service] starting: {' '.join(command)}\n")
+            log.write(("\n" + _t("status.service_starting", datetime=datetime.now(), command=' '.join(command)) + "\n"))
             log.flush()
             process = popen(command, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             cwd=str(Path.home()), creationflags=flags)
@@ -202,14 +208,13 @@ def supervise(root: str, command: Optional[List[str]] = None, popen=subprocess.P
             runs += 1
             stamp = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] [service]"
             if code == 0:
-                log.write(f"{stamp} server stopped cleanly; the service ends.\n")
+                log.write((_t("status.service_stopped_cleanly", stamp=stamp) + "\n"))
                 write_state(root, supervisor_pid=None, server_pid=None, last_exit=code, restarts=runs - 1)
                 return 0
             crashes.append(clock())
             if should_give_up(crashes, clock()) or (max_runs is not None and runs >= max_runs):
-                log.write(f"{stamp} server exited with {code}; it crashed too often, giving up "
-                          f"(see the lines above).\n")
+                log.write((_t("status.service_crashed_too_often", stamp=stamp, code=code) + "\n"))
                 write_state(root, supervisor_pid=None, server_pid=None, last_exit=code, restarts=runs - 1)
                 return code or 1
-            log.write(f"{stamp} server exited with {code}; restarting in {RESTART_DELAY}s.\n")
+            log.write((_t("status.service_restarting", stamp=stamp, code=code, RESTART_DELAY=RESTART_DELAY) + "\n"))
         sleep(RESTART_DELAY)

@@ -13,6 +13,11 @@ import socket
 from typing import Any, Callable, Dict, Optional
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.remote_server.{key}", **kwargs)
 
 
 class RemoteServerError(Exception):
@@ -23,7 +28,7 @@ def normalize_url(address: str) -> str:
     """``server-x:9999`` / ``server-x`` / ``http://server-x:9999/`` → ``http://server-x:9999``."""
     address = (address or "").strip().rstrip("/")
     if not address:
-        raise RemoteServerError("No server given (e.g. server-x:9999).")
+        raise RemoteServerError(_t("error.no_server_given"))
     if "://" not in address:
         address = f"http://{address}"
     scheme, _, rest = address.partition("://")
@@ -92,7 +97,7 @@ class RemoteServer:
         try:
             return self._request(method, f"{self.url}{path}", headers=headers, timeout=timeout, **kwargs)
         except Exception as e:
-            raise RemoteServerError(f"{self.url} is not answering: {e}") from e
+            raise RemoteServerError(_t("error.server_not_answering", url=self.url, e=e)) from e
 
     @staticmethod
     def _detail(response) -> str:
@@ -112,7 +117,7 @@ class RemoteServer:
         if response.status_code == 401:
             if token:
                 self.tokens.set(self.url, None)
-                func.out(f"{self.url} no longer accepts this machine ({self._detail(response)}). Pairing again.",
+                func.out(_t("warn.token_expired", url=self.url, response=self._detail(response)),
                          level="WARNING")
             response = self._send(method, path, self.pair(), timeout, **kwargs)
         if response.status_code >= 400:
@@ -125,23 +130,22 @@ class RemoteServer:
         """Pairs this machine with the server; returns (and keeps) the token."""
         started = self._send("POST", "/api/v1/auth/pair/start", None, 30.0, json={"device_name": self.device_name})
         if started.status_code >= 400:
-            raise RemoteServerError(f"{self.url}: pairing refused: {self._detail(started)}")
+            raise RemoteServerError(_t("error.pairing_refused", url=self.url, started=self._detail(started)))
         pairing_id = started.json()["pairing_id"]
-        func.out(f"Pairing '{self.device_name}' with {self.url}. The server printed a 6-digit code in its "
-                 f"terminal (as a service: 'ai service logs' on that machine).")
+        func.out(_t("status.pairing_started", device_name=self.device_name, url=self.url))
         for _ in range(5):
             try:
-                code = self.ask("Code: ").strip().replace(" ", "")
+                code = self.ask((_t("question.code_prompt") + " ")).strip().replace(" ", "")
             except EOFError:
-                raise RemoteServerError("Pairing needs the code typed in a terminal.")
+                raise RemoteServerError(_t("error.pairing_requires_input"))
             finished = self._send("POST", "/api/v1/auth/pair/finish", None, 30.0,
                                   json={"pairing_id": pairing_id, "code": code, "return_token": True})
             if finished.status_code == 200:
                 token = finished.json()["token"]
                 self.tokens.set(self.url, token)
-                func.out(f"Paired with {self.url}.", level="INFO")
+                func.out(_t("status.pairing_successful", url=self.url), level="INFO")
                 return token
             if finished.status_code != 401:
-                raise RemoteServerError(f"{self.url}: pairing failed: {self._detail(finished)}")
-            func.out("Wrong code, try again.", level="WARNING")
-        raise RemoteServerError("Pairing failed: too many wrong codes.")
+                raise RemoteServerError(_t("error.pairing_failed", url=self.url, finished=self._detail(finished)))
+            func.out(_t("warn.wrong_code"), level="WARNING")
+        raise RemoteServerError(_t("error.pairing_failed_max_attempts"))

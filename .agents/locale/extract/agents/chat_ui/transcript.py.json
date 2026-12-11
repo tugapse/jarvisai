@@ -1,0 +1,19 @@
+{
+ "file": "agents/chat_ui/transcript.py",
+ "namespace": "agents.chat_ui.transcript",
+ "sha": "704f00ffe874d1a0f8637f3028de45274148d15356b7d4fbe5b1d371f92f46cc",
+ "strings": [
+  {
+   "key": "status.more_lines_below",
+   "text": "↓ {below} more line{below1} · pgdn/end to follow",
+   "source": "f\" ↓ {below} more line{'s' if below != 1 else ''} · pgdn/end to follow \"",
+   "placeholders": {
+    "below": "below",
+    "below1": "'s' if below != 1 else ''"
+   },
+   "lead": " ",
+   "trail": " "
+  }
+ ],
+ "injected": true
+}

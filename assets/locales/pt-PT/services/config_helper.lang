@@ -1,0 +1,5 @@
+@[error.system_prompt_not_found]
+Prompt do sistema '{system}' não encontrado: {filepath}
+
+@[error.system_prompt_file_not_found]
+Ficheiro do prompt do sistema não encontrado: {filepath}

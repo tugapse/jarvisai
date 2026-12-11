@@ -1,0 +1,38 @@
+@[error.several_projects_same_git_remote]
+Vários projetos no servidor têm este remote git: {p}. Escolha um com --remote-project.
+
+@[error.several_projects_same_name]
+Vários projetos no servidor são chamados '{local}': {p}. Escolha um com --remote-project.
+
+@[error.invalid_target_path]
+Caminho de destino inválido '{target}'.
+
+@[error.unknown_kind]
+Tipo desconhecido '{kind}'.
+
+@[error.missing_file_data]
+Cada ficheiro necessita de rel e content.
+
+@[error.file_too_large]
+'{rel}' é maior que {MAX_FILE_BYTES} bytes.
+
+@[error.invalid_source_root]
+Raiz de origem inválida '{source_root}'.
+
+@[error.no_knowledge_for_project]
+O servidor não tem conhecimento para '{local_id}' (os seus projetos: {names}). Nomeie-o com --remote-project.
+
+@[status.remote_project]
+Projeto remoto: {target}
+
+@[status.pulled_progress]
+Puxado {kind}: {start}/{rels}
+
+@[status.removed_there_progress]
+Removido {kind} lá: {rels}
+
+@[warn.could_not_remove_stale_knowledge]
+Não foi possível remover conhecimento obsoleto lá (atualize esse servidor): {report}
+
+@[status.pushed_progress]
+Enviado {kind}: {start}/{rels}

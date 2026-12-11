@@ -1,0 +1,2 @@
+@[error.unknown_response_format]
+Formato de resposta do agente desconhecido '{value1}'; use um dos: {FORMATS}.

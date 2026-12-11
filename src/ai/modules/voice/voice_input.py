@@ -14,6 +14,12 @@ from typing import Callable, Optional
 import ai.functions as func
 from ai.color import Color
 from ai.config import ProgramConfig, ProgramSetting
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.voice.voice_input.{key}", **kwargs)
+
 
 DEFAULT_URL = "http://127.0.0.1:8178"
 DEFAULT_LANGUAGE = "pt"
@@ -87,7 +93,7 @@ class VoiceSettings:
                 s.beep = False
         s.target = str(s.target).lower()
         if s.target not in TARGETS:
-            func.out(f"{Color.YELLOW}[ * ] Unknown WAKE_TARGET '{s.target}' (chat or router); using chat.{Color.RESET}")
+            func.out(_t("warn.unknown_wake_target", YELLOW=Color.YELLOW, target=s.target, RESET=Color.RESET))
             s.target = "chat"
         return s
 
@@ -104,16 +110,15 @@ def _import_wake():
         from jarvis_wake.stt import SttClient, SttError
     except ImportError:
         raise VoiceInputUnavailable(
-            "Voice input isn't installed. Run `ai install` and pick \"Voice input\" "
-            "(it installs jarvis-wake), and run a jarvis-stt service.") from None
+            _t("error.voice_input_unavailable")) from None
     return WakeListener, SttClient, SttError
 
 
 _STATUS = {
-    "listening": "listening… say \"hey jarvis\"",
-    "recording": "recording…",
-    "no_speech": "didn't hear anything",
-    "empty": "didn't catch that",
+    "listening": _t("status.listening"),
+    "recording": _t("status.recording"),
+    "no_speech": _t("status.no_speech"),
+    "empty": _t("status.empty"),
 }
 
 
@@ -216,11 +221,11 @@ class VoiceLoop:
 
     def _status(self, name: str, info: dict) -> None:
         if name == "wake":
-            text = "yes?"
+            text = _t("status.wake_yes")
         elif name == "transcribing":
-            text = "thinking about what you said…"
+            text = _t("status.transcribing")
         elif name == "warmup_failed":
-            text = f"speech-to-text warmup failed: {info.get('error')}"
+            text = _t("warn.stt_warmup_failed", info=info.get('error'))
         else:
             text = _STATUS.get(name)
         if text:
@@ -229,8 +234,7 @@ class VoiceLoop:
     def __call__(self, chat) -> None:
         health = self.check_service()
         s = self.settings
-        self._out(f"{Color.DIM}[ * ] speech-to-text: {s.url} ({health.get('device', '?')}), "
-                  f"language {s.language}, wake word {s.wake_model} ≥ {s.threshold}. Ctrl+C to stop.{Color.RESET}")
+        self._out(_t("status.stt_status_info", DIM=Color.DIM, url=s.url, health=health.get('device', '?'), language=s.language, wake_model=s.wake_model, threshold=s.threshold, RESET=Color.RESET))
         listener = self._WakeListener(stt=self.stt, model=s.wake_model, threshold=s.threshold,
                                       device=s.device, beep=s.beep and not s.audio_file,
                                       on_event=self._status)
@@ -254,7 +258,7 @@ class VoiceLoop:
                     follow_up = 0.0
                     self.agent_waiting = False  # nobody answered the agent's question
                     continue
-                self._out(f"{Color.CYAN}you ▸{Color.RESET} {utt.text}")
+                self._out(_t("status.user_utterance", CYAN=Color.CYAN, RESET=Color.RESET, text=utt.text))
                 self.dispatch(chat, utt.text)
                 follow_up = s.follow_up
 
@@ -293,6 +297,5 @@ def run(prog, args) -> None:
         func.error(str(e))
         sys.exit(2)
     if not (prog.modules and prog.modules["voice"]) and not getattr(args, "voice_no_tts", False):
-        func.out(f"{Color.YELLOW}[ * ] The voice engine isn't loaded, so answers are only printed "
-                 f"(`ai install` → Voice Module).{Color.RESET}")
+        func.out(_t("status.voice_engine_not_loaded", YELLOW=Color.YELLOW, RESET=Color.RESET))
     prog.run_voice(loop)

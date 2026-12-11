@@ -9,6 +9,12 @@ import ai.functions as func
 from ai.core.llms.api_retry import LLMAPIError, RetryPolicy, call_with_retry, stream_with_retry, wrap_error
 from ai.core.llms.base_llm import BaseModel
 from ai.services.process_manager import ProcessManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.jarvis.{key}", **kwargs)
+
 
 PROVIDER = "Jarvis"
 
@@ -115,11 +121,9 @@ class JarvisAiModel(BaseModel):
         try:
             local = fallback.local_model()
         except Exception as e:
-            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
-                              f"'{fallback.model}' failed to load: {e}", provider=PROVIDER) from e
+            raise LLMAPIError(_t("error.fallback_load_failure", reason=reason, model=fallback.model, e=e), provider=PROVIDER) from e
         if images and not getattr(local, "supports_vision", False):
-            raise LLMAPIError(f"the Brain Server is unreachable ({reason}) and the local fallback model "
-                              f"'{fallback.model}' cannot read images.", provider=PROVIDER)
+            raise LLMAPIError(_t("error.fallback_image_unsupported", reason=reason, model=fallback.model), provider=PROVIDER)
         local.listeners = self.listeners
         local.stop_generation_event = self.stop_generation_event
         local.system_prompt = self.system_prompt
@@ -162,8 +166,7 @@ class JarvisAiModel(BaseModel):
             return estimate_tokens(items)
         fitted, dropped = fit_messages(messages, window - reserve, count)
         if dropped:
-            func.out(f"[{PROVIDER}] local fallback: left out the oldest {dropped} message(s) to fit "
-                     f"its {window}-token context.", level="WARNING")
+            func.out(_t("warn.context_trimmed", PROVIDER=PROVIDER, dropped=dropped, window=window), level="WARNING")
         return fitted, dropped
 
     def _chat_remote(self, messages: List[Dict[str, str]], images=[], stream: bool = True, options={}) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:
@@ -256,10 +259,10 @@ class JarvisAiModel(BaseModel):
             ValueError: More images than the server accepts, or no user message to carry them.
         """
         if len(images) > self.MAX_IMAGES:
-            raise ValueError(f"The Jarvis server accepts at most {self.MAX_IMAGES} images per message; got {len(images)}.")
+            raise ValueError(_t("error.image_limit_exceeded", MAX_IMAGES=self.MAX_IMAGES, images=len(images)))
         index = next((i for i in range(len(messages) - 1, -1, -1) if messages[i].get("role") == "user"), None)
         if index is None:
-            raise ValueError("Images need a user message to go with.")
+            raise ValueError(_t("error.no_user_message_for_images"))
         if index != len(messages) - 1:
             func.log(f"[{PROVIDER}] The last message is not the user's: the server will ignore its images.", level="WARN")
         messages = list(messages)
@@ -284,11 +287,11 @@ class JarvisAiModel(BaseModel):
             pass
         if isinstance(detail, list):  # 422 validation errors
             detail = "; ".join(str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail)
-        message = f"server answered {response.status_code} {response.reason_phrase}"
+        message = _t("error.http_status_base", status_code=response.status_code, reason_phrase=response.reason_phrase)
         if detail:
             message += f": {detail}"
             if response.status_code == 404 and "not found" in str(detail).lower() and "model" in str(detail).lower():
-                message += " (set model_properties.server_model in this jarvis config to one of the server's models)"
+                message += (" " + _t("error.http_model_config_hint"))
         raise httpx.HTTPStatusError(message, request=response.request, response=response)
 
     def _timeout(self) -> httpx.Timeout:
@@ -317,7 +320,7 @@ class JarvisAiModel(BaseModel):
             func.error(f"[{PROVIDER}] {e.user_message()}")
             raise
         except (KeyError, IndexError, TypeError, ValueError) as e:
-            err = LLMAPIError(f"unexpected response from {self.endpoint}: {e}", provider=PROVIDER)
+            err = LLMAPIError(_t("error.unexpected_response", endpoint=self.endpoint, e=e), provider=PROVIDER)
             func.error(f"[{PROVIDER}] {err.user_message()}")
             raise err from e
         finally:
@@ -349,7 +352,7 @@ class JarvisAiModel(BaseModel):
                     continue
                 if isinstance(chunk_data, dict) and chunk_data.get("error"):
                     # The server failed mid-generation and reports it in-band.
-                    raise LLMAPIError(f"server error: {chunk_data['error']}", provider=PROVIDER)
+                    raise LLMAPIError(_t("error.server_stream_error", chunk_data=chunk_data['error']), provider=PROVIDER)
                 try:
                     content = chunk_data["choices"][0]["delta"].get("content", "")
                 except (KeyError, IndexError, TypeError, AttributeError):
