@@ -49,7 +49,7 @@ RUN mkdir -p /wheels && if [ "$WITH_IMAGES" = "1" ]; then \
 COPY scripts/install_engines.py /build/install_engines.py
 RUN if [ "$WITH_IMAGES" = "1" ]; then \
       cd /build && python3 -m venv /build/venv && /build/venv/bin/pip install --upgrade pip wheel scikit-build-core cmake \
-      && SRC=$(/build/venv/bin/python -c "import tempfile, install_engines as e; print(e.prepare_sd_cpp_source('', tempfile.mkdtemp()))") \
+      && SRC=$(/build/venv/bin/python -c "import sys, tempfile, install_engines as e; sys.stdout = sys.stderr; print(e.prepare_sd_cpp_source('', tempfile.mkdtemp()), file=sys.__stdout__)") \
       && CMAKE_ARGS="-DSD_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}" \
          /build/venv/bin/pip wheel --no-deps -w /wheels "$SRC"; fi
 
