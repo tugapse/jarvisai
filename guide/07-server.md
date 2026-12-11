@@ -204,6 +204,16 @@ UI, point `SERVER_WEB_LOCALES_DIR` at `jarvis-web/public/locales`.
 The language, first match wins: `?lang=` (the browser's choice), the browser's
 `Accept-Language`, the server's own language, en-EN. Missing keys fall back to en-EN.
 
+### The language of each answer
+
+Error details and the other texts the server writes into a response come in the language of
+the request's `Accept-Language` when the server has catalogs for it (`pt-BR` takes `pt-PT`),
+else in the server's own language. The web UI sends the language chosen in its picker on every
+call; the CLI (`ai knowledge sync`, `ai image`, `ai server` commands) sends its own language; a
+relay passes the language on to the Brain Server it forwards to. Clients that send no
+`Accept-Language` (scripts, `curl`) get the server's language, as before. Server logs stay in the
+server's language only for texts written outside a request.
+
 ## Agents from the web
 
 The web UI runs the same pipelines, tasks and tools as `ai agent`:

@@ -56,7 +56,8 @@ def _relay(relay_url: str, method: str, path: str, prefix: str = "/api/v1/model-
     token = TokenStore().get(url)
     not_paired = (f"This server isn't paired with the Brain Server {url}, so it can't change its models. "
                   f"Pair it once from a terminal on this machine: ai knowledge sync {url.split('://', 1)[-1]}")
-    headers = {"X-Jarvis-Client": "cli"}
+    from ai.services.locale_service import language_headers
+    headers = {"X-Jarvis-Client": "cli", **language_headers()}   # its errors in the user's language
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:

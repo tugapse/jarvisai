@@ -4,6 +4,7 @@
 
 ### Features
 - feat(localize): `ai localize export` writes the catalogs as JSON for a project that reads its texts some other way: one file per language or one with them all (`--single`), flat full keys or nested by their dots (`--nested`, the shape i18next and ngx-translate read), missing keys filled with the source text on request (`--fallback`), placeholders kept as `{name}`
+- feat(server): Each request is answered in the language its `Accept-Language` asks for (error details and every other text written while it is served), else in the server's language. The CLI sends its own language and relays pass it on to the Brain Server, so a client in Portuguese gets Portuguese errors from a server set to English
 
 ## [v3.38.0] - 2026-12-11
 

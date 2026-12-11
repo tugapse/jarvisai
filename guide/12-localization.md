@@ -26,6 +26,10 @@ A language without a catalog takes another one of the same language (`en-US` →
 none, the next rule applies, with a warning. A key missing in the chosen language is shown in
 `en-EN`.
 
+The server answers each request in the language its `Accept-Language` header asks for, so a web
+UI or a CLI in Portuguese gets Portuguese errors from a server set to English (see
+[Server](07-server.md#the-language-of-each-answer)).
+
 ## Catalogs
 
 `assets/locales/<lang>/<namespace path>.lang`. The namespace is the source file's path inside

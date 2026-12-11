@@ -91,7 +91,8 @@ class RemoteServer:
     # --- requests ----------------------------------------------------------------------
 
     def _send(self, method: str, path: str, token: Optional[str], timeout: float, **kwargs):
-        headers = {"X-Jarvis-Client": "cli"}
+        from ai.services.locale_service import language_headers
+        headers = {"X-Jarvis-Client": "cli", **language_headers()}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         try:

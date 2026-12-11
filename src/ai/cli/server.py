@@ -165,10 +165,11 @@ def _fallback_request(prog, method: str, body=None):
     """Asks the server running on this machine; None when no server answers there."""
     import httpx
     from ai.config import ProgramSetting
+    from ai.services.locale_service import language_headers
     port = prog.config.get(ProgramSetting.SERVER_PORT, 9999)
     try:
         response = httpx.request(method, f"http://127.0.0.1:{port}/api/v1/brain/fallback", json=body,
-                                 headers={"X-Jarvis-Client": "ai-cli"}, timeout=httpx.Timeout(30.0, connect=2.0))
+                                 headers={"X-Jarvis-Client": "ai-cli", **language_headers()}, timeout=httpx.Timeout(30.0, connect=2.0))
     except (httpx.ConnectError, httpx.ConnectTimeout):
         return None
     try:

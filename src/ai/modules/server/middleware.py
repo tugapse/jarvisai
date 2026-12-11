@@ -72,3 +72,39 @@ class MIMETypeFixerMiddleware:
         else:
             func.debug(f"MIMETypeFixerMiddleware: Could not determine specific MIME type for {path}, falling back to octet-stream.")
             return 'application/octet-stream'  # Default fallback
+
+def request_language(header: str | None) -> str | None:
+    """The server's locale for an Accept-Language header: the first tag it has catalogs for, or None."""
+    from ai.modules.server.routers.locale import accepted_languages
+    from ai.services.locale_service import LocaleService
+    service = LocaleService.get_instance()
+    for tag in accepted_languages(header):
+        match = service.match_locale(tag)
+        if match:
+            return match
+    return None
+
+
+class RequestLocaleMiddleware:
+    """
+    Answers each request in the language its Accept-Language asks for: error details, messages and
+    every other text looked up while it is served. The web UI sends the language chosen in its
+    picker. Without the header (CLI clients, scripts) or with a language the server has no catalogs
+    for, the server's own language applies.
+    """
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+        header = next((value.decode("latin-1") for name, value in scope.get("headers") or []
+                       if name == b"accept-language"), None)
+        locale = request_language(header) if header else None
+        if locale is None:
+            await self.app(scope, receive, send)
+            return
+        from ai.services.locale_service import use_locale
+        with use_locale(locale):
+            await self.app(scope, receive, send)
