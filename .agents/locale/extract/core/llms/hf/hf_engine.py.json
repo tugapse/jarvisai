@@ -1,0 +1,30 @@
+{
+ "file": "core/llms/hf/hf_engine.py",
+ "namespace": "core.llms.hf.hf_engine",
+ "sha": "d30cc94072ebc67e3a6b6fea266e85ee48bde6b74155873e6f289c07f31a0c5e",
+ "strings": [
+  {
+   "key": "error.model_not_loaded",
+   "text": "Model not loaded.",
+   "source": "\"Model not loaded.\""
+  },
+  {
+   "key": "status.model_pulled_success",
+   "text": "Model {model_name} 'pulled' (downloaded/loaded) successfully.",
+   "source": "f\"Model {model_name} 'pulled' (downloaded/loaded) successfully.\"",
+   "placeholders": {
+    "model_name": "model_name"
+   }
+  },
+  {
+   "key": "error.model_pull_failure",
+   "text": "Error 'pulling' model {model_name}: {error_message_log}",
+   "source": "f\"Error 'pulling' model {model_name}: {error_message_log}\"",
+   "placeholders": {
+    "model_name": "model_name",
+    "error_message_log": "error_message_log"
+   }
+  }
+ ],
+ "injected": true
+}

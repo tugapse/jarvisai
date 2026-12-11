@@ -7,7 +7,7 @@
       "name": "HistoryManager",
       "parent": "",
       "signature": "class HistoryManager:",
-      "description": "Service that manages chat history and persistence. It is responsible for handling session resumption by loading history from disk and preventing message duplication across sessions.",
+      "description": "Service that manages chat history persistence, loading, and modification. It is responsible for ensuring message uniqueness across sessions and handling session state.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -37,13 +37,13 @@
       "name": "HistoryManager.initialize_session",
       "parent": "HistoryManager",
       "signature": "def initialize_session(self, session_paths: Dict[str, str]):",
-      "description": "Sets the session context by extracting chat, thinking log, and workspace file paths from the provided dictionary, and then immediately loads the history from the configured chat file.",
+      "description": "Sets the session context by extracting chat, thinking log, and workspace file paths from the input dictionary, and immediately loads the existing chat history.",
       "params": {
         "session_paths": "A dictionary containing paths for the chat file, thinking log, and workspace."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "sets self.chat_filepath, self.thinking_log_filepath, and self.workspace_path, and calls load_history()",
+      "side_effects": "sets self.chat_filepath, self.thinking_log_filepath, self.workspace_path, and calls load_history()",
       "calls": [
         "HistoryManager.load_history"
       ],
@@ -55,7 +55,7 @@
       "name": "HistoryManager.switch_active_session",
       "parent": "HistoryManager",
       "signature": "def switch_active_session(self, new_chat_filepath: str):",
-      "description": "Swaps the active memory file path to a new location. If the path is the same as the current one, it returns immediately. Otherwise, it logs a debug message, updates the file path, clears the current chat messages in RAM, and loads the history from the new file.",
+      "description": "Hot-swaps the active memory file for the server by updating the chat file path, clearing the current in-memory messages, and reloading history from the new file.",
       "params": {
         "new_chat_filepath": "The path to the new chat history file to load."
       },
@@ -63,6 +63,7 @@
       "raises": [],
       "side_effects": "mutates self.chat_filepath, clears self.chat.messages, and calls load_history()",
       "calls": [
+        "func.log",
         "HistoryManager.load_history"
       ],
       "docstring_drift": ""
@@ -73,10 +74,12 @@
       "name": "HistoryManager.load_history",
       "parent": "HistoryManager",
       "signature": "def load_history(self):",
-      "description": "Loads conversation history from the configured chat file if it exists. It reads the JSON content, determines which messages are new by checking against messages already in the chat session, and appends only the unique, new messages to the chat's message list. If any file operation fails, it logs a warning.",
+      "description": "Loads conversation history from the configured chat file if it exists. It prevents duplication by only appending messages from the file whose content is not already present in the current chat session's messages.",
       "params": {},
       "returns": "",
-      "raises": [],
+      "raises": [
+        "Exception when reading or parsing the file"
+      ],
       "side_effects": "reads the file system, mutates self.chat.messages",
       "calls": [
         "func.log"
@@ -89,7 +92,7 @@
       "name": "HistoryManager.add_message",
       "parent": "HistoryManager",
       "signature": "def add_message(self, role: str, content: str):",
-      "description": "Adds a new message to the active chat session after validation. It first checks if the content is empty or whitespace; if not, it creates a message via BaseModel.create_message. It then checks if the new message content is identical to the last message in the history; if so, it returns early to prevent duplication before appending the message.",
+      "description": "Wraps the provided content into a message object and appends it to the active session's history. It skips adding the message if the content is empty or if it is identical to the last message in the history.",
       "params": {
         "role": "The role of the message (e.g., 'user', 'assistant').",
         "content": "The textual content of the message."
@@ -108,11 +111,11 @@
       "name": "HistoryManager.save",
       "parent": "HistoryManager",
       "signature": "def save(self):",
-      "description": "Persists the current state of the chat memory to the configured disk path. It ensures the necessary directory structure exists before writing the entire list of chat messages to the specified file as formatted JSON. If an error occurs during saving, it logs an error.",
+      "description": "Persists the current state of the chat memory to the configured disk path. Saving only occurs if a chat file path has been set.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "writes to the file system, mutates self.chat.messages (by writing it out)",
+      "side_effects": "writes to the file system, creates directories if necessary",
       "calls": [
         "func.log"
       ],
@@ -124,9 +127,9 @@
       "name": "HistoryManager.get_log_path",
       "parent": "HistoryManager",
       "signature": "def get_log_path(self) ->str:",
-      "description": "Determines and returns the path for the thinking log. It prioritizes the configured self.thinking_log_filepath; if that is not set, it constructs and returns a default path by appending '/logs/active_thinking.log' to the root directory obtained from func.get_root_directory().",
+      "description": "Determines and returns the path for the thinking log. It prioritizes the configured thinking_log_filepath, falling back to a default path constructed using the root directory.",
       "params": {},
-      "returns": "The determined path for the thinking log.",
+      "returns": "the determined path for the thinking log",
       "raises": [],
       "side_effects": "",
       "calls": [

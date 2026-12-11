@@ -2,29 +2,12 @@
   "source_path": "/ai/modules/vector_memory/multi_scope.py",
   "symbols": [
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#known_project_paths",
-      "label": "Function",
-      "name": "known_project_paths",
-      "parent": "",
-      "signature": "def known_project_paths() -> List[str]:",
-      "description": "Gathers a list of directories that might contain Long-Term Memory (LTM) collections. It attempts to retrieve these paths from the KnowledgeRegistry and AgentSessionManager.",
-      "params": {},
-      "returns": "A list of absolute, normalized paths.",
-      "raises": [],
-      "side_effects": "Reads state from KnowledgeRegistry and AgentSessionManager.",
-      "calls": [
-        "ai.modules.knowledge.registry.KnowledgeRegistry.projects",
-        "ai.agents.session_manager.AgentSessionManager.list_all_projects"
-      ],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/modules/vector_memory/multi_scope.py#GLOBAL_SCOPE",
+      "id": "ai/modules/vector_memory/multi_scope.py#GLOBAL_SCOPE",
       "label": "Constant",
       "name": "GLOBAL_SCOPE",
       "parent": "",
       "signature": "GLOBAL_SCOPE = \"global\"",
-      "description": "A constant string identifying the global scope for memory storage.",
+      "description": "A constant string representing the global memory scope.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -33,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#OTHER_LABEL",
+      "id": "ai/modules/vector_memory/multi_scope.py#OTHER_LABEL",
       "label": "Constant",
       "name": "OTHER_LABEL",
       "parent": "",
       "signature": "OTHER_LABEL = \"other\"",
-      "description": "A constant string used as a label for memory collections that do not match any known project or global scope.",
+      "description": "A constant string used to label memory scopes that do not fit known project or global criteria.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -47,90 +30,103 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory",
+      "id": "ai/modules/vector_memory/multi_scope.py#known_project_paths",
+      "label": "Function",
+      "name": "known_project_paths",
+      "parent": "",
+      "signature": "def known_project_paths() -> List[str]:",
+      "description": "Gathers a list of paths that potentially contain Long-Term Memory (LTM) collections by querying the KnowledgeRegistry and AgentSessionManager.",
+      "params": {},
+      "returns": "A list of normalized, absolute paths.",
+      "raises": [],
+      "side_effects": "Reads state from KnowledgeRegistry and AgentSessionManager.",
+      "calls": [
+        "KnowledgeRegistry.projects",
+        "AgentSessionManager.list_all_projects"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory",
       "label": "Class",
       "name": "MultiScopeMemory",
       "parent": "",
       "signature": "class MultiScopeMemory:",
-      "description": "Provides a unified, read-mostly interface over memory collections across all known projects and a global scope. It acts as an orchestrator for memory access, ensuring facts are written to the correct scope.",
+      "description": "Provides a unified, read-mostly view across multiple long-term memory collections, including a global scope and distinct project scopes. It orchestrates memory retrieval and storage across all known scopes.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Initializes connections to ChromaDB and loads existing memory collections.",
-      "calls": [
-        "ai.modules.knowledge.multi.project_labels"
-      ],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.__init__",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.__init__",
       "label": "Constructor",
       "name": "MultiScopeMemory.__init__",
       "parent": "MultiScopeMemory",
       "signature": "def __init__(self, db_path: str, session_id: str = \"default\", llm: Any = None, project_paths: Optional[Iterable[str]] = None, **kwargs):",
-      "description": "Initializes the memory system by setting up database paths, session identifiers, and determining the set of relevant project paths. It then loads all existing memory collections into scopes.",
+      "description": "Initializes the memory manager by determining all potential project paths, mapping them to labels, and opening existing memory collections from the database.",
       "params": {
-        "db_path": "The path to the database directory.",
-        "session_id": "The ID of the current session, defaults to 'default'.",
-        "llm": "An optional Large Language Model instance.",
-        "project_paths": "An optional iterable of project paths to consider.",
-        "kwargs": "Additional keyword arguments passed to the constructor."
+        "db_path": "Path to the database file.",
+        "session_id": "Identifier for the current session, defaults to 'default'.",
+        "llm": "Optional Language Model instance.",
+        "project_paths": "Optional iterable of project paths to use for scope discovery.",
+        "kwargs": "Additional keyword arguments passed to the memory instances."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Initializes internal state, calls _open_existing to load collections.",
+      "side_effects": "Calls known_project_paths(), project_labels(), and _open_existing() to load state.",
       "calls": [
+        "project_labels",
         "known_project_paths",
-        "MultiScopeMemory._open_existing",
-        "MultiScopeMemory._memory"
+        "MultiScopeMemory._open_existing"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._memory",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._memory",
       "label": "Method",
       "name": "MultiScopeMemory._memory",
       "parent": "MultiScopeMemory",
       "signature": "def _memory(self, scope_key: Optional[str], collection_name: Optional[str] = None) -> VectorMemory:",
-      "description": "Constructs and returns a VectorMemory instance configured for a specific scope key and optional collection name. It uses the instance's configuration parameters.",
+      "description": "Constructs and returns a VectorMemory instance configured for a specific scope key and collection name.",
       "params": {
-        "scope_key": "The key identifying the memory scope.",
-        "collection_name": "The specific collection name, if provided."
+        "scope_key": "The key identifying the scope (e.g., 'global' or 'project:<path>').",
+        "collection_name": "The specific name of the Chroma collection to use, if provided."
       },
-      "returns": "A VectorMemory instance.",
+      "returns": "A configured VectorMemory object.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "ai.modules.vector_memory.vector_memory.VectorMemory"
+        "VectorMemory"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._open_existing",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._open_existing",
       "label": "Method",
       "name": "MultiScopeMemory._open_existing",
       "parent": "MultiScopeMemory",
       "signature": "def _open_existing(self) -> None:",
-      "description": "Connects to the ChromaDB client using the configured database path. It iterates through all existing collections, attempts to map them to known project labels or the global scope, and initializes a VectorMemory instance for each valid collection.",
+      "description": "Iterates through all collections in the database via the Chroma client to identify, categorize, and instantiate existing memory scopes. It skips session scopes and populates self.scopes and self.scope_keys.",
       "params": {},
       "returns": "None.",
       "raises": [],
-      "side_effects": "Reads the database state from disk; populates self.scopes and self.scope_keys.",
+      "side_effects": "Reads the database state via get_chroma_client and populates self.scopes and self.scope_keys.",
       "calls": [
-        "ai.modules.vector_memory.vector_memory.get_chroma_client",
-        "ai.modules.vector_memory.vector_memory.VectorMemory",
-        "ai.functions.func.debug",
-        "ai.functions.func.log"
+        "get_chroma_client",
+        "VectorMemory._memory"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.projects",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.projects",
       "label": "Method",
       "name": "MultiScopeMemory.projects",
       "parent": "MultiScopeMemory",
       "signature": "def projects(self) -> List[Dict[str, Any]]:",
-      "description": "Returns a list detailing each currently open memory scope, including its associated project label and the count of memories stored within it.",
+      "description": "Returns a list detailing each open memory scope, showing its associated project label and the count of memories it contains.",
       "params": {},
       "returns": "A list of dictionaries, each describing a project's memory count.",
       "raises": [],
@@ -139,78 +135,77 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.resolve_project",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.resolve_project",
       "label": "Method",
       "name": "MultiScopeMemory.resolve_project",
       "parent": "MultiScopeMemory",
       "signature": "def resolve_project(self, name: Optional[str]) -> Optional[str]:",
-      "description": "Determines the appropriate memory scope label for a given name, which can be a label, folder name, or full path. It checks against currently open scopes and known project labels.",
+      "description": "Determines the appropriate memory scope label for a given name, checking against both currently open scopes and known project labels.",
       "params": {
         "name": "The name, label, or path to resolve."
       },
-      "returns": "The resolved scope label, or None if no match is found.",
+      "returns": "The matching scope label, or None if no match is found.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._writable",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory._writable",
       "label": "Method",
       "name": "MultiScopeMemory._writable",
       "parent": "MultiScopeMemory",
       "signature": "def _writable(self, label: Optional[str]) -> Optional[VectorMemory]:",
-      "description": "Retrieves or creates the necessary VectorMemory instance for a given scope label. If the label is not open, it attempts to create a new scope for it, defaulting to the global scope.",
+      "description": "Returns the appropriate VectorMemory instance for writing, either an already open scope or one opened on demand. If the label is not found in known projects, it returns None.",
       "params": {
-        "label": "The target scope label."
+        "label": "The desired scope label."
       },
-      "returns": "The VectorMemory instance for the specified scope, or None if the scope cannot be determined.",
+      "returns": "The VectorMemory instance to write to, or None if the scope cannot be determined.",
       "raises": [],
-      "side_effects": "May create a new scope entry in self.scopes and self.scope_keys.",
+      "side_effects": "Opens a memory instance on demand if it hasn't been opened.",
       "calls": [
         "MultiScopeMemory._memory"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.search",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.search",
       "label": "Method",
       "name": "MultiScopeMemory.search",
       "parent": "MultiScopeMemory",
       "signature": "def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0, touch: bool = True, project: Optional[str] = None, skip_stale: bool = False) -> List[Dict[str, Any]]:",
-      "description": "Searches across one or all memory scopes based on the provided query. If a project is specified, only that scope is searched. All returned hits are merged, augmented with their source project label, and sorted by relevance score before truncating to top_k.",
+      "description": "Searches across all relevant memory scopes, either globally or for a specific project. It collects hits from all selected memories, augments them with their project label, and returns the top K results sorted by score.",
       "params": {
         "query": "The search string.",
         "top_k": "The maximum number of results to return (default 5).",
-        "types": "Optional list of memory kinds to filter by.",
-        "min_relevance": "The minimum required relevance score.",
+        "types": "Optional list of memory types to filter by.",
+        "min_relevance": "The minimum relevance score required for a hit.",
         "touch": "Boolean indicating if the memory should be touched during search.",
         "project": "Optional project name to restrict the search to a single scope.",
-        "skip_stale": "Boolean to skip results marked as stale."
+        "skip_stale": "Boolean to skip memories marked as stale."
       },
-      "returns": "A list of dictionaries, where each dictionary contains a memory hit and its 'project' label.",
+      "returns": "A list of dictionaries, each representing a memory hit, augmented with its 'project' label.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "MultiScopeMemory.resolve_project",
         "VectorMemory.search"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.retrieve_memories",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.retrieve_memories",
       "label": "Method",
       "name": "MultiScopeMemory.retrieve_memories",
       "parent": "MultiScopeMemory",
       "signature": "def retrieve_memories(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0) -> List[str]:",
-      "description": "Retrieves memory fragments by first calling search across scopes and then formats the results into human-readable strings, prefixed with the source project label.",
+      "description": "Retrieves memory fragments by first calling the search method and then formatting the results into a human-readable string format, prefixed with the project label.",
       "params": {
         "query": "The search string.",
         "top_k": "The maximum number of results to return (default 5).",
-        "types": "Optional list of memory kinds to filter by.",
-        "min_relevance": "The minimum required relevance score."
+        "types": "Optional list of memory types to filter by.",
+        "min_relevance": "The minimum relevance score required for a hit."
       },
-      "returns": "A list of formatted strings representing the retrieved memories.",
+      "returns": "A list of formatted strings, each containing the project label and content of a retrieved memory.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -219,25 +214,25 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.add_memory",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.add_memory",
       "label": "Method",
       "name": "MultiScopeMemory.add_memory",
       "parent": "MultiScopeMemory",
       "signature": "def add_memory(self, content: str, source: str, memory_type: str = \"observation\", metadata: Optional[Dict[str, Any]] = None, project: Optional[str] = None, files: Optional[Iterable[str]] = None) -> Optional[str]:",
-      "description": "Stores a fact or observation into the specified memory scope. It first validates that the provided memory_type exists in REMEMBER_KINDS; otherwise, it returns None. It uses _writable to ensure the correct memory instance is available for writing.",
+      "description": "Stores a fact explicitly stated by the user or system, provided the memory type is in REMEMBER_KINDS. It first determines the correct writable scope and then delegates the storage operation to the underlying VectorMemory instance.",
       "params": {
-        "content": "The content of the memory to store.",
-        "source": "The source of the memory.",
-        "memory_type": "The type of memory being stored (default 'observation').",
-        "metadata": "Optional dictionary containing metadata for the memory.",
-        "project": "Optional project name to target the memory storage.",
+        "content": "The textual content of the memory to store.",
+        "source": "The source from which the memory originated.",
+        "memory_type": "The classification of the memory (must be in REMEMBER_KINDS). Defaults to 'observation'.",
+        "metadata": "Optional dictionary containing additional metadata for the memory.",
+        "project": "Optional project name to direct the memory to a specific scope.",
         "files": "Optional iterable of file paths associated with the memory."
       },
-      "returns": "The ID of the stored memory, or None if the memory type is invalid.",
+      "returns": "The ID of the stored memory, or None if the memory type is not writable.",
       "raises": [
         "ValueError when the project name is unknown."
       ],
-      "side_effects": "Mutates the state of the targeted VectorMemory instance.",
+      "side_effects": "Mutates the database by adding a new memory record.",
       "calls": [
         "MultiScopeMemory._writable",
         "VectorMemory.add_memory"
@@ -245,24 +240,24 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.remember",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.remember",
       "label": "Method",
       "name": "MultiScopeMemory.remember",
       "parent": "MultiScopeMemory",
       "signature": "def remember(self, content: str, kind: str = \"fact\", source: str = \"AGENT\", replaces: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Dict[str, Any]:",
-      "description": "Stores a durable fact into the specified scope, allowing for cross-scope updates. If IDs in the 'replaces' list exist in other scopes, this method triggers a superseding action in those scopes to mark them as outdated.",
+      "description": "Records a durable fact into the specified scope (defaulting to global). It handles superseding existing memories in other scopes if the provided IDs in 'replaces' are found elsewhere.",
       "params": {
         "content": "The content of the fact to be remembered.",
-        "kind": "The type of memory (e.g., 'fact', 'decision'). Defaults to 'fact'.",
-        "source": "The source of the memory (default 'AGENT').",
+        "kind": "The type of memory being recorded (e.g., 'fact', 'decision'). Defaults to 'fact'.",
+        "source": "The source of the memory, defaults to 'AGENT'.",
         "replaces": "An iterable of memory IDs that this new memory supersedes in other scopes.",
-        "project": "Optional project name to target the memory storage."
+        "project": "Optional project name to direct the memory to a specific scope."
       },
-      "returns": "A dictionary containing the result of the memory operation, including any superseded memories.",
+      "returns": "A dictionary containing the status of the operation, including the memory ID and any superseded memories.",
       "raises": [
         "ValueError when the project name is unknown."
       ],
-      "side_effects": "Mutates the state of the targeted VectorMemory instance and potentially other scopes by superseding IDs.",
+      "side_effects": "Mutates the database by adding a new memory record and potentially updating/superseding records in other scopes.",
       "calls": [
         "MultiScopeMemory._writable",
         "VectorMemory.remember",
@@ -272,42 +267,42 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.trigger_reflection",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.trigger_reflection",
       "label": "Method",
       "name": "MultiScopeMemory.trigger_reflection",
       "parent": "MultiScopeMemory",
       "signature": "def trigger_reflection(self, lookback_k: int = 30) -> int:",
-      "description": "Triggers a reflection process within the memory system, although the current implementation always returns 0.",
+      "description": "Triggers a reflection process within the memory system. Currently, it returns 0, indicating no active reflection logic is implemented in this scope.",
       "params": {
         "lookback_k": "The number of past memories to consider for reflection (default 30)."
       },
-      "returns": "An integer representing the result of the reflection trigger (currently always 0).",
+      "returns": "An integer representing the result of the reflection process (currently 0).",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.expire_old",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiScopeMemory.expire_old",
       "label": "Method",
       "name": "MultiScopeMemory.expire_old",
       "parent": "MultiScopeMemory",
       "signature": "def expire_old(self) -> int:",
-      "description": "Handles the expiration of old memories. Currently, this method is implemented to always return 0, as the knowledge agent is designed to only read other projects' memory.",
+      "description": "Handles the expiration of old memories. Currently, it returns 0, as the knowledge agent is designed only to read other projects' memory.",
       "params": {},
-      "returns": "An integer representing the count of expired memories (currently always 0).",
+      "returns": "An integer representing the count of expired memories (currently 0).",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiMemoryTools",
       "label": "Class",
       "name": "MultiMemoryTools",
       "parent": "",
       "signature": "class MultiMemoryTools(MemoryTools):",
-      "description": "A specialized tool class that inherits from MemoryTools to provide methods for querying and remembering across all managed memory scopes.",
+      "description": "A wrapper class that inherits from MemoryTools and provides methods to query and remember across all managed memory scopes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -316,12 +311,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.get_tools",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.get_tools",
       "label": "Method",
       "name": "MultiMemoryTools.get_tools",
       "parent": "MultiMemoryTools",
       "signature": "def get_tools(self) -> Dict[str, Callable]:",
-      "description": "Returns a dictionary mapping tool names to their corresponding callable methods within this class.",
+      "description": "Returns a dictionary mapping tool names ('query_memory', 'remember') to their respective callable methods within this class.",
       "params": {},
       "returns": "A dictionary mapping tool names to functions.",
       "raises": [],
@@ -330,43 +325,45 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.query_memory",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.query_memory",
       "label": "Method",
       "name": "MultiMemoryTools.query_memory",
       "parent": "MultiMemoryTools",
-      "signature": "@tool\ndef query_memory(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Recalls facts from the long-term memory across all projects or a specified one. It searches every scope unless a project is named, and merges results, prioritizing newer memories if conflicts exist. It returns results formatted with project and kind.",
+      "signature": "def query_memory(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Recalls facts from the long-term memory across all projects or a specified one. It searches based on the provided query, filtering by kind and limiting the results, and formats the output to include project context.",
       "params": {
-        "kwargs": "Keyword arguments including 'query' (or 'search'), 'project', 'top_k', and 'kind' (or 'type')."
+        "kwargs": "A dictionary containing query parameters such as 'query'/'search', 'project', 'top_k', and 'kind'/'type'."
       },
-      "returns": "A dictionary containing the status, results (formatted strings), count, or an error message.",
+      "returns": "A dictionary containing the status ('SUCCESS' or 'FAILED'), the list of results, and relevant notes.",
       "raises": [],
       "side_effects": "",
       "calls": [
         "MultiScopeMemory.resolve_project",
         "MultiScopeMemory.search",
-        "ai.functions.func.error"
+        "func.debug",
+        "func.error"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.remember",
+      "id": "ai/modules/vector_memory/multi_scope.py#MultiMemoryTools.remember",
       "label": "Method",
       "name": "MultiMemoryTools.remember",
       "parent": "MultiMemoryTools",
-      "signature": "@tool\ndef remember(self, **kwargs) -> Dict[str, Any]:",
-      "description": "Saves a durable fact into the memory system. It determines the correct scope based on the provided project, validates the memory kind, and handles the storage, including superseding older memories in other scopes if necessary.",
+      "signature": "def remember(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Saves a durable fact into the memory system, directing it to a specific project or the global scope. It handles ID replacement and reports the saving location and any superseded memories.",
       "params": {
-        "kwargs": "Keyword arguments including 'fact' (or 'content'/'text'), 'project', 'kind', and 'replaces' (list of IDs)."
+        "kwargs": "A dictionary containing fact details such as 'fact'/'content'/'text', 'project', 'kind', and 'replaces'."
       },
-      "returns": "A dictionary indicating the success status, the memory ID, and which memories were superseded.",
+      "returns": "A dictionary detailing the success status, the saved memory ID, and any memories that were superseded.",
       "raises": [],
-      "side_effects": "Mutates the state of the targeted VectorMemory instance and potentially other scopes.",
+      "side_effects": "Mutates the database by adding a new memory record.",
       "calls": [
         "MultiScopeMemory.resolve_project",
         "MultiScopeMemory.remember",
-        "ai.modules.vector_memory.memory_tools.as_refs",
-        "ai.modules.vector_memory.memory_tools.remember_report"
+        "as_refs",
+        "remember_report",
+        "func.error"
       ],
       "docstring_drift": ""
     }

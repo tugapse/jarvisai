@@ -1,0 +1,19 @@
+{
+ "file": "core/llms/ollama_model.py",
+ "namespace": "core.llms.ollama_model",
+ "sha": "ac0609d7442094d28ec3742c55e6582741ac242ace6658e516d5bc8aae8011d3",
+ "strings": [
+  {
+   "key": "status.info_ollama_no_thread",
+   "text": "INFO: OllamaModel does not use a separate generation thread for generation. Clearing stop event.",
+   "source": "\"INFO: OllamaModel does not use a separate generation thread for generation. Clearing stop event.\""
+  },
+  {
+   "key": "error.ctrl_c_detected",
+   "text": "INFO: Ctrl+C detected. Stopping Ollama generation...",
+   "source": "\"\\nINFO: Ctrl+C detected. Stopping Ollama generation...\"",
+   "lead": "\n"
+  }
+ ],
+ "injected": true
+}

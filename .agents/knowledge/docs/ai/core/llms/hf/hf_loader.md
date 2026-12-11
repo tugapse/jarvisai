@@ -1,60 +1,50 @@
 # HFModelLoaderMixin (`src/ai/core/llms/hf/hf_loader.py`)
 
-This mixin class encapsulates the logic for initializing and loading large language models from the Hugging Face Hub, managing quantization, device placement, and caching.
+This mixin class encapsulates the logic for loading language models and tokenizers from the Hugging Face Hub, managing quantization, device mapping, and caching.
 
 ## Look here to
-- Determine how to load a model using 4-bit or 8-bit quantization via BitsAndBytesConfig.
-- Find the logic for applying custom keyword arguments to the tokenizer during loading.
-- Understand the flow for loading an AWQ model versus a standard quantized model.
-- See how PyTorch CUDA initialization is handled before model loading begins.
+- How to configure 4-bit or 8-bit quantization using `BitsAndBytesConfig` for model loading.
+- Where to modify the default `tokenizer_kwargs` when loading a model from the Hub.
+- How to ensure the model loads correctly when `bitsandbytes` is unavailable.
+- What parameters control the device mapping (`self.device_map`) during model loading.
 
 ## Not here
-- The definition of the `HFModelLoaderMixin` class itself (signatures/descriptions).
-- The implementation details of `load_pretrained` ([ai/core/hf_cache.md]).
-- The definition of `func.log` or `func.debug` ([ai/functions.md]).
+- The definition of the base LLM parameters or the PyTorch CUDA initialization: handled by `super()._load_llm_params(kwargs=kwargs)`.
+- The specific implementation of caching logic: handled by `ai/core/hf_cache.py` (`load_pretrained`).
+- Logging utilities: provided by `ai/functions.py` (`func.log`, `func.debug`).
 
 ## How it works
 ### Loading LLM Parameters and Initializing Environment
-1. Call `super()._load_llm_params(kwargs=kwargs)` to handle base LLM parameter loading.
-2. Call `self.init_pytorch_cuda()` to initialize PyTorch CUDA capabilities.
-3. Set `self.torch_lib = torch`.
-4. Log preparation start for `self.model_name`.
-5. Initialize `load_kwargs` with `{"trust_remote_code": True}`.
-6. Check `self.options.get("tokenizer_kwargs", {})` and merge overrides into `tokenizer_kwargs`.
-7. Check `self.quantization_method`:
-    a. If "awq", log selection and proceed to native AWQ loading path.
-    b. If not "awq", check `self.quantization_bits` (4 or 8):
-        i. Attempt to import `bitsandbytes` and create `BitsAndBytesConfig` based on the bit size.
-        ii. If `ImportError` or other exceptions occur, log a warning/error and set `self.quantization_bits = 0` (fallback to non-quantized).
-8. If `quantization_config` exists:
-    a. Add `quantization_config` to `load_kwargs`.
-    b. If `self.is_gpu_available()`, add `self.device_map` to `load_kwargs`.
-    c. Log attempt to load with BNB config.
-9. Else (no quantization config):
-    a. If `quant_method` is "awq", log native AWQ loading.
-    b. Otherwise, log standard loading.
-    c. If `self.is_gpu_available()`, set `load_kwargs["torch_dtype"] = torch.bfloat16` and add `self.device_map`.
-10. Load tokenizer using `load_pretrained(AutoTokenizer.from_pretrained, self.model_name, **tokenizer_kwargs)`.
-11. Set `self.tokenizer.pad_token` to `self.tokenizer.eos_token` if `pad_token` is `None`.
-12. If `self.is_gpu_available()`, call `torch.cuda.empty_cache()`.
-13. Load model using `load_pretrained(AutoModelForCausalLM.from_pretrained, self.model_name, **load_kwargs)`.
-14. Log successful model load.
+1. `_load_llm_params` calls `super()._load_llm_params(kwargs=kwargs)` to set up base parameters.
+2. `self.init_pytorch_cuda()` is called to initialize PyTorch CUDA.
+3. `func.log` logs the intent to load the model.
+4. Tokenizer loading prepares `tokenizer_kwargs` by merging defaults with overrides from `self.options.get("tokenizer_kwargs", {})`.
+5. Quantization method (`self.quantization_method`) is checked:
+    - If "awq", no BNB config is created.
+    - If "awq" is not selected, and `self.quantization_bits` is 4 or 8, it attempts to import `bitsandbytes` and creates a `BitsAndBytesConfig` (4-bit uses `nf4` and `bfloat16`; 8-bit uses `load_in_8bit=True`).
+    - If `bitsandbytes` fails to import or an exception occurs, `self.quantization_bits` is set to 0, and loading proceeds without BNB config.
+6. If `quantization_config` exists, `load_kwargs` is updated with it, and `device_map` is added if GPU is available.
+7. If no quantization config, `load_kwargs` is updated with `torch_dtype=torch.bfloat16` and `device_map` if GPU is available.
+8. `self.tokenizer` is loaded using `load_pretrained(AutoTokenizer.from_pretrained, ...)` with `tokenizer_kwargs`.
+9. The tokenizer's pad token is set to its EOS token if it is `None`.
+10. If GPU is available, `torch.cuda.empty_cache()` is called.
+11. `self.model` is loaded using `load_pretrained(AutoModelForCausalLM.from_pretrained, ...)` with the final `load_kwargs`.
 
 ## Changing it
-### Modifying Quantization Bit Sizes
-1. Update the logic within the `if self.quantization_bits in [4, 8]:` block to support new bit sizes (e.g., 2-bit).
-2. Ensure the corresponding `BitsAndBytesConfig` parameters are correctly defined for the new size.
-3. Verify that the `ImportError` fallback logic correctly handles the new bit size if `bitsandbytes` is unavailable.
+### Changing Quantization Strategy
+1. Modify `self.quantization_method` or `self.quantization_bits` in the calling context.
+2. If changing to a new quantization type, update the logic within the `if quant_method == "awq":` block or the `if self.quantization_bits in [4, 8]:` block.
+3. If introducing a new BNB configuration, ensure the necessary imports (`bitsandbytes`, `transformers`) are available or handle the `ImportError` fallback gracefully.
 
-### Changing Default GPU Loading Behavior
-1. Modify the logic in the `else` block (when `quantization_config` is None) to change the default `torch_dtype` or `device_map` assignment when running on GPU.
-2. If changing the default behavior, ensure `self.is_gpu_available()` checks are still respected.
+### Modifying Tokenizer Loading Behavior
+1. Adjust the default `tokenizer_kwargs` in the code.
+2. If you need to change how user-provided overrides affect the tokenizer, modify the merging logic: `tokenizer_kwargs.update(overrides)`.
 
 ## Contracts & pitfalls
-- The code relies on `bitsandbytes` being available for 4-bit or 8-bit quantization; failure results in a fallback to non-quantized loading (`self.quantization_bits = 0`).
+- The code assumes `self.is_gpu_available()` correctly reflects hardware status.
+- If `bitsandbytes` is not installed, the system silently falls back to non-quantized loading by setting `self.quantization_bits = 0`.
 - The tokenizer's pad token is explicitly set to the EOS token if it is missing after loading.
-- Model loading relies on `load_pretrained` ([ai/core/hf_cache.md]) to handle actual caching and downloading.
-- The logic assumes that if `self.quantization_method` is "awq", the repository is pre-quantized for AWQ loading.
+- Model loading relies on `load_pretrained` from `ai/core/hf_cache.py` to handle caching and retrieval.
 
 ## Configuration
 No configuration.

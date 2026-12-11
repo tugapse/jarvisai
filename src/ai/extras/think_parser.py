@@ -1,6 +1,12 @@
 import re
 import ai.functions as func
 from ai.extras.thinking_log_manager import ThinkingLogManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"extras.think_parser.{key}", **kwargs)
+
 
 class ThinkingAnimationHandler:
     """
@@ -10,7 +16,7 @@ class ThinkingAnimationHandler:
 
     SPINNER_CHARS: list = ["|", "/", "-", "\\"]
     PROGRESS_BAR_LENGTH: int = 5
-    THINKING_PREFIX: str = "Thinking"
+    THINKING_PREFIX: str = _t("help.thinking_prefix")
     MAX_UNTILL_THINK_DRAW: int = 3
 
     THINK_START_PATTERN = re.compile(r"\s*<think>\s*")

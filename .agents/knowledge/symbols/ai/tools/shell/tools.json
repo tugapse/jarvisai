@@ -1,0 +1,91 @@
+{
+  "source_path": "/ai/tools/shell/tools.py",
+  "symbols": [
+    {
+      "id": "ai/tools/shell/tools.py#TAIL_CHARS",
+      "label": "Constant",
+      "name": "TAIL_CHARS",
+      "parent": "",
+      "signature": "TAIL_CHARS = 25000",
+      "description": "Defines the maximum number of characters to keep from the end of stdout and stderr when reporting command results.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/shell/tools.py#execute_command",
+      "label": "Function",
+      "name": "execute_command",
+      "parent": "",
+      "signature": "def execute_command(**kwargs) -> Dict[str, Any]:",
+      "description": "Runs a shell command within the project environment without requiring interactive input. It replaces @ROOT placeholders, resolves the working directory, and executes the command using a non-interactive environment. It returns a dictionary indicating success or failure based on the command's return code or if a timeout occurs.",
+      "params": {
+        "kwargs": "A dictionary containing command (required), path (optional), and timeout (optional)."
+      },
+      "returns": "A dictionary containing the status ('SUCCESS' or 'FAILED'), stdout, stderr, returncode, and the command executed.",
+      "raises": [],
+      "side_effects": "Executes external shell commands, potentially modifying global state if the command does so.",
+      "calls": [
+        "get_project_root",
+        "_resolve_path",
+        "_run_non_interactive"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/shell/tools.py#_NON_INTERACTIVE_ENV",
+      "label": "Variable",
+      "name": "_NON_INTERACTIVE_ENV",
+      "parent": "",
+      "signature": "_NON_INTERACTIVE_ENV = { ... }",
+      "description": "A dictionary containing environment variables set to force shell commands to run in a non-interactive mode. This includes setting PAGER to 'cat' and ensuring Git prompts are suppressed.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/shell/tools.py#_run_non_interactive",
+      "label": "Function",
+      "name": "_run_non_interactive",
+      "parent": "",
+      "signature": "def _run_non_interactive(command: str, cwd: str, timeout: float):",
+      "description": "Executes a shell command in a detached, non-interactive manner. It copies the current environment, updates it with non-interactive flags, ensures locale settings are set to 'C', and uses subprocess.Popen to run the command. It ensures the process group is killed upon timeout.",
+      "params": {
+        "command": "The shell command string to execute.",
+        "cwd": "The working directory for the command.",
+        "timeout": "The maximum time in seconds to wait for the command to complete."
+      },
+      "returns": "A tuple containing (stdout, stderr, returncode) from the executed process.",
+      "raises": [
+        "subprocess.TimeoutExpired when the command exceeds the specified timeout."
+      ],
+      "side_effects": "Creates and manages a subprocess, potentially killing the entire process group on timeout.",
+      "calls": [
+        "_kill_process_tree"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/shell/tools.py#_kill_process_tree",
+      "label": "Function",
+      "name": "_kill_process_tree",
+      "parent": "",
+      "signature": "def _kill_process_tree(process: subprocess.Popen) -> None:",
+      "description": "Terminates a process and its entire process group. On POSIX systems, it sends SIGKILL to the process group ID. On non-POSIX systems, it executes 'taskkill /F /T /PID <pid>' to forcefully terminate the process and its children.",
+      "params": {
+        "process": "The subprocess.Popen object to be terminated."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Sends signals or executes external commands to forcefully terminate running processes.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

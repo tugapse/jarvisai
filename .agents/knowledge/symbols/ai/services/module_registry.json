@@ -7,7 +7,7 @@
       "name": "DEFAULT_VOICE_FILE",
       "parent": "",
       "signature": "",
-      "description": "The default file name used for the voice module, sourced from assets/voices/.",
+      "description": "Stores the default filename for the voice file used by VibeVoiceModule.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "ModuleRegistry",
       "parent": "",
       "signature": "class ModuleRegistry:",
-      "description": "Service that acts as the central plugin manager for JARVIS modules, managing their lifecycle, loading, and access via dictionary-style access.",
+      "description": "Plugin Manager for JARVIS modules. Supports dynamic loading/unloading and dictionary-style access to active modules.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -34,13 +34,15 @@
       "label": "Constant",
       "name": "TOOL_MODULES",
       "parent": "ModuleRegistry",
-      "signature": "TOOL_MODULES = (\"tools_filesystem\", \"tools_search\", \"tools_shell\", \"tools_web\", \"tools_notify\")",
-      "description": "A tuple listing the names of the built-in agent tool modules available in the system.",
+      "signature": "TOOL_MODULES = tuple(builtin_tools.module_names())",
+      "description": "A tuple containing the names of all built-in tool categories available in the system.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "builtin_tools.module_names"
+      ],
       "docstring_drift": ""
     },
     {
@@ -49,7 +51,7 @@
       "name": "ModuleRegistry.__init__",
       "parent": "ModuleRegistry",
       "signature": "def __init__(self, config: ProgramConfig):",
-      "description": "Initializes the ModuleRegistry by setting up the internal manifest of module loaders and determining which modules are enabled by default based on configuration and engine availability.",
+      "description": "Initializes the ModuleRegistry by setting up the manifest of available module loaders and determining default enablement status based on configuration and engine installation.",
       "params": {
         "config": "The global program configuration object containing settings."
       },
@@ -67,7 +69,7 @@
       "name": "ModuleRegistry.__getitem__",
       "parent": "ModuleRegistry",
       "signature": "def __getitem__(self, key: str) -> Optional[BaseModule]:",
-      "description": "Allows retrieval of an active module instance using dictionary-style key access (e.g., prog.modules['voice']).",
+      "description": "Retrieves an active module instance using dictionary-style key access (e.g., prog.modules['voice']).",
       "params": {
         "key": "The name of the module to retrieve."
       },
@@ -83,7 +85,7 @@
       "name": "ModuleRegistry.items",
       "parent": "ModuleRegistry",
       "signature": "def items(self):",
-      "description": "Returns a view of all modules currently active in the registry, providing both the module name and its instance.",
+      "description": "Returns a view of all currently active modules and their corresponding names.",
       "params": {},
       "returns": "A tuple of (module_name, BaseModule) pairs.",
       "raises": [],
@@ -97,11 +99,11 @@
       "name": "ModuleRegistry.load_all",
       "parent": "ModuleRegistry",
       "signature": "def load_all(self):",
-      "description": "Loads all modules that are explicitly enabled in the configuration. It iterates through the manifest, checks the configuration for the corresponding ENABLED flag, and instantiates the module if enabled, while recording any missing configuration keys for persistence.",
+      "description": "Iterates through the module manifest, checks configuration flags (e.g., 'MODULE_NAME_ENABLED') to determine enablement, and instantiates modules if they are enabled. It persists any missing default keys to the configuration file.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates self._active_modules by adding loaded modules; calls self._write_missing_keys to potentially modify config.json.",
+      "side_effects": "Mutates self._active_modules and calls self._write_missing_keys to update config.json.",
       "calls": [
         "func.log",
         "func.debug",
@@ -115,13 +117,13 @@
       "name": "ModuleRegistry._write_missing_keys",
       "parent": "ModuleRegistry",
       "signature": "def _write_missing_keys(self, missing: Dict[str, bool]) -> None:",
-      "description": "Persists configuration keys that were checked during loading but were missing from the configuration. It updates the internal config object and calls the config object's method to write these defaults to config.json.",
+      "description": "Persists any configuration keys that were determined to be missing during loading, adding them to the configuration file with their effective default value.",
       "params": {
-        "missing": "A dictionary mapping configuration keys to the boolean value they defaulted to."
+        "missing": "A dictionary mapping configuration keys to their determined default boolean status."
       },
       "returns": "None.",
       "raises": [],
-      "side_effects": "Mutates self.config.config; calls self.config.add_missing_to_file, which writes to config.json.",
+      "side_effects": "Mutates self.config.config and calls self.config.add_missing_to_file to write to config.json.",
       "calls": [
         "func.debug",
         "func.log"
@@ -134,16 +136,17 @@
       "name": "ModuleRegistry._load_tool_module",
       "parent": "ModuleRegistry",
       "signature": "def _load_tool_module(self, name: str):",
-      "description": "Imports the specified tool module from ai.modules.<name>, creates an instance of its module class, and initializes it.",
+      "description": "Constructs and initializes a specific ToolModule from the built-in tool category package. It handles potential loading errors by logging them.",
       "params": {
-        "name": "The name of the tool module to load."
+        "name": "The name of the tool module category."
       },
       "returns": "The initialized ToolModule instance, or None if loading fails.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "importlib.import_module",
-        "module.initialize"
+        "builtin_tools.create_module",
+        "module.initialize",
+        "func.error"
       ],
       "docstring_drift": ""
     },
@@ -153,9 +156,9 @@
       "name": "ModuleRegistry.tool_categories",
       "parent": "ModuleRegistry",
       "signature": "def tool_categories(self) -> List[Any]:",
-      "description": "Filters the active modules to return only those instances that conform to the ToolModule interface.",
+      "description": "Filters the active modules to return only those instances that are of type ToolModule.",
       "params": {},
-      "returns": "A list containing all active modules that are instances of ToolModule.",
+      "returns": "A list containing all active ToolModule instances.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -167,14 +170,14 @@
       "name": "ModuleRegistry.tool_functions",
       "parent": "ModuleRegistry",
       "signature": "def tool_functions(self) -> Dict[str, Any]:",
-      "description": "Aggregates all callable tools exposed by every active tool module. It retrieves the instance of each module and calls its get_tools method to collect the mappings.",
+      "description": "Aggregates all callable tools exposed by all active tool modules. It iterates through modules, retrieves their instance, and collects tools from the 'tools' attribute.",
       "params": {},
       "returns": "A dictionary mapping tool names to their callable functions.",
       "raises": [],
       "side_effects": "",
       "calls": [
         "mod.get_instance",
-        "provider.get_tools"
+        "getattr"
       ],
       "docstring_drift": ""
     },
@@ -184,7 +187,7 @@
       "name": "ModuleRegistry._load_voice_logic",
       "parent": "ModuleRegistry",
       "signature": "def _load_voice_logic(self):",
-      "description": "Handles the specific bootstrapping of the VibeVoiceModule. It first verifies the presence of the Voice Engine; if present, it instantiates the module using configured voice file settings and calls its preload method.",
+      "description": "Instantiates the VibeVoiceModule if the Voice Engine is installed. It uses the configured voice file name or the default, and calls preload() on the instance.",
       "params": {},
       "returns": "The initialized VibeVoiceModule instance, or None if the Voice Engine is not installed.",
       "raises": [],
@@ -201,7 +204,7 @@
       "name": "ModuleRegistry._load_vector_memory_logic",
       "parent": "ModuleRegistry",
       "signature": "def _load_vector_memory_logic(self):",
-      "description": "Boots the VectorMemoryModule wrapper by checking for the Vector Memory engine. If found, it constructs the module, deriving database paths and various weights (recency, importance, relevance) from the configuration.",
+      "description": "Boots the VectorMemoryModule if the Vector Memory engine is installed. It constructs the module using paths and weights retrieved from the configuration, applying defaults where necessary.",
       "params": {},
       "returns": "The initialized VectorMemoryModule instance, or None if the engine is missing or import fails.",
       "raises": [],
@@ -219,7 +222,7 @@
       "name": "ModuleRegistry._load_knowledge_logic",
       "parent": "ModuleRegistry",
       "signature": "def _load_knowledge_logic(self):",
-      "description": "Boots the KnowledgeModule, which manages project knowledge from JSON and Markdown. It determines if semantic search should be active based on engine installation or configuration, and initializes the module with specified configuration sources and the main config object.",
+      "description": "Boots the KnowledgeModule, loading specified knowledge sources and determining if semantic search should be used based on engine installation or configuration. It initializes the module and calls its initialize method.",
       "params": {},
       "returns": "The KnowledgeModule instance, or None if loading fails.",
       "raises": [],
@@ -236,13 +239,13 @@
       "name": "ModuleRegistry.unload_module",
       "parent": "ModuleRegistry",
       "signature": "def unload_module(self, name: str):",
-      "description": "Safely unloads a specified module by calling its 'unload' or 'shutdown' method, attempting to join any associated thread, and finally removing it from the active module registry.",
+      "description": "Safely unloads a single module by checking for and calling either the 'unload' or 'shutdown' method. It also attempts to join any associated thread before removing the module from the active registry.",
       "params": {
         "name": "The name of the module to unload."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates self._active_modules by removing the module; calls instance.unload() or instance.shutdown() and instance.thread.join().",
+      "side_effects": "Mutates self._active_modules; calls instance methods (unload/shutdown) and thread.join().",
       "calls": [
         "func.log",
         "func.error"
@@ -255,11 +258,11 @@
       "name": "ModuleRegistry.unload_all",
       "parent": "ModuleRegistry",
       "signature": "def unload_all(self):",
-      "description": "Initiates a controlled global shutdown by iterating over a copy of all active module names and calling unload_module for each one to ensure proper resource release.",
+      "description": "Initiates a controlled global shutdown sequence by iterating over all currently active modules and calling unload_module on each one.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates self._active_modules by emptying it; calls self.unload_module for every active module.",
+      "side_effects": "Calls self.unload_module for every active module.",
       "calls": [
         "func.log",
         "self.unload_module"
@@ -272,11 +275,11 @@
       "name": "ModuleRegistry.shutdown",
       "parent": "ModuleRegistry",
       "signature": "def shutdown(self):",
-      "description": "Provides an alias for unload_all, initiating the global shutdown sequence for all registered modules for backward compatibility.",
+      "description": "Acts as an alias for unload_all, initiating the global shutdown sequence for all registered modules for backward compatibility.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Calls self.unload_all().",
+      "side_effects": "Calls self.unload_all.",
       "calls": [
         "self.unload_all"
       ],

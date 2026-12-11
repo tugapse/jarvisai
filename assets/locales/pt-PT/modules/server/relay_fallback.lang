@@ -1,0 +1,35 @@
+@[label.this_machine]
+esta máquina
+
+@[label.brain_server_unreachable]
+{notice} está inalcançável: respondido pelo modelo local '{notice1}' em {where}.
+
+@[label.context_trimmed]
+As mensagens {notice} mais antigas foram omitidas para caber no contexto.
+
+@[error.cannot_list_local_model_configs]
+RelayFallback: não é possível listar as configurações do modelo local: {e}
+
+@[error.invalid_model_config]
+'{new_model}' não é uma configuração de modelo local. Disponíveis: {available}
+
+@[error.must_select_model_first]
+Selecionar o modelo local primeiro (RELAY_FALLBACK_MODEL).
+
+@[status.fallback_enabled_state]
+RelayFallback: {new_enabled}.
+
+@[warn.loading_local_model]
+RelayFallback: a carregar modelo local '{key}'...
+
+@[warn.brain_server_unreachable_local_answer]
+RelayFallback: Brain Server {relay_url} inalcançável ({reason}); respondido com modelo local '{last}'.
+
+@[error.unload_failed]
+RelayFallback: falhou o descarregamento de '{key}': {e}
+
+@[status.local_model_unloaded]
+RelayFallback: modelo local '{key}' descarregado.
+
+@[error.idle_unload_check_failed]
+RelayFallback: falha na verificação de descarregamento em inatividade: {e}

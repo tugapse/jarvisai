@@ -7,7 +7,7 @@
       "name": "ModelConfigManager",
       "parent": "",
       "signature": "class ModelConfigManager:",
-      "description": "Service that manages the creation, loading, and saving of model configuration files, providing templates for various model types.",
+      "description": "Manages the creation, loading, and saving of model configuration files.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,10 +21,10 @@
       "name": "ModelConfigManager.generate_default_config",
       "parent": "ModelConfigManager",
       "signature": "def generate_default_config(model_name: str, model_type: ModelType) -> dict:",
-      "description": "Generates a default model configuration dictionary by looking up the appropriate generator function based on the provided model type. It calls the specific private generator method if found, or raises a ValueError if no template exists for the given model type.",
+      "description": "Generates a default model configuration dictionary based on the specified model name and model type. It looks up the appropriate private generator function using a dictionary mapping ModelType to generator methods; if no generator is found, it raises a ValueError.",
       "params": {
-        "model_name": "The specific name of the model",
-        "model_type": "The architectural type of the model (e.g., Causal LM, Seq2Seq LM)"
+        "model_name": "The specific name of the model.",
+        "model_type": "The architectural type of the model (e.g., Causal LM, Seq2Seq LM)."
       },
       "returns": "A dictionary representing the default model configuration.",
       "raises": [
@@ -48,9 +48,9 @@
       "name": "ModelConfigManager._generate_seq2seq_lm_config",
       "parent": "ModelConfigManager",
       "signature": "def _generate_seq2seq_lm_config(model_name):",
-      "description": "Generates a default configuration dictionary for a Hugging Face encoder-decoder model, using the provided model name as its repository ID.",
+      "description": "Generates a default configuration structure for a Hugging Face encoder-decoder model (T5, BART), using the provided model name as its repository ID.",
       "params": {
-        "model_name": "The repo id of the Hugging Face encoder-decoder model"
+        "model_name": "The repo id of the model."
       },
       "returns": "A dictionary representing the default Seq2Seq LM configuration.",
       "raises": [],
@@ -64,9 +64,9 @@
       "name": "ModelConfigManager._generate_gemini_config",
       "parent": "ModelConfigManager",
       "signature": "def _generate_gemini_config(model_name):",
-      "description": "Generates a default configuration dictionary for a Gemini model, which can utilize a GEMINI_API_KEY or gcloud credentials via vertex_ai.",
+      "description": "Generates a default configuration structure for a Gemini model, which can utilize GEMINI_API_KEY or vertex_ai credentials.",
       "params": {
-        "model_name": "The name of the Gemini model"
+        "model_name": "The name of the model."
       },
       "returns": "A dictionary representing the default Gemini configuration.",
       "raises": [],
@@ -80,9 +80,9 @@
       "name": "ModelConfigManager._generate_openai_config",
       "parent": "ModelConfigManager",
       "signature": "def _generate_openai_config(model_name):",
-      "description": "Generates a default configuration dictionary for an OpenAI-compatible API, allowing specification of a base URL or using default OpenAI settings.",
+      "description": "Generates a default configuration structure for an OpenAI-compatible API, allowing specification of a base URL or using default OpenAI settings.",
       "params": {
-        "model_name": "The name of the OpenAI model"
+        "model_name": "The name of the model."
       },
       "returns": "A dictionary representing the default OpenAI configuration.",
       "raises": [],
@@ -96,9 +96,9 @@
       "name": "ModelConfigManager._generate_jarvis_config",
       "parent": "ModelConfigManager",
       "signature": "def _generate_jarvis_config(model_name):",
-      "description": "Generates a default configuration dictionary for a Jarvis Brain Server client, where the server model is specified in the properties.",
+      "description": "Generates a default configuration structure for a Jarvis Brain Server client, where the server model is specified in the properties.",
       "params": {
-        "model_name": "The name of the Jarvis model"
+        "model_name": "The name of the model."
       },
       "returns": "A dictionary representing the default Jarvis configuration.",
       "raises": [],
@@ -112,9 +112,9 @@
       "name": "ModelConfigManager.load_config",
       "parent": "ModelConfigManager",
       "signature": "def load_config(filepath: str) -> dict:",
-      "description": "Loads and parses a JSON model configuration file from the given path. It first checks for file existence, logging an error via func.debug if missing, and raises FileNotFoundError. It attempts to parse the content using json.load, catching and re-raising json.JSONDecodeError if the file format is invalid.",
+      "description": "Loads and parses a JSON model configuration file from the given filepath. It first checks for file existence; if missing, it raises FileNotFoundError after logging a debug error. If the file content is malformed JSON, it logs an error and re-raises json.JSONDecodeError.",
       "params": {
-        "filepath": "The path to the model configuration JSON file"
+        "filepath": "The path to the model configuration JSON file."
       },
       "returns": "The loaded model configuration dictionary.",
       "raises": [
@@ -134,16 +134,16 @@
       "name": "ModelConfigManager.save_config",
       "parent": "ModelConfigManager",
       "signature": "def save_config(config: dict, filepath: str):",
-      "description": "Saves the provided model configuration dictionary to a specified JSON file path. It serializes the dictionary using json.dump with an indent of 2 and prints an INFO message upon success, or an ERROR message upon failure.",
+      "description": "Saves a model configuration dictionary to a specified JSON file. It serializes the input dictionary to JSON with an indent of 2 and prints an INFO message upon success, or raises an error if saving fails.",
       "params": {
-        "config": "The model configuration dictionary to save",
-        "filepath": "The path where the JSON file will be saved"
+        "config": "The model configuration dictionary to save.",
+        "filepath": "The path where the JSON file will be saved."
       },
       "returns": "",
       "raises": [
-        "Exception if an error occurs during writing"
+        "Exception if saving fails"
       ],
-      "side_effects": "writes to the file system, prints to stdout",
+      "side_effects": "writes to the file system",
       "calls": [],
       "docstring_drift": ""
     },
@@ -155,7 +155,7 @@
       "signature": "def _generate_gguf_config(model_name):",
       "description": "Generates a default configuration structure specifically for GGUF models, including parameters like n_gpu_layers and quantization settings.",
       "params": {
-        "model_name": "The name of the model"
+        "model_name": "The name of the model."
       },
       "returns": "A dictionary representing the default GGUF configuration.",
       "raises": [],
@@ -169,9 +169,9 @@
       "name": "ModelConfigManager._generate_causal_lm_config",
       "parent": "ModelConfigManager",
       "signature": "def _generate_causal_lm_config(model_name):",
-      "description": "Generates a default configuration structure specifically for Causal LM models, setting parameters such as device_map to 'auto' and defining sampling parameters.",
+      "description": "Generates a default configuration structure specifically for Causal LM models, setting parameters such as device_map to 'auto' and defining penalty values.",
       "params": {
-        "model_name": "The name of the model"
+        "model_name": "The name of the model."
       },
       "returns": "A dictionary representing the default Causal LM configuration.",
       "raises": [],
@@ -180,16 +180,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/model_config_manager.py#ModelConfigManager._generate_ollama_config",
-      "label": "Method",
-      "name": "ModelConfigManager._generate_ollama_config",
-      "parent": "ModelConfigManager",
-      "signature": "def _generate_ollama_config(model_name):",
-      "description": "Generates a default configuration structure specifically for Ollama models, setting standard inference parameters.",
-      "params": {
-        "model_name": "The name of the model"
-      },
-      "returns": "A dictionary representing the default Ollama configuration.",
+      "id": "/ai/model_config_manager.py#ModelType",
+      "label": "Type",
+      "name": "ModelType",
+      "parent": "",
+      "signature": "from ai.entities.model_enums import ModelType",
+      "description": "An enumeration defining the supported architectural types for AI models, such as OLLAMA, CAUSAL_LM, GGUF, etc.",
+      "params": {},
+      "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [],

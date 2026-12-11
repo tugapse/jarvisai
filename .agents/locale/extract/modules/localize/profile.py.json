@@ -1,0 +1,25 @@
+{
+ "file": "modules/localize/profile.py",
+ "namespace": "modules.localize.profile",
+ "sha": "ff00532852a84d37df6266a36b168464a06e64d8ed36e2306988c6385f6adce7",
+ "strings": [
+  {
+   "key": "error.no_profile",
+   "text": "No localization profile: {path} (create it first)",
+   "source": "f\"No localization profile: {path} (create it first)\"",
+   "placeholders": {
+    "path": "path"
+   }
+  },
+  {
+   "key": "error.read_failure",
+   "text": "Can't read {path}: {e}",
+   "source": "f\"Can't read {path}: {e}\"",
+   "placeholders": {
+    "path": "path",
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -1,19 +1,14 @@
 {
   "component": {
-    "name": "cli_args",
+    "name": "CliArgs",
     "source_path": "/ai/cli_args.py",
     "doc_path": "/ai/cli_args.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as the primary command-line interface (CLI) dispatcher for the JARVIS system, determining the operational mode (Standalone, Server, or Client/Agent). It parses arguments to initiate specific flows, such as server startup, agent execution with session resumption, or direct single-shot queries. It manages the sequence of initialization steps, including maintenance checks and input gathering from files, piped stdin, or direct arguments."
+    "semantic_summary": "This component serves as the primary command-line interface (CLI) orchestrator for the JARVIS application. It is responsible for dispatching execution flow based on parsed arguments, determining if the application should run as a Server (Brain), a Client (Body), or a Standalone agent. It manages complex initialization sequences for server mode, handles one-shot and interactive agent execution, and processes various input modalities like files, images, and piped standard input."
   },
   "graph_edges": [
-    {
-      "source": "/ai/cli_args.py",
-      "target": "/ai/cli.py",
-      "relation": "imports"
-    },
     {
       "source": "/ai/cli_args.py",
       "target": "/ai/agents/session_manager.py",
@@ -51,11 +46,6 @@
     },
     {
       "source": "/ai/cli_args.py",
-      "target": "/ai/color.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/cli_args.py",
       "target": "/ai/direct.py",
       "relation": "imports"
     },
@@ -75,49 +65,29 @@
       "relation": "imports"
     },
     {
-      "source": "/ai/services/directory_manager.py",
-      "target": "/ai/cli_args.py",
+      "source": "/ai/cli_args.py",
+      "target": "/ai/services/directory_manager.py",
       "relation": "imports"
     },
     {
-      "source": "/ai/tools/tool_loader.py",
-      "target": "/ai/cli_args.py",
+      "source": "/ai/cli_args.py",
+      "target": "/ai/tools/tool_loader.py",
       "relation": "imports"
     },
     {
-      "source": "/ai/functions.py",
-      "target": "/ai/cli_args.py",
+      "source": "/ai/cli_args.py",
+      "target": "/ai/cli/__init__.py",
       "relation": "imports"
     },
     {
-      "source": "/ai/modules/server/services/frontend.py",
-      "target": "/ai/cli_args.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/chat_ui/oneshot.py",
-      "target": "/ai/cli_args.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/chat_ui/session_picker.py",
-      "target": "/ai/cli_args.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/agents/chat_ui/app.py",
-      "target": "/ai/cli_args.py",
+      "source": "/ai/cli_args.py",
+      "target": "/ai/functions.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [
-      "argparse",
-      "uuid",
-      "traceback",
-      "pathlib"
-    ],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

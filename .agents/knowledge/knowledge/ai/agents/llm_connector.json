@@ -6,14 +6,9 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "LLMConnector acts as the primary communication and prompt management bridge between high-level agents and language models. It handles loading system prompt templates, injecting tool descriptions, target agent options, and format rules, and formatting chat messages. The component executes model calls with stream-drop retry handling for LLMAPIError, manages tool interception flags during streaming, and routes the generated model outputs to parsers like ResponseParser for structured XML or raw text processing."
+    "semantic_summary": "This component serves as the primary interface for interacting with a Language Model (LLM), abstracting the complexities of prompt construction, execution, and response handling. It manages structured requests, typically expecting XML output, by dynamically injecting system prompts, tool descriptions, and agent rules. It supports both structured (XML) and raw text generation flows, ensuring thread-safe execution via internal locks and handling API retries for stream interruptions."
   },
   "graph_edges": [
-    {
-      "source": "/ai/agents/llm_connector.py",
-      "target": "/ai/functions.py",
-      "relation": "imports"
-    },
     {
       "source": "/ai/agents/llm_connector.py",
       "target": "/ai/agents/response_format.py",
@@ -31,22 +26,27 @@
     },
     {
       "source": "/ai/agents/llm_connector.py",
-      "target": "/ai/chat/chat.py",
+      "target": "/ai/chat/chat.json",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/llm_connector.py",
-      "target": "/ai/direct.py",
+      "target": "/ai/direct.json",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/llm_connector.py",
-      "target": "/ai/services/directory_manager.py",
+      "target": "/ai/services/directory_manager.json",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/llm_connector.py",
-      "target": "/ai/core/llms/api_retry.py",
+      "target": "/ai/core/llms/api_retry.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/llm_connector.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     }
   ],

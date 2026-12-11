@@ -1,0 +1,25 @@
+{
+ "file": "modules/knowledge/knowledge_module.py",
+ "namespace": "modules.knowledge.knowledge_module",
+ "sha": "5f216b76212304596e8c622f013ea7d99ed0813946df5a8e96985cbdbd35db18",
+ "strings": [
+  {
+   "key": "error.knowledge_load_failed",
+   "text": "Knowledge: could not load '{path}': {e}",
+   "source": "f\"Knowledge: could not load '{spec.path}': {e}\"",
+   "placeholders": {
+    "path": "spec.path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.knowledge_remember_failed",
+   "text": "Knowledge: could not remember sources: {e}",
+   "source": "f\"Knowledge: could not remember sources: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

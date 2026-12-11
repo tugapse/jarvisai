@@ -20,6 +20,11 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.images.sprites.{key}", **kwargs)
 
 
 @dataclass
@@ -252,7 +257,7 @@ def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, heigh
     cut = {name: [cut_out(frame, tolerance) for frame in frames] for name, frames in actions.items()}
     reference = [f for f in next(iter(cut.values())) if f is not None] or [f for fs in cut.values() for f in fs if f]
     if not reference:
-        raise ValueError("No character found in the generated frames (all background).")
+        raise ValueError(_t("error.no_character_found"))
     scale = height / float(np.median([f.size[1] for f in reference]))
     cols = max(len(frames) for frames in actions.values())
     sheet = Image.new("RGBA", (cell * cols, cell * len(cut)), (0, 0, 0, 0))

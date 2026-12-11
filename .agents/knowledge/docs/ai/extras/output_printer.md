@@ -1,46 +1,59 @@
-# OutputPrinter (`src/ai/extras/output_printer.py`)
+# OutputPrinter (`ai/extras/output_printer.py`)
 
-This file manages the formatting and timing of how LLM output tokens are sent to the console based on a configured print mode.
+This file manages the formatting and timing of how LLM output tokens are displayed to the console based on the configured printing mode.
 
 ## Look here to
-- how to change the buffering logic for 'line' mode when a newline character is encountered
-- how to adjust the token threshold for 'every_x_tokens' mode
-- what happens when an unrecognized `print_mode` is passed to `OutputPrinter`
-- how to retrieve the final buffered content after the stream ends using `flush()`
+- How do I change the buffering logic for 'line' mode when a newline character is encountered?
+- Where can I adjust the token count threshold for 'every_x_tokens' printing?
+- How is the final buffered content retrieved when the stream ends, specifically for the Voice Module?
+- What happens if an unrecognized `print_mode` is passed during initialization?
 
 ## Not here
-- the core logic for token generation or LLM interaction (handled elsewhere)
-- the definition of the `func.out` or `func.log` functions ([ai/functions.md](/ai/functions.md))
+- The core logging functionality is handled by `ai.functions.log`.
+- The primary entry point for stream processing is handled by the caller using `process_and_print`.
+- The definition of the available print modes is documented in the `__init__` signature.
 
 ## How it works
-### Processing a single token
-1. `process_and_print` calls `process_token` with the input token.
-2. `process_token` checks `self.print_mode`:
-    - If "token", it returns the token immediately.
-    - If "line", it appends to `self.line_buffer`; if `\n` is found, it returns the preceding lines and updates `self.line_buffer` to the last segment.
-    - If "every_x_tokens", it appends to `self.token_buffer` and increments `self.buffered_token_count`; if the count meets `self.tokens_per_print`, it returns the buffered text and resets the count/buffer.
-    - If "line_or_x_tokens", it appends to both buffers and increments the count; it checks for `\n` first (if found, it prints the segment and resets the count); otherwise, it checks if `self.buffered_token_count` meets the limit (if so, it prints the buffer and resets the count).
-    - If unknown, it calls `func.log` and returns the token directly.
-3. If `process_token` returns a non-None string, `process_and_print` calls `func.out` to display it.
+### Processing a Token
+1. `process_and_print` receives a `token_to_display`.
+2. It calls `process_token` to determine if the token should be printed immediately or buffered.
+3. If `process_token` returns a non-None string, `func.out` prints it immediately to stdout.
+4. If `process_token` returns None, the token is buffered internally according to the `print_mode`.
 
-### Flushing buffers at stream end
-1. `flush_buffers` (or `flush`) checks `self.print_mode`.
-2. Based on the mode, it checks the relevant buffer (`self.line_buffer` or `self.token_buffer`).
-3. If content exists, it calls `func.out` (or returns it via `flush()`), clears the buffer, and resets counters if necessary.
+### Handling 'line' Mode
+1. `process_token` appends the token to `self.line_buffer`.
+2. If `\n` is found in `self.line_buffer`, the buffer is split; all but the last part are returned as printed output, and `self.line_buffer` is reset to the last part.
+3. Otherwise, `None` is returned, and the token remains buffered.
+
+### Handling 'every_x_tokens' Mode
+1. `process_token` appends the token to `self.token_buffer` and increments `self.buffered_token_count`.
+2. If `self.buffered_token_count` meets or exceeds `self.tokens_per_print`, the current `self.token_buffer` is returned, and both the buffer and count are reset.
+3. Otherwise, `None` is returned.
+
+### Handling 'line_or_x_tokens' Mode
+1. `process_token` appends the token to `self.line_buffer` and increments `self.buffered_token_count`.
+2. It first checks for `\n` in `self.line_buffer`; if found, the preceding lines are returned, `self.line_buffer` is updated, and `self.buffered_token_count` is reset.
+3. If no newline is found, it checks if `self.buffered_token_count` meets `self.tokens_per_print`; if true, the current `self.line_buffer` is returned, and both the buffer and count are reset.
+4. If neither condition is met, `None` is returned.
+
+### Finalizing Buffers
+1. `flush_buffers` is called to print any remaining content based on the `print_mode` (e.g., if the stream ends mid-line or mid-token batch).
+2. `flush` returns the final remaining content from the relevant buffer, allowing external capture.
 
 ## Changing it
 ### Modifying 'line' mode behavior
-1. Change the logic within the `elif self.print_mode == "line":` block in `process_token` to alter how `self.line_buffer` is split or what is returned when `\n` is found.
-2. Ensure that if the splitting logic is changed, the expectation of `flush_buffers` remains consistent for the final segment.
+1. Adjust the logic inside `process_token` for `print_mode == "line"` to change how `self.line_buffer` is split or what is returned when `\n` is found.
+2. Ensure `flush_buffers` correctly handles the final state of `self.line_buffer` if the stream ends without a final newline.
 
-### Adjusting token limits for buffered modes
-1. Modify the `self.tokens_per_print` initialization in `__init__` or change the comparison logic in `process_token` for "every_x_tokens" or "line_or_x_tokens".
-2. If changing the default, ensure the `max(1, tokens_per_print)` safeguard is still appropriate for the new use case.
+### Changing token limit for 'every_x_tokens'
+1. Modify the `tokens_per_print` initialization logic in `__init__` to accept a different default or validation rule.
+2. Update the comparison logic within `process_token` for `print_mode == "every_x_tokens"` to use the new threshold.
 
 ## Contracts & pitfalls
-- `process_and_print` relies on `func.out(..., end="", flush=True)` to ensure immediate display when a token is ready.
-- In "line_or_x_tokens" mode, if a newline is present, `self.buffered_token_count` is reset to 0, overriding any token count accumulation for that segment.
-- The `flush()` method is the designated way to retrieve final content; relying on `flush_buffers` without calling `flush()` might lead to lost data if the final state isn't handled correctly by the caller.
+- `process_and_print` relies on `func.out` being available and functioning correctly for immediate output.
+- `flush_buffers` and `flush` must be called after all tokens are processed to ensure no data is lost, especially for modes other than "token".
+- In `line_or_x_tokens`, the reset of `self.buffered_token_count` is tied to either a newline being processed or the token limit being hit; this coupling must be maintained.
+- The `flush` method is specifically designed to allow the Orchestrator to capture the final text for the Voice Module.
 
 ## Configuration
 No configuration.

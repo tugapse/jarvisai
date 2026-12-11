@@ -6,31 +6,34 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module, AgentSessionManager, is responsible for the persistence layer of agent sessions, managing the storage, retrieval, and lifecycle of agent state journals. It calculates session paths based on a working directory hash and ensures data integrity by migrating legacy storage. Key functions include atomically committing new states, reading historical states by turn index, and listing sessions by their originating project directory."
+    "semantic_summary": "This module, AgentSessionManager, is responsible for the complete lifecycle management of agent sessions, handling persistence, state storage, and retrieval. It organizes session data into a structured directory hierarchy based on the working directory hash, ensuring state integrity across runs. Key functionalities include committing state journals, retrieving specific historical turns, and listing active sessions by their originating context."
   },
   "graph_edges": [
     {
       "source": "/ai/agents/session_manager.py",
-      "target": "/ai/services/directory_manager.py",
-      "relation": "depends_on"
+      "target": "/ai/functions.json",
+      "relation": "imports"
     },
     {
       "source": "/ai/agents/session_manager.py",
-      "target": "/ai/functions.py",
-      "relation": "depends_on"
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/agents/session_manager.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [
-      "os",
       "json",
       "zlib",
       "base64",
       "hashlib",
       "shutil",
-      "datetime",
-      "typing"
+      "datetime"
     ],
     "has_side_effects": true
   }

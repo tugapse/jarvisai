@@ -1,0 +1,80 @@
+@[error.exit_code]
+exit code {result}
+
+@[status.turn_summary_stats]
+{state} · {turn_steps} step{state1} · {state2} tokens
+
+@[error.interrupted]
+✗ Interrupted
+
+@[status.waiting_for_reply]
+? Waiting for your reply
+
+@[error.turn_ended_with_error]
+✗ Turn ended with an error
+
+@[error.model_api_unavailable]
+✗ Model API unavailable
+
+@[error.iteration_budget_exhausted]
+✗ Iteration budget exhausted
+
+@[status.turn_summary_done]
+✓ Done in
+
+@[help.jarvis_agent_title]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}agent{RESET}
+
+@[help.banner_hint]
+{GREY}/help commands · @file attach · esc interrupt · ctrl+d exit{RESET}
+
+@[status.interrupting]
+Interrupting…
+
+@[status.iteration_progress]
+step {iteration}/{max_iterations}
+
+@[status.interrupt_prompt]
+esc to interrupt
+
+@[status.queued_items]
+{GREY}queued: {state}{state1}{RESET}
+
+@[status.no_model_selected]
+no model
+
+@[help.status_bar_hint]
+/help · ctrl+j newline · ctrl+c exit
+
+@[status.resumed_session_header]
+{GREY}── resumed session {session_id}{request} ──{RESET}
+
+@[status.no_messages_in_history]
+{GREY}  (no messages to show){RESET}
+
+@[status.end_of_history]
+{GREY}── end of history ──{RESET}
+
+@[permission.always_allowed_label]
+{GREEN}a{RESET} always {GREY}({scope}){RESET}
+
+@[permission.allow_deny_choices]
+{GREEN}y{RESET} allow{always}   {RED}n{RESET} deny{keys}
+
+@[permission.choice_allow]
+Allow
+
+@[permission.choice_always]
+Always · {scope}
+
+@[permission.choice_deny]
+Deny
+
+@[permission.required_title]
+{warn}{BOLD}⚠ Permission required{RESET}
+
+@[permission.selection_hint]
+{GREY}←/→ choose · enter confirm · esc deny{RESET}
+
+@[permission.always_allowed_transcript]
+{GREY}✓ always allowed: {scope}{RESET}

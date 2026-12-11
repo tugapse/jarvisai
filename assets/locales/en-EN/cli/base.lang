@@ -1,0 +1,76 @@
+// Groups
+@[group.message_model]
+MESSAGE & MODEL
+
+@[group.files_context]
+FILES & CONTEXT
+
+@[group.output_debug]
+OUTPUT & DEBUG
+
+// Help - Message & Model
+@[help.msg]
+Send one message and print the answer
+
+@[help.model]
+Model config to use (e.g. agents/lite)
+
+@[help.local]
+Load the model here even if a JARVIS server on this machine could run it
+
+@[help.system]
+System prompt by name (inside system/system-prompt/)
+
+@[help.system_file]
+System prompt from a file
+
+@[help.task]
+Run a task (prompt template from user/task/)
+
+@[help.task_file]
+Run a task from a file
+
+@[help.output_file]
+Write the answer to a file
+
+// Help - Files & Context
+@[help.file]
+Add a file to the context
+
+@[help.image]
+Add an image (needs a vision model)
+
+@[help.load_folder]
+Add a folder to the context
+
+@[help.ext]
+Only load files with these extensions
+
+// Help - Output & Debug
+@[help.print_chat]
+Print a saved chat history
+
+@[help.print_log]
+Show logs
+
+@[help.print_debug]
+Show debug logs
+
+@[help.no_out]
+Don't print to the terminal
+
+@[help.no_think_anim]
+Disable the thinking animation
+
+@[help.debug_console]
+Don't clear the screen
+
+// Commands & Actions
+@[usage.default]
+%(prog)s [OPTIONS]
+
+@[actions.metavar]
+ACTION
+
+@[actions.title]
+actions

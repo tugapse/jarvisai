@@ -1,0 +1,28 @@
+{
+ "file": "modules/localize/python_literals.py",
+ "namespace": "modules.localize.python_literals",
+ "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
+ "strings": [
+  {
+   "key": "error.unreadable_expression",
+   "text": "unreadable expression",
+   "source": "\"unreadable expression\""
+  },
+  {
+   "key": "error.nested_format_spec",
+   "text": "nested format spec",
+   "source": "\"nested format spec\""
+  },
+  {
+   "key": "error.no_source",
+   "text": "no source",
+   "source": "\"no source\""
+  },
+  {
+   "key": "error.no_text",
+   "text": "no text",
+   "source": "\"no text\""
+  }
+ ],
+ "injected": true
+}

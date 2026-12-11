@@ -6,3 +6,5 @@ pygments
 requests
 mcp
 numpy
+httpx
+pyyaml

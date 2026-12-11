@@ -1,0 +1,26 @@
+@[error.answer_not_in_lang_format]
+a resposta não está no formato .lang
+
+@[error.unknown_mode]
+modo desconhecido '{mode}' (use {MODES})
+
+@[error.no_model_available]
+Nenhum modelo disponível.
+
+@[error.model_call_failed]
+falha na chamada do modelo: {e}
+
+@[error.extraction_not_found]
+{rel} não tem extração
+
+@[status.changed_since_extract]
+alterado desde a extração (ou nunca extraído): extrair novamente
+
+@[warn.looks_like_model_prompt]
+parece um prompt de modelo
+
+@[warn.text_too_long]
+mais de {LONG_TEXT_LINES} linhas
+
+@[error.keys_in_code]
+{rel} já usa estas chaves no seu código: {keys}

@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "config",
+    "source_path": "/ai/tools/mcp/config.py",
+    "doc_path": "/ai/tools/mcp/config.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module is responsible for managing the configuration lifecycle of MCP servers by loading and merging settings from system-wide and user-specific JSON files. It defines functions to determine configuration paths, read server definitions, and merge configurations, ensuring user settings override system defaults. It also provides utilities to check server enablement and modify the user-specific configuration file to toggle server states."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/mcp/config.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "json",
+      "os",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+ "file": "modules/vector_memory/vector_memory_module.py",
+ "namespace": "modules.vector_memory.vector_memory_module",
+ "sha": "e549a9ccff8d5524b803d9146fb2cbb040e2cae3bc02db67bfa36a1e295a1ff8",
+ "strings": [
+  {
+   "key": "error.vector_memory_could_not_start",
+   "text": "VectorMemory could not start: {e}",
+   "source": "f\"VectorMemory could not start: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

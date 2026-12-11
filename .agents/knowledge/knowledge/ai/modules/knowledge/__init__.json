@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the primary public interface for the entire knowledge system within the application. It aggregates and exposes core components such as KnowledgeGraph, KnowledgeStore, and source resolution utilities. Its role is to provide a unified entry point for external consumers to interact with graph storage, source specification, and knowledge persistence. It orchestrates access to specialized logic residing in submodules like graph, sources, and store."
+    "semantic_summary": "This module serves as the primary entry point for the entire knowledge subsystem, aggregating and exposing core components necessary for agent knowledge retrieval. It centralizes access to the KnowledgeGraph, KnowledgeStore, and source resolution utilities like SourceSpec and resolve_sources. Its role is purely organizational, defining the public contract for how other parts of the system interact with the knowledge base."
   },
   "graph_edges": [
     {

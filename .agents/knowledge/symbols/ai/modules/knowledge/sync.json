@@ -1,0 +1,441 @@
+{
+  "source_path": "/ai/modules/knowledge/sync.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/knowledge/sync.py#MAX_FILE_BYTES",
+      "label": "Constant",
+      "name": "MAX_FILE_BYTES",
+      "parent": "",
+      "signature": "MAX_FILE_BYTES = 2 * 1024 * 1024",
+      "description": "Defines the maximum size allowed for a single file transfer in bytes. This limit is enforced during file writing to prevent excessively large transfers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#BATCH",
+      "label": "Constant",
+      "name": "BATCH",
+      "parent": "",
+      "signature": "BATCH = 100",
+      "description": "Sets the batch size for file paths sent in a single API request during reading or deletion operations. This controls the chunking of synchronization tasks.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#SyncError",
+      "label": "Class",
+      "name": "SyncError",
+      "parent": "",
+      "signature": "class SyncError(Exception):",
+      "description": "Represents an error encountered during a synchronization request that the server cannot serve. It stores a detail message and an associated HTTP status code.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#normalize_remote",
+      "label": "Function",
+      "name": "normalize_remote",
+      "parent": "",
+      "signature": "def normalize_remote(url: Optional[str]) -> Optional[str]:",
+      "description": "Reduces a git remote URL to a canonical format (host/owner/repo). It strips protocols (https, ssh) and handles various git credential formats to ensure consistent matching across different URL representations.",
+      "params": {
+        "url": "The git remote URL to normalize"
+      },
+      "returns": "The normalized URL string, or None if the input is empty.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#git_remote",
+      "label": "Function",
+      "name": "git_remote",
+      "parent": "",
+      "signature": "def git_remote(project: str) -> Optional[str]:",
+      "description": "Retrieves the 'origin' remote URL for a given project directory by executing the 'git remote get-url origin' command within that project's directory. It normalizes the resulting URL.",
+      "params": {
+        "project": "The path to the project directory"
+      },
+      "returns": "The normalized origin remote URL, or None if the command fails or the project is not a git repository.",
+      "raises": [],
+      "side_effects": "Executes external 'git' subprocess commands.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#project_identity",
+      "label": "Function",
+      "name": "project_identity",
+      "parent": "",
+      "signature": "def project_identity(project: str) -> Dict[str, Any]:",
+      "description": "Calculates a unique identity dictionary for a local project. This identity includes the project key, the base name derived from the key, and the normalized Git remote URL if the project is a git repository.",
+      "params": {
+        "project": "The path to the project directory"
+      },
+      "returns": "A dictionary containing the project's identity attributes.",
+      "raises": [],
+      "side_effects": "Calls git_remote to check for Git remote information.",
+      "calls": [
+        "project_key",
+        "git_remote"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#match_project",
+      "label": "Function",
+      "name": "match_project",
+      "parent": "",
+      "signature": "def match_project(local: Dict[str, Any], remote_projects: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:",
+      "description": "Attempts to find the corresponding remote project matching a given local project identity. Matching prioritizes identical Git remotes, then identical project keys, and finally falls back to matching by project name. It raises SyncError if ambiguity exists.",
+      "params": {
+        "local": "The identity dictionary of the local project",
+        "remote_projects": "A list of identity dictionaries for remote projects"
+      },
+      "returns": "The matching remote project dictionary, or None if no match is found.",
+      "raises": [
+        "SyncError when multiple remote projects share the same git remote but not the same project key",
+        "SyncError when multiple remote projects share the same project key",
+        "SyncError when multiple remote projects share the same name"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#list_projects",
+      "label": "Function",
+      "name": "list_projects",
+      "parent": "",
+      "signature": "def list_projects(service: KnowledgeService) -> List[Dict[str, Any]]:",
+      "description": "Retrieves a list of all projects that have built knowledge registered within the provided service registry. It filters the registry entries to include only those that have a 'build' status.",
+      "params": {
+        "service": "The KnowledgeService instance containing the registry"
+      },
+      "returns": "A list of identity dictionaries for projects with built knowledge.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeService.registry.projects"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#sync_state",
+      "label": "Function",
+      "name": "sync_state",
+      "parent": "",
+      "signature": "def sync_state(cfg: BuildConfig) -> Dict[str, Any]:",
+      "description": "Generates a comprehensive state dictionary representing what the current machine has for a project. This includes source file SHA hashes and metadata for all generated files per kind, based on the provided configuration.",
+      "params": {
+        "cfg": "The BuildConfig object defining the project context"
+      },
+      "returns": "A dictionary containing the project's identity, source file hashes, and generated file metadata.",
+      "raises": [],
+      "side_effects": "Reads source files from disk to calculate SHA hashes.",
+      "calls": [
+        "KnowledgeBuilder.scan",
+        "generated"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#generated",
+      "label": "Function",
+      "name": "generated",
+      "parent": "",
+      "signature": "def generated(cfg: BuildConfig, builder: KnowledgeBuilder, kind: str, source_rels: Iterable[str]) -> Dict[str, Any]:",
+      "description": "Generates a map of generated files for a specific kind, keyed by their relative path. It first collects state entries from the builder, then scans the kind directory for any files not recorded in the state, treating them as up-to-date if no SHA is present. It calculates the SHA hash for all found files.",
+      "params": {
+        "cfg": "The BuildConfig object",
+        "builder": "The KnowledgeBuilder instance",
+        "kind": "The specific knowledge kind being processed",
+        "source_rels": "An iterable of relative paths to source files"
+      },
+      "returns": "A dictionary mapping relative file paths to their metadata (sha, at, target, hash).",
+      "raises": [],
+      "side_effects": "Reads file system metadata (mtime) and calculates SHA hashes for generated files.",
+      "calls": [
+        "KnowledgeBuilder._state",
+        "_target_from_state",
+        "_sha"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#_target_from_state",
+      "label": "Function",
+      "name": "_target_from_state",
+      "parent": "",
+      "signature": "def _target_from_state(cfg: BuildConfig, kind: str, rel: str, entry: Dict[str, Any]) -> Optional[str]:",
+      "description": "Determines the expected file target path for a given relative file path (`rel`) based on the state entry. It checks the stored target and constructs potential targets using the kind's suffix.",
+      "params": {
+        "cfg": "The BuildConfig object",
+        "kind": "The specific knowledge kind",
+        "rel": "The relative path of the generated file",
+        "entry": "The state entry dictionary for the file"
+      },
+      "returns": "The determined target path string, or None if no corresponding file is found in the kind directory.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#should_take",
+      "label": "Function",
+      "name": "should_take",
+      "parent": "",
+      "signature": "def should_take(incoming: Dict[str, Any], mine: Optional[Dict[str, Any]], source_sha: Optional[str], has_sources: bool) -> bool:",
+      "description": "Determines if the receiver should adopt the incoming version of a knowledge artifact. It returns True if the receiver has no version, if the incoming file's SHA matches the source SHA while the receiver's does not, or if the incoming file is newer and hashes do not match.",
+      "params": {
+        "incoming": "The metadata of the incoming file",
+        "mine": "The metadata of the receiver's current file, or None",
+        "source_sha": "The SHA hash of the source file, or None",
+        "has_sources": "Boolean indicating if the receiver has local source files"
+      },
+      "returns": "True if the incoming file should replace the receiver's version, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#plan",
+      "label": "Function",
+      "name": "plan",
+      "parent": "",
+      "signature": "def plan(sender: Dict[str, Any], receiver: Dict[str, Any]) -> Dict[str, List[str]]:",
+      "description": "Calculates which generated files the receiver should pull from the sender, organized by knowledge kind. It iterates over all kinds and uses should_take to determine the list of relative paths to transfer for each kind.",
+      "params": {
+        "sender": "The state dictionary of the sender machine",
+        "receiver": "The state dictionary of the receiver machine"
+      },
+      "returns": "A dictionary where keys are knowledge kinds and values are sorted lists of relative file paths to be pulled.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "should_take"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#_safe_target",
+      "label": "Function",
+      "name": "_safe_target",
+      "parent": "",
+      "signature": "def _safe_target(target: str) -> str:",
+      "description": "Validates a proposed target file path to ensure it is safe for writing within the kind directory. It prevents paths that are empty, absolute, start with a drive letter, or contain path traversal sequences like '..'.",
+      "params": {
+        "target": "The target path string to validate"
+      },
+      "returns": "The validated and normalized target path string.",
+      "raises": [
+        "SyncError if the target path is deemed unsafe"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#read_files",
+      "label": "Function",
+      "name": "read_files",
+      "parent": "",
+      "signature": "def read_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> List[Dict[str, Any]]:",
+      "description": "Reads the content of specified generated files from the local kind directory. It first generates the file metadata using the builder and then opens and reads the content for each requested relative path.",
+      "params": {
+        "cfg": "The BuildConfig object",
+        "kind": "The specific knowledge kind",
+        "rels": "An iterable of relative paths to the files to read"
+      },
+      "returns": "A list of dictionaries, each containing the file's relative path, target, SHA, timestamp, and its content.",
+      "raises": [
+        "SyncError if the kind is unknown"
+      ],
+      "side_effects": "Reads files from disk.",
+      "calls": [
+        "generated"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#write_files",
+      "label": "Function",
+      "name": "write_files",
+      "parent": "",
+      "signature": "def write_files(cfg: BuildConfig, kind: str, files: Iterable[Dict[str, Any]]) -> int:",
+      "description": "Writes received file content into the appropriate kind directory and updates the local state for those files. It enforces the MAX_FILE_BYTES limit and uses temporary files for atomic writes. It returns the count of successfully written files.",
+      "params": {
+        "cfg": "The BuildConfig object",
+        "kind": "The specific knowledge kind",
+        "files": "An iterable of file dictionaries containing content and metadata"
+      },
+      "returns": "The number of files successfully written and state updated.",
+      "raises": [
+        "SyncError if the kind is unknown",
+        "SyncError if a file is missing a relative path or content",
+        "SyncError if a file exceeds MAX_FILE_BYTES",
+        "SyncError if the target path is invalid"
+      ],
+      "side_effects": "Writes files to disk, modifies the state file for the kind.",
+      "calls": [
+        "_safe_target",
+        "KnowledgeBuilder._save_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#delete_files",
+      "label": "Function",
+      "name": "delete_files",
+      "parent": "",
+      "signature": "def delete_files(cfg: BuildConfig, kind: str, rels: Iterable[str]) -> int:",
+      "description": "Removes specified generated files and their corresponding entries from the state file. It also attempts to clean up empty directories within the kind folder. It returns the count of removed files.",
+      "params": {
+        "cfg": "The BuildConfig object",
+        "kind": "The specific knowledge kind",
+        "rels": "An iterable of relative paths of files to delete"
+      },
+      "returns": "The number of files successfully deleted.",
+      "raises": [
+        "SyncError if the kind is unknown",
+        "SyncError if the target path is invalid"
+      ],
+      "side_effects": "Deletes files from disk, modifies the state file for the kind, and removes empty directories.",
+      "calls": [
+        "_target_from_state",
+        "KnowledgeBuilder._save_state"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#stale",
+      "label": "Function",
+      "name": "stale",
+      "parent": "",
+      "signature": "def stale(receiver: Dict[str, Any], cfg: BuildConfig) -> Dict[str, List[str]]:",
+      "description": "Identifies generated files that exist on the receiver but whose source files no longer exist locally on the machine running the sync. If the local machine has no source tree, it returns empty lists for all kinds.",
+      "params": {
+        "receiver": "The state dictionary of the remote receiver machine",
+        "cfg": "The BuildConfig object for the local machine"
+      },
+      "returns": "A dictionary mapping each knowledge kind to a sorted list of relative paths of stale files.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#finish",
+      "label": "Function",
+      "name": "finish",
+      "parent": "",
+      "signature": "def finish(service: KnowledgeService, cfg: BuildConfig) -> Dict[str, Any]:",
+      "description": "Finalizes the synchronization process by registering the current build configuration with the service registry and exporting the results. It updates the service's knowledge state.",
+      "params": {
+        "service": "The KnowledgeService instance",
+        "cfg": "The BuildConfig object reflecting the current state"
+      },
+      "returns": "The result dictionary returned by the service's export method.",
+      "raises": [],
+      "side_effects": "Mutates the service registry state, registers outputs, and calls the service's export method.",
+      "calls": [
+        "KnowledgeService.registry.set_build_config",
+        "KnowledgeService.register_outputs",
+        "KnowledgeService._export"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#build_config_for",
+      "label": "Function",
+      "name": "build_config_for",
+      "parent": "",
+      "signature": "def build_config_for(service: KnowledgeService, project: str, source_root: Optional[str] = None, extensions: Optional[List[str]] = None) -> BuildConfig:",
+      "description": "Constructs a BuildConfig object, potentially adopting settings from a remote machine. If the remote state lacks a source root or extensions, and they are provided here, the local configuration is updated with these remote values.",
+      "params": {
+        "service": "The KnowledgeService instance",
+        "project": "The project identifier",
+        "source_root": "Optional source root provided by the remote state",
+        "extensions": "Optional list of extensions provided by the remote state"
+      },
+      "returns": "A new BuildConfig object incorporating remote settings if necessary.",
+      "raises": [
+        "SyncError if an invalid source root is provided"
+      ],
+      "side_effects": "",
+      "calls": [
+        "KnowledgeService.registry.build_config"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#_count",
+      "label": "Function",
+      "name": "_count",
+      "parent": "",
+      "signature": "def _count(planned: Dict[str, List[str]]) -> int:",
+      "description": "Calculates the total number of items across all lists within a dictionary structure, typically used to count items planned for pull or push.",
+      "params": {
+        "planned": "A dictionary where values are lists of items"
+      },
+      "returns": "The total count of items.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/knowledge/sync.py#sync_with",
+      "label": "Function",
+      "name": "sync_with",
+      "parent": "",
+      "signature": "def sync_with(remote: Any, service: KnowledgeService, project: str, pull: bool = True, push: bool = True, remote_project: Optional[str] = None, dry_run: bool = False, on_progress: Any = None) -> Dict[str, Any]:",
+      "description": "Orchestrates the entire bidirectional synchronization process between a local project and a remote server. It first determines the target project, fetches remote state, calculates pull/push/delete plans, executes file transfers in batches, and finally finishes the sync by updating the registry.",
+      "params": {
+        "remote": "The remote server interface object capable of making API calls",
+        "service": "The KnowledgeService instance managing the local registry",
+        "project": "The local project identifier",
+        "pull": "If True, pulls knowledge from the remote",
+        "push": "If True, pushes local knowledge to the remote",
+        "remote_project": "Optional specific remote project identifier to target",
+        "dry_run": "If True, simulates the sync without making changes",
+        "on_progress": "An optional callback function for progress reporting"
+      },
+      "returns": "A dictionary summarizing the sync operation, including counts of pulled, pushed, and removed items.",
+      "raises": [
+        "SyncError if the remote server has no knowledge for the local project and push is disabled"
+      ],
+      "side_effects": "Makes multiple network calls to the remote server, writes/deletes files locally, and updates the service registry state.",
+      "calls": [
+        "project_identity",
+        "match_project",
+        "KnowledgeService.registry.build_config",
+        "build_config_for",
+        "sync_state",
+        "KnowledgeBuilder.prune",
+        "plan",
+        "stale",
+        "read_files",
+        "write_files",
+        "delete_files",
+        "finish"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

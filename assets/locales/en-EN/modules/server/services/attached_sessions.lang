@@ -1,0 +1,26 @@
+@[error.session_not_found]
+Attached session '{attach_id}' not found.
+
+@[error.missing_session_info]
+session_id and cwd are required.
+
+@[error.too_many_events]
+At most {MAX_BATCH} events per push.
+
+@[error.send_message_empty]
+Send a message.
+
+@[error.session_busy]
+The terminal session is busy; wait for the turn to end or cancel it.
+
+@[error.permission_request_not_found]
+Permission request '{request_id}' not found.
+
+@[error.invalid_decision]
+decision must be yes, no or always.
+
+@[error.totp_required]
+This tool needs an authenticator code (totp).
+
+@[error.invalid_totp]
+Wrong or already used authenticator code.

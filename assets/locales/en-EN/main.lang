@@ -1,0 +1,34 @@
+@[error.project_version_not_found]
+0.0.0-dev (pyproject.toml not found)
+
+@[error.project_version_key_not_found]
+0.0.0-dev (version key not found)
+
+@[error.project_version_fallback]
+0.0.0-dev (fallback)
+
+@[error.missing_dependencies]
+Missing Modules : {RED_B}{missing}{WHITE}
+
+@[status.resolution_missing_dependencies]
+{YLW_B}[*] RESOLUTION: Run 'run.sh install'{WHITE}
+
+@[help.program_description]
+JUST A REASONING VIRTUAL INTELLIGENT SENTINEL AGENTIC INTERFACE
+  Version: {__version__}
+
+  My own JARVIS: chat, one-shot tasks, agents that work on your files, a Brain Server for
+  your other devices. Run it with no arguments for the chat.
+
+  {CYAN}ai{RESET}                              chat
+  {CYAN}ai -m "..."{RESET}                     one message, then exit (add -f FILE, -t TASK, -o OUT...)
+  {CYAN}ai agent{RESET}                        agents in this folder (ai agent --help)
+
+@[status.knowledge_build_start]
+Preparing the knowledge build
+
+@[status.server_online]
+{GREEN}[  ] Neural Hub is online. Press Ctrl+C to shut down.{RESET}
+
+@[error.runtime_error]
+{RED}[ ! ] Error: {e}{RESET}

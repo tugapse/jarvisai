@@ -2,16 +2,352 @@
   "source_path": "/ai/modules/vector_memory/vector_memory.py",
   "symbols": [
     {
+      "id": "/ai/modules/vector_memory/vector_memory.py#DEFAULT_EMBEDDING_MODEL",
+      "label": "Constant",
+      "name": "DEFAULT_EMBEDDING_MODEL",
+      "parent": "",
+      "signature": "",
+      "description": "The default name of the sentence transformer model used for generating embeddings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#DEFAULT_IMPORTANCE",
+      "label": "Constant",
+      "name": "DEFAULT_IMPORTANCE",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary mapping memory kinds to their default importance score (1-10), used when LLM rating is disabled.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#LTM_SCOPES",
+      "label": "Constant",
+      "name": "LTM_SCOPES",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple defining the possible scopes for long-term memory: 'project', 'session', or 'global'.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#DURABLE_KINDS",
+      "label": "Constant",
+      "name": "DURABLE_KINDS",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple containing memory kinds ('decision', 'user_preference', 'fact') that are only superseded, never deleted.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#STATUS_ACTIVE",
+      "label": "Constant",
+      "name": "STATUS_ACTIVE",
+      "parent": "",
+      "signature": "",
+      "description": "The status string indicating a memory is currently active and usable.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#STATUS_SUPERSEDED",
+      "label": "Constant",
+      "name": "STATUS_SUPERSEDED",
+      "parent": "",
+      "signature": "",
+      "description": "The status string indicating a memory has been replaced by a newer, more relevant memory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#SIMILAR_MIN",
+      "label": "Constant",
+      "name": "SIMILAR_MIN",
+      "parent": "",
+      "signature": "",
+      "description": "The minimum similarity threshold (0.80) required for an existing memory to be compared against a new one during memory saving.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#DUPLICATE_MIN",
+      "label": "Constant",
+      "name": "DUPLICATE_MIN",
+      "parent": "",
+      "signature": "",
+      "description": "The similarity threshold (0.97) above which similarity is treated as the same memory when no LLM is used.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#SHORT_ID_LEN",
+      "label": "Constant",
+      "name": "SHORT_ID_LEN",
+      "parent": "",
+      "signature": "",
+      "description": "The length of the prefix used for short memory IDs shown to agents.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#STATUS_EXPIRED",
+      "label": "Constant",
+      "name": "STATUS_EXPIRED",
+      "parent": "",
+      "signature": "",
+      "description": "The status string indicating a memory has passed its defined lifespan and is no longer considered active.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#STATUS_FORGOTTEN",
+      "label": "Constant",
+      "name": "STATUS_FORGOTTEN",
+      "parent": "",
+      "signature": "",
+      "description": "The status string indicating a memory was intentionally forgotten by the user.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#INACTIVE_STATUSES",
+      "label": "Constant",
+      "name": "INACTIVE_STATUSES",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple containing statuses ('superseded', 'expired', 'forgotten') that prevent a memory from being considered active for retrieval.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#CONSOLIDATE_KINDS",
+      "label": "Constant",
+      "name": "CONSOLIDATE_KINDS",
+      "parent": "",
+      "signature": "",
+      "description": "A tuple of memory kinds ('decision', 'user_preference', 'fact', 'reflection') that are compared against each other during consolidation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#CONFLICT_MIN",
+      "label": "Constant",
+      "name": "CONFLICT_MIN",
+      "parent": "",
+      "signature": "",
+      "description": "The similarity threshold (0.75) used to group memories together for consolidation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#MAX_GROUP",
+      "label": "Constant",
+      "name": "MAX_GROUP",
+      "parent": "",
+      "signature": "",
+      "description": "The maximum number of memories allowed in a single consolidation group.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#_STATEMENT_RE",
+      "label": "Constant",
+      "name": "_STATEMENT_RE",
+      "parent": "",
+      "signature": "",
+      "description": "A compiled regular expression used to parse structured statements from LLM output during consolidation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#DEFAULT_EXPIRE_DAYS",
+      "label": "Constant",
+      "name": "DEFAULT_EXPIRE_DAYS",
+      "parent": "",
+      "signature": "",
+      "description": "A dictionary defining the default lifespan in days for various memory kinds. A value of 0 or missing means it never expires.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#STALE_PENALTY",
+      "label": "Constant",
+      "name": "STALE_PENALTY",
+      "parent": "",
+      "signature": "",
+      "description": "A penalty score (0.5) subtracted from a memory's final score if its associated files have changed since it was written.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#MAX_TRACKED_FILES",
+      "label": "Constant",
+      "name": "MAX_TRACKED_FILES",
+      "parent": "",
+      "signature": "",
+      "description": "The maximum number of files whose fingerprints are tracked per memory record.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#MAX_HASHED_BYTES",
+      "label": "Constant",
+      "name": "MAX_HASHED_BYTES",
+      "parent": "",
+      "signature": "",
+      "description": "The maximum file size (5MB) above which file content is fingerprinted by size and modification time instead of SHA1 hash.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RELATION_SAME",
+      "label": "Constant",
+      "name": "RELATION_SAME",
+      "parent": "",
+      "signature": "",
+      "description": "A constant representing that two memories are identical in content or meaning.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RELATION_UPDATES",
+      "label": "Constant",
+      "name": "RELATION_UPDATES",
+      "parent": "",
+      "signature": "",
+      "description": "A constant representing that a new memory updates, corrects, or contradicts an existing one.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RELATION_UNRELATED",
+      "label": "Constant",
+      "name": "RELATION_UNRELATED",
+      "parent": "",
+      "signature": "",
+      "description": "A constant representing that two memories are unrelated.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#_RELATION_RE",
+      "label": "Constant",
+      "name": "_RELATION_RE",
+      "parent": "",
+      "signature": "",
+      "description": "A compiled regular expression used to parse relation verdicts (SAME, UPDATES, UNRELATED) from LLM output.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
       "id": "/ai/modules/vector_memory/vector_memory.py#short_id",
       "label": "Function",
       "name": "short_id",
       "parent": "",
       "signature": "def short_id(memory_id: str) -> str:",
-      "description": "Generates a short, user-friendly ID prefix for a given memory ID, prefixed with 'm-'.",
+      "description": "Generates a short, agent-readable ID string by prepending 'm-' to the first N characters of the full memory ID.",
       "params": {
-        "memory_id": "The full memory identifier string"
+        "memory_id": "The full SHA256 memory ID string."
       },
-      "returns": "A short string ID prefixed with 'm-'",
+      "returns": "The short ID string.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -23,17 +359,15 @@
       "name": "resolve_memory_path",
       "parent": "",
       "signature": "def resolve_memory_path(path: str, root: Optional[str] = None) -> str:",
-      "description": "Converts a path string, which may use '@ROOT', into an absolute, normalized file system path, defaulting to the current working directory if no root is provided.",
+      "description": "Converts a path string (which might use '@ROOT' or be relative) into an absolute, normalized filesystem path, using a provided root or the project root.",
       "params": {
-        "path": "The path string to resolve",
-        "root": "Optional root directory path"
+        "path": "The path string to resolve.",
+        "root": "The base directory to resolve paths against (defaults to project root)."
       },
-      "returns": "The absolute, normalized file system path string",
+      "returns": "The absolute, normalized path string.",
       "raises": [],
-      "side_effects": "Reads the current working directory if root is not provided",
-      "calls": [
-        "ai.tools.base.get_project_root"
-      ],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -42,13 +376,13 @@
       "name": "file_fingerprint",
       "parent": "",
       "signature": "def file_fingerprint(path: str) -> Optional[str]:",
-      "description": "Calculates a short SHA1 hash fingerprint of a file's content. For files larger than 5MB, it returns a string composed of its size and modification time instead.",
+      "description": "Generates a short, unique hash fingerprint for a given file. For large files (>5MB), it uses size and modification time; otherwise, it uses SHA1.",
       "params": {
-        "path": "The path to the file"
+        "path": "The path to the file."
       },
-      "returns": "A 16-character hex digest string, or a size/mtime string for large files, or None if the file does not exist or an OS error occurs",
+      "returns": "The file fingerprint string, or None if the file does not exist or an OS error occurs.",
       "raises": [],
-      "side_effects": "Reads the content of the specified file from disk",
+      "side_effects": "reads the file content and metadata from disk.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -58,17 +392,17 @@
       "name": "fingerprint_files",
       "parent": "",
       "signature": "def fingerprint_files(paths: Iterable[str], root: Optional[str] = None) -> Dict[str, str]:",
-      "description": "Generates fingerprints for a list of file paths, resolving them to absolute paths and respecting a maximum tracking limit of 20 files.",
+      "description": "Calculates the fingerprints for a list of file paths, resolving them to absolute paths and respecting the MAX_TRACKED_FILES limit.",
       "params": {
-        "paths": "An iterable of file paths",
-        "root": "Optional root directory path"
+        "paths": "An iterable of file paths.",
+        "root": "The base directory for path resolution."
       },
-      "returns": "A dictionary mapping absolute file paths to their fingerprints",
+      "returns": "A dictionary mapping absolute file paths to their fingerprints.",
       "raises": [],
-      "side_effects": "Calls resolve_memory_path and file_fingerprint for each path",
+      "side_effects": "reads files from disk.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.resolve_memory_path",
-        "ai/modules/vector_memory/vector_memory.py.file_fingerprint"
+        "resolve_memory_path",
+        "file_fingerprint"
       ],
       "docstring_drift": ""
     },
@@ -78,16 +412,17 @@
       "name": "changed_files",
       "parent": "",
       "signature": "def changed_files(files_json: Any, cache: Optional[Dict[str, Optional[str]]] = None) -> List[str]:",
-      "description": "Compares stored file fingerprints against current file system states to identify files whose content has changed or that have been deleted.",
+      "description": "Compares the stored file fingerprints in a memory's metadata against the current state of the files, returning a list of paths whose content has changed or been deleted.",
       "params": {
-        "files_json": "A JSON string or dictionary containing stored file fingerprints",
-        "cache": "Optional cache of current file fingerprints"
+        "files_json": "The JSON string or dictionary containing stored file fingerprints.",
+        "cache": "An optional cache dictionary to store current fingerprints during the check."
       },
-      "returns": "A list of absolute paths to files that have changed or been deleted",
+      "returns": "A list of absolute paths to files that have changed.",
       "raises": [],
-      "side_effects": "Reads file system state via file_fingerprint",
+      "side_effects": "reads files from disk.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.file_fingerprint"
+        "file_fingerprint",
+        "resolve_memory_path"
       ],
       "docstring_drift": ""
     },
@@ -97,11 +432,11 @@
       "name": "memory_date",
       "parent": "",
       "signature": "def memory_date(created_at: Any) -> str:",
-      "description": "Formats a Unix timestamp into a standardized 'YYYY-MM-DD' string, returning an empty string if the input is invalid.",
+      "description": "Converts a Unix timestamp (or similar time object) into a standardized 'YYYY-MM-DD' date string, returning an empty string if conversion fails.",
       "params": {
-        "created_at": "The Unix timestamp of the memory creation"
+        "created_at": "The timestamp of the memory."
       },
-      "returns": "The date string in 'YYYY-MM-DD' format, or an empty string",
+      "returns": "The formatted date string or an empty string.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -113,7 +448,7 @@
       "name": "EmbeddingProvider",
       "parent": "",
       "signature": "class EmbeddingProvider(ABC):",
-      "description": "Abstract base class defining the interface for generating vector embeddings from text. Implementations must provide a method to convert text into a numerical vector.",
+      "description": "Abstract base class defining the required interface for any component capable of generating numerical vector embeddings from text.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -127,11 +462,11 @@
       "name": "EmbeddingProvider.embed",
       "parent": "EmbeddingProvider",
       "signature": "def embed(self, text: str) -> List[float]:",
-      "description": "Generates a numerical vector representation for the given input text.",
+      "description": "Generates a numerical vector representation for the provided input text string.",
       "params": {
-        "text": "The input string to be embedded"
+        "text": "The input string to be embedded."
       },
-      "returns": "A list of floats representing the embedding vector",
+      "returns": "A list of floats representing the embedding vector.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -143,11 +478,11 @@
       "name": "EmbeddingProvider.embed_many",
       "parent": "EmbeddingProvider",
       "signature": "def embed_many(self, texts: List[str]) -> List[List[float]]:",
-      "description": "Embeds several texts; providers may override this method to implement a more efficient batched encoding process.",
+      "description": "Embeds multiple text strings; providers may override this method to implement a more efficient batched encoding process.",
       "params": {
-        "texts": "A list of input strings to be embedded"
+        "texts": "A list of input strings."
       },
-      "returns": "A list of embedding vectors",
+      "returns": "A list of embedding vectors.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -173,11 +508,11 @@
       "name": "LanguageModelProvider.rate_importance",
       "parent": "LanguageModelProvider",
       "signature": "def rate_importance(self, text: str) -> int:",
-      "description": "Asks the LLM to rate the importance of a piece of text on a scale of 1 to 10. It defaults to 5 if the LLM response cannot be parsed.",
+      "description": "Asks the LLM to assign an importance score to a piece of text, returning an integer between 1 and 10.",
       "params": {
-        "text": "The text content to be rated"
+        "text": "The text content to be rated."
       },
-      "returns": "An integer representing the importance score (1-10)",
+      "returns": "An integer representing the importance score (defaults to 5 on failure).",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -189,11 +524,11 @@
       "name": "LanguageModelProvider.summarize_and_reflect",
       "parent": "LanguageModelProvider",
       "signature": "def summarize_and_reflect(self, memories: List[str]) -> List[str]:",
-      "description": "Instructs the LLM to synthesize a list of concise, actionable insights from a collection of raw memories, filtering out conversational filler.",
+      "description": "Instructs the LLM to synthesize a list of concise, actionable insights from a provided collection of raw memory strings.",
       "params": {
-        "memories": "A list of raw memory strings to analyze"
+        "memories": "A list of raw memory strings to analyze."
       },
-      "returns": "A list of synthesized insight strings",
+      "returns": "A list of synthesized insight strings.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -205,7 +540,7 @@
       "name": "VectorDBProvider",
       "parent": "",
       "signature": "class VectorDBProvider(ABC):",
-      "description": "Abstract base class defining the interface for interacting with a Vector Database, requiring methods for storing and querying vectors.",
+      "description": "Abstract base class defining the required interface for interacting with a persistent Vector Database.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -219,15 +554,15 @@
       "name": "VectorDBProvider.upsert",
       "parent": "VectorDBProvider",
       "signature": "def upsert(self, memory_id: str, vector: List[float], metadata: Dict[str, Any]):",
-      "description": "Stores a new memory vector and its associated metadata in the database using the provided unique ID.",
+      "description": "Stores a new memory vector along with its associated metadata into the database.",
       "params": {
-        "memory_id": "A unique identifier for the memory",
-        "vector": "The numerical embedding vector",
-        "metadata": "A dictionary containing descriptive information about the memory"
+        "memory_id": "A unique identifier for the memory.",
+        "vector": "The numerical embedding vector.",
+        "metadata": "A dictionary containing descriptive information about the memory."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the underlying vector database state",
+      "side_effects": "mutates the database state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -237,13 +572,13 @@
       "name": "VectorDBProvider.query",
       "parent": "VectorDBProvider",
       "signature": "def query(self, vector: List[float], top_k: int, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:",
-      "description": "Searches the database for memories most similar to the given query vector, optionally applying metadata filters.",
+      "description": "Searches the database to retrieve the top K memories most similar to the provided query vector, optionally filtered by metadata.",
       "params": {
-        "vector": "The query embedding vector",
-        "top_k": "The maximum number of results to return",
-        "where": "Optional metadata filter"
+        "vector": "The query embedding vector.",
+        "top_k": "The maximum number of results to return.",
+        "where": "Optional metadata filter criteria."
       },
-      "returns": "A list of dictionaries, each containing the ID, score, and metadata of a retrieved memory",
+      "returns": "A list of dictionaries containing the ID, similarity score, and metadata of retrieved memories.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -255,14 +590,10 @@
       "name": "SentenceTransformerEmbeddingProvider",
       "parent": "",
       "signature": "class SentenceTransformerEmbeddingProvider(EmbeddingProvider):",
-      "description": "Implements EmbeddingProvider by utilizing the sentence-transformers library to encode text into vectors. It loads the model lazily upon first use.",
-      "params": {
-        "model_name": "The name of the sentence transformer model to use (defaults to 'all-MiniLM-L6-v2')"
-      },
+      "description": "Implements the EmbeddingProvider interface by utilizing the sentence-transformers library to generate embeddings.",
+      "params": {},
       "returns": "",
-      "raises": [
-        "ImportError when sentence-transformers is not installed"
-      ],
+      "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -273,13 +604,13 @@
       "name": "SentenceTransformerEmbeddingProvider.__init__",
       "parent": "SentenceTransformerEmbeddingProvider",
       "signature": "def __init__(self, model_name: str = DEFAULT_EMBEDDING_MODEL):",
-      "description": "Sets up the provider, checking for the required 'sentence-transformers' library and initializing internal state.",
+      "description": "Initializes the provider, setting the model name and checking for the required 'sentence-transformers' library.",
       "params": {
-        "model_name": "The name of the sentence transformer model to use"
+        "model_name": "The name of the sentence transformer model to use (defaults to DEFAULT_EMBEDDING_MODEL)."
       },
       "returns": "",
       "raises": [
-        "ImportError if sentence-transformers is not installed"
+        "ImportError when 'sentence-transformers' is not installed."
       ],
       "side_effects": "",
       "calls": [],
@@ -290,12 +621,12 @@
       "label": "Property",
       "name": "SentenceTransformerEmbeddingProvider.model",
       "parent": "SentenceTransformerEmbeddingProvider",
-      "signature": "property model",
-      "description": "Provides access to the loaded SentenceTransformer model instance, loading it only upon the first access.",
+      "signature": "",
+      "description": "Provides access to the loaded SentenceTransformer model instance, loading it lazily upon first access.",
       "params": {},
-      "returns": "The loaded SentenceTransformer object",
+      "returns": "The loaded SentenceTransformer object.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "loads the embedding model into memory upon first access.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -305,11 +636,11 @@
       "name": "SentenceTransformerEmbeddingProvider.embed",
       "parent": "SentenceTransformerEmbeddingProvider",
       "signature": "def embed(self, text: str) -> List[float]:",
-      "description": "Encodes the input text into a high-dimensional vector using the loaded sentence transformer model.",
+      "description": "Encodes the input text string into a high-dimensional vector using the loaded sentence transformer model.",
       "params": {
-        "text": "The text string to embed"
+        "text": "The text string to embed."
       },
-      "returns": "The resulting embedding vector as a list of floats",
+      "returns": "The resulting embedding vector as a list of floats.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -321,14 +652,200 @@
       "name": "SentenceTransformerEmbeddingProvider.embed_many",
       "parent": "SentenceTransformerEmbeddingProvider",
       "signature": "def embed_many(self, texts: List[str]) -> List[List[float]]:",
-      "description": "Encodes a list of texts in a batched manner, which is significantly faster than encoding each text individually.",
+      "description": "Encodes a list of text strings in a batched manner, which is significantly faster than calling 'embed' for each text individually.",
       "params": {
-        "texts": "A list of text strings"
+        "texts": "A list of text strings to embed."
       },
-      "returns": "A list of embedding vectors",
+      "returns": "A list of embedding vectors.",
       "raises": [],
       "side_effects": "",
       "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider",
+      "label": "Class",
+      "name": "RemoteEmbeddingProvider",
+      "parent": "",
+      "signature": "class RemoteEmbeddingProvider(EmbeddingProvider):",
+      "description": "Implements EmbeddingProvider by sending requests to an external Brain Server API endpoint for embedding generation, allowing use on machines without GPUs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "makes network calls to the embedding server.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.BATCH",
+      "label": "Constant",
+      "name": "BATCH",
+      "parent": "",
+      "signature": "",
+      "description": "The batch size used when sending multiple texts to the remote embedding server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.TIMEOUT",
+      "label": "Constant",
+      "name": "TIMEOUT",
+      "parent": "",
+      "signature": "",
+      "description": "The overall timeout duration for the remote embedding server request.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.CONNECT_TIMEOUT",
+      "label": "Constant",
+      "name": "CONNECT_TIMEOUT",
+      "parent": "",
+      "signature": "",
+      "description": "The connection timeout duration for the remote embedding server request.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.__init__",
+      "label": "Constructor",
+      "name": "RemoteEmbeddingProvider.__init__",
+      "parent": "RemoteEmbeddingProvider",
+      "signature": "def __init__(self, base_url: str, model_name: str = DEFAULT_EMBEDDING_MODEL, relayed: bool = False):",
+      "description": "Initializes the provider with the base URL of the embedding server, the model name, and a flag indicating if the request is relayed.",
+      "params": {
+        "base_url": "The base URL of the embedding server.",
+        "model_name": "The name of the embedding model to use (defaults to DEFAULT_EMBEDDING_MODEL).",
+        "relayed": "A boolean indicating if the request is being relayed by a server."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.embed",
+      "label": "Method",
+      "name": "RemoteEmbeddingProvider.embed",
+      "parent": "RemoteEmbeddingProvider",
+      "signature": "def embed(self, text: str) -> List[float]:",
+      "description": "Embeds a single text string by calling the remote embedding server, falling back to local computation if the server is unreachable and fallback is enabled.",
+      "params": {
+        "text": "The text string to embed."
+      },
+      "returns": "The resulting embedding vector.",
+      "raises": [
+        "RuntimeError if the embedding server is unreachable and local fallback is disabled."
+      ],
+      "side_effects": "makes network calls to the embedding server; may trigger local fallback computation.",
+      "calls": [
+        "RemoteEmbeddingProvider._request",
+        "RemoteEmbeddingProvider._local_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider.embed_many",
+      "label": "Method",
+      "name": "RemoteEmbeddingProvider.embed_many",
+      "parent": "RemoteEmbeddingProvider",
+      "signature": "def embed_many(self, texts: List[str]) -> List[List[float]]:",
+      "description": "Embeds a list of texts by batching requests to the remote embedding server, iterating through the list in chunks defined by BATCH.",
+      "params": {
+        "texts": "A list of text strings to embed."
+      },
+      "returns": "A list of embedding vectors.",
+      "raises": [
+        "RuntimeError if the embedding server is unreachable and local fallback is disabled."
+      ],
+      "side_effects": "makes network calls to the embedding server; may trigger local fallback computation.",
+      "calls": [
+        "RemoteEmbeddingProvider._request",
+        "RemoteEmbeddingProvider._local_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider._request",
+      "label": "Method",
+      "name": "RemoteEmbeddingProvider._request",
+      "parent": "RemoteEmbeddingProvider",
+      "signature": "def _request(self, texts: List[str]) -> List[List[float]]:",
+      "description": "Handles the HTTP POST request to the embedding server endpoint. It catches connection errors and attempts to use a local fallback provider if configured.",
+      "params": {
+        "texts": "A batch of text strings to embed."
+      },
+      "returns": "A list of embedding vectors returned by the server or fallback.",
+      "raises": [
+        "RuntimeError if the server is unreachable or returns a non-200 status code."
+      ],
+      "side_effects": "makes network calls to the embedding server.",
+      "calls": [
+        "httpx.post",
+        "RemoteEmbeddingProvider._local_fallback"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#RemoteEmbeddingProvider._local_fallback",
+      "label": "Method",
+      "name": "RemoteEmbeddingProvider._local_fallback",
+      "parent": "RemoteEmbeddingProvider",
+      "signature": "def _local_fallback(self) -> Optional[EmbeddingProvider]:",
+      "description": "Checks configuration to see if local embedding fallback is enabled. If so, it attempts to instantiate and return a local SentenceTransformerEmbeddingProvider.",
+      "params": {},
+      "returns": "An EmbeddingProvider instance or None.",
+      "raises": [],
+      "side_effects": "reads configuration from the environment.",
+      "calls": [
+        "get_embedder"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#embedding_url",
+      "label": "Function",
+      "name": "embedding_url",
+      "parent": "",
+      "signature": "def embedding_url() -> Optional[str]:",
+      "description": "Determines the URL for the embedding service by checking configuration for explicit settings or a relay URL.",
+      "params": {},
+      "returns": "The determined embedding server URL, or None if none is configured.",
+      "raises": [],
+      "side_effects": "reads configuration from the environment.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#get_embedder",
+      "label": "Function",
+      "name": "get_embedder",
+      "parent": "",
+      "signature": "def get_embedder(model_name: str = DEFAULT_EMBEDDING_MODEL, remote_url: Optional[str] = \"auto\") -> EmbeddingProvider:",
+      "description": "Returns a shared, cached instance of an EmbeddingProvider. It selects between a local SentenceTransformerProvider or a RemoteEmbeddingProvider based on the configured embedding URL.",
+      "params": {
+        "model_name": "The name of the embedding model to use (defaults to DEFAULT_EMBEDDING_MODEL).",
+        "remote_url": "The specific URL to use for the remote provider, or 'auto' to use the configured URL."
+      },
+      "returns": "A shared EmbeddingProvider instance.",
+      "raises": [],
+      "side_effects": "caches the provider instance.",
+      "calls": [
+        "embedding_url"
+      ],
       "docstring_drift": ""
     },
     {
@@ -337,10 +854,8 @@
       "name": "LLMProvider",
       "parent": "",
       "signature": "class LLMProvider(LanguageModelProvider):",
-      "description": "Implements LanguageModelProvider by wrapping a BaseModel instance to perform LLM-based reasoning tasks like rating and synthesis.",
-      "params": {
-        "llm": "An optional instance of BaseModel"
-      },
+      "description": "Implements LanguageModelProvider by wrapping a BaseModel instance to handle LLM interactions for rating and synthesis.",
+      "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
@@ -353,9 +868,9 @@
       "name": "LLMProvider.__init__",
       "parent": "LLMProvider",
       "signature": "def __init__(self, llm: Optional[BaseModel]):",
-      "description": "Initializes the LLM provider by storing the provided LLM instance.",
+      "description": "Initializes the provider by accepting an optional instance of BaseModel to perform LLM operations.",
       "params": {
-        "llm": "An optional instance of BaseModel"
+        "llm": "An optional instance of BaseModel."
       },
       "returns": "",
       "raises": [],
@@ -369,15 +884,15 @@
       "name": "LLMProvider.rate_importance",
       "parent": "LLMProvider",
       "signature": "def rate_importance(self, text: str) -> int:",
-      "description": "Requests the LLM to score the importance of the provided text on a 1-10 scale. It defaults to 5 if the LLM fails to return a parsable integer.",
+      "description": "Sends a prompt to the LLM asking it to rate the importance of the provided text on a 1-10 scale, defaulting to 5 if parsing fails.",
       "params": {
-        "text": "The text content to rate"
+        "text": "The text content to be rated."
       },
-      "returns": "The integer importance score (1-10)",
+      "returns": "The integer importance score (1-10), or 5 on error.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "makes a call to the underlying LLM.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.send_raw_request"
+        "LLMProvider.send_raw_request"
       ],
       "docstring_drift": ""
     },
@@ -387,15 +902,15 @@
       "name": "LLMProvider.summarize_and_reflect",
       "parent": "LLMProvider",
       "signature": "def summarize_and_reflect(self, memories: List[str]) -> List[str]:",
-      "description": "Uses the LLM to distill a list of concise insights from a set of raw memories, returning a bulleted list of synthesized strings.",
+      "description": "Instructs the LLM to analyze a list of raw memories and synthesize them into a bulleted list of concise, durable insights.",
       "params": {
-        "memories": "A list of raw memory strings"
+        "memories": "A list of raw memory strings."
       },
-      "returns": "A list of synthesized, bulleted insight strings",
+      "returns": "A list of synthesized insight strings.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "makes a call to the underlying LLM.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.send_raw_request"
+        "LLMProvider.send_raw_request"
       ],
       "docstring_drift": ""
     },
@@ -405,16 +920,16 @@
       "name": "LLMProvider.judge_relations",
       "parent": "LLMProvider",
       "signature": "def judge_relations(self, new: str, existing: List[str]) -> List[str]:",
-      "description": "Determines how a new memory relates to each existing memory, returning 'same', 'updates', or 'unrelated' based on LLM judgment.",
+      "description": "Asks the LLM to compare a new memory against a list of existing memories and determine the relationship ('same', 'updates', or 'unrelated') for each.",
       "params": {
-        "new": "The content of the new memory",
-        "existing": "A list of existing memory contents"
+        "new": "The content of the new memory.",
+        "existing": "A list of content strings from existing memories."
       },
-      "returns": "A list of relation strings ('same', 'updates', 'unrelated')",
+      "returns": "A list of strings indicating the relationship for each existing memory.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "makes a call to the underlying LLM.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.send_raw_request"
+        "LLMProvider.send_raw_request"
       ],
       "docstring_drift": ""
     },
@@ -424,15 +939,15 @@
       "name": "LLMProvider.consolidate_group",
       "parent": "LLMProvider",
       "signature": "def consolidate_group(self, entries: List[Dict[str, Any]]) -> List[\"tuple[str, str]\"]:",
-      "description": "Rewrites a group of similar memories into the fewest possible statements that are currently true, respecting rules like newer memories superseding older ones.",
+      "description": "Rewrites a group of related memories into the fewest possible statements that are currently true, prioritizing newer information and user statements over reflections.",
       "params": {
-        "entries": "A list of memory entries containing kind, date, and content"
+        "entries": "A list of memory entries containing kind, date, and content."
       },
-      "returns": "A list of (kind, text) tuples representing the consolidated statements",
+      "returns": "A list of (kind, text) tuples representing the consolidated statements.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "makes a call to the underlying LLM.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.send_raw_request"
+        "LLMProvider.send_raw_request"
       ],
       "docstring_drift": ""
     },
@@ -442,17 +957,16 @@
       "name": "LLMProvider.send_raw_request",
       "parent": "LLMProvider",
       "signature": "def send_raw_request(self, payload: Dict[str, Any], system_prompt: str = \"\") -> str:",
-      "description": "Constructs a message payload using the instruction and context, then executes a raw request to the underlying LLM.",
+      "description": "Constructs a message payload containing instructions and context, then executes a raw request to the underlying LLM.",
       "params": {
-        "payload": "Dictionary containing the instruction and context for the LLM",
-        "system_prompt": "The system-level instruction to guide the LLM's behavior"
+        "payload": "Dictionary containing the instruction and context for the LLM.",
+        "system_prompt": "The system-level instruction to guide the LLM's behavior."
       },
-      "returns": "The raw string response received from the LLM",
+      "returns": "The raw string response received from the LLM.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "makes a call to the underlying LLM.",
       "calls": [
-        "ai/core/llms/base_llm.BaseModel.create_message",
-        "ai/modules/vector_memory/vector_memory.py._execute_llm_call"
+        "LLMProvider._execute_llm_call"
       ],
       "docstring_drift": ""
     },
@@ -462,17 +976,16 @@
       "name": "LLMProvider._execute_llm_call",
       "parent": "LLMProvider",
       "signature": "def _execute_llm_call(self, messages: List[Dict[str, str]]) -> str:",
-      "description": "Handles the actual execution of the LLM call by sending messages to the underlying LLM and reading the output from a specific log file, catching any execution errors.",
+      "description": "Manages the execution of the LLM call, setting the system prompt, writing output to a temporary file, and reading the result back.",
       "params": {
-        "messages": "The list of messages to send to the LLM"
+        "messages": "The list of messages to send to the LLM."
       },
-      "returns": "The content read from the output file, or an empty string on failure",
+      "returns": "The content read from the output file, or an empty string on failure.",
       "raises": [],
-      "side_effects": "Writes to a file in the logs directory",
+      "side_effects": "writes to and deletes a temporary log file on disk.",
       "calls": [
-        "ai/direct.ask",
-        "os.path.exists",
-        "open"
+        "ai.agents.llm_connector.llm_call_lock",
+        "ai.direct.ask"
       ],
       "docstring_drift": ""
     },
@@ -482,20 +995,14 @@
       "name": "ChromaDBProvider",
       "parent": "",
       "signature": "class ChromaDBProvider(VectorDBProvider):",
-      "description": "Implements VectorDBProvider using ChromaDB for persistent vector storage. It manages a client and a specific collection based on the provided path and scope.",
-      "params": {
-        "path": "The directory path where the ChromaDB data will be stored",
-        "session_id": "Scope key used to derive the collection name",
-        "collection_name": "Explicit collection name"
-      },
+      "description": "Implements VectorDBProvider using ChromaDB for persistent storage of memory vectors and metadata.",
+      "params": {},
       "returns": "",
-      "raises": [
-        "ImportError if chromadb is not installed"
-      ],
-      "side_effects": "",
+      "raises": [],
+      "side_effects": "manages persistent state in the specified directory.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.get_chroma_client",
-        "chromadb.PersistentClient.get_or_create_collection"
+        "get_chroma_client",
+        "scope_collection_name"
       ],
       "docstring_drift": ""
     },
@@ -505,19 +1012,20 @@
       "name": "ChromaDBProvider.__init__",
       "parent": "ChromaDBProvider",
       "signature": "def __init__(self, path: str, session_id: str = \"default\", collection_name: Optional[str] = None):",
-      "description": "Initializes the ChromaDB client and collection, deriving the collection name from the session_id if none is provided.",
+      "description": "Initializes the ChromaDB client and ensures the correct collection is created or retrieved based on the provided path and scope.",
       "params": {
-        "path": "The directory path for storage",
-        "session_id": "Scope key for collection naming",
-        "collection_name": "Explicit collection name"
+        "path": "The directory path where the ChromaDB data will be stored.",
+        "session_id": "Scope key used to derive the collection name if not explicitly provided.",
+        "collection_name": "An explicit name for the collection."
       },
       "returns": "",
       "raises": [
-        "ImportError if chromadb is not installed"
+        "ImportError if chromadb is not installed."
       ],
-      "side_effects": "",
+      "side_effects": "creates the database directory and collection.",
       "calls": [
-        "ai/modules/vector_memory/vector_memory.py.get_chroma_client"
+        "get_chroma_client",
+        "scope_collection_name"
       ],
       "docstring_drift": ""
     },
@@ -527,15 +1035,15 @@
       "name": "ChromaDBProvider.upsert",
       "parent": "ChromaDBProvider",
       "signature": "def upsert(self, memory_id: str, vector: List[float], metadata: Dict[str, Any]):",
-      "description": "Inserts or replaces a memory record in the ChromaDB collection using the provided ID, vector, and metadata.",
+      "description": "Inserts or replaces a single memory record (ID, vector, metadata) into the ChromaDB collection.",
       "params": {
-        "memory_id": "A unique identifier for the memory",
-        "vector": "The embedding vector",
-        "metadata": "The associated metadata dictionary"
+        "memory_id": "The unique ID of the memory.",
+        "vector": "The embedding vector.",
+        "metadata": "The associated metadata dictionary."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the ChromaDB collection",
+      "side_effects": "mutates the database state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -545,15 +1053,15 @@
       "name": "ChromaDBProvider.upsert_many",
       "parent": "ChromaDBProvider",
       "signature": "def upsert_many(self, ids: List[str], vectors: List[List[float]], metadatas: List[Dict[str, Any]]):",
-      "description": "Performs a batched upsert operation for multiple memory records.",
+      "description": "Performs a batched insertion or replacement of multiple memory records.",
       "params": {
-        "ids": "A list of memory IDs",
-        "vectors": "A list of embedding vectors",
-        "metadatas": "A list of metadata dictionaries"
+        "ids": "A list of memory IDs.",
+        "vectors": "A list of embedding vectors.",
+        "metadatas": "A list of metadata dictionaries."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the ChromaDB collection",
+      "side_effects": "mutates the database state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -565,7 +1073,7 @@
       "signature": "def count(self) -> int:",
       "description": "Returns the total number of records currently stored in the collection.",
       "params": {},
-      "returns": "The count of records",
+      "returns": "The total count of records.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -577,13 +1085,13 @@
       "name": "ChromaDBProvider.query",
       "parent": "ChromaDBProvider",
       "signature": "def query(self, vector: List[float], top_k: int, where: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:",
-      "description": "Queries the ChromaDB to find the top K most similar memories to the input vector, optionally filtering by metadata.",
+      "description": "Executes a similarity search against the collection, returning the top K results based on vector proximity, optionally filtered by metadata.",
       "params": {
-        "vector": "The query embedding vector",
-        "top_k": "The number of top results to retrieve",
-        "where": "Optional metadata filter"
+        "vector": "The query embedding vector.",
+        "top_k": "The maximum number of results to retrieve.",
+        "where": "Optional metadata filter."
       },
-      "returns": "A list of dictionaries containing ID, similarity score, and metadata for each result",
+      "returns": "A list of dictionaries containing ID, score, and metadata for each retrieved memory.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -595,12 +1103,12 @@
       "name": "ChromaDBProvider.get",
       "parent": "ChromaDBProvider",
       "signature": "def get(self, ids: Optional[List[str]] = None, where: Optional[Dict[str, Any]] = None) -> Dict[str, Dict[str, Any]]:",
-      "description": "Retrieves records from the collection, returning either specific records by ID or all records matching a metadata filter.",
+      "description": "Retrieves metadata for specified IDs or based on a metadata filter, returning a dictionary mapping IDs to their metadata.",
       "params": {
-        "ids": "Optional list of memory IDs to retrieve",
-        "where": "Optional metadata filter"
+        "ids": "Optional list of memory IDs to retrieve.",
+        "where": "Optional metadata filter."
       },
-      "returns": "A dictionary mapping IDs to their metadata dictionaries",
+      "returns": "A dictionary mapping memory IDs to their metadata dictionaries.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -612,11 +1120,11 @@
       "name": "ChromaDBProvider.get_vectors",
       "parent": "ChromaDBProvider",
       "signature": "def get_vectors(self, where: Optional[Dict[str, Any]] = None):",
-      "description": "Retrieves the IDs, embeddings, and metadata for records matching the specified metadata filter.",
+      "description": "Retrieves the IDs, embedding vectors, and metadata for all records matching the specified metadata filter.",
       "params": {
-        "where": "Optional metadata filter"
+        "where": "Optional metadata filter."
       },
-      "returns": "A tuple containing lists of IDs, embeddings, and metadatas",
+      "returns": "A tuple containing lists of IDs, embeddings, and metadatas.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -628,14 +1136,14 @@
       "name": "ChromaDBProvider.update_metadata",
       "parent": "ChromaDBProvider",
       "signature": "def update_metadata(self, ids: List[str], metadatas: List[Dict[str, Any]]):",
-      "description": "Replaces the metadata associated with a list of existing memory records identified by their IDs.",
+      "description": "Replaces the metadata for a list of existing records identified by their IDs.",
       "params": {
-        "ids": "A list of memory IDs",
-        "metadatas": "A list of new metadata dictionaries corresponding to the IDs"
+        "ids": "A list of memory IDs whose metadata should be updated.",
+        "metadatas": "A list of new metadata dictionaries corresponding to the IDs."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the ChromaDB collection",
+      "side_effects": "mutates the database state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -645,14 +1153,14 @@
       "name": "ChromaDBProvider.delete",
       "parent": "ChromaDBProvider",
       "signature": "def delete(self, ids: Optional[List[str]] = None, where: Optional[Dict[str, Any]] = None):",
-      "description": "Deletes records from the collection, either by specifying IDs or by applying a metadata filter.",
+      "description": "Removes records from the collection, either by specifying IDs or by applying a metadata filter.",
       "params": {
-        "ids": "Optional list of memory IDs to delete",
-        "where": "Optional metadata filter"
+        "ids": "Optional list of memory IDs to delete.",
+        "where": "Optional metadata filter."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the ChromaDB collection",
+      "side_effects": "mutates the database state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -662,16 +1170,18 @@
       "name": "resolve_ltm_scope",
       "parent": "",
       "signature": "def resolve_ltm_scope(scope: Optional[str], session_id: str, workspace: Optional[str] = None) -> str:",
-      "description": "Maps the LTM_SCOPE setting ('project', 'session', 'global') to a unique key used for naming the memory collection in ChromaDB, based on the provided scope, session ID, and workspace.",
+      "description": "Maps a provided LTM scope ('project', 'session', 'global') to a specific, unique key used to name the corresponding ChromaDB collection.",
       "params": {
-        "scope": "The LTM scope ('project', 'session', 'global')",
-        "session_id": "The current session identifier",
-        "workspace": "Optional workspace path"
+        "scope": "The desired LTM scope ('project', 'session', 'global').",
+        "session_id": "The current session identifier.",
+        "workspace": "An optional workspace path."
       },
-      "returns": "A string representing the unique collection key",
+      "returns": "The unique scope key string.",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "ai.tools.base.working_directory"
+      ],
       "docstring_drift": ""
     },
     {
@@ -680,11 +1190,506 @@
       "name": "VectorMemory",
       "parent": "",
       "signature": "class VectorMemory:",
-      "description": "Manages the entire lifecycle of long-term memory, including embedding, storage, retrieval, and knowledge synthesis (reflection). It orchestrates interactions between embedding providers, LLM providers, and the vector database.",
+      "description": "Manages the entire lifecycle of long-term memory, encompassing embedding, storage in a vector database, retrieval, and knowledge synthesis (reflection).",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
-    }]}
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.__init__",
+      "label": "Constructor",
+      "name": "VectorMemory.__init__",
+      "parent": "VectorMemory",
+      "signature": "def __init__(self, session_id: str, llm: BaseModel | None = None, db_path: str = \"./agent_ltm_db\", recency_weight: float = 1.0, importance_weight: float = 1.0, relevance_weight: float = 1.0, scope_key: Optional[str] = None, llm_importance: bool = False, collection_name: Optional[str] = None, expire_days: Optional[Dict[str, Any]] = None):",
+      "description": "Initializes the memory system by setting up the database provider, embedding provider, and LLM provider, configuring weights and expiration rules.",
+      "params": {
+        "session_id": "The current session ID.",
+        "llm": "An optional LLM instance for reflection and rating.",
+        "db_path": "Path to the persistent vector database storage.",
+        "recency_weight": "Weight applied to the recency score during retrieval.",
+        "importance_weight": "Weight applied to the importance score during retrieval.",
+        "relevance_weight": "Weight applied to the similarity score during retrieval.",
+        "scope_key": "Key naming the collection, defaults to session_id.",
+        "llm_importance": "If true, the LLM will rate memory importance instead of using defaults.",
+        "collection_name": "Allows opening an existing collection by explicit name.",
+        "expire_days": "A dictionary overriding DEFAULT_EXPIRE_DAYS for specific memory kinds."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "initializes database and embedding clients.",
+      "calls": [
+        "ChromaDBProvider",
+        "get_embedder",
+        "LLMProvider"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._importance",
+      "label": "Method",
+      "name": "VectorMemory._importance",
+      "parent": "VectorMemory",
+      "signature": "def _importance(self, content: str, memory_type: str) -> int:",
+      "description": "Determines the importance score for a piece of content, either by calling the LLM's rating function if enabled, or by retrieving the score from DEFAULT_IMPORTANCE.",
+      "params": {
+        "content": "The raw text content.",
+        "memory_type": "The categorization of the memory."
+      },
+      "returns": "The calculated importance score (integer).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "LLMProvider.rate_importance"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.add_memory",
+      "label": "Method",
+      "name": "VectorMemory.add_memory",
+      "parent": "VectorMemory",
+      "signature": "def add_memory(self, content: str, source: str, memory_type: str = \"observation\", metadata: Optional[Dict[str, Any]] = None, vector: Optional[List[float]] = None, files: Optional[Iterable[str]] = None) -> Optional[str]:",
+      "description": "Processes new content by generating an embedding (if not provided), calculating its importance, and storing it as a new record in the vector database.",
+      "params": {
+        "content": "The raw text content of the memory.",
+        "source": "Where the content originated.",
+        "memory_type": "Categorization of the memory (defaults to 'observation').",
+        "metadata": "Extra scalar metadata to store.",
+        "vector": "The content's embedding vector, if pre-calculated.",
+        "files": "An iterable of file paths whose fingerprints will be tracked."
+      },
+      "returns": "The unique memory ID string, or None if the content was empty.",
+      "raises": [],
+      "side_effects": "writes a new record to the vector database; increments internal memory counter.",
+      "calls": [
+        "VectorMemory._importance",
+        "get_embedder.embed",
+        "fingerprint_files",
+        "ChromaDBProvider.upsert"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.remember",
+      "label": "Method",
+      "name": "VectorMemory.remember",
+      "parent": "VectorMemory",
+      "signature": "def remember(self, content: str, kind: str = \"fact\", source: str = \"AGENT\", replaces: Optional[Iterable[str]] = None, metadata: Optional[Dict[str, Any]] = None, may_supersede: bool = True) -> Dict[str, Any]:",
+      "description": "Stores a fact or updates existing knowledge. It first checks for exact duplicates or similar active memories; if found, it either touches the existing memory or supersedes related memories before adding a new one.",
+      "params": {
+        "content": "The content of the memory to be stored.",
+        "kind": "The memory type (e.g., 'fact').",
+        "source": "The source of the memory.",
+        "replaces": "A list of IDs or short IDs of memories to be superseded by this new one.",
+        "metadata": "Extra metadata to store.",
+        "may_supersede": "If false (used for reflections), the memory will only be duplicated if it's not already present, but it will not supersede others."
+      },
+      "returns": "A dictionary detailing the outcome: including the new ID, whether it was stored, and which IDs were superseded.",
+      "raises": [],
+      "side_effects": "updates or inserts records into the vector database; modifies status flags of existing memories.",
+      "calls": [
+        "VectorMemory.embedder.embed",
+        "VectorMemory.resolve_ids",
+        "VectorMemory._similar_active",
+        "VectorMemory._relations",
+        "VectorMemory.add_memory",
+        "VectorMemory.supersede"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._similar_active",
+      "label": "Method",
+      "name": "VectorMemory._similar_active",
+      "parent": "VectorMemory",
+      "signature": "def _similar_active(self, vector: List[float], kinds: Iterable[str] = CONSOLIDATE_KINDS, limit: int = 5) -> List[Dict[str, Any]]:",
+      "description": "Queries the database to find active memories whose content is semantically similar to the input vector, filtering by specified memory kinds and similarity threshold.",
+      "params": {
+        "vector": "The embedding vector of the content to check.",
+        "kinds": "The set of memory kinds to search within (defaults to CONSOLIDATE_KINDS).",
+        "limit": "The maximum number of similar candidates to retrieve."
+      },
+      "returns": "A list of dictionaries, each containing the ID, content, and similarity score of a similar active memory.",
+      "raises": [],
+      "side_effects": "reads from the vector database.",
+      "calls": [
+        "ChromaDBProvider.query",
+        "VectorMemory._type_filter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._relations",
+      "label": "Method",
+      "name": "VectorMemory._relations",
+      "parent": "VectorMemory",
+      "signature": "def _relations(self, content: str, candidates: List[Dict[str, Any]]) -> List[str]:",
+      "description": "Determines the relationship between the new content and a list of candidate memories, either by using the LLM or by comparing similarity against DUPLICATE_MIN.",
+      "params": {
+        "content": "The content of the new memory.",
+        "candidates": "A list of candidate memory dictionaries returned from similarity search."
+      },
+      "returns": "A list of strings ('same', 'updates', or 'unrelated') corresponding to each candidate.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "LLMProvider.judge_relations"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.resolve_ids",
+      "label": "Method",
+      "name": "VectorMemory.resolve_ids",
+      "parent": "VectorMemory",
+      "signature": "def resolve_ids(self, refs: Iterable[str]) -> \"tuple[List[str], List[str]]\":",
+      "description": "Attempts to resolve a list of reference strings (which can be full IDs or short IDs) into their corresponding full memory IDs, separating found IDs from unresolved references.",
+      "params": {
+        "refs": "An iterable of reference strings."
+      },
+      "returns": "A tuple containing two lists: found full IDs, and unresolved reference strings.",
+      "raises": [],
+      "side_effects": "reads all IDs from the vector database.",
+      "calls": [
+        "ChromaDBProvider.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.supersede",
+      "label": "Method",
+      "name": "VectorMemory.supersede",
+      "parent": "VectorMemory",
+      "signature": "def supersede(self, old_ids: Iterable[str], new_id: Optional[str]) -> List[str]:",
+      "description": "Marks a list of old memory IDs as superseded by a new memory ID, updating their status and recording the superseding ID and timestamp in the database.",
+      "params": {
+        "old_ids": "An iterable of memory IDs to be marked as superseded.",
+        "new_id": "The ID of the memory that is doing the superseding (can be None)."
+      },
+      "returns": "A list of the IDs that were successfully marked as superseded.",
+      "raises": [],
+      "side_effects": "mutates the status and metadata of the specified memories in the database.",
+      "calls": [
+        "ChromaDBProvider.get",
+        "ChromaDBProvider.update_metadata"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._record",
+      "label": "Method",
+      "name": "VectorMemory._record",
+      "parent": "VectorMemory",
+      "signature": "def _record(self, memory_id: str, meta: Dict[str, Any], now: Optional[float] = None) -> Dict[str, Any]:",
+      "description": "Constructs a standardized, comprehensive record dictionary from a memory's metadata, applying status checks (like expiration) and extracting file staleness information.",
+      "params": {
+        "memory_id": "The ID of the memory.",
+        "meta": "The raw metadata dictionary retrieved from the database.",
+        "now": "The current timestamp to use for status checks."
+      },
+      "returns": "A standardized memory record dictionary.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "VectorMemory._expired",
+        "changed_files"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.list_memories",
+      "label": "Method",
+      "name": "VectorMemory.list_memories",
+      "parent": "VectorMemory",
+      "signature": "def list_memories(self, kinds: Optional[Iterable[str]] = None, include_inactive: bool = False, limit: Optional[int] = None) -> List[Dict[str, Any]]:",
+      "description": "Retrieves a list of memories, optionally filtered by kind, and returns them sorted by creation time, newest first. It can optionally include inactive memories.",
+      "params": {
+        "kinds": "Optional list of memory kinds to filter by.",
+        "include_inactive": "If true, includes superseded, expired, or forgotten memories.",
+        "limit": "The maximum number of memories to return."
+      },
+      "returns": "A list of standardized memory record dictionaries.",
+      "raises": [],
+      "side_effects": "reads from the vector database.",
+      "calls": [
+        "ChromaDBProvider.get",
+        "VectorMemory._record",
+        "VectorMemory._expired"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.get_memory",
+      "label": "Method",
+      "name": "VectorMemory.get_memory",
+      "parent": "VectorMemory",
+      "signature": "def get_memory(self, ref: str) -> Optional[Dict[str, Any]]:",
+      "description": "Retrieves a single memory record using either its full ID or its short ID, returning the standardized record if found.",
+      "params": {
+        "ref": "The memory ID or short ID reference."
+      },
+      "returns": "The standardized memory record dictionary, or None if the reference is not found.",
+      "raises": [],
+      "side_effects": "reads from the vector database.",
+      "calls": [
+        "VectorMemory.resolve_ids",
+        "ChromaDBProvider.get",
+        "VectorMemory._record"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.forget",
+      "label": "Method",
+      "name": "VectorMemory.forget",
+      "parent": "VectorMemory",
+      "signature": "def forget(self, refs: Iterable[str], delete: bool = False) -> \"tuple[List[str], List[str]]\":",
+      "description": "Marks specified memories as 'forgotten' (retained but inactive) or permanently deletes them from the database. Returns a tuple of IDs handled and references that were not found.",
+      "params": {
+        "refs": "An iterable of memory IDs or short IDs to forget/delete.",
+        "delete": "If true, the memories are permanently deleted; otherwise, they are marked as forgotten."
+      },
+      "returns": "A tuple containing the list of IDs handled and the list of unresolved references.",
+      "raises": [],
+      "side_effects": "mutates the database state (updates status or deletes records).",
+      "calls": [
+        "VectorMemory.resolve_ids",
+        "ChromaDBProvider.delete",
+        "ChromaDBProvider.get",
+        "ChromaDBProvider.update_metadata"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.restore",
+      "label": "Method",
+      "name": "VectorMemory.restore",
+      "parent": "VectorMemory",
+      "signature": "def restore(self, refs: Iterable[str]) -> \"tuple[List[str], List[str]]\":",
+      "description": "Reverts the status of specified memories back to 'active', effectively undoing any 'superseded', 'expired', or 'forgotten' status.",
+      "params": {
+        "refs": "An iterable of memory IDs or short IDs to restore."
+      },
+      "returns": "A tuple containing the list of IDs restored and the list of unresolved references.",
+      "raises": [],
+      "side_effects": "mutates the database state by updating memory statuses.",
+      "calls": [
+        "VectorMemory.resolve_ids",
+        "ChromaDBProvider.get",
+        "ChromaDBProvider.update_metadata"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.conflict_groups",
+      "label": "Method",
+      "name": "VectorMemory.conflict_groups",
+      "parent": "VectorMemory",
+      "signature": "def conflict_groups(self, kinds: Iterable[str] = CONSOLIDATE_KINDS, min_similarity: float = CONFLICT_MIN, max_group: int = MAX_GROUP) -> List[List[Dict[str, Any]]]:",
+      "description": "Identifies clusters of active memories that are semantically similar enough (>= CONFLICT_MIN) to be candidates for consolidation. It uses graph traversal (Union-Find) on the similarity matrix.",
+      "params": {
+        "kinds": "The memory kinds to include in the grouping process.",
+        "min_similarity": "The minimum similarity score required to link two memories into a group.",
+        "max_group": "The maximum size of a group to consider for consolidation."
+      },
+      "returns": "A list of groups, where each group is a list of memory records, sorted oldest first.",
+      "raises": [],
+      "side_effects": "reads all relevant memories from the vector database.",
+      "calls": [
+        "ChromaDBProvider.get_vectors",
+        "VectorMemory._type_filter",
+        "VectorMemory._expired"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.consolidate",
+      "label": "Method",
+      "name": "VectorMemory.consolidate",
+      "parent": "VectorMemory",
+      "signature": "def consolidate(self, max_groups: int = 10, dry_run: bool = False) -> Dict[str, Any]:",
+      "description": "Processes identified conflict groups by sending them to the LLM for synthesis. It updates the database by superseding old memories with new, consolidated statements, or performs a dry run if requested.",
+      "params": {
+        "max_groups": "The maximum number of conflict groups to attempt consolidation on.",
+        "dry_run": "If true, the LLM is called, but no database changes are committed."
+      },
+      "returns": "A report dictionary detailing the number of groups processed, changes made, and superseded memories.",
+      "raises": [
+        "RuntimeError if the LLM provider is not initialized."
+      ],
+      "side_effects": "writes new records to the database and updates/supersedes old records.",
+      "calls": [
+        "VectorMemory.conflict_groups",
+        "LLMProvider.consolidate_group",
+        "VectorMemory.add_memory",
+        "VectorMemory.supersede"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._norm",
+      "label": "Method",
+      "name": "VectorMemory._norm",
+      "parent": "VectorMemory",
+      "signature": "def _norm(text: str) -> str:",
+      "description": "Normalizes text by converting it to lowercase, removing punctuation, and collapsing multiple whitespace characters into single spaces.",
+      "params": {
+        "text": "The input text."
+      },
+      "returns": "The normalized string."
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._main_kind",
+      "label": "Method",
+      "name": "VectorMemory._main_kind",
+      "parent": "VectorMemory",
+      "signature": "def _main_kind(group: List[Dict[str, Any]]) -> str:",
+      "description": "Determines the primary memory kind for a consolidated statement when the LLM fails to assign one, prioritizing user-stated kinds over 'reflection'.",
+      "params": {
+        "group": "The list of memory records in the group."
+      },
+      "returns": "The determined primary memory kind string."
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._expired",
+      "label": "Method",
+      "name": "VectorMemory._expired",
+      "parent": "VectorMemory",
+      "signature": "def _expired(self, meta: Dict[str, Any], now: Optional[float] = None) -> bool:",
+      "description": "Checks if a memory has passed its defined lifespan based on its kind's expiration days and its last access time.",
+      "params": {
+        "meta": "The memory's metadata.",
+        "now": "The current timestamp."
+      },
+      "returns": "True if the memory is expired, False otherwise."
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.expire_old",
+      "label": "Method",
+      "name": "VectorMemory.expire_old",
+      "parent": "VectorMemory",
+      "signature": "def expire_old(self) -> int:",
+      "description": "Iterates through all memories whose kind has a defined lifespan and marks those that have not been recalled within that period as 'expired' in the database.",
+      "params": {},
+      "returns": "The count of memories that were marked as expired."
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._touch",
+      "label": "Method",
+      "name": "VectorMemory._touch",
+      "parent": "VectorMemory",
+      "signature": "def _touch(self, ids: List[str]) -> None:",
+      "description": "Updates the 'last_accessed_at' timestamp for a list of specified memory IDs to the current time.",
+      "params": {
+        "ids": "A list of memory IDs to update."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the database state by updating timestamps.",
+      "calls": [
+        "ChromaDBProvider.get",
+        "ChromaDBProvider.update_metadata"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._type_filter",
+      "label": "Method",
+      "name": "VectorMemory._type_filter",
+      "parent": "VectorMemory",
+      "signature": "def _type_filter(self, types: Optional[Iterable[str]]) -> Optional[Dict[str, Any]]:",
+      "description": "Generates a ChromaDB 'where' clause dictionary to filter memories based on one or more specified memory types.",
+      "params": {
+        "types": "An iterable of memory kinds to filter by."
+      },
+      "returns": "A dictionary suitable for ChromaDB filtering, or None if no types are provided."
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.search",
+      "label": "Method",
+      "name": "VectorMemory.search",
+      "parent": "VectorMemory",
+      "signature": "def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0, touch: bool = True, include_superseded: bool = False, skip_stale: bool = False) -> List[Dict[str, Any]]:",
+      "description": "Executes a full search, retrieving and ranking memories based on a weighted combination of relevance (similarity), importance, and recency. It applies various filters like staleness and status.",
+      "params": {
+        "query": "The text query string.",
+        "top_k": "The maximum number of final, ranked results to return.",
+        "types": "Optional list of memory kinds to restrict the search to.",
+        "min_relevance": "The minimum semantic similarity score required for a memory to be considered.",
+        "touch": "If true, updates the 'last_accessed_at' timestamp of the returned memories.",
+        "include_superseded": "If true, includes memories that have been superseded or are expired.",
+        "skip_stale": "If true, excludes memories whose associated files have changed since they were written."
+      },
+      "returns": "A list of dictionaries, each containing the ID, content, score, and metadata of a ranked memory.",
+      "raises": [],
+      "side_effects": "reads from the vector database; may update timestamps.",
+      "calls": [
+        "get_embedder.embed",
+        "ChromaDBProvider.query",
+        "VectorMemory._type_filter",
+        "VectorMemory._expired",
+        "VectorMemory._calculate_recency_score",
+        "changed_files",
+        "ChromaDBProvider.update_metadata"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.retrieve_memories",
+      "label": "Method",
+      "name": "VectorMemory.retrieve_memories",
+      "parent": "VectorMemory",
+      "signature": "def retrieve_memories(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None, min_relevance: float = 0.0) -> List[str]:",
+      "description": "Performs a search operation identical to 'search()', but only returns the plain text content of the top K most relevant memories.",
+      "params": {
+        "query": "The text query string.",
+        "top_k": "The maximum number of results to return.",
+        "types": "Optional list of memory kinds to restrict the search to.",
+        "min_relevance": "The minimum semantic similarity score required."
+      },
+      "returns": "A list of the top K most relevant memory contents (strings).",
+      "raises": [],
+      "side_effects": "reads from the vector database.",
+      "calls": [
+        "VectorMemory.search"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory.trigger_reflection",
+      "label": "Method",
+      "name": "VectorMemory.trigger_reflection",
+      "parent": "VectorMemory",
+      "signature": "def trigger_reflection(self, lookback_k: int = 30) -> int:",
+      "description": "Initiates the knowledge synthesis process by retrieving recent memories and passing them to the LLM to generate high-level insights, which are then stored as new 'reflection' memories.",
+      "params": {
+        "lookback_k": "The number of most recent memories to pull for synthesis."
+      },
+      "returns": "The total number of new insights successfully stored.",
+      "raises": [],
+      "side_effects": "writes new records to the vector database; calls LLM.",
+      "calls": [
+        "VectorMemory.retrieve_memories",
+        "LLMProvider.summarize_and_reflect",
+        "VectorMemory.remember"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/vector_memory/vector_memory.py#VectorMemory._calculate_recency_score",
+      "label": "Method",
+      "name": "VectorMemory._calculate_recency_score",
+      "parent": "VectorMemory",
+      "signature": "def _calculate_recency_score(last_accessed_at: float, decay_factor: float = 0.99) -> float:",
+      "description": "Calculates a recency score using an exponential decay model based on the time elapsed since the memory was last accessed.",
+      "params": {
+        "last_accessed_at": "The Unix timestamp of the last access.",
+        "decay_factor": "The factor controlling the decay rate (default 0.99)."
+      },
+      "returns": "A recency score between 0 and 1."
+    }
+  ]
+}

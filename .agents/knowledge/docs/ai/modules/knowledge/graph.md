@@ -1,17 +1,16 @@
 # KnowledgeGraph (`src/ai/modules/knowledge/graph.py`)
 
-This file implements an in-memory, directed, labeled knowledge graph structure allowing for efficient querying of relationships between nodes.
+This file implements a lightweight, in-memory knowledge graph structure capable of storing labeled, directed nodes and edges.
 
 ## Look here to
-- How to add or update a node with arbitrary attributes in the graph?
-- How to find all direct neighbors or incoming sources for a given node?
-- How to perform a pathfinding search between two nodes up to a specified depth?
-- How to generate the Graphviz DOT representation of the current graph state?
-- How to ensure that adding a relation does not create duplicate edges?
+- How do I add or update a node in the graph?
+- How can I find all nodes connected to a specific node, either incoming or outgoing?
+- What is the procedure for finding a path between two nodes using BFS?
+- How do I generate the Graphviz DOT representation of the current graph state?
+- How do I ensure that adding a relation does not create duplicate edges?
 
 ## Not here
-- The definition of the overall system context or pipeline execution flow (see [__init__.md](/__init__.md)).
-- Specific implementations of node attributes beyond simple key/value pairs.
+- The overall system initialization or module loading logic ([__init__.md](/__init__.md)).
 
 ## How it works
 ### Adding a Node
@@ -19,40 +18,45 @@ This file implements an in-memory, directed, labeled knowledge graph structure a
 
 ### Adding a Relation
 1. Call `add_relation(src, relation, dst)`.
-2. The function first checks `_edge_set` to ignore duplicates.
-3. If new, it calls `add_node()` for both `src` and `dst` if they don't exist.
-4. It updates the internal adjacency lists: `_out[src]` is appended with `(relation, dst)` and `_in[dst]` is appended with `(relation, src)`.
-5. The edge is recorded in `_edge_set`.
+2. The function first checks `self._edge_set` to ignore duplicates.
+3. If new, it calls `add_node(src)` and `add_node(dst)` to ensure both nodes exist.
+4. It updates the adjacency lists: `self._out[src]` and `self._in[dst]`.
+5. The edge is added to `self._edge_set`.
 
 ### Finding a Path
 1. Call `find_path(src, dst, max_depth)`.
 2. If `src == dst`, returns `[src]`.
 3. Initializes a queue with `(src, [src], 0)` and a `visited` set.
-4. Iteratively dequeues the current state, checking if `depth >= max_depth`.
-5. For each neighbor found via `_out`, if it is the `dst`, the path is returned immediately; otherwise, if not visited, it is added to `visited` and enqueued with incremented depth.
-6. If the queue empties, `None` is returned.
+4. While the queue is not empty, it dequeues the current state.
+5. If `depth >= max_depth`, it skips the node.
+6. It iterates over neighbors in `self._out.get(current, [])`.
+7. If a neighbor equals `dst`, the path is returned immediately.
+8. If the neighbor is not visited, it is added to `visited` and enqueued with incremented depth.
+9. If the queue empties, `None` is returned.
 
 ### Generating DOT Output
 1. Call `to_dot()`.
-2. Initializes the DOT structure with standard graph definitions.
-3. Iterates over all nodes in `self._nodes` to define nodes.
-4. Calls `get_relations()` to iterate over all edges, formatting them as `"{src}" -> "{dst}" [label="{rel}"];`.
-5. Returns the concatenated string.
+2. Initializes the DOT string with graph headers.
+3. Iterates over `self._nodes` to define all nodes.
+4. Iterates over all edges retrieved via `get_relations()` to define directed edges with labels.
+5. Appends the closing brace.
 
 ## Changing it
-### Modifying Pathfinding Logic
-1. Adjust the `max_depth` parameter or the BFS logic within `find_path` to change search constraints.
-2. If pathfinding needs to respect node attributes, modify the neighbor selection logic inside the `while queue:` loop in `find_path`.
+### Modifying Pathfinding Depth Limit
+1. Locate `find_path` in `src/ai/modules/knowledge/graph.py`.
+2. Change the default value of `max_depth` in the function signature.
+3. Verify that any calling code respects the new depth limit or updates its own call parameters.
 
-### Changing Edge Storage Structure
-1. Modify the initialization of `self._out`, `self._in`, or `self._edge_set` in `__init__`.
-2. Update `add_relation` to correctly populate the new structure, ensuring `add_node` is called as a prerequisite for node existence.
+### Changing Edge Storage Mechanism
+1. Modify the initialization of `self._edge_set` in `__init__`.
+2. Update the logic within `add_relation` to reflect the new storage/checking mechanism.
+3. Ensure `get_relations` still correctly iterates over the underlying structure to maintain backward compatibility for consumers.
 
 ## Contracts & pitfalls
-- `add_relation` relies on `add_node` to ensure both source and destination nodes exist before an edge is recorded.
-- `get_neighbors` and `get_incoming` correctly filter by `relation` only if the relation is explicitly provided; otherwise, all relations are returned.
-- `find_path` is limited by `max_depth` and uses BFS, meaning it finds the shortest path in terms of edge count up to that depth.
-- The graph is entirely in-memory; persistence logic is external to this component.
+- `add_relation` guarantees that nodes are created if they do not exist when an edge is added.
+- The graph structure relies on `defaultdict` for `_out` and `_in`; accessing a non-existent node ID will return an empty list for adjacency lookups.
+- `find_path` uses Breadth-First Search (BFS) and is strictly limited by `max_depth` (default 5).
+- `to_dot` assumes all node IDs are valid strings and correctly formatted for Graphviz syntax.
 
 ## Configuration
 No configuration.

@@ -5,11 +5,16 @@ from typing import Dict, List, Optional
 
 from ai.services.directory_manager import DirectoryManager
 import ai.functions as func
+from ai.services.locale_service import LocaleService
 
 try:  # Unix: the registry files are guarded by flock
     import fcntl
 except ImportError:  # Windows: no flock; liveness is checked through the PID only
     fcntl = None
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"services.process_manager.{key}", **kwargs)
 
 
 def _try_lock(handle, exclusive: bool) -> bool:
@@ -174,7 +179,7 @@ class ProcessManager:
         if ProcessManager._instance:
             ProcessManager._instance.write(ProcessManager.serialize(ProcessManager._state))
         else:
-            func.error("ProcessManager - Save error, no ProcessManager instance was found!")
+            func.error(_t("error.process_manager_save_error"))
 
     @staticmethod
     def list_instances(pid_directory: str) -> List[Dict[str, str]]:
@@ -241,7 +246,7 @@ class ProcessManager:
             RuntimeError: If the process lock handle is not active.
         """
         if self.lock_handle is None:
-            raise RuntimeError("Process lock is not active.")
+            raise RuntimeError(_t("error.process_lock_not_active"))
 
         self.lock_handle.seek(0)
         self.lock_handle.truncate(0)
@@ -271,7 +276,7 @@ class ProcessManager:
         if not _try_lock(self.lock_handle, exclusive=True):
             self.lock_handle.close()
             self.lock_handle = None
-            raise RuntimeError(f"Process {self.process_id} is already running.")
+            raise RuntimeError(_t("error.process_already_running", process_id=self.process_id))
 
         ProcessManager._state.update({
             "pid": str(self.process_id),

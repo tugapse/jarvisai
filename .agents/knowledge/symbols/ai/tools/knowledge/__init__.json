@@ -1,0 +1,19 @@
+{
+  "source_path": "/ai/tools/knowledge/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/knowledge/__init__.py#",
+      "label": "Variable",
+      "name": "knowledge_tools",
+      "parent": "",
+      "signature": "",
+      "description": "A module-level variable or constant indicating the project knowledge tools category, which encompasses functionality for searching the knowledge base, symbols, and documentation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

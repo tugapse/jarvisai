@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "The ContextFile class is designed to manage the lifecycle of loading textual content from a specified file path. It handles initialization by accepting an optional filename and a flag to control error behavior upon missing files. The core logic resides in the load method, which verifies file existence using pathlib and reads the content if available, raising specific exceptions based on configuration."
+    "semantic_summary": "The ContextFile class is responsible for encapsulating the logic to load textual content from a specified file path into the system's context. It manages initialization parameters, including whether to raise an error upon file absence. The core functionality resides in the load method, which checks for file existence and reads the content using pathlib.Path.read_text(), ensuring content is stored as a string upon successful operation."
   },
   "graph_edges": [
     {

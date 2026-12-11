@@ -21,7 +21,7 @@
       "name": "LLMParamsConfigurator.__init__",
       "parent": "LLMParamsConfigurator",
       "signature": "def __init__(self):",
-      "description": "Initializes the configurator by setting up two internal dictionaries: `available_properties` which holds common LLM generation parameters and their default values, and `model_param_compatibility` which defines the mapping between internal parameter names and target library-specific names for different model types.",
+      "description": "Initializes the configurator by setting up two internal dictionaries: `available_properties` which stores common LLM generation parameters and their default values, and `model_param_compatibility` which defines the mapping between these common names and the specific parameter names required by different model ecosystems.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -32,10 +32,10 @@
     {
       "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.available_properties",
       "label": "Variable",
-      "name": "LLMParamsConfigurator.available_properties",
+      "name": "available_properties",
       "parent": "LLMParamsConfigurator",
       "signature": "self.available_properties = { ... }",
-      "description": "A dictionary storing common LLM generation parameters and their default values. This serves as the canonical list of parameters the configurator understands.",
+      "description": "Stores a dictionary mapping common LLM generation parameter names to their default values. This serves as the canonical list of parameters the configurator understands.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -46,10 +46,10 @@
     {
       "id": "ai/core/llms/llm_params_configurator.py#LLMParamsConfigurator.model_param_compatibility",
       "label": "Variable",
-      "name": "LLMParamsConfigurator.model_param_compatibility",
+      "name": "model_param_compatibility",
       "parent": "LLMParamsConfigurator",
       "signature": "self.model_param_compatibility = { ... }",
-      "description": "A dictionary defining the compatibility and name mappings for different model types ('huggingface', 'gguf'). It maps internal common parameter names to the specific names required by the target library.",
+      "description": "Stores a dictionary defining how common LLM parameter names map to specific names required by different model types (e.g., 'huggingface' or 'gguf').",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,16 +63,16 @@
       "name": "LLMParamsConfigurator.prepare_llm_params",
       "parent": "LLMParamsConfigurator",
       "signature": "def prepare_llm_params(self, model_type: str, user_params: dict = {}) -> dict:",
-      "description": "Maps and filters user-provided LLM generation parameters for a specific model type. It checks if the model type is supported, iterates through user parameters, and transforms internal names to target library names if a mapping exists. It ignores parameters that are unknown or not supported by the specified model type, printing warnings for these cases.",
+      "description": "Maps and filters user-provided LLM generation parameters to ensure they are compatible with a specified model type. It checks if the model type is supported, iterates through user inputs, validates against known properties, and translates names according to the model's specific mapping before returning the prepared dictionary.",
       "params": {
         "model_type": "The type of model to prepare parameters for (e.g., 'huggingface', 'gguf').",
-        "user_params": "A dictionary of parameters provided by the user, expected to match keys in self.available_properties."
+        "user_params": "A dictionary of parameters provided by the user, where keys must match `self.available_properties`."
       },
-      "returns": "A dictionary containing only the parameters that are valid and mapped for the specified model type.",
+      "returns": "A dictionary containing parameters that are valid and mapped for the specified model type.",
       "raises": [
-        "ValueError when an unsupported model_type is provided."
+        "ValueError when an unsupported `model_type` is provided."
       ],
-      "side_effects": "prints warnings to stdout when parameters are ignored",
+      "side_effects": "prints warnings to stdout if parameters are unknown or unsupported for the given model type.",
       "calls": [],
       "docstring_drift": ""
     }

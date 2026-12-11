@@ -1,0 +1,20 @@
+@[status.auto_reply_message]
+{GREY}  › {auto_reply}  (oneshot_auto_reply){RESET}
+
+@[status.prompt_continuation_message]
+{GREY}  reply to continue, Ctrl+C to finish{RESET}
+
+@[error.permission_denied_no_tty]
+{RED}denied: no terminal to ask for permission{RESET}
+
+@[status.prompt_preview_truncated]
+… (+{MAX_PROMPT_LINES} lines)
+
+@[status.full_access_warning]
+{RED}  full access: tools run without asking for permission{RESET}
+
+@[status.resume_hint_approve]
+{GREY}  approve and continue: {resume}{RESET}
+
+@[status.resume_hint_continue]
+{GREY}  continue: {resume} --msg "..."{RESET}

@@ -1,63 +1,60 @@
 # HuggingFaceModel (`src/ai/core/llms/huggingface_model.py`)
 
-This file implements the `HuggingFaceModel` class, which serves as an LLM interface by loading, managing, and running inference on models from the Hugging Face Hub, supporting quantization and streaming.
+This file implements the `HuggingFaceModel` class, which integrates Hugging Face models for LLM functionality, managing loading, quantization (AWQ & BNB), and streaming responses.
 
 ## Look here to
 - How to load a model from Hugging Face Hub, including handling gated or missing repositories?
 - Where to configure or check the availability of TurboQuant for KV Cache compression?
-- How to modify the generation parameters (e.g., `max_new_tokens`, `temperature`) when calling `chat`?
+- How to modify the generation parameters (e.g., temperature, max_new_tokens) for streaming vs. synchronous calls?
+- What are the specific error conditions that cause `HuggingFaceModel` initialization to fail?
 - How to intercept tool calls detected during token streaming?
-- What happens when the model fails to load during initialization?
 
 ## Not here
 - The definition of the base LLM contract: see [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
-- The specific implementation of model loading helpers: see [ai/core/llms/huggingface_model.py](/ai/core/llms/huggingface_model.py) (via mixins).
-- The definition of the `ModelParams` structure: see [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
-- The logic for tool parsing from raw text: see [ai/tools/tool_registry.md](/ai/tools/tool_registry.md).
+- The mechanism for handling API retries: see [ai/core/llms/api_retry.md](/ai/core/llms/api_retry.md).
+- The definition of system prompts and message structures: see [ai/core/events.md](/ai/core/events.md).
+- The logic for parsing manual tool tags from synchronous output: see [ai/tools/tool_registry.md](/ai/tools/tool_registry.md).
 
 ## How it works
-### Model Initialization Flow
-1. The `HuggingFaceModel.__init__` method is called with `model_name` and configuration.
-2. Environment variables are set globally for `bitsandbytes` and `transformers`.
-3. The code checks for `turboquant` availability if `use_turboquant` is true.
-4. It attempts to call `self._load_llm_params()`.
-5. If `GatedRepoError`, `RepositoryNotFoundError`, or `requests.exceptions.HTTPError` occurs, a `RuntimeError` is raised immediately.
-6. If any other exception occurs during loading, a critical error is logged, and the exception is raised.
+### Initialization Flow
+1. `HuggingFaceModel.__init__` is called, setting up internal state, including checking for `turboquant` availability.
+2. `self._load_llm_params()` is called within a `try...except` block to load model parameters.
+3. If `GatedRepoError` or `RepositoryNotFoundError` occurs, a `RuntimeError` is raised immediately, setting `self.model` and `self.tokenizer` to `None`.
+4. If any other exception occurs during loading, a critical error is logged, and `self.model`/`self.tokenizer` are set to `None`.
 
 ### Streaming Generation Flow
-1. `chat` is called with `stream=True`.
-2. The `stop_generation_event` is cleared, and the `error_queue` is checked.
-3. Input messages are processed via `self.check_system_prompt`.
-4. Input tensors are moved to the correct device (`self.model.device` or "cuda").
-5. If `self.turboquant_available`, `TurboQuantCache` is injected into `generation_kwargs`.
-6. A `threading.Thread` is started to run `self._generate_in_thread` using `TextIteratorStreamer`.
-7. The main thread iterates over the `streamer`, calling `self.handle_sentinel` for each token.
-8. If a function call sentinel is detected, `self.trigger("tool_detected", ...)` is called, the event is set, and the function returns the action dict.
-9. Upon stream completion or interruption, the thread is joined, and `BaseModel.STREAMING_FINISHED_EVENT` is triggered.
+1. `HuggingFaceModel.chat` is called with `stream=True`.
+2. Input messages are processed via `self.check_system_prompt()`.
+3. Input data is prepared via `self._prepare_input()` and moved to the appropriate device (GPU/CPU).
+4. If `self.turboquant_available` is true, `TurboQuantCache` is injected into `generation_kwargs`.
+5. A `threading.Thread` is started to execute `self._generate_in_thread` using `TextIteratorStreamer`.
+6. The main thread iterates over the `streamer`, calling `self.handle_sentinel()` on each token.
+7. If a function call sentinel is detected, `self.trigger("tool_detected", ...)` is called, the event is yielded, and the stream returns.
+8. Upon stream completion or interruption, the thread is joined, and `BaseModel.STREAMING_FINISHED_EVENT` is triggered.
 
 ### Synchronous Generation Flow
-1. `chat` is called with `stream=False`.
-2. Input tensors are prepared and moved to the device.
-3. `self._generate_response` is called to get the full text response.
-4. `ToolRegistry.parse_manual_tags` attempts to extract a tool action from the text.
-5. The resulting action or raw text is yielded.
-6. If an error occurs during generation, an `LLMAPIError` is raised.
+1. `HuggingFaceModel.chat` is called with `stream=False`.
+2. Input data is prepared and moved to the device.
+3. `self._generate_response()` is called to get the full response text.
+4. `ToolRegistry.parse_manual_tags()` is used to check for tool actions in the text.
+5. The resulting action or text is yielded.
 
 ## Changing it
 ### Modifying Quantization Behavior
-1. Change the default value of `quantization_bits` in `__init__`.
-2. Update the logic within `__init__` to check for new quantization methods if needed.
-3. Ensure the `generation_kwargs` construction in `chat` correctly incorporates the new method if `self.quantization_method` is changed.
+1. Change the default `quantization_method` in `__init__` if you wish to default away from "bitsandbytes".
+2. Adjust the logic within `__init__` to change the default value of `self.quantization_bits`.
+3. If changing the default quantization method requires different loading logic, update the `try...except` block surrounding `self._load_llm_params()`.
 
-### Changing the Streaming Timeout/Join Behavior
-1. Modify the `timeout` value in `self._generation_thread.join(timeout=5.0)` within the `try...finally` block of `chat`.
-2. Adjust the logic inside the `finally` block if different cleanup actions are required after thread termination.
+### Altering Streaming Interception Logic
+1. Modify `self.handle_sentinel()` to change how sentinel tokens are processed.
+2. If you need to change the event triggered upon tool detection, update the call to `self.trigger("tool_detected", out["name"])`.
+3. Adjust the logic in the `try...except` block within the streaming path to change when `self.stop_generation_event.set()` is called.
 
 ## Contracts & pitfalls
-- Model loading failures (GatedRepoError, etc.) must raise a `RuntimeError` to signal failure upstream, not `SystemExit`.
-- The `chat` method relies on `self.stop_generation_event` being correctly managed to allow external interruption.
-- When streaming, the function relies on `self.handle_sentinel` correctly identifying function call structures to trigger tool detection.
-- The synchronous path relies on `ToolRegistry.parse_manual_tags` successfully parsing the response text.
+- Model loading failures (e.g., `GatedRepoError`, `RepositoryNotFoundError`) result in a `RuntimeError` being raised during `__init__`, which must be handled by the caller (ModelOrchestrator).
+- The `chat` method relies on `self.stop_generation_event` being correctly managed to ensure thread cleanup (`self._generation_thread.join(timeout=5.0)`).
+- If streaming is active, the `self.error_queue` must be checked before starting generation to ensure no prior errors are present.
+- The synchronous path relies on `ToolRegistry.parse_manual_tags` successfully extracting actions; if this fails, the raw text is returned.
 
 ## Configuration
 No configuration.

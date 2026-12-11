@@ -6,17 +6,18 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component manages the state and display logic for rendering LLM thinking indicators, specifically handling `<think>...</think>` tags within a token stream. It processes incoming tokens, manages state transitions (start/end), and updates the display based on a configurable mode (dots, spinner, progressbar). It relies on an external logger and output function to provide real-time feedback during streaming."
+    "semantic_summary": "This component, ThinkingAnimationHandler, is responsible for managing the display state and animation of LLM streaming output when it encounters specific '<think>...</think>' tags. It processes token streams, tracks whether thinking is active, and renders different visual indicators (dots, spinner, progressbar) based on configuration. It interacts with a logging manager to record thinking events and uses external functions for output.",
+    "semantic_summary": "This component, ThinkingAnimationHandler, is responsible for managing the display state and animation of LLM streaming output when it encounters specific '<think>...</think>' tags. It processes token streams, tracks whether thinking is active, and renders different visual indicators (dots, spinner, progressbar) based on configuration. It interacts with a logging manager to record thinking events and uses external functions for output."
   },
   "graph_edges": [
     {
       "source": "/ai/extras/think_parser.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/extras/thinking_log_manager.json",
       "relation": "imports"
     },
     {
       "source": "/ai/extras/think_parser.py",
-      "target": "/ai/extras/thinking_log_manager.json",
+      "target": "/ai/functions.json",
       "relation": "imports"
     }
   ],

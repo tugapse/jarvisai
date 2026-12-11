@@ -1,0 +1,245 @@
+{
+  "source_path": "/ai/services/remote_server.py",
+  "symbols": [
+    {
+      "id": "ai/services/remote_server.py#RemoteServerError",
+      "label": "Class",
+      "name": "RemoteServerError",
+      "parent": "",
+      "signature": "class RemoteServerError(Exception):",
+      "description": "Exception raised when the remote server refuses a request or cannot answer it. It is intended to convey user-facing error messages.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#normalize_url",
+      "label": "Function",
+      "name": "normalize_url",
+      "parent": "",
+      "signature": "def normalize_url(address: str) -> str:",
+      "description": "Converts various input formats for a server address (e.g., \"server-x:9999\", \"server-x\") into a standardized URL format like \"http://server-x:9999\". It raises RemoteServerError if the input address is empty.",
+      "params": {
+        "address": "The server address string to normalize"
+      },
+      "returns": "The standardized URL string",
+      "raises": [
+        "RemoteServerError when the input address is empty"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#default_token_path",
+      "label": "Function",
+      "name": "default_token_path",
+      "parent": "",
+      "signature": "def default_token_path() -> str:",
+      "description": "Determines the default file path where remote server tokens are stored. It constructs this path using the user's directory obtained from DirectoryManager.",
+      "params": {},
+      "returns": "The default file path string for token storage",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.services.directory_manager.DirectoryManager.get_user_directory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#TokenStore",
+      "label": "Class",
+      "name": "TokenStore",
+      "parent": "",
+      "signature": "class TokenStore:",
+      "description": "Manages the storage and retrieval of authentication tokens for various remote servers, keyed by their URL. It ensures tokens are stored securely in a file readable only by the user.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Reads and writes to the token file on initialization or method calls",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#TokenStore.__init__",
+      "label": "Constructor",
+      "name": "TokenStore.__init__",
+      "parent": "TokenStore",
+      "signature": "def __init__(self, path: Optional[str] = None):",
+      "description": "Initializes the TokenStore, setting the storage path either to a provided path or to the default path determined by default_token_path().",
+      "params": {
+        "path": "Optional path to the token file"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#TokenStore._load",
+      "label": "Method",
+      "name": "TokenStore._load",
+      "parent": "TokenStore",
+      "signature": "def _load(self) -> Dict[str, str]:",
+      "description": "Loads the token dictionary from the configured token file. It returns an empty dictionary if the file is not found or if the content is not valid JSON.",
+      "params": {},
+      "returns": "A dictionary mapping URLs to tokens",
+      "raises": [],
+      "side_effects": "Reads the token file from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#TokenStore.get",
+      "label": "Method",
+      "name": "TokenStore.get",
+      "parent": "TokenStore",
+      "signature": "def get(self, url: str) -> Optional[str]:",
+      "description": "Retrieves the stored token associated with a specific server URL by loading the entire token store.",
+      "params": {
+        "url": "The URL of the server whose token is requested"
+      },
+      "returns": "The token string, or None if no token is found for that URL",
+      "raises": [],
+      "side_effects": "Reads the token file from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#TokenStore.set",
+      "label": "Method",
+      "name": "TokenStore.set",
+      "parent": "TokenStore",
+      "signature": "def set(self, url: str, token: Optional[str]) -> None:",
+      "description": "Sets or removes a token for a given URL in the store. If a token is provided, it is added or updated; otherwise, it is removed. It ensures the directory structure exists and writes the data atomically using os.replace.",
+      "params": {
+        "url": "The URL of the server",
+        "token": "The token string to store, or None to remove the token"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Writes to the token file on disk, creating directories if necessary",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer",
+      "label": "Class",
+      "name": "RemoteServer",
+      "parent": "",
+      "signature": "class RemoteServer:",
+      "description": "Represents a connection to a single remote JARVIS server. It handles authentication by using stored tokens and initiates the pairing process if no token is available.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer.__init__",
+      "label": "Constructor",
+      "name": "RemoteServer.__init__",
+      "parent": "RemoteServer",
+      "signature": "def __init__(self, address: str, tokens: Optional[TokenStore] = None, ask: Callable[[str], str] = input, request: Optional[Callable[..., Any]] = None, device_name: Optional[str] = None):",
+      "description": "Initializes the RemoteServer instance. It normalizes the provided address into a full URL, sets up the token store (using a default one if none is provided), and configures the request mechanism, defaulting to httpx.request if no custom request function is supplied.",
+      "params": {
+        "address": "The address string of the remote server",
+        "tokens": "An optional TokenStore instance to use for token management",
+        "ask": "A callable function used to prompt the user for input during pairing (defaults to built-in input)",
+        "request": "An optional custom request function to use instead of the default httpx.request",
+        "device_name": "An optional name identifying this client instance"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer._send",
+      "label": "Method",
+      "name": "RemoteServer._send",
+      "parent": "RemoteServer",
+      "signature": "def _send(self, method: str, path: str, token: Optional[str], timeout: float, **kwargs):",
+      "description": "Executes an HTTP request to the remote server using the configured request function. It automatically adds an Authorization header if a token is provided; otherwise, it uses a default header. It raises RemoteServerError if the request fails to receive a response.",
+      "params": {
+        "method": "The HTTP method (e.g., 'GET', 'POST')",
+        "path": "The API path relative to the server URL",
+        "token": "The authentication token to include in the request header, or None",
+        "timeout": "The request timeout in seconds",
+        "kwargs": "Additional keyword arguments passed to the underlying request function"
+      },
+      "returns": "The response object returned by the underlying request function",
+      "raises": [
+        "RemoteServerError if the request raises an exception"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer._detail",
+      "label": "Method",
+      "name": "RemoteServer._detail",
+      "parent": "RemoteServer",
+      "signature": "def _detail(response) -> str:",
+      "description": "Extracts a detailed error message from a server response. It first attempts to parse a 'detail' field from the JSON body; if that fails, it falls back to the response text or the HTTP status code.",
+      "params": {
+        "response": "The response object from the server"
+      },
+      "returns": "A string containing the detailed error message",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer.call",
+      "label": "Method",
+      "name": "RemoteServer.call",
+      "parent": "RemoteServer",
+      "signature": "def call(self, method: str, path: str, timeout: float = 120.0, **kwargs) -> Any:",
+      "description": "Performs a protected request to the remote server. It first attempts the request with the stored token. If the response is 401 Unauthorized, it invalidates the existing token and attempts to initiate pairing, then resends the request with the new token. If the final status code is 400 or higher, it raises a RemoteServerError.",
+      "params": {
+        "method": "The HTTP method to use",
+        "path": "The API path to call on the server",
+        "timeout": "The request timeout in seconds (default 120.0)",
+        "kwargs": "Additional keyword arguments for the request"
+      },
+      "returns": "The JSON response body if the request is successful",
+      "raises": [
+        "RemoteServerError if the final status code is 400 or greater"
+      ],
+      "side_effects": "May mutate the internal token state by invalidating and re-pairing the token",
+      "calls": [
+        "RemoteServer._send",
+        "RemoteServer.pair"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/services/remote_server.py#RemoteServer.pair",
+      "label": "Method",
+      "name": "RemoteServer.pair",
+      "parent": "RemoteServer",
+      "signature": "def pair(self) -> str:",
+      "description": "Initiates the pairing process with the remote server. It first sends a POST request to start pairing to obtain a pairing ID. It then enters a loop, prompting the user for a 6-digit code via self.ask(). It repeatedly attempts to finish the pairing until a 200 response is received, storing the resulting token upon success. If the loop exceeds 5 attempts or any other error occurs, it raises a RemoteServerError.",
+      "params": {},
+      "returns": "The newly acquired authentication token string",
+      "raises": [
+        "RemoteServerError if pairing is refused by the server or if too many incorrect codes are provided"
+      ],
+      "side_effects": "Mutates the internal token state by storing the new token via self.tokens.set()",
+      "calls": [
+        "RemoteServer._send",
+        "self.ask"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 from typing import Any, Optional
 import ai.functions as func
 from ai.tools.category import ToolCategory
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.base_module.{key}", **kwargs)
+
 
 class ModuleTools:
     """
@@ -70,7 +76,7 @@ class BaseModule:
         :return: The active instance of the module's engine.
         """
         if not self._is_initialized:
-            func.error(f"Attempted to access '{self.module_name}' before initialization.", level="ERROR")
+            func.error(_t("error.module_not_initialized", module_name=self.module_name), level="ERROR")
         return self._instance
 
     @property

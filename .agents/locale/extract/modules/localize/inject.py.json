@@ -1,0 +1,39 @@
+{
+ "file": "modules/localize/inject.py",
+ "namespace": "modules.localize.inject",
+ "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
+ "strings": [
+  {
+   "key": "error.edit_missing_old_new",
+   "text": "edit without old/new",
+   "source": "\"edit without old/new\""
+  },
+  {
+   "key": "warn.edit_old_count_mismatch",
+   "text": "'old' found {count} times: {old!r}",
+   "source": "f\"'old' found {count} times: {old[:60]!r}\"",
+   "placeholders": {
+    "count": "count",
+    "old": "old[:60]"
+   }
+  },
+  {
+   "key": "error.code_syntax_error",
+   "text": "does not compile: {msg} (line {lineno})",
+   "source": "f\"does not compile: {e.msg} (line {e.lineno})\"",
+   "placeholders": {
+    "msg": "e.msg",
+    "lineno": "e.lineno"
+   }
+  },
+  {
+   "key": "error.unknown_keys_in_code",
+   "text": "uses keys that are not in the catalog: {unknown}",
+   "source": "f\"uses keys that are not in the catalog: {', '.join(unknown[:5])}\"",
+   "placeholders": {
+    "unknown": "', '.join(unknown[:5])"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -1,0 +1,32 @@
+@[error.no_server_given]
+Nenhum servidor fornecido (ex: server-x:9999).
+
+@[error.server_not_answering]
+{url} não está a responder: {e}
+
+@[warn.token_expired]
+{url} já não aceita esta máquina ({response}). Emparelhar novamente.
+
+@[error.pairing_refused]
+{url}: emparelhamento recusado: {started}
+
+@[status.pairing_started]
+Emparelhamento de '{device_name}' com {url}. O servidor imprimiu um código de 6 dígitos no seu terminal (como serviço: 'ai service logs' nessa máquina).
+
+@[question.code_prompt]
+Código:
+
+@[error.pairing_requires_input]
+O emparelhamento necessita do código digitado num terminal.
+
+@[status.pairing_successful]
+Emparelhado com {url}.
+
+@[error.pairing_failed]
+{url}: emparelhamento falhou: {finished}
+
+@[warn.wrong_code]
+Código incorreto, tente novamente.
+
+@[error.pairing_failed_max_attempts]
+Emparelhamento falhou: demasiados códigos incorretos.

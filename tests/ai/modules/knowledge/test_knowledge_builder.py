@@ -281,6 +281,49 @@ class TestBuilder:
         report = b.run(files=["src/app/util.py"])
         assert "too large" in report["failed"][0]["error"]
 
+    def test_outputs_of_moved_sources_are_removed(self, project, tmp_path):
+        llm = FakeLLM()
+        KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm).run()
+        out = tmp_path / "out"
+        assert (out / "docs" / "app" / "util.md").is_file()
+        # app/util.py moves to app/tools/util.py
+        (project / "src" / "app" / "tools").mkdir()
+        (project / "src" / "app" / "util.py").rename(project / "src" / "app" / "tools" / "util.py")
+
+        b = KnowledgeBuilder(make_config(project, tmp_path), llm_call=llm)
+        preview = b.preview()
+        assert {(o["kind"], o["file"]) for o in preview["orphans"]} == \
+            {("docs", "app/util.md"), ("knowledge", "app/util.json"), ("symbols", "app/util.json")}
+        report = b.run()
+        assert report["done"] == ["app/tools/util.py"]
+        assert len(report["pruned"]) == 3
+        for kind, ext in (("docs", ".md"), ("knowledge", ".json"), ("symbols", ".json")):
+            assert not (out / kind / "app" / f"util{ext}").exists()
+            assert (out / kind / "app" / "tools" / f"util{ext}").is_file()
+            assert (out / kind / "app" / f"main{ext}").is_file()
+            state = json.loads((out / kind / ".state.json").read_text())["files"]
+            assert "app/util.py" not in state and "app/tools/util.py" in state
+
+    def test_prune_removes_empty_folders_and_keeps_other_extensions(self, project, tmp_path):
+        b = KnowledgeBuilder(make_config(project, tmp_path), llm_call=FakeLLM())
+        b.run()
+        out = tmp_path / "out"
+        # an output of a source with an extension outside this build still has its source
+        (out / "docs" / "app" / "notes.md").write_text("kept")
+        (project / "src" / "app" / "main.py").unlink()
+        (project / "src" / "app" / "util.py").unlink()
+        result = KnowledgeBuilder(make_config(project, tmp_path)).prune()
+        assert result["count"] == 6
+        assert (out / "docs" / "app" / "notes.md").is_file()
+        assert not (out / "knowledge" / "app").exists()
+
+    def test_prune_does_nothing_without_the_source_root(self, project, tmp_path):
+        KnowledgeBuilder(make_config(project, tmp_path), llm_call=FakeLLM()).run()
+        cfg = make_config(project, tmp_path)
+        cfg.source_root = str(project / "missing")
+        assert KnowledgeBuilder(cfg).prune()["count"] == 0
+        assert (tmp_path / "out" / "docs" / "app" / "main.md").is_file()
+
     def test_cancel(self, project, tmp_path):
         b = KnowledgeBuilder(make_config(project, tmp_path), llm_call=FakeLLM())
         b.cancel_event.set()
@@ -333,6 +376,18 @@ class TestServiceAndRegistry:
         assert service.export(str(project), export_dir="") == {}
         assert registry.get(str(project))["build"]["export"] == ""
         assert service.build(str(project), llm_call=FakeLLM())["export"] == {}
+
+    def test_service_prune_reloads_store_and_export(self, project, registry, tmp_path):
+        store = KnowledgeStore()
+        service = KnowledgeService(store=store, registry=registry, config={"KNOWLEDGE_OUTPUT_DIR": str(tmp_path / "kb"),
+                                                                       "KNOWLEDGE_EXTENSIONS": ["py"]})
+        service.build(str(project), llm_call=FakeLLM(), export_dir=".agents/knowledge")
+        assert store.get_component("app/util.py") is not None
+        (project / "src" / "app" / "util.py").unlink()
+        result = service.prune(str(project))
+        assert result["count"] == 3 and result["export"]["removed"] == 3
+        assert store.get_component("app/util.py") is None
+        assert not (project / ".agents" / "knowledge" / "docs" / "app" / "util.md").exists()
 
     def test_export_folder_is_never_scanned_as_source(self, project, tmp_path):
         cfg = make_config(project, tmp_path)

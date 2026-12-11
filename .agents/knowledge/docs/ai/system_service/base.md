@@ -1,42 +1,48 @@
-# ServiceBackend Interface (`ai/system_service/base.py`)
+# ServiceBackend Interface (`src/ai/system_service/base.py`)
 
-This file defines the abstract interface, `ServiceBackend`, that all platform-specific implementations must adhere to for managing the Brain Server lifecycle on different operating systems.
+This file defines the abstract interface, `ServiceBackend`, that all platform-specific implementations must adhere to for managing a background service.
 
 ## Look here to
-- Implement a new platform backend (e.g., for Windows or macOS) that conforms to the `ServiceBackend` contract.
-- Understand the required methods for checking the current state of a service using `status()`.
-- Determine how to execute arbitrary platform commands and handle failures using `run()`.
-- Find the contract for generating service definitions (like systemd unit files) via `render()`.
+- Implement a new platform backend (e.g., for a different OS) by inheriting from `ServiceBackend`.
+- Determine the required status information for a service using the `status()` method.
+- Find the contract for running arbitrary platform commands using `run()`.
+- Understand how the service definition is generated before installation using `render()`.
 
 ## Not here
-- The concrete implementation of the service definition structure: this is handled by the `Launch` object from [ai/system_service/launcher.md](/ai/system_service/launcher.md).
-- The specific logic for running commands: the default implementation uses `subprocess.run`, but this can be overridden via the `runner` argument in `__init__`.
-- The definition of the service status fields: these are encapsulated in the `ServiceStatus` dataclass.
+- The concrete implementation of the service definition files (unit files, task XML) is handled by the concrete backend implementation.
+- The definition of the `Launch` object used in `render` and `install` is in [ai/system_service/launcher.md](/ai/system_service/launcher.md).
+- The structure of the returned status is defined in the `ServiceStatus` dataclass.
 
 ## How it works
-### Service Execution Flow
-1. A concrete `ServiceBackend` instance is created, optionally accepting a custom `Runner` callable.
-2. The `run(command, check)` method executes the command using `self._runner`.
-3. If `check` is true and the command returns a non-zero exit code, a `ServiceError` is raised, capturing stderr/stdout.
-4. Abstract methods like `install()`, `start()`, `stop()`, and `status()` must be implemented by the concrete backend to fulfill the service management contract.
+### Running a Platform Command
+1. The `run` method accepts a `command` (Sequence[str]) and an optional `check` flag.
+2. It executes the command using `self._runner` (defaulting to `subprocess.run`).
+3. If `FileNotFoundError` occurs, it raises `ServiceError`.
+4. If `check` is true and `result.returncode` is non-zero, it raises `ServiceError` containing the command and error output.
+5. Otherwise, it returns the `subprocess.CompletedProcess` result.
 
-### Restart Flow
-1. The `restart()` method is called on the backend instance.
-2. It first calls `self.stop()`.
-3. It then calls `self.start()`.
+### Service Lifecycle Flow
+1. A concrete backend implements `available()` to state if it supports the current environment.
+2. If available, the backend implements `render(launch, boot)` to generate the service definition string.
+3. The backend implements `install(launch, boot)` to register the definition and return its location.
+4. The backend implements `start()` and `stop()` to control the running state.
+5. `restart()` is implemented as a convenience method calling `stop()` then `start()`.
+6. `enable()` turns on autostart and starts the service immediately.
+7. `disable()` turns off autostart and stops the service immediately.
+8. `status()` is called to return the current state encapsulated in a `ServiceStatus` object.
 
 ## Changing it
 ### Implementing a New Platform Backend
-1. Inherit from `ServiceBackend`.
-2. Define the static `kind` attribute to identify the backend (e.g., "systemd user service").
+1. Create a new class inheriting from `ServiceBackend`.
+2. Define the static `kind` attribute to identify the backend type.
 3. Implement all abstract methods: `available()`, `render()`, `install()`, `uninstall()`, `start()`, `stop()`, `enable()`, `disable()`, `status()`, and `logs()`.
-4. If custom command execution logic is needed, override `__init__` to pass a custom `Runner` callable to the parent constructor.
+4. If platform-specific command execution is needed, override `__init__` to provide a custom `Runner` callable instead of using the default `subprocess.run`.
 
 ## Contracts & pitfalls
-- The `ServiceBackend` must implement all abstract methods (`available`, `render`, `install`, `uninstall`, `start`, `stop`, `enable`, `disable`, `status`, `logs`).
-- `run()` raises `ServiceError` if `check=True` and the command fails; this must be handled by callers expecting service failures.
-- The `ServiceStatus` structure must accurately reflect the platform's state; the `state` field must use the platform's specific terminology.
-- `render()` must return the definition string without performing installation.
+- The `ServiceStatus.state` must use the platform's native terminology (e.g., "active", "failed") as defined by the backend implementation.
+- `run()` relies on `check=True` to raise `ServiceError` on non-zero exit codes; failure to check will return a non-zero result object.
+- `restart()` is a synchronous sequence: `stop()` must complete before `start()` is called.
+- `ServiceStatus.details` is a list of `(str, str)` tuples, which must be populated correctly by the backend when reporting state.
 
 ## Configuration
 No configuration.

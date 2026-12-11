@@ -1,0 +1,241 @@
+{
+  "source_path": "/ai/cli/image.py",
+  "symbols": [
+    {
+      "id": "/ai/cli/image.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"image\"",
+      "description": "The command name used for image generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"Generate images with the Brain Server's image models\"",
+      "description": "A brief description of the image generation command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"Sends the prompt to a JARVIS server: the one running on this machine (a relay forwards\\nto its Brain Server), or the one given with --server. The image model takes the GPU from the\\nchat model while it works; the next chat request swaps them back.\\n\\n  ai image \\\"a red fox in the snow\\\"                    image-<time>.png in this folder\\n  ai image \\\"a red fox\\\" -o fox.png --size 768x1024 --seed 42\\n  ai image \\\"a red fox\\\" --model images/flux2-klein-4b -n 2\\n  ai image \\\"a red fox\\\" --server http://server-x:9999\\n  ai image --list                                     the image models\\n\"\"\"",
+      "description": "Provides detailed usage examples and context for the image generation command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"image_command\": False, \"image_prompt\": None, \"image_output\": None, \"image_model\": None, \"image_size\": None, \"image_steps\": None, \"image_cfg\": None, \"image_seed\": None, \"image_negative\": None, \"image_count\": None, \"image_list\": False, \"image_server\": None}",
+      "description": "A dictionary holding default values for the command-line arguments.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {}",
+      "description": "A dictionary intended for storing legacy configuration or data.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#GENERATE_TIMEOUT",
+      "label": "Constant",
+      "name": "GENERATE_TIMEOUT",
+      "parent": "",
+      "signature": "GENERATE_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the model",
+      "description": "Defines the maximum time, in seconds, allowed for the image generation process, which includes model loading.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the image command with the provided argument parser, setting up all expected CLI arguments for image generation or listing models.",
+      "params": {
+        "subparsers": "The argument parser object for subparsers.",
+        "parent": "The parent object for the command."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "A placeholder function intended to add legacy command definitions to the parser.",
+      "params": {
+        "parser": "The argument parser object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#server_endpoint",
+      "label": "Function",
+      "name": "server_endpoint",
+      "parent": "",
+      "signature": "def server_endpoint(target: Optional[str]) -> str:",
+      "description": "Resolves the target server URL. If a URL is provided in `target` and contains '://', it is returned directly; otherwise, it attempts to find and return the endpoint of a local server.",
+      "params": {
+        "target": "The target server identifier, which can be a URL or a name."
+      },
+      "returns": "The resolved server endpoint URL string.",
+      "raises": [
+        "ServerControlError when local server discovery fails or the target is invalid."
+      ],
+      "side_effects": "Interacts with LocalServerFinder and pick_server to determine the active server endpoint.",
+      "calls": [
+        "ai.services.local_server.LocalServerFinder.servers",
+        "ai.services.server_control.pick_server"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#output_paths",
+      "label": "Function",
+      "name": "output_paths",
+      "parent": "",
+      "signature": "def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:",
+      "description": "Generates a list of file paths for the generated images. If no output path is specified, it defaults to a timestamped name. If only one image is requested, it returns a single path; otherwise, it appends sequential numbers to the base name.",
+      "params": {
+        "output": "The base filename for the output PNG.",
+        "count": "The total number of images generated.",
+        "stamp": "A timestamp string used in the default filename."
+      },
+      "returns": "A list of strings, where each string is a unique path for an output image.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "os.path.splitext"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#build_request",
+      "label": "Function",
+      "name": "build_request",
+      "parent": "",
+      "signature": "def build_request(args) -> dict:",
+      "description": "Constructs the request body dictionary to be sent to the image generation server. It maps relevant CLI arguments to the server's expected format and filters out any arguments that were not provided (i.e., are None).",
+      "params": {
+        "args": "The object containing parsed command-line arguments."
+      },
+      "returns": "A dictionary representing the request body.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#_call",
+      "label": "Function",
+      "name": "_call",
+      "parent": "",
+      "signature": "def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 30.0):",
+      "description": "Executes an HTTP request to a specified URL using the provided method and optional JSON body. It handles network errors and checks the HTTP status code; if the status is 404 and no JSON detail is present, it assumes the server lacks image generation capability.",
+      "params": {
+        "method": "The HTTP method to use (e.g., 'GET', 'POST').",
+        "url": "The full URL of the target server endpoint.",
+        "body": "Optional dictionary payload to send with the request.",
+        "timeout": "The request timeout in seconds, defaulting to 30.0."
+      },
+      "returns": "The JSON response body parsed from the server.",
+      "raises": [
+        "ServerControlError if the HTTP request fails (e.g., connection error) or if the status code is 400 or higher."
+      ],
+      "side_effects": "Performs network I/O by making an HTTP request.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#image_command",
+      "label": "Function",
+      "name": "image_command",
+      "parent": "",
+      "signature": "def image_command(prog, args, directory_manager) -> None:",
+      "description": "Executes the primary image command logic. If `args.image_list` is true, it queries the server for available models and prints them. If a prompt is provided, it builds and sends a POST request to generate images, handles potential timeouts, and saves the resulting base64-encoded PNG data to disk.",
+      "params": {
+        "prog": "The program name.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "A manager object for directory operations."
+      },
+      "returns": "None.",
+      "raises": [
+        "ServerControlError if communication with the server fails during listing or generation."
+      ],
+      "side_effects": "Writes image files to the filesystem, prints status and results to standard output, and exits the process.",
+      "calls": [
+        "server_endpoint",
+        "_call",
+        "output_paths",
+        "build_request",
+        "ai.functions.out",
+        "ai.functions.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/image.py#MAINTENANCE",
+      "label": "Constant",
+      "name": "MAINTENANCE",
+      "parent": "",
+      "signature": "MAINTENANCE = (image_command,)",
+      "description": "A tuple listing functions that require maintenance or review.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

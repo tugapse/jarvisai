@@ -1,0 +1,2 @@
+@[error.model_not_found_offline]
+O modelo '{model_id}' não está no cache local do Hugging Face e o modo offline está ativado ({OFFLINE_ENV_VARS}). Procurado: {searched}

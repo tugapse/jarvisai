@@ -1,0 +1,77 @@
+@[status.hint]
+esc/ctrl+c interrompe · enter enfileira uma mensagem
+
+@[status.loading_model]
+a carregar {_loading_model}, aguarde um momento…
+
+@[status.consolidating_memory]
+a consolidar memória, aguarde um momento…
+
+@[error.unknown_command]
+{RED}Comando desconhecido {name}. Tente /help.{RESET}
+
+@[warn.agent_busy]
+{name} indisponível enquanto o agente está a trabalhar (esc para interromper)
+
+@[status.from_web_ui]
+{GREY}  ↳ a partir da interface web{RESET}
+
+@[error.orchestrator_error]
+{RED}✗ Erro do orquestrador: {e}{RESET}
+
+@[status.shared_with_web_ui]
+{GREY}  partilhado com a interface web em {endpoint} (modo agente){RESET}
+
+@[status.terminal_busy_message]
+O terminal está {why}; envie novamente daqui a pouco.
+
+@[error.no_model_config]
+{RED}Nenhuma configuração de modelo '{name}'. Ver: lista de modelos de IA{RESET}
+
+@[status.loading_model_prompt]
+a carregar {name}…
+
+@[error.model_load_failed]
+{RED}Não foi possível carregar {name}: {error}{RESET}
+
+@[status.model_loaded]
+{GREEN}Modelo: {name}{RESET} {GREY}({model}){RESET}
+
+@[status.compact_failed]
+{RED}Compactação falhou: {error}{RESET}
+
+@[status.context_nothing_saved]
+{GREY}contexto: nada guardado nesta sessão ainda{RESET}
+
+@[status.context_compacted]
+{GREEN}contexto compactado:{RESET} resultados da ferramenta {report} resumidos, {report1} entradas de histórico descartadas {report2}
+
+@[status.context_already_lean]
+{GREY}contexto: já enxuto{RESET}
+
+@[status.memory_disabled]
+{GREY}memória: memória de longo prazo está desativada{RESET}
+
+@[status.memory_reflection_failed]
+{RED}memória: reflexão falhou: {report}{RESET}
+
+@[status.memory_consolidated]
+{GREEN}memória consolidada:{RESET} {report} perspetiva(s) guardada(s)
+
+@[status.memory_needs_consolidation]
+{GREY}memória: nada para consolidar ainda (requer pelo menos 5 memórias recentes){RESET}
+
+@[status.memory_cleaned_up]
+{GREEN}memória limpa:{RESET} {report} grupo(s) de memórias semelhantes fundido(s), {report1} desatualizado(s)
+
+@[status.full_access_warning]
+{RED}  acesso total: ferramentas executadas sem pedir permissão{RESET}
+
+@[status.session_saved_resume]
+{GREY}Sessão {session_id} guardada. Retomar com: ai agent --session-id {session_id}{RESET}
+
+@[status.waiting_for_interruption]
+aguarde que a solicitação interrompida pare…
+
+@[status.waiting_for_compact]
+aguarde que a solicitação interrompida pare; tente novamente daqui a um momento

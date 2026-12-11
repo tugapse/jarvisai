@@ -3,30 +3,30 @@
     "name": "response_format",
     "source_path": "/ai/agents/response_format.py",
     "doc_path": "/ai/agents/response_format.json",
-    "type": "utility"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "Resolves agent output format choices ('xml' versus 'plain') by evaluating agent configuration, pipeline configuration, and global ProgramConfig settings in hierarchical priority order. Maps formats to rule file names and parsing failure reminder text for language model outputs. Serves as a factory that lazily instantiates corresponding response parsers (PlainAgentParser or ResponseParser) and provides utility checks to detect XML schema declarations in system prompts."
+    "semantic_summary": "This module governs the selection and instantiation of agent response formats, supporting 'xml' and 'plain' outputs. It resolves the required format by checking agent-specific, pipeline-specific, and global configuration settings in strict precedence. It provides factory methods to return the appropriate parser instance based on the resolved format."
   },
   "graph_edges": [
     {
       "source": "/ai/agents/response_format.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/agents/response_parser.py",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/response_format.py",
-      "target": "/ai/config.json",
+      "target": "/ai/agents/xml_response_parser.py",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/response_format.py",
-      "target": "/ai/agents/response_parser.json",
+      "target": "/ai/functions.py",
       "relation": "imports"
     },
     {
       "source": "/ai/agents/response_format.py",
-      "target": "/ai/agents/xml_response_parser.json",
+      "target": "/ai/config.py",
       "relation": "imports"
     }
   ],

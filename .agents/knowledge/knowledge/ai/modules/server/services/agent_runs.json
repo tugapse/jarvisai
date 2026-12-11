@@ -6,60 +6,76 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This service component manages the entire lifecycle of individual agent execution sessions driven by a web client interface. It handles session state, orchestrates the agent run loop, manages I/O via WebAgentIO, and enforces strict workspace boundaries using directory management utilities. It controls model usage, handles permission requests, and persists session data for later retrieval."
+    "semantic_summary": "This service manages the entire lifecycle of individual agent runs, handling session persistence, task execution, and state tracking for web-client driven agents. It orchestrates the process from starting a run to compacting a session, ensuring runs operate within isolated working directories. It interfaces with the BrainHub for model access and manages permission gating for tool usage via HTTP interaction."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/agents/agent_io.json",
+      "target": "/ai/modules/server/services/agent_runs.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/config.json",
+      "target": "/ai/modules/server/services/agent_runs.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/modules/server/services/agent_runs.py",
+      "target": "/ai/modules/server/relay_fallback.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/services/directory_manager.json",
+      "target": "/ai/agents/response_stream.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/agents/agent_io.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/agents/session_manager.json",
+      "target": "/ai/config.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/agents/tool_preview.json",
+      "target": "/ai/services/directory_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/modules/server/brain_hub.json",
+      "target": "/ai/agents/session_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/modules/server/exceptions.json",
+      "target": "/ai/agents/tool_preview.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/agent_runs.py",
-      "target": "/ai/tools/base.json",
+      "target": "/ai/modules/server/brain_hub.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/agent_runs.py",
+      "target": "/ai/modules/server/exceptions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/agent_runs.py",
+      "target": "/ai/tools/base.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [
-      "SERVER_AGENT_WORKDIR",
+      "SERVER_AGENT_MAX_RUNS",
       "SERVER_TOTP_ENABLED",
-      "SERVER_TOTP_TOOLS"
+      "SERVER_TOTP_TOOLS",
+      "SERVER_AGENT_WORKDIR"
     ],
     "external_dependencies": [],
     "has_side_effects": true

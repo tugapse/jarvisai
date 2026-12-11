@@ -1,0 +1,8 @@
+@[error.process_manager_save_error]
+ProcessManager - Save error, no ProcessManager instance was found!
+
+@[error.process_lock_not_active]
+Process lock is not active.
+
+@[error.process_already_running]
+Process {process_id} is already running.

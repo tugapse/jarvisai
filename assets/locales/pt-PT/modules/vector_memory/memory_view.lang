@@ -1,0 +1,23 @@
+@[label.last_used]
+último uso
+
+@[label.replaced_by]
+substituído por
+
+@[warn.stale_since]
+{YELLOW}alterado desde: {record}{RESET}
+
+@[status.no_groups]
+{GREY}Nenhum grupo de memórias semelhantes: nada para consolidar.{RESET}
+
+@[group.similar_memories]
+{BOLD}Memórias semelhantes{RESET} {GREY}({groups} grupo(s); a mais recente é a última; 'ai memory consolidate' ou /compact resolvem-nas){RESET}
+
+@[status.no_changes]
+{GREY}{report} grupo(s) verificados: tudo permanece.{RESET}
+
+@[status.dry_run]
+{YELLOW}Simulação: nada mudou. {report} de {report1} grupo(s) seriam alterados.{RESET}
+
+@[status.consolidated]
+{GREEN}{report} de {report1} grupo(s) consolidado:{RESET} {report2} novos, {report3} marcados como desatualizados (ai memory restore ID desfaz).

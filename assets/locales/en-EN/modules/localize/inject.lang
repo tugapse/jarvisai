@@ -1,0 +1,11 @@
+@[error.edit_missing_old_new]
+edit without old/new
+
+@[warn.edit_old_count_mismatch]
+'old' found {count} times: {old!r}
+
+@[error.code_syntax_error]
+does not compile: {msg} (line {lineno})
+
+@[error.unknown_keys_in_code]
+uses keys that are not in the catalog: {unknown}

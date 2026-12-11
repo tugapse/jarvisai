@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the AgentIO interface specifically for the interactive chat UI, acting as a thread bridge between the worker thread and the asynchronous UI loop. It manages state transitions based on incoming AgentEvents, handles permission requests by blocking the worker thread on an asyncio Future, and ensures UI updates via invalidation calls. Its primary role is mediating synchronous/asynchronous communication and rendering state changes for the chat interface."
+    "semantic_summary": "This component implements the AgentIO interface specifically for the interactive chat UI, acting as a critical thread bridge between the worker thread and the asynchronous UI loop. It manages state synchronization by processing AgentEvents (STATUS, LLM_REQUEST, MESSAGE, etc.) and updating the shared LiveState. It handles blocking operations, such as requesting user permissions, by safely executing coroutines on the UI event loop and awaiting the result in the worker thread."
   },
   "graph_edges": [
     {

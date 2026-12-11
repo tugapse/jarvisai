@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This module encapsulates the entire lifecycle management for the JARVIS Brain Server, acting as the primary interface for server operations. It initializes the FastAPI application, manages the BrainHub instance, and handles the startup and graceful shutdown of the Uvicorn server within a dedicated thread. Its core responsibility is to provide a stable, controllable API service layer for the system."
+    "semantic_summary": "This module encapsulates the entire lifecycle management for the JARVIS Brain Server, acting as the primary interface for starting, running, and gracefully stopping the FastAPI application and its underlying BrainHub. It handles initialization, thread management for Uvicorn, and token publishing for local CLI authentication. Its core responsibility is orchestrating the server's operational state, ensuring proper resource cleanup like model VRAM release upon shutdown."
   },
   "graph_edges": [
     {
@@ -31,6 +31,11 @@
     },
     {
       "source": "/ai/modules/server/server_module.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/server_module.py",
       "target": "/ai/services/history_manager.json",
       "relation": "imports"
     },
@@ -41,7 +46,9 @@
     }
   ],
   "metadata": {
-    "environment_variables": [],
+    "environment_variables": [
+      "os.getpid()"
+    ],
     "external_dependencies": [
       "uvicorn",
       "fastapi"

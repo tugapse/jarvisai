@@ -2,12 +2,12 @@
   "source_path": "/ai/cli/agent.py",
   "symbols": [
     {
-      "id": "/ai/cli/agent.py#NAME",
-      "label": "Variable",
+      "id": "ai/cli/agent.py#NAME",
+      "label": "Constant",
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"agent\"",
-      "description": "Stores the command name used in the CLI structure, which is \"agent\".",
+      "description": "Defines the name used for the agent command-line interface.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#HELP",
-      "label": "Variable",
+      "id": "ai/cli/agent.py#HELP",
+      "label": "Constant",
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"Work with the agents: chat, one-shot task or resume a session\"",
-      "description": "Provides a brief description of the agent command, indicating its purpose is to work with agents via chat, one-shot tasks, or session resumption.",
+      "description": "Provides a brief description of the agent command's functionality.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#DESCRIPTION",
-      "label": "Variable",
+      "id": "ai/cli/agent.py#DESCRIPTION",
+      "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
-      "signature": "DESCRIPTION = \"\"\"Run the agent pipeline in this folder.\\n\\n  ai agent                         interactive agent chat\\n  ai agent -m \"Find the TODOs\"     one turn, then exit\\n  ai agent -t release/start        a task as the first message\\n  ai agent --resume [ID]           continue a saved session of this folder\\n  ai agent --pipeline small        another pipeline\\n\"\"\"",
-      "description": "Details the various modes of operation for the agent pipeline, including interactive chat, one-shot tasks, and session resumption, listing specific command usages.",
+      "signature": "DESCRIPTION = \"\"\"Run the agent pipeline in this folder.\\n\\n  ai agent                         interactive agent chat\\n  ai agent -m \\\"Find the TODOs\\\"     one turn, then exit\\n  ai agent -t release/start        a task as the first message\\n  ai agent --resume [ID]           continue a saved session of this folder\\n  ai agent --pipeline small        another pipeline\\n\"\"\"",
+      "description": "Details the various ways the agent pipeline can be run, including interactive chat, one-shot tasks, and session resumption.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#DEFAULTS",
-      "label": "Variable",
+      "id": "ai/cli/agent.py#DEFAULTS",
+      "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
       "signature": "DEFAULTS = {\"agent\": False, \"resume\": None, \"pipeline\": None, \"session_id\": None, \"knowledge\": None}",
-      "description": "Defines the initial state parameters for an agent run, setting default values for agent activation, session resumption status, pipeline selection, session ID, and knowledge base.",
+      "description": "Sets the default values for agent execution parameters.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#LEGACY",
-      "label": "Variable",
+      "id": "ai/cli/agent.py#LEGACY",
+      "label": "Constant",
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {\"--agent\": \"ai agent\", \"--resume\": \"ai agent --resume\", \"-r\": \"ai agent --resume\", \"--pipeline\": \"ai agent --pipeline\", \"-ppl\": \"ai agent --pipeline\", \"--session-id\": \"ai agent --session-id\", \"--knowledge\": \"ai agent --knowledge\", \"-kb\": \"ai agent --knowledge\"}",
-      "description": "Maps deprecated command-line flags to their current equivalent usage strings, facilitating backward compatibility in the CLI.",
+      "description": "Maps deprecated command-line flags to their current command structure equivalents.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,56 +72,56 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#_add_options",
+      "id": "ai/cli/agent.py#_add_options",
       "label": "Function",
       "name": "_add_options",
       "parent": "",
       "signature": "def _add_options(group, hidden: bool = False):",
-      "description": "Adds specific command-line arguments to a provided argument group. It conditionally wraps argument help text using SUPPRESS if the 'hidden' flag is set to True.",
+      "description": "Adds specific command-line arguments to a provided argument group. It conditionally suppresses help text based on the 'hidden' flag.",
       "params": {
-        "group": "The argument group to which options will be added",
-        "hidden": "A boolean indicating whether the options should be hidden from standard help output (default False)"
+        "group": "The argument group to which options are added",
+        "hidden": "If True, the options are registered but hidden from standard help output (default: False)"
       },
       "returns": "",
       "raises": [],
       "side_effects": "mutates the provided argument group by adding arguments",
       "calls": [
-        "SUPPRESS"
+        "ai.cli.base.SUPPRESS"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#register",
+      "id": "ai/cli/agent.py#register",
       "label": "Function",
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the main 'agent' command structure with the CLI parser. It creates the command using add_command, adds specific agent options to the command group, and sets a default value to trigger agent execution.",
+      "description": "Registers the main agent command structure with the command parser. It creates the command, adds agent-specific options, and sets the default execution flag.",
       "params": {
-        "subparsers": "The object containing subparsers for the CLI",
-        "parent": "The parent parser object for the command"
+        "subparsers": "The subparsers object used for command registration",
+        "parent": "The parent object for command inheritance"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the subparsers object by adding the 'agent' command",
+      "side_effects": "registers a new command structure into the subparsers object",
       "calls": [
-        "add_command"
+        "ai.cli.base.add_command"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/agent.py#add_legacy",
+      "id": "ai/cli/agent.py#add_legacy",
       "label": "Function",
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Attaches deprecated command-line flags to the provided parser. It then calls _add_options on the parser, but with hidden=True, to register these legacy options internally.",
+      "description": "Registers deprecated command-line flags onto the provided parser. It then calls _add_options with the hidden flag set to True to register these old flags.",
       "params": {
-        "parser": "The parser object to which legacy arguments will be added"
+        "parser": "The command parser object"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the provided parser by adding legacy arguments and options",
+      "side_effects": "mutates the provided parser by adding legacy arguments",
       "calls": [
         "_add_options"
       ],

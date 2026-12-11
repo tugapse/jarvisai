@@ -1,0 +1,5 @@
+@[error.command_not_found]
+'{command}' não foi encontrado: {e}
+
+@[error.command_failed]
+{command} falhou ({returncode}): {message}

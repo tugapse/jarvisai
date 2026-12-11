@@ -21,7 +21,7 @@
       "name": "OutputPrinter.__init__",
       "parent": "OutputPrinter",
       "signature": "def __init__(self, print_mode: str = \"token\", tokens_per_print: int = 5):",
-      "description": "Initializes the OutputPrinter with a specific printing mode and token limit. It sets up internal buffers and calculates the effective token limit.",
+      "description": "Initializes the OutputPrinter with a specific printing mode and token limit. It sets the print mode and ensures tokens_per_print is at least 1.",
       "params": {
         "print_mode": "The mode to use for printing ('token', 'line', 'every_x_tokens', 'line_or_x_tokens').",
         "tokens_per_print": "The number of tokens to buffer before printing in token-based modes."
@@ -38,15 +38,15 @@
       "name": "OutputPrinter.process_and_print",
       "parent": "OutputPrinter",
       "signature": "def process_and_print(self, token_to_display: str) -> None:",
-      "description": "Processes a single formatted token by first determining the output string based on the configured mode, and then prints it immediately if a string is returned.",
+      "description": "Processes a single formatted token by first calling process_token to determine if it should be printed immediately or buffered. If a string is returned by process_token, it prints it to stdout using func.out.",
       "params": {
         "token_to_display": "The string representation of the token to process."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "calls func.out to display the token to the console",
+      "side_effects": "writes to stdout via func.out",
       "calls": [
-        "func.out"
+        "OutputPrinter.process_token"
       ],
       "docstring_drift": ""
     },
@@ -56,11 +56,11 @@
       "name": "OutputPrinter.flush_buffers",
       "parent": "OutputPrinter",
       "signature": "def flush_buffers(self) -> None:",
-      "description": "Prints any remaining content held in the internal buffers at the end of the stream, based on the configured print mode. It then clears the relevant buffer.",
+      "description": "Prints any remaining content stored in the relevant buffer based on the configured print_mode when the stream ends.",
       "params": {},
       "returns": "None",
       "raises": [],
-      "side_effects": "calls func.out to display remaining buffered content",
+      "side_effects": "writes to stdout via func.out, mutates self.line_buffer or self.token_buffer",
       "calls": [
         "func.out"
       ],
@@ -72,14 +72,16 @@
       "name": "OutputPrinter.process_token",
       "parent": "OutputPrinter",
       "signature": "def process_token(self, token_to_display: str) -> str:",
-      "description": "Processes a single token according to the configured print mode. It returns the token immediately for 'token' mode, or a buffered string if a newline or token limit is reached in other modes, otherwise returns None.",
+      "description": "Processes a single token based on the print_mode. For 'token' mode, it returns the token immediately. For 'line' mode, it buffers until a newline is found, returning accumulated lines. For 'every_x_tokens' mode, it buffers until the token count threshold is met. For 'line_or_x_tokens', it prioritizes newline detection, then checks the token limit. If the mode is unrecognized, it logs a warning and returns the token directly.",
       "params": {
         "token_to_display": "The string representation of the token."
       },
       "returns": "The string ready to be printed, or None if nothing is ready to be printed yet.",
       "raises": [],
-      "side_effects": "",
-      "calls": [],
+      "side_effects": "mutates self.line_buffer, self.token_buffer, self.buffered_token_count, calls func.log on unknown mode",
+      "calls": [
+        "func.log"
+      ],
       "docstring_drift": ""
     },
     {
@@ -88,11 +90,11 @@
       "name": "OutputPrinter.flush",
       "parent": "OutputPrinter",
       "signature": "def flush(self) -> str | None:",
-      "description": "Returns any remaining content held in the internal buffers at the end of the stream. This method is intended for the caller to capture the final text.",
+      "description": "Returns any remaining content held in the relevant buffer at the end of the stream. This is specifically designed to allow external capture for the Voice Module.",
       "params": {},
       "returns": "The remaining buffered string, or None if buffers are empty.",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "mutates self.line_buffer, self.token_buffer, self.buffered_token_count",
       "calls": [],
       "docstring_drift": ""
     }

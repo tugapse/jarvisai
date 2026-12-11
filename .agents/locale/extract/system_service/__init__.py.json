@@ -1,0 +1,16 @@
+{
+ "file": "system_service/__init__.py",
+ "namespace": "system_service",
+ "sha": "90958b86c0a8475a486a0954f44039e23716364c8fe66d32c1df834942208460",
+ "strings": [
+  {
+   "key": "error.service_not_supported",
+   "text": "ai service isn't supported on {platform} (Linux and Windows only).",
+   "source": "f\"ai service isn't supported on {platform} (Linux and Windows only).\"",
+   "placeholders": {
+    "platform": "platform"
+   }
+  }
+ ],
+ "injected": true
+}

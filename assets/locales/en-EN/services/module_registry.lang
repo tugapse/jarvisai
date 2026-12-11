@@ -1,0 +1,11 @@
+@[error.tool_load_failed]
+ModuleRegistry: failed to load tool module '{name}': {e}
+
+@[error.vector_memory_import_failed]
+Failed to import VectorMemoryModule. Error: {e}
+
+@[error.knowledge_load_failed]
+Failed to load KnowledgeModule. Error: {e}
+
+@[error.module_unload_failed]
+ModuleRegistry: Error unloading '{name}': {e}

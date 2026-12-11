@@ -2,12 +2,12 @@
   "source_path": "/ai/extras/think_parser.py",
   "symbols": [
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler",
       "label": "Class",
       "name": "ThinkingAnimationHandler",
       "parent": "",
       "signature": "class ThinkingAnimationHandler:",
-      "description": "Service that manages the display state and logic for rendering LLM \"thinking\" tags during streamed output. It processes tokens to detect start/end tags and updates the display based on the configured mode.",
+      "description": "Service that manages the display, state tracking, and animation of LLM \"thinking\" tags received during streaming output. It controls how thinking indicators are shown (dots, spinner, progressbar) and handles the state transitions when tags are encountered.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.SPINNER_CHARS",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.SPINNER_CHARS",
       "label": "Constant",
       "name": "SPINNER_CHARS",
       "parent": "ThinkingAnimationHandler",
       "signature": "SPINNER_CHARS: list = [\"|\", \"/\", \"-\", \"\\\\\"]",
-      "description": "A list containing characters used to represent the spinner animation frames.",
+      "description": "A list containing characters used to cycle through during the spinner animation mode.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.PROGRESS_BAR_LENGTH",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.PROGRESS_BAR_LENGTH",
       "label": "Constant",
       "name": "PROGRESS_BAR_LENGTH",
       "parent": "ThinkingAnimationHandler",
       "signature": "PROGRESS_BAR_LENGTH: int = 5",
-      "description": "Defines the fixed length of the progress bar indicator.",
+      "description": "Defines the fixed length of the progress bar used when the animation mode is set to \"progressbar\".",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.THINKING_PREFIX",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.THINKING_PREFIX",
       "label": "Constant",
       "name": "THINKING_PREFIX",
       "parent": "ThinkingAnimationHandler",
       "signature": "THINKING_PREFIX: str = \"Thinking\"",
-      "description": "The prefix string displayed when thinking is active.",
+      "description": "The static prefix string displayed before the thinking indicator animation starts.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.MAX_UNTILL_THINK_DRAW",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.MAX_UNTILL_THINK_DRAW",
       "label": "Constant",
       "name": "MAX_UNTILL_THINK_DRAW",
       "parent": "ThinkingAnimationHandler",
       "signature": "MAX_UNTILL_THINK_DRAW: int = 3",
-      "description": "A threshold used to control when animation frames are drawn.",
+      "description": "A threshold used to determine when the animation frame should be drawn, controlling the frequency of updates.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,12 +72,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.THINK_START_PATTERN",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.THINK_START_PATTERN",
       "label": "Constant",
       "name": "THINK_START_PATTERN",
       "parent": "ThinkingAnimationHandler",
       "signature": "THINK_START_PATTERN = re.compile(r\"\\s*<think>\\s*\")",
-      "description": "A compiled regex pattern used to detect the start tag of a thinking sequence.",
+      "description": "A compiled regular expression used to detect the start tag of a thinking block, allowing for surrounding whitespace.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,12 +86,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.THINK_END_PATTERN",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.THINK_END_PATTERN",
       "label": "Constant",
       "name": "THINK_END_PATTERN",
       "parent": "ThinkingAnimationHandler",
       "signature": "THINK_END_PATTERN = re.compile(r\"\\s*</think>\\s*\")",
-      "description": "A compiled regex pattern used to detect the end tag of a thinking sequence.",
+      "description": "A compiled regular expression used to detect the end tag of a thinking block, allowing for surrounding whitespace.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -100,12 +100,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.CONTROL_CHARS_PATTERN",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.CONTROL_CHARS_PATTERN",
       "label": "Constant",
       "name": "CONTROL_CHARS_PATTERN",
       "parent": "ThinkingAnimationHandler",
       "signature": "CONTROL_CHARS_PATTERN = re.compile(r\"[\\x00-\\x09\\x0B-\\x1F\\x7F]\")",
-      "description": "A compiled regex pattern used to strip control characters from the token buffer.",
+      "description": "A compiled regular expression used to find and remove control characters from the accumulated token buffer.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -114,12 +114,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.PARTIAL_TAG_PATTERN",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.PARTIAL_TAG_PATTERN",
       "label": "Constant",
       "name": "PARTIAL_TAG_PATTERN",
       "parent": "ThinkingAnimationHandler",
       "signature": "PARTIAL_TAG_PATTERN = re.compile(r\"<th(?:in(?:k>)?|/th(?:ink>)?|i|n|k|/i|/n|/k)?\")",
-      "description": "A compiled regex pattern used to detect partial or incomplete thinking tags within the stream.",
+      "description": "A compiled regular expression designed to match incomplete or partial tag structures within the token stream.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -128,17 +128,17 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.__init__",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.__init__",
       "label": "Constructor",
       "name": "ThinkingAnimationHandler.__init__",
       "parent": "ThinkingAnimationHandler",
       "signature": "def __init__(self, enable_display: bool = True, mode: str = \"dots\", log_manager: ThinkingLogManager = None, show_animation: bool = False):",
-      "description": "Initializes the handler by setting display preferences, animation mode, and optionally linking a logging manager. It initializes internal state tracking variables.",
+      "description": "Initializes the handler by setting display preferences, animation mode, and logging dependencies. It sets internal state flags to track thinking activity and token accumulation.",
       "params": {
-        "enable_display": "If True, the handler processes and displays thinking tags (default True)",
-        "mode": "The display mode for thinking indicators (\"dots\", \"spinner\", or \"progressbar\") (default \"dots\")",
-        "log_manager": "An instance of ThinkingLogManager to log thinking events (default None)",
-        "show_animation": "If True, enables dynamic animation drawing (default False)"
+        "enable_display": "If True, the handler processes and displays thinking tags.",
+        "mode": "The display mode for thinking indicators (\"dots\", \"spinner\", or \"progressbar\").",
+        "log_manager": "An instance of ThinkingLogManager used to log thinking events.",
+        "show_animation": "If True, enables dynamic animation drawing."
       },
       "returns": "",
       "raises": [],
@@ -147,48 +147,47 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.process_token_and_thinking_state",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.process_token_and_thinking_state",
       "label": "Method",
       "name": "ThinkingAnimationHandler.process_token_and_thinking_state",
       "parent": "ThinkingAnimationHandler",
       "signature": "def process_token_and_thinking_state(self, raw_token_string: str) -> tuple[bool, str]:",
-      "description": "Processes an incoming raw token string by appending it to an internal buffer, stripping control characters, and checking for tag boundaries. It manages state transitions (start/end thinking) and determines the content to be returned for display.",
+      "description": "Processes an incoming raw token string by appending it to an internal buffer and cleaning control characters. It checks for start/end tags to transition the thinking state, draws animations if active, or returns the accumulated text.",
       "params": {
-        "raw_token_string": "The raw string token received from the LLM stream"
+        "raw_token_string": "The raw string token received from the LLM stream."
       },
-      "returns": "A tuple containing: True if thinking is currently active, and the content string to be displayed.",
+      "returns": "A tuple containing: True if thinking is currently active, and the content to be displayed (accumulated text or empty string).",
       "raises": [],
-      "side_effects": "Mutates the internal token accumulation buffer; calls print_think for animation updates.",
+      "side_effects": "Mutates the internal token accumulation buffer; calls print_think if animation is active.",
       "calls": [
         "ThinkingAnimationHandler.print_think",
-        "ThinkingLogManager.write_session_header",
-        "ThinkingLogManager.write_thinking_log"
+        "ThinkingAnimationHandler.get_max_thinking_indicator_length"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler._draw_animation_frame",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler._draw_animation_frame",
       "label": "Method",
       "name": "ThinkingAnimationHandler._draw_animation_frame",
       "parent": "ThinkingAnimationHandler",
       "signature": "def _draw_animation_frame(self):",
-      "description": "Draws the current animation frame based on the handler's configured mode. It uses ANSI escape codes to clear the line before printing the appropriate indicator (dots, spinner, or progress bar).",
+      "description": "Draws the current frame of the thinking animation based on the configured mode. It uses ANSI escape codes to clear the line before printing the appropriate indicator (dot, spinner character, or progress bar).",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Prints to standard output via func.out, potentially modifying global state (the display line).",
+      "side_effects": "Prints to the output stream via print_think.",
       "calls": [
-        "func.out"
+        "ThinkingAnimationHandler.print_think"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.get_max_thinking_indicator_length",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.get_max_thinking_indicator_length",
       "label": "Method",
       "name": "ThinkingAnimationHandler.get_max_thinking_indicator_length",
       "parent": "ThinkingAnimationHandler",
-      "signature": "def get_max_thinking_indicator_length(self) -> int:",
-      "description": "Calculates the maximum required length for the thinking indicator line. This length is used to ensure that the line is completely cleared when the thinking sequence ends.",
+      "signature": "def get_max_thinking_indicator_length(self):",
+      "description": "Calculates the maximum required length for the thinking indicator line, which is necessary for correctly clearing the line when the thinking state ends.",
       "params": {},
       "returns": "The maximum length of the indicator string.",
       "raises": [],
@@ -197,19 +196,19 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/extras/think_parser.py#ThinkingAnimationHandler.print_think",
+      "id": "ai/extras/think_parser.py#ThinkingAnimationHandler.print_think",
       "label": "Method",
       "name": "ThinkingAnimationHandler.print_think",
       "parent": "ThinkingAnimationHandler",
       "signature": "def print_think(self, message, **kargs):",
-      "description": "Prints the specified message using the configured output mechanism, respecting optional keyword arguments like 'end' and 'flush'. It delegates the actual printing to func.out if animation is enabled.",
+      "description": "Prints the specified thinking message using the configured output mechanism. It delegates the actual printing to ai.functions.out if animation is enabled.",
       "params": {
         "message": "The string content to print.",
-        "kargs": "Additional keyword arguments passed to the underlying output function."
+        "kargs": "Additional keyword arguments passed to the underlying output function (e.g., end, flush)."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Writes to standard output via func.out.",
+      "side_effects": "Calls ai.functions.out if self.show_animation is True.",
       "calls": [
         "func.out"
       ],

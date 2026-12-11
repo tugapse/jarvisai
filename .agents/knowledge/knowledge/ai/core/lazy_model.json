@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the LazyModel class, which acts as a proxy for a primary program model. It defers the actual instantiation and loading of the model until the first attribute access or assignment is attempted. Upon access, the internal loading function is executed; if it returns None, a RuntimeError is raised. Attribute writes are automatically forwarded to the underlying model instance."
+    "semantic_summary": "This component implements the LazyModel class, which acts as a proxy object designed to defer the actual instantiation and loading of a primary program model. Model loading is triggered only upon the first attribute access via __getattr__. It ensures that attribute assignments modify the underlying, loaded model instance by utilizing __setattr__. If the provided loading function returns None, a RuntimeError is raised, enforcing the contract that a valid model must be available upon access."
   },
   "graph_edges": [
     {

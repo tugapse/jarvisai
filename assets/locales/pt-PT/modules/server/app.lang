@@ -1,0 +1,20 @@
+@[help.app_title]
+JARVIS Neural Hub
+
+@[error.chat_service_not_configured]
+Serviço de chat não configurado.
+
+@[error.agent_run_in_progress]
+Execução do agente em progresso.
+
+@[error.model_in_use]
+Modelo em uso por uma geração de chat.
+
+@[error.shutdown_not_available]
+O desligamento não está disponível neste servidor.
+
+@[status.shutdown_requested]
+Desligamento solicitado via API por '{device}'.
+
+@[status.frontend_served]
+Frontend {frontend_info} ({frontend_info1}) servido a partir de {frontend_dir}

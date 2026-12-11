@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "remote_server.py",
+    "source_path": "/ai/services/remote_server.py",
+    "doc_path": "/ai/services/remote_server.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages all communication logic for interacting with external, protected JARVIS servers. It handles URL normalization, token-based authentication, and the necessary pairing workflow when a token is missing or invalidated. It encapsulates the state of tokens per server URL using a TokenStore, ensuring secure storage and automatic re-pairing upon 401 errors."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/remote_server.py",
+      "target": "/ai/services/directory_manager.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/remote_server.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "httpx",
+      "json",
+      "os",
+      "socket"
+    ],
+    "has_side_effects": true
+  }
+}

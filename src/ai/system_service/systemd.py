@@ -13,6 +13,12 @@ from typing import Dict, List, Optional
 
 from ai.system_service.base import ServiceBackend, ServiceError, ServiceStatus
 from ai.system_service.launcher import Launch, RUNTIME_ENV
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"system_service.systemd.{key}", **kwargs)
+
 
 UNIT = "jarvis.service"
 
@@ -65,18 +71,17 @@ class SystemdUserBackend(ServiceBackend):
         try:
             result = self.run(["systemctl", "--user", "show-environment"], check=False)
         except ServiceError:
-            return "systemctl was not found (this Linux doesn't use systemd)."
+            return _t("error.systemctl_not_found")
         if result.returncode != 0:
-            return ("the systemd user manager isn't reachable "
-                    f"({(result.stderr or '').strip() or 'no user session bus'}).")
+            return (_t("error.systemd_manager_unreachable", result=(result.stderr or '').strip() or 'no user session bus'))
         return None
 
     def render(self, launch: Launch, boot: bool = False) -> str:
         env = {**launch.environment, **{k: v for k, v in RUNTIME_ENV.items() if k != "JARVIS_SERVICE"}}
         lines = [
-            "# Written by `ai service install`. Regenerate with `ai service install --force`.",
+            _t("help.service_install_note"),
             "[Unit]",
-            "Description=JARVIS Brain Server (standby, no model preloaded)",
+            _t("help.service_description"),
             "After=network-online.target",
             "",
             "[Service]",
@@ -173,6 +178,6 @@ class SystemdUserBackend(ServiceBackend):
         try:
             return subprocess.call(command)
         except FileNotFoundError:
-            raise ServiceError("journalctl was not found.")
+            raise ServiceError(_t("error.journalctl_not_found"))
         except KeyboardInterrupt:
             return 0

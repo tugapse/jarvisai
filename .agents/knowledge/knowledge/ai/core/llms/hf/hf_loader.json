@@ -6,19 +6,18 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This mixin class centralizes the complex logic required to initialize and load large language models from the Hugging Face Hub. It manages environment setup, including PyTorch CUDA initialization and parameter loading. Its primary responsibility is to orchestrate model loading, dynamically handling quantization methods like 4-bit, 8-bit (via BitsAndBytesConfig), or native AWQ loading based on configuration.",
-    "semantic_summary": "It ensures proper tokenizer setup, including setting the pad token to the EOS token if missing. The component integrates caching via load_pretrained and manages device placement based on GPU availability, making it a core service layer for LLM ingestion."
+    "semantic_summary": "This mixin class manages the entire lifecycle of loading language models and tokenizers from the Hugging Face Hub. It encapsulates complex logic for applying quantization (4-bit or 8-bit via BitsAndBytesConfig) and configuring device mapping based on GPU availability. It orchestrates the loading process by calling external caching utilities and logging initialization steps."
   },
   "graph_edges": [
     {
       "source": "/ai/core/llms/hf/hf_loader.py",
       "target": "/ai/core/hf_cache.py",
-      "relation": "imports"
+      "relation": "depends_on"
     },
     {
       "source": "/ai/core/llms/hf/hf_loader.py",
       "target": "/ai/functions.py",
-      "relation": "imports"
+      "relation": "depends_on"
     }
   ],
   "metadata": {

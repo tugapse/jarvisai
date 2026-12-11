@@ -9,6 +9,12 @@ import difflib
 import os
 import shutil
 from typing import Any, Dict, List, Optional, Tuple
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.tool_preview.{key}", **kwargs)
+
 
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -27,7 +33,7 @@ def _clip(line: str, limit: int = MAX_LINE_LEN) -> str:
 
 
 def _more(count: int) -> str:
-    return f"    {GREY}… {count} more line{'s' if count != 1 else ''}{RESET}"
+    return ("    " + _t("status.more_lines", GREY=GREY, count=count, count1='s' if count != 1 else '', RESET=RESET))
 
 
 def _block(text: str, prefix: str, color: str, limit: int = MAX_PREVIEW_LINES) -> List[str]:
@@ -69,7 +75,7 @@ def diff_lines(search: str, replace: str, limit: int = MAX_DIFF_LINES) -> List[s
             out += [f"    {RED}- {_clip(line)}{RESET}" for line in old[i1:i2]]
             out += [f"    {GREEN}+ {_clip(line)}{RESET}" for line in new[j1:j2]]
     if not out:
-        return [f"    {GREY}(no change){RESET}"]
+        return [("    " + _t("status.no_change", GREY=GREY, RESET=RESET))]
     if len(out) > limit:
         out = out[:limit] + [_more(len(out) - limit)]
     return out
@@ -130,7 +136,7 @@ def request_summary(tool: str, params: Dict[str, Any]) -> Tuple[str, List[str]]:
         content = str(params.get("content") or "")
         exists = os.path.exists(path.replace("@ROOT/", "").replace("@ROOT", ".") or ".")
         n = len(content.splitlines())
-        subject = f"{_shown_path(path)}  {GREY}({'overwrite' if exists else 'new file'} · {n} line{'s' if n != 1 else ''}){RESET}"
+        subject = _t("status.file_summary", path=_shown_path(path), GREY=GREY, exists='overwrite' if exists else 'new file', n=n, n1='s' if n != 1 else '', RESET=RESET)
         return subject, _block(content, "+", GREEN)
 
     if tool == "patch_file":
@@ -143,7 +149,7 @@ def request_summary(tool: str, params: Dict[str, Any]) -> Tuple[str, List[str]]:
     items = list(params.items())
     lines = [f"    {GREY}{str(key):<10}{RESET}{_clip(str(value), MAX_LINE_LEN - 14)}" for key, value in items[:6]]
     if len(items) > 6:
-        lines.append(f"    {GREY}… {len(items) - 6} more{RESET}")
+        lines.append(("    " + _t("status.more_items", GREY=GREY, items=len(items) - 6, RESET=RESET)))
     return "", lines
 
 
@@ -161,5 +167,5 @@ def describe_tool_request(tool: str, params: Dict[str, Any]) -> List[str]:
     subject, body = request_summary(tool, params)
     lines = [f"  {BOLD}{tool}{RESET}" + (f"  {subject}" if subject else ""), *body]
     scope = always_scope(tool, params)
-    lines.append(f"  {GREY}always = {scope or 'this call only'}{RESET}")
+    lines.append(("  " + _t("status.always_scope", GREY=GREY, scope=scope or 'this call only', RESET=RESET)))
     return lines

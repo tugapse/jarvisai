@@ -7,11 +7,11 @@
       "name": "normalize_relay_url",
       "parent": "",
       "signature": "def normalize_relay_url(url: Optional[str]) -> Optional[str]:",
-      "description": "Normalizes the Brain Server URL for relay mode by stripping whitespace and removing trailing slashes. If the input string is empty, it returns None. If the URL lacks a scheme, it prepends \"http://\" before returning the normalized string.",
+      "description": "Normalizes a potential Brain Server URL for relay mode by stripping whitespace and trailing slashes. If the resulting string is empty, it returns None. If the URL lacks a scheme, it prepends \"http://\" before returning the normalized string.",
       "params": {
-        "url": "The optional URL string for the Brain Server"
+        "url": "The optional URL string to normalize"
       },
-      "returns": "The normalized URL string, or None if the input was empty.",
+      "returns": "The normalized URL string, or None if the input was empty after stripping",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -23,19 +23,21 @@
       "name": "is_self_relay",
       "parent": "",
       "signature": "def is_self_relay(relay_url: str, host: str, port) -> bool:",
-      "description": "Determines if the provided relay_url points back to the current server instance, which would cause a request loop. It parses the URL to check if the port matches the local port and if the hostname is recognized as local.",
+      "description": "Determines if the provided relay_url points back to the current server instance, which would cause an infinite request loop. It parses the URL to extract the host and port, compares the port against the local port, and checks if the relay host is among the set of known local hostnames or starts with \"127.\".",
       "params": {
-        "relay_url": "The URL to check against the current server",
+        "relay_url": "The Brain Server URL to check",
         "host": "The host identifier of the current server",
         "port": "The port number of the current server"
       },
-      "returns": "True if the relay_url points to the current server instance, False otherwise.",
+      "returns": "True if the relay URL points to the local machine, False otherwise",
       "raises": [
         "ValueError when urlparse fails to parse the relay_url"
       ],
-      "side_effects": "Reads system hostnames and IP addresses using socket functions to build a set of local hostnames.",
+      "side_effects": "Calls socket functions to gather local hostnames and IP addresses",
       "calls": [
-        "urlparse.urlparse"
+        "socket.gethostname",
+        "socket.getfqdn",
+        "socket.gethostbyname_ex"
       ],
       "docstring_drift": ""
     }

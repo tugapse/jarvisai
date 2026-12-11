@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/server/middleware.py",
   "symbols": [
     {
-      "id": "ai/modules/server/middleware.py#MIMETypeFixerMiddleware",
+      "id": "/ai/modules/server/middleware.py#MIMETypeFixerMiddleware",
       "label": "Class",
       "name": "MIMETypeFixerMiddleware",
       "parent": "",
       "signature": "class MIMETypeFixerMiddleware:",
-      "description": "Middleware that inspects HTTP requests targeting static assets to ensure the Content-Type header is correctly set based on the file extension. It prevents issues where static assets might be served without the appropriate MIME type, which is crucial for browser rendering.",
+      "description": "Middleware that inspects HTTP requests for static assets to ensure the 'Content-Type' header is correctly set based on the file extension, preventing rendering issues in browsers.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,7 +16,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/server/middleware.py#MIMETypeFixerMiddleware.__init__",
+      "id": "/ai/modules/server/middleware.py#MIMETypeFixerMiddleware.__init__",
       "label": "Constructor",
       "name": "MIMETypeFixerMiddleware.__init__",
       "parent": "MIMETypeFixerMiddleware",
@@ -29,17 +29,17 @@
       "raises": [],
       "side_effects": "calls func.debug to log initialization",
       "calls": [
-        "ai.functions.debug"
+        "func.debug"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/server/middleware.py#MIMETypeFixerMiddleware.__call__",
+      "id": "/ai/modules/server/middleware.py#MIMETypeFixerMiddleware.__call__",
       "label": "Method",
       "name": "MIMETypeFixerMiddleware.__call__",
       "parent": "MIMETypeFixerMiddleware",
       "signature": "async def __call__(self, scope, receive, send):",
-      "description": "Handles the main request flow by checking if the request is for a known static asset. If it is, it determines the MIME type and sets the Content-Type header if it is missing, before passing control to the next layer.",
+      "description": "Serves as the main entry point for the middleware, checking if the request is for a known static asset. If it is, it determines the MIME type and sets the Content-Type header if one is not already present before passing control to the next layer.",
       "params": {
         "scope": "The ASGI scope dictionary containing request details.",
         "receive": "The ASGI receive callable.",
@@ -47,20 +47,20 @@
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the scope dictionary by adding Content-Type header if necessary; calls self.app",
+      "side_effects": "mutates scope['headers'] if Content-Type is added; calls func.debug for logging",
       "calls": [
         "MIMETypeFixerMiddleware._determine_mime_type",
-        "self.app"
+        "func.debug"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/server/middleware.py#MIMETypeFixerMiddleware._determine_mime_type",
+      "id": "/ai/modules/server/middleware.py#MIMETypeFixerMiddleware._determine_mime_type",
       "label": "Method",
       "name": "MIMETypeFixerMiddleware._determine_mime_type",
       "parent": "MIMETypeFixerMiddleware",
       "signature": "def _determine_mime_type(self, path: str) -> str:",
-      "description": "Determines the appropriate MIME type string by checking the provided file path against known static asset extensions. It returns 'application/octet-stream' if no extension matches.",
+      "description": "Determines the appropriate MIME type string by checking the file extension of the provided path. It returns 'application/octet-stream' if no specific extension match is found.",
       "params": {
         "path": "The file path string being requested."
       },
@@ -68,7 +68,7 @@
       "raises": [],
       "side_effects": "",
       "calls": [
-        "ai.functions.debug"
+        "func.debug"
       ],
       "docstring_drift": ""
     }

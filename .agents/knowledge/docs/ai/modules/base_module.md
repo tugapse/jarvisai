@@ -1,48 +1,45 @@
 # BaseModule (`src/ai/modules/base_module.py`)
 
-This file defines the foundational classes, `BaseModule` and `ToolModule`, which serve as the blueprint for all pluggable components within the system, managing initialization, tool registration, and lifecycle.
+This file defines the foundational classes (`BaseModule`, `ModuleTools`, `ToolModule`) that enforce a consistent lifecycle and structure for all pluggable components within the system.
 
 ## Look here to
-- How do I implement a new, custom module that follows the standard lifecycle?
-- Where should I register module-specific tools for a component?
-- What is the correct flow for ensuring a module is initialized before its instance is accessed?
-- How do I ensure a module cleans up its state correctly upon shutdown?
+- How do I register custom tools within a module?
+- What is the correct sequence for initializing and shutting down a module?
+- How can I create a module that specifically exposes a set of agent tools?
+- Where is the state managed when accessing a module instance before initialization?
 
 ## Not here
-- The specific implementation details of logging functions are in [ai/functions.md](/ai/functions.md).
-- The definition of tool categories is handled by [ai/tools/category.md](/ai/tools/category.md).
-- The overall system initialization sequence is likely managed in [__init__.md](/__init__.md).
+- The specific implementation logic for a module's engine: this is deferred to subclasses of `BaseModule`.
+- The configuration mechanism for enabling/disabling modules: this is controlled via `config.json` (implied by `ToolModule` documentation).
+- The definition of tool categories: this is handled by `ai/tools/category.py` ([ai/tools/category.md]).
 
 ## How it works
-### BaseModule Initialization Flow
-1. An instance of `BaseModule` is created, setting `module_name`, `kwargs`, and initializing `self.tools`.
-2. To start the module, `initialize()` is called. If `self._is_initialized` is true, it logs a warning and exits. Otherwise, it logs initialization and sets `self._is_initialized = True`.
-3. Accessing the engine via `get_instance()` checks `self._is_initialized`; if false, it calls `func.error` and returns nothing usable. If true, it returns `self._instance`.
-4. The module can be gracefully stopped via `shutdown()`, which resets `self._instance` and `self._is_initialized` to false.
+### Module Initialization Flow
+1. A module instance is created, setting `_is_initialized` to `False`.
+2. `initialize()` is called: If `_is_initialized` is `True`, it logs a warning and exits. Otherwise, it logs initialization and sets `_is_initialized = True`.
+3. `get_instance()` is called: If `_is_initialized` is `False`, it calls `initialize()` internally before returning `self._instance`.
+4. `shutdown()` is called: It resets `self._instance` to `None` and `self._is_initialized` to `False`.
 
-### ToolModule Initialization Flow
-1. An instance of `ToolModule` is created, accepting `tool_functions` and metadata.
-2. Calling `initialize()` iterates over `self._tool_functions`, registering each function using `self.tools.register_tool(fn.__name__, fn)`.
-3. After registration, `self._instance` is set to `self`, and `self._is_initialized` is set to `True`.
-4. `get_instance()` automatically calls `initialize()` if the module is not yet initialized, ensuring the tools are registered before returning `self._instance`.
+### ToolModule Tool Registration Flow
+1. `ToolModule` is initialized with a list of `tool_functions`.
+2. `initialize()` is called: It iterates over `self._tool_functions`, calling `self.tools.register_tool(fn.__name__, fn)` for each function.
+3. After registration, `self._instance` is set to `self`, and `_is_initialized` is set to `True`.
 
 ## Changing it
-### Implementing a New Custom Module
+### Adding a new custom module type
 1. Inherit from `BaseModule`.
-2. Override the `initialize()` method to contain the specific setup logic for your module.
-3. Implement logic in `get_instance()` or use subclass properties if the engine instance needs to be more complex than `self`.
-4. Ensure you call `super().initialize()` if you need to respect the existing initialization guard logic.
+2. Implement the `initialize(self, *args, **kwargs)` method to contain the specific setup logic for your module.
+3. Override `get_instance()` if custom pre-initialization checks are required, though the default behavior handles the check.
 
-### Modifying Tool Registration in ToolModule
-1. Locate the `ToolModule.__init__` method.
-2. Modify how `self._tool_functions` is populated, as this list dictates which tools are registered.
-3. If you change the structure of the input tools, you may need to update how `ToolModule.initialize()` iterates over them.
+### Modifying ToolModule's tool registration
+1. Modify the loop within `ToolModule.initialize()` to alter how `fn.__name__` or `fn` is passed to `self.tools.register_tool()`.
+2. Ensure any changes to tool naming conventions are reflected in how the module is instantiated by the registry.
 
 ## Contracts & pitfalls
-- `BaseModule.get_instance()` will raise an error via `func.error` if `initialize()` has not been called first.
-- `ToolModule` relies on the `ToolCategory` interface for its `category` and `description` properties.
-- `ToolModule.initialize()` must be called to populate `self.tools` before any other module accesses the tools via `get_tools()`.
-- `BaseModule.shutdown()` resets the state, making the module unusable until `initialize()` is called again.
+- `get_instance()` will log an error if called before `initialize()` has been successfully called, even if the module object exists.
+- `ToolModule` relies on `ToolCategory` for its structure; ensure the `category` or `module_name` logic is correct for agent discovery.
+- `shutdown()` explicitly resets `self._instance` and `self._is_initialized`, making subsequent calls to `get_instance()` fail until `initialize()` is called again.
+- `BaseModule.initialize()` checks `self._is_initialized` first; calling it multiple times without a shutdown will result in a warning log.
 
 ## Configuration
 No configuration.

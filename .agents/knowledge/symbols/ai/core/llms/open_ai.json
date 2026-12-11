@@ -2,12 +2,12 @@
   "source_path": "/ai/core/llms/open_ai.py",
   "symbols": [
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel",
       "label": "Class",
       "name": "OpenAIAPIModel",
       "parent": "",
       "signature": "class OpenAIAPIModel(BaseModel):",
-      "description": "Model interface providing a unified client for standard OpenAI and OpenAI-compatible API providers (Azure OpenAI, Mistral, Ollama, vLLM). It flattens tool messages into pure-text protocol directives and intercepts streaming output to enforce Sentinel tool execution.",
+      "description": "Service that implements a generalized interface for interacting with OpenAI-compatible LLM APIs, handling both standard text generation and enforcing a specific Sentinel Protocol for tool interaction.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,169 +16,155 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel.__init__",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel.__init__",
       "label": "Constructor",
       "name": "OpenAIAPIModel.__init__",
       "parent": "OpenAIAPIModel",
       "signature": "def __init__(self, model_name: Optional[str] = None, system_prompt: Optional[str] = \"\", api_key: Optional[str] = None, **kargs: Any):",
-      "description": "Initializes the OpenAI API model client by configuring authentication, retry policy, and parameter settings. It routes initialization to either AzureOpenAI or standard OpenAI clients with SDK retries disabled (max_retries=0) and detects reasoning models (e.g. o1, nano) to set max_completion_tokens while omitting standard sampling parameters.",
+      "description": "Initializes the OpenAI API model interface by determining the model name, importing necessary clients, reading configuration from arguments or environment variables, and instantiating the appropriate client (OpenAI or AzureOpenAI). It also sets up retry policies and determines model-specific options like token limits or temperature.",
       "params": {
-        "model_name": "Model or Azure deployment name; defaults to environment variable AI_MODEL_NAME or 'gpt-4o'",
-        "system_prompt": "Initial system prompt string injected into conversation history",
-        "api_key": "Provider API key; defaults to environment variable AI_API_KEY",
-        "**kargs": "Additional model/client parameters such as base_url, api_version, azure_endpoint, max_new_tokens, temperature, and top_p"
+        "model_name": "The name of the model or Azure deployment. Defaults to env var 'AI_MODEL_NAME' or 'gpt-4o'.",
+        "system_prompt": "The system prompt to inject into the conversation.",
+        "api_key": "The API key for the provider. Defaults to env var 'AI_API_KEY'.",
+        "kargs": "Additional configuration parameters (e.g., base_url, api_version, azure_endpoint, max_new_tokens)."
       },
       "returns": "",
       "raises": [
-        "ImportError when the 'openai' Python package is not installed in the environment"
+        "ImportError: If the 'openai' Python package is not installed."
       ],
-      "side_effects": "Instantiates an OpenAI or AzureOpenAI client instance and logs connection status to console.",
+      "side_effects": "Reads environment variables and configuration arguments; instantiates self.client.",
       "calls": [
-        "BaseModel.__init__",
-        "func.log",
-        "RetryPolicy.from_config",
-        "OpenAIAPIModel._load_llm_params"
+        "RetryPolicy.from_config"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel._load_llm_params",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel._load_llm_params",
       "label": "Method",
       "name": "OpenAIAPIModel._load_llm_params",
       "parent": "OpenAIAPIModel",
       "signature": "def _load_llm_params(self, **kargs) -> None:",
-      "description": "Initializes internal token tracking telemetry parameters based on model options and context window settings.",
+      "description": "Initializes internal token tracking metrics based on provided configuration arguments. It sets the maximum output tokens and the context window size for telemetry tracking.",
       "params": {
-        "**kargs": "Keyword arguments containing token context window configuration (e.g., n_ctx)"
+        "kargs": "Configuration arguments passed during initialization."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Updates self.token_info_count attributes max_output_tokens and max_context_window.",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel._convert_messages",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel._convert_messages",
       "label": "Method",
       "name": "OpenAIAPIModel._convert_messages",
       "parent": "OpenAIAPIModel",
       "signature": "def _convert_messages(self, messages: List[Dict[str, str]]) -> List[Dict[str, str]]:",
-      "description": "Formats internal conversation history into standard OpenAI message schema. Injects the system prompt if configured, converts tool/function result roles into formatted user messages, and flattens assistant tool calls into pure-text ____@tool directives.",
+      "description": "Formats internal message dictionaries into the standard OpenAI message schema. It specifically flattens tool calls and results into pure text strings (e.g., '____@tool call:...') to enforce the Sentinel Protocol.",
       "params": {
-        "messages": "List of internal conversation message dictionaries"
+        "messages": "The internal conversation history."
       },
-      "returns": "List of formatted message dictionaries ready for OpenAI chat completion requests",
+      "returns": "The formatted pure-text conversation history.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel._request_options",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel._request_options",
       "label": "Method",
       "name": "OpenAIAPIModel._request_options",
       "parent": "OpenAIAPIModel",
       "signature": "def _request_options(self, options: Optional[Dict[str, Any]]) -> Dict[str, Any]:",
-      "description": "Merges model default parameters with request-specific sampling settings, mapping token limit settings to max_completion_tokens or max_tokens according to the model's configuration.",
+      "description": "Merges the model's default configuration options with any request-specific sampling settings provided by the caller. It selectively applies overrides for temperature and token limits based on whether the model is designated as a reasoning model.",
       "params": {
-        "options": "Per-request sampling settings to apply"
+        "options": "The request-specific sampling settings."
       },
-      "returns": "Dictionary of merged keyword arguments for completion request API calls",
+      "returns": "The merged dictionary of request arguments.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel.chat",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel.chat",
       "label": "Method",
       "name": "OpenAIAPIModel.chat",
       "parent": "OpenAIAPIModel",
       "signature": "def chat(self, messages: List[Dict[str, str]], images: Optional[list] = None, stream: bool = True, options: Optional[Dict[str, Any]] = None, tools: Optional[List[Dict[str, Any]]] = None) -> Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]:",
-      "description": "Executes a chat completion request against the configured provider interface. Bypasses native tool arguments to enforce Sentinel text protocol formatting; yields response chunks when stream=True or returns final text or parsed tool action dictionary when stream=False.",
+      "description": "Executes a chat completion request, either synchronously or via streaming. It first checks for and updates a dynamic system prompt. It then formats messages, calls the API via a retry mechanism, and intercepts the response to either return the final text, a detected tool action, or yield streamed chunks.",
       "params": {
-        "messages": "List of conversation message dictionaries",
-        "images": "Unsupported parameter (ignored)",
-        "stream": "If True, returns a streaming response generator; otherwise executes synchronously (default True)",
-        "options": "Per-request sampling parameters overriding instance defaults",
-        "tools": "Available tools list (bypassed for protocol enforcement)"
+        "messages": "The conversation history to send to the LLM.",
+        "images": "Not supported (supports_vision is False, so the server refuses images first).",
+        "stream": "If True, returns a generator for streaming responses; otherwise, returns the final text/action.",
+        "options": "This request's sampling settings (temperature, top_p, max_tokens/max_new_tokens); they override the model config.",
+        "tools": "List of available tools (currently bypassed for protocol enforcement)."
       },
-      "returns": "Final generated text string, parsed tool action dictionary, or generator yielding streaming chunks",
+      "returns": "The final text response, a detected tool action dictionary, or a generator yielding streamed chunks.",
       "raises": [
-        "LLMAPIError when the API request fails after retries managed by call_with_retry",
-        "Exception when an unhandled error occurs during completion request execution"
+        "LLMAPIError: If the API call fails with a specific user-facing error.",
+        "Exception: For other unexpected errors during the API call."
       ],
-      "side_effects": "Clears stop_generation_event, updates system_prompt if a system role message is present, updates token usage telemetry, and triggers event listeners.",
+      "side_effects": "Triggers BaseModel.STREAMING_FINISHED_EVENT upon completion or error; calls ToolRegistry.parse_manual_tags.",
       "calls": [
-        "OpenAIAPIModel._convert_messages",
-        "OpenAIAPIModel._request_options",
-        "OpenAIAPIModel._run_streaming_chat",
         "call_with_retry",
-        "OpenAIAPIModel._update_token_metrics",
         "ToolRegistry.parse_manual_tags",
-        "BaseModel.trigger",
-        "func.error",
-        "wrap_error"
+        "self.trigger"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel._run_streaming_chat",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel._run_streaming_chat",
       "label": "Method",
       "name": "OpenAIAPIModel._run_streaming_chat",
       "parent": "OpenAIAPIModel",
       "signature": "def _run_streaming_chat(self, formatted_msgs: List[Dict[str, str]], request_kwargs: Optional[Dict[str, Any]] = None) -> Generator[Union[str, Dict[str, Any]], None, None]:",
-      "description": "Handles streaming API response generation via stream_with_retry. Processes output chunks through Sentinel tool call detection, updates token telemetry metrics, and yields streamed text tokens or detected tool action objects.",
+      "description": "Manages the streaming API call, yielding chunks of content as they arrive. It continuously processes each chunk through the sentinel handler, yielding immediately if a tool action is detected, or yielding the content chunk otherwise. It ensures telemetry is updated and triggers the completion event upon stream end.",
       "params": {
-        "formatted_msgs": "Formatted conversation messages prepared for the API request",
-        "request_kwargs": "Optional dictionary of completion request options"
+        "formatted_msgs": "The conversation history formatted for the API.",
+        "request_kwargs": "The request options (see _request_options); the model's options when omitted."
       },
-      "returns": "Generator yielding text chunk strings or detected tool action dictionaries",
+      "returns": "A generator yielding chunks of text or detected tool action objects during streaming.",
       "raises": [
-        "LLMAPIError when streaming fails due to API errors",
-        "Exception when an unhandled error occurs during stream iteration"
+        "LLMAPIError: If the streaming API call fails with a specific user-facing error.",
+        "Exception: For other unexpected errors during the API call."
       ],
-      "side_effects": "Triggers 'token', 'tool_detected', and STREAMING_FINISHED_EVENT events, logs tool detections and errors, and updates token metrics.",
+      "side_effects": "Triggers BaseModel.STREAMING_FINISHED_EVENT upon stream completion or error; modifies sentinel_buffer and is_intercepting state.",
       "calls": [
         "stream_with_retry",
-        "OpenAIAPIModel._update_token_metrics",
-        "BaseModel.handle_sentinel",
-        "BaseModel.trigger",
-        "func.log",
-        "func.error",
-        "wrap_error"
+        "self.handle_sentinel",
+        "self._update_token_metrics",
+        "self.trigger"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel._update_token_metrics",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel._update_token_metrics",
       "label": "Method",
       "name": "OpenAIAPIModel._update_token_metrics",
       "parent": "OpenAIAPIModel",
       "signature": "def _update_token_metrics(self, usage: Any) -> None:",
-      "description": "Updates the instance token usage tracking counters from completion API usage metadata.",
+      "description": "Updates the internal telemetry tracker with the latest usage data received from the API response. It records prompt tokens, completion tokens, and total tokens.",
       "params": {
-        "usage": "API usage response object containing prompt_tokens, completion_tokens, and total_tokens attributes"
+        "usage": "The usage object returned by the API call."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates self.token_info_count attributes and logs metric debug output via func.debug.",
-      "calls": [
-        "func.debug"
-      ],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/open_ai.py#OpenAIAPIModel.clean_cache",
+      "id": "ai/core/llms/open_ai.py#OpenAIAPIModel.clean_cache",
       "label": "Method",
       "name": "OpenAIAPIModel.clean_cache",
       "parent": "OpenAIAPIModel",
       "signature": "def clean_cache(self) -> None:",
-      "description": "Triggers explicit garbage collection to clear unused memory buffers.",
+      "description": "Forces garbage collection to clear memory buffers associated with the model instance.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Runs Python garbage collection.",
+      "side_effects": "Triggers garbage collection (gc.collect()).",
       "calls": [],
       "docstring_drift": ""
     }

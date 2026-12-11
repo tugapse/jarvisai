@@ -1,0 +1,82 @@
+{
+ "file": "modules/vector_memory/memory_view.py",
+ "namespace": "modules.vector_memory.memory_view",
+ "sha": "da7af47551d8e59d263c4ce6840408772f44a085bd3a7530bb66c28fa6d3dc42",
+ "strings": [
+  {
+   "key": "label.last_used",
+   "text": "last used",
+   "source": "\"last used\""
+  },
+  {
+   "key": "label.replaced_by",
+   "text": "replaced by",
+   "source": "\"replaced by\""
+  },
+  {
+   "key": "warn.stale_since",
+   "text": "{YELLOW}changed since: {record}{RESET}",
+   "source": "f\"{YELLOW}changed since: {', '.join(record['stale'])}{RESET}\"",
+   "placeholders": {
+    "YELLOW": "YELLOW",
+    "record": "', '.join(record['stale'])",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "status.no_groups",
+   "text": "{GREY}No groups of similar memories: nothing to consolidate.{RESET}",
+   "source": "f\"{GREY}No groups of similar memories: nothing to consolidate.{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "group.similar_memories",
+   "text": "{BOLD}Similar memories{RESET} {GREY}({groups} group(s); the newest is last; 'ai memory consolidate' or /compact resolves them){RESET}",
+   "source": "f\"{BOLD}Similar memories{RESET} {GREY}({len(groups)} group(s); the newest is last; \"\n             f\"'ai memory consolidate' or /compact resolves them){RESET}\"",
+   "placeholders": {
+    "BOLD": "BOLD",
+    "RESET": "RESET",
+    "GREY": "GREY",
+    "groups": "len(groups)"
+   }
+  },
+  {
+   "key": "status.no_changes",
+   "text": "{GREY}{report} group(s) checked: everything still holds.{RESET}",
+   "source": "f\"{GREY}{report['groups']} group(s) checked: everything still holds.{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "report": "report['groups']",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "status.dry_run",
+   "text": "{YELLOW}Dry run: nothing changed. {report} of {report1} group(s) would change.{RESET}",
+   "source": "f\"{YELLOW}Dry run: nothing changed. {report['changed']} of {report['groups']} group(s) would change.{RESET}\"",
+   "placeholders": {
+    "YELLOW": "YELLOW",
+    "report": "report['changed']",
+    "report1": "report['groups']",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "status.consolidated",
+   "text": "{GREEN}{report} of {report1} group(s) consolidated:{RESET} {report2} new, {report3} marked out of date (ai memory restore ID undoes it).",
+   "source": "f\"{GREEN}{report['changed']} of {report['groups']} group(s) consolidated:{RESET} \"\n                     f\"{report['stored']} new, {report['superseded']} marked out of date (ai memory restore ID undoes it).\"",
+   "placeholders": {
+    "GREEN": "GREEN",
+    "report": "report['changed']",
+    "report1": "report['groups']",
+    "RESET": "RESET",
+    "report2": "report['stored']",
+    "report3": "report['superseded']"
+   }
+  }
+ ],
+ "injected": true
+}

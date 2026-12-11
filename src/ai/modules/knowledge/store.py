@@ -31,6 +31,12 @@ from ai.modules.knowledge.schema import (
     parse_component, parse_symbols, path_key, relative_key,
 )
 from ai.modules.knowledge.sources import SourceSpec
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.store.{key}", **kwargs)
+
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 STRUCTURAL = "defines"
@@ -341,7 +347,7 @@ class KnowledgeStore:
             FileNotFoundError: If the path does not exist.
         """
         if not os.path.exists(spec.path):
-            raise FileNotFoundError(f"Knowledge source not found: {spec.path}")
+            raise FileNotFoundError(_t("error.knowledge_source_not_found", path=spec.path))
         with self._lock:
             if spec.id in self._sources and not reload and self._sources[spec.id].spec.path == spec.path:
                 return self._source_summary(self._sources[spec.id])
@@ -378,7 +384,7 @@ class KnowledgeStore:
                                     symbols=dict(state.symbols), errors=list(state.errors), clashes=set(state.clashes))
         for i, doc in enumerate(documents or []):
             if not isinstance(doc, dict):
-                state.errors.append(f"document {i}: not an object")
+                state.errors.append(_t("error.document_not_object", i=i))
                 continue
             if looks_like_component(doc):
                 self._add_component(state, doc, origin=f"document {i}")
@@ -387,7 +393,7 @@ class KnowledgeStore:
             elif doc.get("content") is not None and doc.get("path"):
                 self._add_doc(state, str(doc["content"]), path_key(doc["path"]), str(doc["path"]))
             else:
-                state.errors.append(f"document {i}: neither component JSON, symbol JSON nor {{path, content}}")
+                state.errors.append(_t("error.document_type_mismatch", i=i))
         state.loaded_at = time.time()
         with self._lock:
             self._sources[source_id] = state
@@ -431,9 +437,9 @@ class KnowledgeStore:
                 elif looks_like_symbols(data) and kind != "knowledge":
                     self._add_symbols(state, data, origin=file_path)
                 elif kind == "knowledge":
-                    state.errors.append(f"{file_path}: not a component document")
+                    state.errors.append(_t("error.file_not_component", file_path=file_path))
                 elif kind == "symbols":
-                    state.errors.append(f"{file_path}: not a symbol document")
+                    state.errors.append(_t("error.file_not_symbol", file_path=file_path))
             elif lower.endswith((".md", ".markdown")) and kind in ("auto", "docs"):
                 with open(file_path, "r", encoding="utf-8", errors="replace") as f:
                     text = f.read()
@@ -451,7 +457,7 @@ class KnowledgeStore:
         c = doc.component
         key = self._component_key(state, c.source_path)
         if not key:
-            state.errors.append(f"{origin}: empty source_path")
+            state.errors.append(_t("error.empty_source_path", origin=origin))
             return
         state.components[key] = Component(
             key=key,
@@ -478,7 +484,7 @@ class KnowledgeStore:
             return
         key = file_key(doc.source_path)
         if not key:
-            state.errors.append(f"{origin}: empty source_path")
+            state.errors.append(_t("error.empty_source_path", origin=origin))
             return
         seen, symbols = set(), []
         for sym in doc.symbols:
@@ -674,7 +680,7 @@ class KnowledgeStore:
             func.log(f"Knowledge: semantic search unavailable ({e}); using keyword search.", level="WARN")
             self.use_vectors = False
         except Exception as e:
-            func.error(f"Knowledge: semantic index for '{source_id}' failed: {e}")
+            func.error(_t("error.semantic_index_failed", source_id=source_id, e=e))
 
     # ------------------------------------------------------------------ lookups
 

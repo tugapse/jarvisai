@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/voice/voice_input.py",
   "symbols": [
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_URL",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_URL",
       "label": "Constant",
       "name": "DEFAULT_URL",
       "parent": "",
-      "signature": "",
-      "description": "The default HTTP endpoint for the Speech-to-Text (STT) service.",
+      "signature": "DEFAULT_URL = \"http://127.0.0.1:8178\"",
+      "description": "The default HTTP endpoint URL for the Speech-to-Text (STT) service.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,11 +16,11 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_LANGUAGE",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_LANGUAGE",
       "label": "Constant",
       "name": "DEFAULT_LANGUAGE",
       "parent": "",
-      "signature": "",
+      "signature": "DEFAULT_LANGUAGE = \"pt\"",
       "description": "The default language code used for transcription.",
       "params": {},
       "returns": "",
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_PROMPT",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_PROMPT",
       "label": "Constant",
       "name": "DEFAULT_PROMPT",
       "parent": "",
-      "signature": "",
-      "description": "A default prompt string used when no specific prompt is provided for the voice engine.",
+      "signature": "DEFAULT_PROMPT = \"Jarvis, abre o terminal.\"",
+      "description": "A default prompt string used when no specific prompt is configured for the voice service.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_WAKE_MODEL",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_WAKE_MODEL",
       "label": "Constant",
       "name": "DEFAULT_WAKE_MODEL",
       "parent": "",
-      "signature": "",
-      "description": "The default name of the wake word model to utilize.",
+      "signature": "DEFAULT_WAKE_MODEL = \"hey_jarvis_v0.1\"",
+      "description": "The default name of the wake word model to be utilized by the voice input system.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_THRESHOLD",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_THRESHOLD",
       "label": "Constant",
       "name": "DEFAULT_THRESHOLD",
       "parent": "",
-      "signature": "",
-      "description": "The required confidence threshold for successfully detecting a wake word.",
+      "signature": "DEFAULT_THRESHOLD = 0.5",
+      "description": "The minimum confidence threshold required for a wake word detection to be considered valid.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,12 +72,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#DEFAULT_FOLLOW_UP",
+      "id": "/ai/modules/voice/voice_input.py#DEFAULT_FOLLOW_UP",
       "label": "Constant",
       "name": "DEFAULT_FOLLOW_UP",
       "parent": "",
-      "signature": "",
-      "description": "The default time in seconds to wait after speech before assuming the utterance is complete.",
+      "signature": "DEFAULT_FOLLOW_UP = 8.0",
+      "description": "The default time duration to wait after a successful utterance before the system listens again.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,12 +86,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#TARGETS",
+      "id": "/ai/modules/voice/voice_input.py#TARGETS",
       "label": "Constant",
       "name": "TARGETS",
       "parent": "",
-      "signature": "",
-      "description": "A tuple defining the allowed targets for voice input: 'chat' or 'router'.",
+      "signature": "TARGETS = (\"chat\", \"router\")",
+      "description": "A tuple defining the allowed target modes for voice input: \"chat\" for direct interaction or \"router\" for LLM-based routing.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -100,12 +100,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#ROUTER_SESSION",
+      "id": "/ai/modules/voice/voice_input.py#ROUTER_SESSION",
       "label": "Constant",
       "name": "ROUTER_SESSION",
       "parent": "",
-      "signature": "",
-      "description": "A constant string used as the session ID for the voice router to keep its calls separate from the chat's session.",
+      "signature": "ROUTER_SESSION = \"voice-router\"",
+      "description": "A fixed session identifier used when the Router is active to keep its calls separate from the main chat session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -114,12 +114,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_PREFIXES",
+      "id": "/ai/modules/voice/voice_input.py#_PREFIXES",
       "label": "Constant",
       "name": "_PREFIXES",
       "parent": "",
-      "signature": "",
-      "description": "A dictionary mapping voice prefixes ('agente', 'conversa', etc.) to their corresponding routing destinations ('agent' or 'chat').",
+      "signature": "_PREFIXES = {\"agente\": \"agent\", \"agent\": \"agent\", \"conversa\": \"chat\", \"chat\": \"chat\"}",
+      "description": "A dictionary mapping recognized voice prefixes to their corresponding routing targets (\"agent\" or \"chat\").",
       "params": {},
       "returns": "",
       "raises": [],
@@ -128,12 +128,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_PREFIX_RE",
+      "id": "/ai/modules/voice/voice_input.py#_PREFIX_RE",
       "label": "Constant",
       "name": "_PREFIX_RE",
       "parent": "",
-      "signature": "",
-      "description": "A compiled regular expression used to match and extract routing keywords and the subsequent text from voice input.",
+      "signature": "_PREFIX_RE = re.compile(r\"^\\s*(?:(?:hey|ei|olá|ola)?\\s*,?\\s*jarvis\\s*[,.!]?\\s*)?(\\w+)\\s*[,.:!]?\\s*(.*)$\", re.IGNORECASE | re.DOTALL)",
+      "description": "A compiled regular expression used to identify and capture routing prefixes at the start of a voice input string.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -142,12 +142,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#ROUTER_PROMPT",
+      "id": "/ai/modules/voice/voice_input.py#ROUTER_PROMPT",
       "label": "Constant",
       "name": "ROUTER_PROMPT",
       "parent": "",
-      "signature": "",
-      "description": "The system prompt provided to the LLM to instruct it on how to route a voice request into either an 'agent' task or a general 'chat' query.",
+      "signature": "ROUTER_PROMPT = (\"\n/no_think You route voice requests for an assistant. Reply with exactly one word.\\n\"...)",
+      "description": "The system prompt provided to the LLM when it is tasked with routing a voice request to either 'agent' or 'chat'.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -156,12 +156,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceInputUnavailable",
+      "id": "/ai/modules/voice/voice_input.py#VoiceInputUnavailable",
       "label": "Class",
       "name": "VoiceInputUnavailable",
       "parent": "",
       "signature": "class VoiceInputUnavailable(RuntimeError):",
-      "description": "Exception raised when the necessary voice components, such as the wake word detector or the STT service, are not installed or reachable.",
+      "description": "Exception raised when the necessary voice components, such as `jarvis-wake` or the STT service, are not installed or reachable.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -170,12 +170,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceSettings",
+      "id": "/ai/modules/voice/voice_input.py#VoiceSettings",
       "label": "Class",
       "name": "VoiceSettings",
       "parent": "",
       "signature": "class VoiceSettings:",
-      "description": "Holds all configuration parameters required for the voice input system, including STT URLs, wake word models, and routing targets.",
+      "description": "Data structure holding all configuration parameters for the voice input pipeline, including STT URL, wake word settings, and routing target.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -184,63 +184,63 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceSettings.from_config",
+      "id": "/ai/modules/voice/voice_input.py#VoiceSettings.from_config",
       "label": "Method",
       "name": "VoiceSettings.from_config",
       "parent": "VoiceSettings",
       "signature": "def from_config(cls, config: ProgramConfig, args=None) -> \"VoiceSettings\":",
-      "description": "Constructs a VoiceSettings object by reading configuration values from ProgramConfig and optionally overriding them with command-line arguments.",
+      "description": "Constructs a VoiceSettings instance by reading values from the provided ProgramConfig and optionally overriding them with command-line arguments.",
       "params": {
-        "config": "The program's configuration object containing settings.",
+        "config": "The main program configuration object.",
         "args": "Optional command-line arguments object."
       },
       "returns": "A fully configured VoiceSettings instance.",
       "raises": [],
-      "side_effects": "Reads configuration from ProgramConfig and potentially prints warnings to stdout.",
+      "side_effects": "Reads configuration from ProgramConfig and potentially modifies the instance based on args.",
       "calls": [
         "func.out"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_as_bool",
+      "id": "/ai/modules/voice/voice_input.py#_as_bool",
       "label": "Function",
       "name": "_as_bool",
       "parent": "",
       "signature": "def _as_bool(value) -> bool:",
-      "description": "Converts various input types (string, boolean) into a strict boolean value.",
+      "description": "Converts various input types (string, bool) into a strict boolean value, treating '1', 'true', 'yes', or 'on' as True.",
       "params": {
         "value": "The value to convert."
       },
-      "returns": "A boolean value.",
+      "returns": "The boolean representation of the input value.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_import_wake",
+      "id": "/ai/modules/voice/voice_input.py#_import_wake",
       "label": "Function",
       "name": "_import_wake",
       "parent": "",
       "signature": "def _import_wake():",
-      "description": "Attempts to dynamically import necessary components (WakeListener, SttClient, SttError) from the 'jarvis-wake' package; raises VoiceInputUnavailable if imports fail.",
+      "description": "Dynamically imports necessary components from the `jarvis-wake` package (WakeListener, SttClient, SttError). It raises VoiceInputUnavailable if the package is missing.",
       "params": {},
       "returns": "A tuple containing (WakeListener, SttClient, SttError).",
       "raises": [
-        "VoiceInputUnavailable when jarvis-wake is not installed or the STT service is unreachable."
+        "VoiceInputUnavailable when jarvis-wake is not installed or the STT service cannot be reached."
       ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_STATUS",
-      "label": "Constant",
+      "id": "/ai/modules/voice/voice_input.py#_STATUS",
+      "label": "Variable",
       "name": "_STATUS",
       "parent": "",
-      "signature": "",
-      "description": "A dictionary mapping internal status names to user-friendly messages displayed during voice operation.",
+      "signature": "_STATUS = { ... }",
+      "description": "A dictionary mapping internal status names (like 'listening' or 'recording') to user-facing status messages.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -249,60 +249,60 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#prefixed_route",
+      "id": "/ai/modules/voice/voice_input.py#prefixed_route",
       "label": "Function",
       "name": "prefixed_route",
       "parent": "",
       "signature": "def prefixed_route(text: str) -> Optional[tuple]:",
-      "description": "Checks if the input text starts with a recognized routing keyword; if so, it returns the determined route ('agent' or 'chat') and the remaining text.",
+      "description": "Checks if the input text starts with a recognized routing prefix (like 'agente' or 'conversa'). If a match is found and there is text following the prefix, it returns the determined route and the remaining text.",
       "params": {
         "text": "The input string from the user."
       },
-      "returns": "A tuple containing (route, remaining_text), or None if no prefix is matched.",
+      "returns": "A tuple containing (route, remaining_text) if a prefix matches, otherwise None.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#_reply_text",
+      "id": "/ai/modules/voice/voice_input.py#_reply_text",
       "label": "Function",
       "name": "_reply_text",
       "parent": "",
       "signature": "def _reply_text(reply) -> str:",
-      "description": "Recursively extracts the final textual content from various reply structures, handling strings, dictionaries (OpenAI-like formats), and iterables.",
+      "description": "Recursively extracts the plain text content from various reply formats, including strings, dictionaries (OpenAI-like responses), or iterables of replies.",
       "params": {
-        "reply": "The response object from the LLM, which can be a string, dict, or iterable."
+        "reply": "The reply object, which can be a string, dict, or iterable."
       },
-      "returns": "The extracted string content.",
+      "returns": "A single string containing the extracted text.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#parse_route",
+      "id": "/ai/modules/voice/voice_input.py#parse_route",
       "label": "Function",
       "name": "parse_route",
       "parent": "",
       "signature": "def parse_route(reply: str) -> str:",
-      "description": "Analyzes the LLM's reply text to determine if the intent is 'agent' or 'chat', stripping out any internal thinking tags.",
+      "description": "Analyzes the text reply from the LLM to determine if the intended route is 'agent' or 'chat', stripping out any thinking tags first.",
       "params": {
-        "reply": "The raw text response from the LLM."
+        "reply": "The raw text reply from the LLM."
       },
-      "returns": "The determined route ('agent' or 'chat'), defaulting to 'chat' if the route is unclear.",
+      "returns": "The determined route string, defaulting to 'chat' if the route is unclear.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#Router",
+      "id": "/ai/modules/voice/voice_input.py#Router",
       "label": "Class",
       "name": "Router",
       "parent": "",
       "signature": "class Router:",
-      "description": "A service responsible for deciding the destination of a voice request by first checking for explicit prefixes, and if none are found, querying an LLM.",
+      "description": "Service responsible for deciding whether a transcribed voice request should be handled by the general chat or by the specialized agent, using the LLM for classification.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -311,14 +311,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#Router.__init__",
+      "id": "/ai/modules/voice/voice_input.py#Router.__init__",
       "label": "Constructor",
       "name": "Router.__init__",
       "parent": "Router",
       "signature": "def __init__(self, llm):",
-      "description": "Initializes the Router by storing a reference or factory for the LLM object it will use for classification.",
+      "description": "Initializes the Router by storing a reference to the LLM object or a callable that provides it.",
       "params": {
-        "llm": "The LLM object or a callable that returns it."
+        "llm": "The LLM object or a function that returns it."
       },
       "returns": "",
       "raises": [],
@@ -327,50 +327,50 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#Router.choose",
+      "id": "/ai/modules/voice/voice_input.py#Router.choose",
       "label": "Method",
       "name": "Router.choose",
       "parent": "Router",
       "signature": "def choose(self, text: str) -> tuple:",
-      "description": "Determines the route for the given text by first attempting prefix matching; if that fails, it calls the LLM to classify the intent. If any classification fails, it defaults to 'chat'.",
+      "description": "Determines the routing for the given text. It first checks for explicit prefixes; if none are found, it calls the LLM for classification. If classification fails, it defaults to 'chat'.",
       "params": {
-        "text": "The transcribed text input."
+        "text": "The transcribed text to be routed."
       },
-      "returns": "A tuple containing (route: str, text_to_send: str).",
+      "returns": "A tuple containing (route, text_to_send).",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "prefixed_route",
         "Router.classify"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#Router.classify",
+      "id": "/ai/modules/voice/voice_input.py#Router.classify",
       "label": "Method",
       "name": "Router.classify",
       "parent": "Router",
       "signature": "def classify(self, text: str) -> str:",
-      "description": "Instructs the LLM to classify the input text as 'agent' or 'chat' by temporarily setting the router's system prompt and session ID on the LLM object, then restores the original LLM state.",
+      "description": "Uses the LLM to classify the input text into 'agent' or 'chat'. It temporarily overrides the LLM's system prompt and session ID to enforce the routing instructions, ensuring the original state is restored afterward.",
       "params": {
-        "text": "The transcribed text input to be classified."
+        "text": "The transcribed text to be classified."
       },
-      "returns": "The route determined by the LLM ('agent' or 'chat').",
+      "returns": "The classification result ('agent' or 'chat').",
       "raises": [],
       "side_effects": "Mutates the LLM object's system_prompt, intercept_tools, and session_id during the call.",
       "calls": [
-        "_reply_text",
-        "parse_route"
+        "llm.chat",
+        "parse_route",
+        "_reply_text"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop",
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop",
       "label": "Class",
       "name": "VoiceLoop",
       "parent": "",
       "signature": "class VoiceLoop:",
-      "description": "Manages the entire voice interaction loop: initializing STT clients, listening for wake words, processing utterances, and dispatching text to the appropriate handler (chat or agent).",
+      "description": "Manages the entire voice interaction lifecycle: initializing the STT client, listening for wake words, receiving utterances, and dispatching them to the appropriate handler (chat or agent).",
       "params": {},
       "returns": "",
       "raises": [],
@@ -379,28 +379,28 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop.__init__",
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop.__init__",
       "label": "Constructor",
       "name": "VoiceLoop.__init__",
       "parent": "VoiceLoop",
       "signature": "def __init__(self, settings: VoiceSettings, out: Callable[[str], None] = None, router: Optional[Router] = None, run_agent: Optional[Callable[..., str]] = None):",
-      "description": "Initializes the loop by setting configuration, establishing the STT client, and preparing the router and agent execution function.",
+      "description": "Initializes the voice loop by setting configuration, establishing the STT client, and preparing the wake listener.",
       "params": {
-        "settings": "The configuration object.",
-        "out": "A callback function for logging output.",
-        "router": "An optional Router instance for intent classification.",
-        "run_agent": "An optional function to execute the agent turn, returning the stopping reason."
+        "settings": "The configuration settings for the voice input.",
+        "out": "A callback function to handle output logging.",
+        "router": "An optional Router instance for LLM-based routing.",
+        "run_agent": "An optional function to execute an agent turn, returning the state of waiting."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Initializes the SttClient and WakeListener.",
       "calls": [
         "_import_wake"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop.check_service",
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop.check_service",
       "label": "Method",
       "name": "VoiceLoop.check_service",
       "parent": "VoiceLoop",
@@ -412,85 +412,91 @@
         "VoiceInputUnavailable if the STT service cannot be reached."
       ],
       "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop._status",
-      "label": "Method",
-      "name": "VoiceLoop._status",
-      "parent": "VoiceLoop",
-      "signature": "def _status(self, name: str, info: dict) -> None:",
-      "description": "Logs status updates to the output stream based on the event name, providing context for wake word detection or transcription.",
-      "params": {
-        "name": "The name of the status event (e.g., 'wake', 'transcribing').",
-        "info": "Additional information related to the status event."
-      },
-      "returns": "None.",
-      "raises": [],
-      "side_effects": "Writes status messages to the configured output stream.",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop.__call__",
-      "label": "Method",
-      "name": "VoiceLoop.__call__",
-      "parent": "VoiceLoop",
-      "signature": "def __call__(self, chat) -> None:",
-      "description": "Executes the main listening loop: first checks service health, then initializes the WakeListener, starts listening (either via microphone or pre-recorded file), and continuously waits for utterances until the chat terminates.",
-      "params": {
-        "chat": "The chat interface object used to send responses."
-      },
-      "returns": "None.",
-      "raises": [],
-      "side_effects": "Interacts with the STT client and WakeListener, potentially blocking until the chat terminates or an error occurs.",
       "calls": [
-        "VoiceLoop.check_service",
-        "SttClient",
-        "WakeListener"
+        "self.stt.health"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#VoiceLoop.dispatch",
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop._status",
+      "label": "Method",
+      "name": "VoiceLoop._status",
+      "parent": "VoiceLoop",
+      "signature": "def _status(self, name: str, info: dict) -> None:",
+      "description": "Logs status updates to the output stream based on the event name provided by the wake listener, displaying appropriate messages for listening, recording, or errors.",
+      "params": {
+        "name": "The name of the status event.",
+        "info": "Additional information related to the status event."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls the configured output callback (`self._out`) to print status messages.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop.__call__",
+      "label": "Method",
+      "name": "VoiceLoop.__call__",
+      "parent": "VoiceLoop",
+      "signature": "def __call__(self, chat) -> None:",
+      "description": "Starts the main listening loop. It first checks STT service health, initializes the wake listener, and then enters a loop, waiting for utterances. Upon receiving an utterance, it dispatches it and updates the follow-up timer.",
+      "params": {
+        "chat": "The chat object to send transcribed text to."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Starts the microphone/audio file listening process; mutates `self.agent_waiting`.",
+      "calls": [
+        "self.check_service",
+        "self.stt.health",
+        "self._WakeListener.start_audio",
+        "self._WakeListener.start",
+        "self.dispatch"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/voice/voice_input.py#VoiceLoop.dispatch",
       "label": "Method",
       "name": "VoiceLoop.dispatch",
       "parent": "VoiceLoop",
       "signature": "def dispatch(self, chat, text: str) -> None:",
-      "description": "Routes the transcribed text to the correct destination. It prioritizes direct chat sending if no agent is running, or uses the Router/Prefixes to determine if the request should go to the agent or chat.",
+      "description": "Routes the transcribed text to the correct handler. It prioritizes an agent turn if `self.run_agent` is set and the agent is waiting. Otherwise, it checks for prefixes or uses the router to decide between agent or chat.",
       "params": {
-        "chat": "The chat interface object.",
-        "text": "The transcribed text utterance."
+        "chat": "The chat object.",
+        "text": "The transcribed text."
       },
       "returns": "None.",
       "raises": [],
-      "side_effects": "Mutates self.agent_waiting based on the result of the agent execution.",
+      "side_effects": "Mutates `self.agent_waiting` based on the return value of `self.run_agent`.",
       "calls": [
-        "Router.choose",
+        "self.router.choose",
         "prefixed_route",
         "self.run_agent"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/ai/modules/voice/voice_input.py#run",
+      "id": "/ai/modules/voice/voice_input.py#run",
       "label": "Function",
       "name": "run",
       "parent": "",
       "signature": "def run(prog, args) -> None:",
-      "description": "Initializes the voice input system by loading settings, creating the Router if necessary, checking service connectivity, and finally executing the VoiceLoop.",
+      "description": "The primary entry point for voice input. It loads settings, initializes the Router if necessary, checks service health, and then executes the VoiceLoop, handling configuration errors.",
       "params": {
-        "prog": "The program object containing configuration and LLM access.",
+        "prog": "The program object containing configuration and execution logic.",
         "args": "The command-line arguments object."
       },
       "returns": "None.",
       "raises": [],
-      "side_effects": "Exits the program with status code 2 if voice input services are unavailable.",
+      "side_effects": "Exits the program via `sys.exit(2)` if the STT service is unavailable.",
       "calls": [
         "VoiceSettings.from_config",
         "Router",
-        "VoiceLoop"
+        "VoiceLoop",
+        "func.error",
+        "sys.exit"
       ],
       "docstring_drift": ""
     }

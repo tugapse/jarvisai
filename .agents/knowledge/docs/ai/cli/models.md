@@ -1,64 +1,60 @@
-# Models Component (`src/ai/cli/models.py`)
+# Model Management (`src/ai/cli/models.py`)
 
-This file manages the command-line interface (CLI) commands related to model configurations, including listing available models, generating new configurations, and controlling models on a local JARVIS server.
+This file handles the command-line interface (CLI) logic for listing, generating, loading, and unloading model configurations, both locally and on a remote JARVIS server.
 
 ## Look here to
 - How do I list all available model configurations, prioritizing user-defined ones?
-- How do I generate a new model configuration file for a specific provider type?
-- How do I check the status of models loaded on a remote or local JARVIS server?
-- Where is the logic to force a model swap or fail if a model is busy when loading?
-- How are legacy CLI flags mapped to the modern `ai models` commands?
+- Where is the logic to create a new default model configuration file?
+- How do I force a model swap or prevent waiting when loading a model on the JARVIS server?
+- What are the specific CLI arguments for checking the status of the JARVIS server?
+- How is the model configuration path structure determined (user vs. system)?
 
 ## Not here
-- The definition of available model types: see [ai/entities/model_enums.md](/ai/entities/model_enums.md).
-- The logic for saving or loading model configurations: see [ai/model_config_manager.md](/ai/model_config_manager.md).
-- The core logic for listing models from user/system directories: see [ai/services/model_orchestrator.md](/ai/services/model_orchestrator.md).
-- The implementation details of server communication: see [ai/services/server_control.md](/ai/services/server_control.md).
+- The definition of model types: found in [ai/entities/model_enums.md](/ai/entities/model_enums.md).
+- The core logic for saving or reading configuration files: handled by [ai/model_config_manager.md](/ai/model_config_manager.md).
+- The definition of the JARVIS server control interface: found in [ai/services/server_control.md](/ai/services/server_control.md).
 
 ## How it works
-### CLI Command Registration
-1. `register` is called to set up the `models` command structure.
-2. `add_command` is used to define subcommands: `list`, `generate`, `status`, `load`, and `unload`.
-3. `add_actions` attaches default settings (like `list_models=True`) to the respective commands.
-4. `_add_server_option` is used to attach the `--server` argument to `status`, `load`, and `unload` commands.
+### Listing Models
+1. `list_models` is called when `list_models=True`.
+2. It retrieves configuration folders (`[user, system]`) using `ModelOrchestrator.config_folders()`.
+3. It iterates through folders, walking directories to find `.json` files.
+4. It reads each file, extracts metadata, and checks if the model name has already been seen (`seen` set) to determine if it is "hidden by user/models".
+5. It prints the results, prioritizing user models over system models.
 
-### Listing Models (`list_models`)
-1. `ModelOrchestrator.config_folders()` retrieves the configuration directories (`[user, system]`).
-2. The code iterates through these folders, walking the directory structure (`os.walk`).
-3. For each `.json` file, it reads the data and constructs a key based on its relative path.
-4. It tracks seen keys to correctly mark models hidden by user configurations.
-5. The output is printed sequentially, showing user models first, then system models.
+### Generating a Config
+1. `generate_config` is called if `args.generate_config` is present.
+2. It validates that `args.model_type` is provided.
+3. It determines the target path in the user models directory using `directory_manager.get_user_models_directory()`.
+4. It checks for existing files and respects the `--force` flag.
+5. It calls `ModelConfigManager.generate_default_config` and then `ModelConfigManager.save_config`.
 
-### Generating a Config (`generate_config`)
-1. Checks if `args.generate_config` and `args.model_type` are provided.
-2. If a file exists and `args.force` is false, it errors out.
-3. `directory_manager.get_user_models_directory()` determines the target path.
-4. `ModelConfigManager.generate_default_config` creates the structure.
-5. `ModelConfigManager.save_config` writes the configuration to the determined path.
-
-### Server Control (`server_command`)
-1. `ServerControl.find(args.server_target)` locates the target server instance.
-2. If `args.model_status` is true, `_print_status` is called to display server health.
-3. If `args.load_model` is true, `control.load` is called, using `args.on_busy` ("force" or "fail") to dictate behavior.
-4. If `args.unload_model` is true, `control.unload` is called to free the model.
+### Server Status/Load/Unload
+1. `server_command` is the entry point, triggered if `model_status`, `load_model`, or `unload_model` flags are set.
+2. It finds the relevant server control instance using `ServerControl.find(args.server_target)`.
+3. If `model_status` is true, `_print_status` is called to report server health.
+4. If `load_model` is true, `control.load` is called, respecting the `args.on_busy` setting ("force" or "fail").
+5. If `unload_model` is true, `control.unload` is called.
 
 ## Changing it
-### Modifying Model Listing Logic
-1. Adjust the logic within `list_models` to change how model paths are resolved or how hidden status is determined.
-2. Ensure the `seen` set correctly captures all model names across both user and system folders if the precedence rule changes.
-3. Verify that the output formatting using `Color` remains consistent with expectations.
+### Changing Model Listing Logic
+1. Modify `list_models` to change the order of iteration (e.g., swap `labels` list).
+2. Adjust the logic within `list_models` to change how "hidden" status is determined or displayed.
 
-### Changing Model Generation Defaults
-1. Modify the call to `ModelConfigManager.generate_default_config` within `generate_config` to alter the structure of the generated JSON.
-2. Update the error message logic in `generate_config` if the validation rules for `args.model_type` need refinement.
-3. Ensure the path construction using `directory_manager.get_user_models_directory()` remains correct for the target OS.
+### Modifying Config Generation Defaults
+1. Update `ModelConfigManager.generate_default_config` (in [ai/model_config_manager.md](/ai/model_config_manager.md)) to change the default structure.
+2. Ensure `ModelType` enum values in [ai/entities/model_enums.md](/ai/entities/model_enums.md) match expected inputs.
+
+### Altering Server Load Behavior
+1. Modify the logic inside `server_command` to change how `args.on_busy` maps to the `control.load` call.
+2. Update the `DEFAULTS` dictionary in this file if new server options are introduced.
 
 ## Contracts & pitfalls
-- Model precedence: User models in `user/models/` always override system models in `system/models/` if they share the same name.
-- `list_models` relies on `os.walk` and assumes JSON files are the only relevant artifacts in the model directories.
-- `generate_config` requires `args.model_type` to be a valid value from `ModelType` enum, otherwise it errors.
-- Server commands rely on `ServerControl.find` successfully locating a server matching `args.server_target`.
-- The `on_busy` argument for loading models dictates strict behavior: "force" cancels current activity, "fail" aborts the load if busy.
+- Model configurations are loaded with user models taking precedence over system models.
+- The `list_models` function relies on `os.walk` and `os.path.relpath` to correctly map file paths to display keys.
+- When generating a config, if the file exists and `--force` is not used, the process exits with status 1.
+- Server commands rely on `ServerControl.find()` successfully locating a server matching `args.server_target`.
+- The `on_busy` argument for loading models defaults to "wait" if not specified.
 
 ## Configuration
 No configuration.

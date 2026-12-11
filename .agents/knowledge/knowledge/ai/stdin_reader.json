@@ -1,22 +1,27 @@
 {
   "component": {
-    "name": "stdin_reader.py",
+    "name": "stdin_reader",
     "source_path": "/ai/stdin_reader.py",
     "doc_path": "/ai/stdin_reader.json",
-    "type": "script"
+    "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component is responsible for safely reading input piped into a CLI application from standard input (stdin). It implements logic to prevent the program from hanging when stdin is open but no data is provided. It distinguishes between scenarios where other arguments are present versus when stdin is the sole input source, adjusting timeouts accordingly. It uses the 'select' module to monitor file descriptors for data availability in pipes or sockets."
+    "semantic_summary": "This utility module is responsible for robustly reading input piped into a CLI application from standard input (stdin). It intelligently distinguishes between interactive terminals, regular files, and pipes/sockets. The core function, read_piped_stdin, manages waiting logic based on whether other input parameters were provided, using select() to prevent the process from hanging indefinitely on an empty pipe."
   },
   "graph_edges": [
     {
       "source": "/ai/stdin_reader.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     },
     {
       "source": "/ai/stdin_reader.py",
-      "target": "/ai/color.py",
+      "target": "/ai/color.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/stdin_reader.py",
+      "target": "/ai/__init__.json",
       "relation": "imports"
     }
   ],
@@ -24,13 +29,7 @@
     "environment_variables": [
       "AI_STDIN_WAIT"
     ],
-    "external_dependencies": [
-      "os",
-      "select",
-      "stat",
-      "sys",
-      "typing"
-    ],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

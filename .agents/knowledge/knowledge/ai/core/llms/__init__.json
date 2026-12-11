@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the initialization gatekeeper for LLM models within the AI core. Its primary architectural role is to prevent premature CUDA context initialization, which was causing conflicts when multiple backend models (like PyTorch and GGUF) were imported eagerly. It enforces a lazy-loading pattern, delegating the actual instantiation of specific model classes to the dedicated ModelManager upon runtime request."
+    "semantic_summary": "This module serves as the initialization gate for language models within the AI core. Its primary architectural role is to enforce a lazy-loading strategy for model classes to actively prevent CUDA context collisions. It delegates the actual instantiation and management of specific model types to the ModelManager, ensuring that models are only loaded when explicitly required at runtime."
   },
   "graph_edges": [
     {

@@ -6,9 +6,14 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as the central manager for LLM lifecycle, responsible for validating, loading, and instantiating various model types (GGUF, Gemini, OpenAI, etc.). It checks for required engine installations against a configuration file, generates default settings, and orchestrates the instantiation process by calling specific private creation methods based on the model type defined in configuration. It relies heavily on external model implementations and configuration structures to fulfill its role."
+    "semantic_summary": "This component acts as the central lifecycle manager for AI models within the system. It is responsible for determining if required AI engines are installed by checking configuration files, generating default model configurations, and orchestrating the instantiation of specific LLM objects based on configuration parameters. It handles the complex routing logic to select the correct model creator (e.g., GGUF, Gemini, Ollama) and manages state updates via the ProcessManager."
   },
   "graph_edges": [
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/services/engine_manager.json",
+      "relation": "imports"
+    },
     {
       "source": "/ai/services/engine_manager.py",
       "target": "/ai/functions.json",
@@ -46,7 +51,7 @@
     },
     {
       "source": "/ai/services/engine_manager.py",
-      "target": "/ai/core/llms/t5_model.json",
+      "target": "/ai/core/llms/gguf_model.json",
       "relation": "imports"
     },
     {
@@ -56,7 +61,12 @@
     },
     {
       "source": "/ai/services/engine_manager.py",
-      "target": "/ai/core/llms/gguf_model.json",
+      "target": "/ai/core/llms/open_ai.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/engine_manager.py",
+      "target": "/ai/core/llms/t5_model.json",
       "relation": "imports"
     },
     {
@@ -66,17 +76,7 @@
     },
     {
       "source": "/ai/services/engine_manager.py",
-      "target": "/ai/core/llms/open_ai.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/services/engine_manager.py",
       "target": "/ai/core/llms/jarvis.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/services/engine_manager.py",
-      "target": "/ai/color.json",
       "relation": "imports"
     }
   ],

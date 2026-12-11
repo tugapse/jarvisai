@@ -6,29 +6,30 @@
     "type": "controller"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as a REST API router responsible for exposing endpoints to manage prompts and model configurations within the server. It handles CRUD operations for prompts (listing, reading, creating, updating, deleting) by delegating core logic to the prompt_manager service. It also provides an endpoint to list available model configurations via the brain_hub state attribute. All operations are wrapped in FastAPI handlers that manage HTTP exceptions based on service-layer errors."
+    "semantic_summary": "This component functions as a RESTful API router responsible for managing prompt resources within the server application. It exposes endpoints to list, retrieve content for, create, update, and delete prompts, while also providing an endpoint to list available model configurations. It heavily relies on the prompt_manager service for core business logic and interacts with request state for dependency injection."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/server/routers/prompts.py",
-      "target": "/ai/modules/server/routers/auth.py",
+      "target": "/ai/modules/server/routers/auth.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/routers/prompts.py",
-      "target": "/ai/modules/server/schemas.py",
+      "target": "/ai/modules/server/schemas.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/routers/prompts.py",
-      "target": "/ai/modules/server/services/prompt_manager.py",
+      "target": "/ai/modules/server/services/prompt_manager.json",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [
-      "fastapi"
+      "fastapi",
+      "typing"
     ],
     "has_side_effects": true
   }

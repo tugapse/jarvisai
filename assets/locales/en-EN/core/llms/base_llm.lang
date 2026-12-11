@@ -1,0 +1,17 @@
+@[status.token_usage_log]
+Tokens: [P: {prompt_count} | T: {total_prompt_count} | Out: {printed_tokens_count}] Window: {max_context_window} ({usage:.1f}%)
+
+@[status.cuda_available]
+PyTorch CUDA available. Set inference device to GPU.
+
+@[status.cuda_unavailable]
+PyTorch CUDA not available. Using CPU.
+
+@[status.pytorch_not_found]
+PyTorch not found. Using CPU.
+
+@[error.tokenizer_not_defined]
+Tokenizer we not defined
+
+@[status.unload_message]
+{__name__}: nothing to unload.

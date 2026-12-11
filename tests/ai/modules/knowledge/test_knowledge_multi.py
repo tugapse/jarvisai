@@ -42,10 +42,11 @@ def multi(tmp_path):
 
 
 def test_project_labels_disambiguate_same_folder_name():
+    a_web, b_web, c_api = (os.path.normpath(p) for p in ("/a/web", "/b/web", "/c/api"))  # keys are normalized
     labels = project_labels(["/a/web", "/b/web", "/c/api"])
-    assert labels["/c/api"] == "api"
-    assert labels["/a/web"] != labels["/b/web"]
-    assert labels["/a/web"].startswith("web-")
+    assert labels[c_api] == "api"
+    assert labels[a_web] != labels[b_web]
+    assert labels[a_web].startswith("web-")
 
 
 def test_search_tags_project_and_file(multi, tmp_path):

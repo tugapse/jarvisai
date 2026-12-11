@@ -2,7 +2,9 @@
 
 import pytest
 
-pytest.importorskip("llama_cpp")
+from optional_deps import require
+
+require("llama_cpp", "huggingface_hub")
 from ai.core.llms import gguf_model  # noqa: E402
 
 # Real lines from a load that failed because another process held the GPU.

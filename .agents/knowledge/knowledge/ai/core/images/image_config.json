@@ -1,0 +1,30 @@
+{
+  "component": {
+    "name": "image_config",
+    "source_path": "/ai/core/images/image_config.py",
+    "doc_path": "/ai/core/images/image_config.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module defines the configuration structure and validation logic for image generation models, primarily focusing on parameters like model paths, generation settings, and constraints. It provides classes and functions to validate configuration dictionaries and translate user requests into standardized worker job payloads. Key responsibilities include enforcing dimension constraints (multiples of 16) and resolving model file specifications, whether local or via Hugging Face Hub."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/core/images/image_config.py",
+      "target": "/ai/core/images/image_config.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "os",
+      "dataclasses",
+      "typing",
+      "base64",
+      "binascii",
+      "huggingface_hub"
+    ],
+    "has_side_effects": false
+  }
+}

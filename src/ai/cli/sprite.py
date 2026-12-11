@@ -3,27 +3,16 @@ import os
 from typing import Optional
 
 from ai.cli.base import add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.sprite.{key}", **kwargs)
+
 
 NAME = "sprite"
-HELP = "Generate pixel-art sprite tables, walk sheets or single sprites"
-DESCRIPTION = """The Brain Server draws the sprite (FLUX.2 klein with a pixel-art LoRA); this machine turns
-it into real pixel art: k-centroid downscale to the art's pixel grid, transparent background,
-reduced palette, and an Aseprite-style JSON with the frames and animations (Godot, Unity...).
-
-  ai sprite "a knight in metal armor with a red plume"         4-direction walk sheet (4x4 frames of 32x32)
-  ai sprite "a witch" --ref witch.png                         the same, for the character in an image
-  ai sprite "a slime monster" --single --pixels 64            one 64x64 sprite
-  ai sprite "a knight" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png
-
-  ai sprite "a young warrior with a sword" --table             side-view table: idle, run, attack, jump
-  ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
-  ai sprite "my hero" --table --ref hero.png                   the table for the character in an image
-
-Walk sheet rows: walk down + arms up, walk left + jump left, walk right + jump right, walk up + lying.
-Table: a base character is drawn first (or --ref), then every frame of every action from it, one pose
-per image (4 per action, ~6 s each); frames share one scale, ground line and palette. Actions:
-idle, walk, run, attack, jump, hurt, die. --mirror adds the rows facing left (tags <action>_left).
-"""
+HELP = _t("help.sprite")
+DESCRIPTION = (_t("description.sprite") + "\n")
 
 DEFAULTS = {"sprite_command": False, "sprite_prompt": None, "sprite_output": None, "sprite_single": False,
             "sprite_ref": None, "sprite_pixels": None, "sprite_palette": 24, "sprite_preview": 4,
@@ -41,38 +30,37 @@ WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage='%(prog)s "DESCRIPTION" [OPTIONS]')
     parser.set_defaults(sprite_command=True)
-    parser.add_argument("sprite_prompt", metavar="DESCRIPTION", help="The character (or object, with --single)")
+    parser.add_argument("sprite_prompt", metavar="DESCRIPTION", help=_t("question.sprite_prompt"))
     parser.add_argument("-o", "--output", dest="sprite_output", metavar="BASE",
-                        help="Output base name (default: from the description); writes BASE.png, BASE.json, "
-                             "BASE@Nx.png and BASE-raw.png")
+                        help=_t("label.output"))
     parser.add_argument("--single", dest="sprite_single", action="store_true",
-                        help="One sprite instead of a walk sheet")
+                        help=_t("help.sprite_single"))
     parser.add_argument("--table", dest="sprite_table", action="store_true",
-                        help="Side-view sprite table: one row per action (see --actions)")
+                        help=_t("help.sprite_table"))
     parser.add_argument("--actions", dest="sprite_actions", metavar="LIST",
-                        help="Table actions, comma separated (default idle,run,attack,jump)")
-    parser.add_argument("--cell", dest="sprite_cell", type=int, metavar="N", help="Table frame size (default 128)")
+                        help=_t("help.sprite_actions"))
+    parser.add_argument("--cell", dest="sprite_cell", type=int, metavar="N", help=_t("help.sprite_cell"))
     parser.add_argument("--height", dest="sprite_height", type=int, metavar="N",
-                        help="Table: standing character height in pixels (default 100)")
+                        help=_t("help.sprite_height"))
     parser.add_argument("--mirror", dest="sprite_mirror", action="store_true",
-                        help="Table: add the rows facing left")
+                        help=_t("help.sprite_mirror"))
     parser.add_argument("--ref", dest="sprite_ref", metavar="IMAGE",
-                        help="Reference image of the character (walk sheet or table)")
+                        help=_t("help.sprite_ref"))
     parser.add_argument("--pixels", dest="sprite_pixels", type=int, metavar="N",
-                        help="Single sprite size in art pixels (default 64)")
+                        help=_t("help.sprite_pixels"))
     parser.add_argument("--palette", dest="sprite_palette", type=int, metavar="N",
-                        help="Maximum colours (default 24; 0 keeps them all)")
+                        help=_t("help.sprite_palette"))
     parser.add_argument("--preview", dest="sprite_preview", type=int, metavar="N",
-                        help="Also write an N-times enlarged preview (default 4; 0 for none)")
+                        help=_t("help.sprite_preview"))
     parser.add_argument("--tolerance", dest="sprite_tolerance", type=float,
-                        help="How close to the background colour a pixel must be to turn transparent (default 48)")
-    parser.add_argument("--seed", dest="sprite_seed", type=int, help="Seed, for repeatable results")
-    parser.add_argument("--steps", dest="sprite_steps", type=int, help="Sampling steps (default: the model's)")
-    parser.add_argument("--model", dest="sprite_model", metavar="NAME", help="Image model config to use instead")
+                        help=_t("help.sprite_tolerance"))
+    parser.add_argument("--seed", dest="sprite_seed", type=int, help=_t("help.sprite_seed"))
+    parser.add_argument("--steps", dest="sprite_steps", type=int, help=_t("help.sprite_steps"))
+    parser.add_argument("--model", dest="sprite_model", metavar="NAME", help=_t("help.sprite_model"))
     parser.add_argument("--force", dest="sprite_force", action="store_true",
-                        help="Cancel what the chat model is doing instead of waiting for it")
+                        help=_t("help.sprite_force"))
     parser.add_argument("--server", dest="sprite_server", metavar="PORT|URL",
-                        help="Server to use: a local server's port, or any server's URL")
+                        help=_t("help.sprite_server"))
 
 
 def add_legacy(parser):
@@ -108,7 +96,7 @@ def table_actions(text: Optional[str]) -> list:
     names = [a.strip().lower() for a in (text or ",".join(DEFAULT_TABLE_ACTIONS)).split(",") if a.strip()]
     unknown = [a for a in names if a not in ACTIONS]
     if unknown or not names:
-        raise ValueError(f"Unknown action(s) {', '.join(unknown) or '(none)'}; use: {', '.join(ACTIONS)}.")
+        raise ValueError(_t("error.unknown_action", unknown=', '.join(unknown) or '(none)', ACTIONS=', '.join(ACTIONS)))
     return list(dict.fromkeys(names))
 
 
@@ -133,7 +121,7 @@ def run_table(args, endpoint: str, ref_b64: Optional[str], out, call) -> tuple:
     common = {k: v for k, v in common.items() if v is not None}
     start = time.time()
     if ref_b64 is None:
-        out("Drawing the base character (the first image also loads the model)...")
+        out(_t("status.drawing_base"))
         result = call("POST", url, {**common, "prompt": TABLE_BASE_PROMPT.format(prompt=args.sprite_prompt),
                                     "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed}, GENERATE_TIMEOUT)
         ref_b64 = result["data"][0]["b64_json"]
@@ -206,13 +194,13 @@ def sprite_command(prog, args, directory_manager) -> None:
             with open(args.sprite_ref, "rb") as f:
                 ref_b64 = base64.b64encode(f.read()).decode("ascii")
         except OSError as e:
-            func.error(f"Cannot read {args.sprite_ref}: {e}")
+            func.error(_t("error.cannot_read_ref", sprite_ref=args.sprite_ref, e=e))
             sys.exit(2)
     if args.sprite_table:
         try:
             table_actions(args.sprite_actions)
             endpoint = server_endpoint(args.sprite_server)
-            func.out(f"Sprite table on {endpoint}: {', '.join(table_actions(args.sprite_actions))}")
+            func.out(_t("status.table_on_endpoint", endpoint=endpoint, args=', '.join(table_actions(args.sprite_actions))))
             base_png, frames, seconds = run_table(args, endpoint, ref_b64, func.out, _call)
         except (ServerControlError, ValueError) as e:
             func.error(str(e))
@@ -223,15 +211,13 @@ def sprite_command(prog, args, directory_manager) -> None:
         if args.sprite_tolerance == DEFAULTS["sprite_tolerance"]:
             args.sprite_tolerance = 40.0
         written, sheet, layout = write_table(args, base_png, frames, func.out)
-        func.out(f"{Color.GREEN}Saved {', '.join(written)}{Color.RESET}")
-        func.out(f"{Color.DIM}table {sheet.size[0]}x{sheet.size[1]} · {layout.rows} rows x {layout.cols} frames of "
-                 f"{args.sprite_cell}x{args.sprite_cell} · {sprites.count_colors(sheet)} colours · "
-                 f"generate {seconds:.0f}s{Color.RESET}")
+        func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
+        func.out(_t("status.table_summary", DIM=Color.DIM, sheet=sheet.size[0], sheet1=sheet.size[1], rows=layout.rows, cols=layout.cols, sprite_cell=args.sprite_cell, sheet2=sprites.count_colors(sheet), seconds=seconds, RESET=Color.RESET))
         sys.exit(0)
 
     try:
         endpoint = server_endpoint(args.sprite_server)
-        func.out(f"Drawing on {endpoint} (the first sprite also loads the model)...")
+        func.out(_t("status.drawing_single", endpoint=endpoint))
         start = time.time()
         result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args, ref_b64), GENERATE_TIMEOUT)
     except ServerControlError as e:
@@ -264,10 +250,8 @@ def sprite_command(prog, args, directory_manager) -> None:
         written.insert(1, preview)
 
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
-    func.out(f"{Color.GREEN}Saved {', '.join(written)}{Color.RESET}")
-    func.out(f"{Color.DIM}{result.get('model')} · seed {result['data'][0].get('seed')} · sheet {sheet.size[0]}x{sheet.size[1]} · "
-             f"{layout.rows * layout.cols} frame(s) of {fw}x{fh} · {sprites.count_colors(sheet)} colours · "
-             f"total {time.time() - start:.1f}s{Color.RESET}")
+    func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
+    func.out(_t("status.single_summary", DIM=Color.DIM, result=result.get('model'), result1=result['data'][0].get('seed'), sheet=sheet.size[0], sheet1=sheet.size[1], layout=layout.rows * layout.cols, fw=fw, fh=fh, sheet2=sprites.count_colors(sheet), start=time.time() - start, RESET=Color.RESET))
     sys.exit(0)
 
 

@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the entry point for determining the appropriate platform-specific backend for running the AI server as a background service. It inspects the system platform to decide between a Linux systemd user service or a Windows Task Scheduler task. It centralizes the logic for backend instantiation, raising a ServiceError if the detected platform is unsupported, such as macOS."
+    "semantic_summary": "This module acts as a factory for determining the correct platform-specific backend implementation for the AI service. It inspects the system platform (defaulting to sys.platform) to instantiate either a SystemdUserBackend for Linux or a WindowsTaskBackend for Windows. If the detected platform is neither Linux nor Windows, it raises a ServiceError, enforcing platform constraints."
   },
   "graph_edges": [
     {

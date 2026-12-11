@@ -6,8 +6,8 @@
       "label": "Constant",
       "name": "CATEGORY_NAME_RE",
       "parent": "",
-      "signature": "re.compile(r\"^[a-z][a-z0-9_]{1,39}$\")",
-      "description": "A compiled regular expression used to validate the naming convention of a ToolCategory.",
+      "signature": "CATEGORY_NAME_RE = re.compile(r\"^[a-z][a-z0-9_]{1,39}$\")",
+      "description": "A compiled regular expression used to validate the format of a tool category's name, ensuring it starts with a letter and contains only lowercase letters, digits, or underscores.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -20,8 +20,8 @@
       "label": "Constant",
       "name": "MAX_DESCRIPTION_CHARS",
       "parent": "",
-      "signature": "120",
-      "description": "The maximum allowed length for the description string of a ToolCategory.",
+      "signature": "MAX_DESCRIPTION_CHARS = 120",
+      "description": "Defines the maximum allowed character length for the description attribute of a tool category.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "ToolCategoryError",
       "parent": "",
       "signature": "class ToolCategoryError(ValueError):",
-      "description": "Represents an error that occurs when a category or one of its constituent tools fails to adhere to the defined ToolCategory contract.",
+      "description": "Represents an error that occurs when a category or one of its associated tools fails to adhere to the required contract defined by ToolCategory.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "ToolCategory",
       "parent": "",
       "signature": "class ToolCategory(ABC):",
-      "description": "Serves as the abstract contract that any group of agent tools must implement. It defines required attributes like name and description, and mandates the implementation of methods to expose the category's tools.",
+      "description": "Serves as an abstract base class defining the contract for grouping and validating agent tools. It mandates specific attributes like name and description, and requires subclasses to implement a method for retrieving their associated tools.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,9 +63,11 @@
       "name": "ToolCategory.get_category_tools",
       "parent": "ToolCategory",
       "signature": "def get_category_tools(self) -> List[Callable]:",
-      "description": "Retrieves all the callable functions that constitute the tools belonging to this category. This method may return a different list over time, such as after data loading.",
-      "params": {},
-      "returns": "a list of callable functions",
+      "description": "Retrieves all functions decorated as tools belonging to this category. This method must be implemented by any subclass to fulfill the contract.",
+      "params": {
+        "self": "instance of ToolCategory"
+      },
+      "returns": "a list of callable functions representing the category's tools",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -77,9 +79,11 @@
       "name": "ToolCategory.describe_open",
       "parent": "ToolCategory",
       "signature": "def describe_open(self) -> Optional[str]:",
-      "description": "Provides optional extra text that is displayed beneath the category's tools once the category has been unlocked by the agent system.",
-      "params": {},
-      "returns": "an optional string",
+      "description": "Provides optional extra text that is displayed beneath the category's tools once the category has been opened by the agent. It defaults to returning None.",
+      "params": {
+        "self": "instance of ToolCategory"
+      },
+      "returns": "optional descriptive string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -91,11 +95,11 @@
       "name": "tool_name",
       "parent": "",
       "signature": "def tool_name(fn: Callable) -> str:",
-      "description": "Extracts the name attribute from a given callable function object. It returns an empty string if the name attribute is not present.",
+      "description": "Extracts the name attribute from a given callable function object. If the name attribute is missing, it returns an empty string.",
       "params": {
         "fn": "the callable function"
       },
-      "returns": "the name of the function, or an empty string",
+      "returns": "the name of the function, or an empty string if not found",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -107,9 +111,9 @@
       "name": "_has_named_params",
       "parent": "",
       "signature": "def _has_named_params(fn: Callable) -> bool:",
-      "description": "Checks if a callable function accepts any named parameters besides positional arguments and variable arguments. It specifically excludes 'self' from the check.",
+      "description": "Checks if a function accepts any parameters other than positional-only arguments or variable arguments. It inspects the function signature to determine if named parameters exist.",
       "params": {
-        "fn": "the callable function"
+        "fn": "the callable function to inspect"
       },
       "returns": "True if the function has named parameters, False otherwise",
       "raises": [],
@@ -123,28 +127,27 @@
       "name": "validate_category",
       "parent": "",
       "signature": "def validate_category(category: ToolCategory) -> Dict[str, Callable]:",
-      "description": "Validates an instance of ToolCategory against a strict set of contractual rules. It verifies the name format, description constraints, and ensures all retrieved tools meet documentation and signature requirements. It returns a dictionary mapping tool names to their callable functions.",
+      "description": "Validates an instance of ToolCategory against a strict set of contractual rules. It checks name format, description length and content, ensures all retrieved tools are callable and marked correctly, and verifies that tools with named parameters have an 'Args:' section in their docstring. It returns a dictionary mapping tool names to their callable functions upon success.",
       "params": {
         "category": "an instance of ToolCategory to validate"
       },
-      "returns": "a dictionary mapping tool names to callable functions",
+      "returns": "a dictionary mapping tool names to their callable functions",
       "raises": [
         "ToolCategoryError when the instance is not a ToolCategory",
-        "ToolCategoryError when the category name does not match the defined regex",
-        "ToolCategoryError when the description is missing or invalid",
-        "ToolCategoryError when the description contains newlines or exceeds the character limit",
+        "ToolCategoryError when the category name does not match CATEGORY_NAME_RE",
+        "ToolCategoryError when the description is missing or empty",
+        "ToolCategoryError when the description contains newlines or exceeds MAX_DESCRIPTION_CHARS",
         "ToolCategoryError when get_category_tools() raises an exception",
-        "ToolCategoryError when a retrieved item is not a callable function",
-        "ToolCategoryError when a function is not marked with _is_tool=True",
-        "ToolCategoryError when a function lacks a docstring",
+        "ToolCategoryError when a retrieved item is not callable or lacks a name",
+        "ToolCategoryError when a tool name is duplicated within the category",
+        "ToolCategoryError when a tool lacks a docstring",
         "ToolCategoryError when a function with named parameters lacks an 'Args:' section in its docstring",
-        "ToolCategoryError when a tool name is duplicated within the category"
+        "ToolCategoryError when hil_tools contains names not present in the category's tools"
       ],
       "side_effects": "",
       "calls": [
-        "ToolCategory.get_category_tools",
-        "tool_name",
-        "_has_named_params"
+        "category.get_category_tools",
+        "tool_name"
       ],
       "docstring_drift": ""
     }

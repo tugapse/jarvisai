@@ -1,0 +1,39 @@
+{
+ "file": "modules/server/routers/brain.py",
+ "namespace": "modules.server.routers.brain",
+ "sha": "85eb2648920290dfe6f854c78ca4f3a67290ca6daa2224635716f0e73e3ceb6e",
+ "strings": [
+  {
+   "key": "error.brain_server_too_old",
+   "text": "The Brain Server is too old to report its status: update it.",
+   "source": "\"The Brain Server is too old to report its status: update it.\""
+  },
+  {
+   "key": "error.brain_server_did_not_answer",
+   "text": "The Brain Server did not answer: {e}",
+   "source": "f\"The Brain Server did not answer: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.brain_server_no_status",
+   "text": "The Brain Server sent no status.",
+   "source": "\"The Brain Server sent no status.\""
+  },
+  {
+   "key": "error.no_model_hub",
+   "text": "No model hub on this server.",
+   "source": "\"No model hub on this server.\""
+  },
+  {
+   "key": "error.model_in_use",
+   "text": "The model is in use: {hub}.",
+   "source": "f\"The model is in use: {hub._describe_usage()}.\"",
+   "placeholders": {
+    "hub": "hub._describe_usage()"
+   }
+  }
+ ],
+ "injected": true
+}

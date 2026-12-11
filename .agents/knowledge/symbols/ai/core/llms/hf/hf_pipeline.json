@@ -7,7 +7,7 @@
       "name": "HFPipelineMixin",
       "parent": "",
       "signature": "class HFPipelineMixin:",
-      "description": "Mixin class providing utility methods for preparing chat history and inputs for Hugging Face (HF) based LLM pipelines. It handles data cleaning to ensure alternating message roles and prepares the final input tensor based on the presence of a tokenizer and a system prompt.",
+      "description": "Mixin class that provides utility methods for preparing chat history and inputs specifically for Hugging Face (HF) based LLM pipelines. It handles data cleaning to ensure alternating message roles and prepares the final input tensor based on the presence of a tokenizer and a system prompt.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,13 +21,13 @@
       "name": "HFPipelineMixin._ensure_alternating_roles",
       "parent": "HFPipelineMixin",
       "signature": "def _ensure_alternating_roles(self, messages: list) -> list:",
-      "description": "Cleans the list of messages to ensure that roles alternate sequentially. If consecutive messages share the same role, their contents are concatenated into a single entry. System messages are preserved at the beginning, and a warning is logged if the message count is reduced.",
+      "description": "Cleans the list of messages to ensure that roles alternate sequentially. It separates system messages and other messages, prepends system messages, and then iterates through other messages, concatenating content if the role matches the current message role before appending the final message. It logs a warning if the history length changes.",
       "params": {
         "messages": "A list of message dictionaries, each expected to have 'role' and 'content'."
       },
       "returns": "A new list of messages with alternating roles, or the original list if empty.",
       "raises": [],
-      "side_effects": "Calls func.log if the message count is reduced.",
+      "side_effects": "calls func.log to issue a warning if message length is reduced",
       "calls": [
         "func.log"
       ],
@@ -39,15 +39,16 @@
       "name": "HFPipelineMixin._prepare_input",
       "parent": "HFPipelineMixin",
       "signature": "def _prepare_input(self, messages: list):",
-      "description": "Prepares the final input tensors for the tokenizer based on the message history. It first inserts the system prompt if missing. It prioritizes using tokenizer.apply_chat_template; if unavailable, it manually formats the conversation into a string using specific role prefixes before tokenizing.",
+      "description": "Prepares the final input tensors for the tokenizer based on the message history. It first checks if a system prompt exists and injects it if necessary. It attempts to use tokenizer.apply_chat_template; if available, it tokenizes the resulting string. Otherwise, it manually constructs the input text using specific prefixes ('System: ', 'User: ', 'Jarvis Ai: ') and tokenizes that text.",
       "params": {
         "messages": "The list of message dictionaries to be tokenized."
       },
       "returns": "A dictionary containing PyTorch tensors ready for model input.",
       "raises": [],
-      "side_effects": "Mutates the input 'messages' list by inserting a system message if required. Calls func.debug.",
+      "side_effects": "mutates the input 'messages' list by inserting a system message if required; calls func.debug",
       "calls": [
         "BaseModel.create_message",
+        "self.tokenizer.apply_chat_template",
         "self.tokenizer"
       ],
       "docstring_drift": ""

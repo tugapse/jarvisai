@@ -3,6 +3,10 @@ Sessions attached from this machine's CLI (``ai agent``): the hub, and the /api/
 routes the CLI and the web client use.
 """
 
+from optional_deps import require
+
+require("fastapi")
+
 import json
 import threading
 

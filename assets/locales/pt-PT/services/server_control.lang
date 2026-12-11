@@ -1,0 +1,23 @@
+@[error.no_server_running]
+Nenhum servidor JARVIS está a correr nesta máquina. Inicie um com 'ai server' ou 'ai service start'.
+
+@[error.no_server_at_target]
+Nenhum servidor JARVIS em '{target}'. A correr: {s}
+
+@[error.multiple_servers_running]
+Vários servidores JARVIS estão a correr; selecione um com --server PORT: {s}
+
+@[error.no_local_token]
+O servidor em {endpoint} não tem um token local para a CLI (corre uma versão mais antiga do JARVIS, ou como outro utilizador). Reinicie-o com esta versão.
+
+@[error.server_not_answering]
+O servidor em {endpoint} não está a responder: {e}
+
+@[error.token_refused]
+{detail} (o token local foi recusado; reinicie o servidor com esta versão)
+
+@[error.unexpected_health_response]
+{endpoint}: resposta inesperada de /api/health
+
+@[error.invalid_on_busy]
+on_busy deve ser um dos {ON_BUSY}

@@ -7,7 +7,7 @@
       "name": "_Loose",
       "parent": "",
       "signature": "class _Loose(BaseModel):",
-      "description": "A base model that allows extra fields in the data structure by configuring Pydantic to permit them.",
+      "description": "A base model that allows for permissive validation, meaning any fields not explicitly defined in the model are accepted and kept.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "ComponentInfo",
       "parent": "_Loose",
       "signature": "class ComponentInfo(_Loose):",
-      "description": "Represents metadata for a component, containing its name, source path, and documentation path.",
+      "description": "Represents the metadata for a component, including its name, source path, and documentation path.",
       "params": {},
       "returns": "",
       "raises": [
@@ -37,7 +37,7 @@
       "name": "VectorInfo",
       "parent": "_Loose",
       "signature": "class VectorInfo(_Loose):",
-      "description": "Stores the semantic summary associated with a knowledge artifact.",
+      "description": "Stores semantic summary information associated with a knowledge artifact.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -51,7 +51,7 @@
       "name": "GraphNode",
       "parent": "_Loose",
       "signature": "class GraphNode(_Loose):",
-      "description": "Represents a node within a knowledge graph, defined by an ID, label, and name.",
+      "description": "Represents a node within a knowledge graph, containing identifiers and signature information.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -65,7 +65,7 @@
       "name": "GraphEdge",
       "parent": "_Loose",
       "signature": "class GraphEdge(_Loose):",
-      "description": "Represents a directed edge in a knowledge graph, linking a source node to a target node with a specific relation.",
+      "description": "Represents a directed edge in a knowledge graph, linking two nodes with a specific relation.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -79,7 +79,7 @@
       "name": "ComponentMeta",
       "parent": "_Loose",
       "signature": "class ComponentMeta(_Loose):",
-      "description": "Holds metadata about the component's operational context, including environment variables and external dependencies.",
+      "description": "Holds metadata about the component's operational context, such as environment variables and external dependencies.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -93,7 +93,7 @@
       "name": "ComponentDoc",
       "parent": "_Loose",
       "signature": "class ComponentDoc(_Loose):",
-      "description": "Serves as the primary schema for a component knowledge JSON document, aggregating component info, graph structures, and metadata.",
+      "description": "Serves as the primary structure for a knowledge document, aggregating component information, graph structures, and vector memory.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -123,7 +123,7 @@
       "name": "SymbolsDoc",
       "parent": "_Loose",
       "signature": "class SymbolsDoc(_Loose):",
-      "description": "Defines the schema for a symbol reference JSON document, containing the source path and a list of extracted symbols.",
+      "description": "Structures the symbol references extracted from a single source file, containing the file path and a list of symbols.",
       "params": {},
       "returns": "",
       "raises": [
@@ -139,11 +139,11 @@
       "name": "parse_symbols",
       "parent": "",
       "signature": "def parse_symbols(data: Dict[str, Any]) -> SymbolsDoc:",
-      "description": "Validates an input dictionary against the SymbolsDoc schema, returning a validated SymbolsDoc object.",
+      "description": "Validates a dictionary containing symbol data against the SymbolsDoc schema, returning a validated SymbolsDoc object.",
       "params": {
-        "data": "The dictionary containing the symbol data to validate"
+        "data": "The dictionary containing the symbols JSON document"
       },
-      "returns": "a validated SymbolsDoc object",
+      "returns": "A validated SymbolsDoc object",
       "raises": [
         "pydantic.ValidationError when the input data is invalid"
       ],
@@ -157,11 +157,11 @@
       "name": "parse_component",
       "parent": "",
       "signature": "def parse_component(data: Dict[str, Any]) -> ComponentDoc:",
-      "description": "Validates an input dictionary against the ComponentDoc schema, returning a validated ComponentDoc object.",
+      "description": "Validates a dictionary containing component knowledge data against the ComponentDoc schema, returning a validated ComponentDoc object.",
       "params": {
-        "data": "The dictionary containing the component knowledge data to validate"
+        "data": "The dictionary containing the knowledge JSON document"
       },
-      "returns": "a validated ComponentDoc object",
+      "returns": "A validated ComponentDoc object",
       "raises": [
         "pydantic.ValidationError when the input data is invalid"
       ],
@@ -175,11 +175,11 @@
       "name": "looks_like_component",
       "parent": "",
       "signature": "def looks_like_component(data: Any) -> bool:",
-      "description": "Performs a quick check to determine if the provided dictionary structure matches the component knowledge JSON format by checking for a 'component' key whose value is a dictionary.",
+      "description": "Performs a quick check to determine if a given data structure is a knowledge JSON document by checking for the presence of a 'component' dictionary.",
       "params": {
-        "data": "The input data structure to check"
+        "data": "The data structure to check"
       },
-      "returns": "True if the data looks like a component document, False otherwise",
+      "returns": "True if the data resembles a component knowledge document, False otherwise",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -191,11 +191,11 @@
       "name": "looks_like_symbols",
       "parent": "",
       "signature": "def looks_like_symbols(data: Any) -> bool:",
-      "description": "Performs a quick check to determine if the provided dictionary structure matches the symbol reference JSON format by verifying the presence of a 'symbols' list and 'source_path' string, while ensuring no 'component' key exists.",
+      "description": "Performs a quick check to determine if a given data structure is a symbol reference JSON by verifying it has a 'source_path' string and a 'symbols' list, while ensuring 'component' is absent.",
       "params": {
-        "data": "The input data structure to check"
+        "data": "The data structure to check"
       },
-      "returns": "True if the data looks like a symbol document, False otherwise",
+      "returns": "True if the data resembles a symbol reference document, False otherwise",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -207,11 +207,11 @@
       "name": "file_key",
       "parent": "",
       "signature": "def file_key(path: str) -> str:",
-      "description": "Normalizes a given path string by replacing backslashes with forward slashes, stripping prefixes like '@ROOT' and './', and removing duplicate slashes, while preserving the file extension.",
+      "description": "Normalizes a file path by replacing backslashes with forward slashes, removing any anchor tags ('#'), and stripping leading './' segments, while preserving the file extension.",
       "params": {
         "path": "The path string to normalize"
       },
-      "returns": "The normalized path key, retaining the file extension",
+      "returns": "The normalized path string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -223,11 +223,11 @@
       "name": "path_key",
       "parent": "",
       "signature": "def path_key(path: str) -> str:",
-      "description": "Normalizes a source or document path into a canonical key shared across code, knowledge JSON, and documentation by stripping any file extension using a regex.",
+      "description": "Normalizes a source or documentation path into a canonical key by first normalizing it using file_key and then stripping any file extension using a regex.",
       "params": {
         "path": "The path string to normalize"
       },
-      "returns": "The canonical path key without file extension",
+      "returns": "The canonical path key without extension",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -241,9 +241,9 @@
       "signature": "def code_first(key: str) -> tuple:",
       "description": "Generates a sort key tuple that prioritizes code files over markup, style, and data files when multiple files share the same base name.",
       "params": {
-        "key": "The path key to be sorted"
+        "key": "The path key to sort"
       },
-      "returns": "A tuple used for sorting, where the first element indicates if the extension is non-code",
+      "returns": "A tuple used for sorting, where the first element indicates if the extension is in _NON_CODE_EXTS",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -255,12 +255,12 @@
       "name": "relative_key",
       "parent": "",
       "signature": "def relative_key(path: str, root: str) -> str:",
-      "description": "Calculates the path key of a given path relative to a specified root directory, provided the path does not navigate above the root.",
+      "description": "Calculates the path_key of a given path relative to a specified root directory, ensuring the path does not navigate above the root directory.",
       "params": {
-        "path": "The path whose key is to be calculated",
+        "path": "The path to calculate the key for",
         "root": "The root directory against which the path is relative"
       },
-      "returns": "The path key of the path relative to the root, or the path key of the original path if relative calculation fails",
+      "returns": "The path_key of the path relative to the root, or the path_key of the original path if relative calculation fails",
       "raises": [],
       "side_effects": "",
       "calls": [],

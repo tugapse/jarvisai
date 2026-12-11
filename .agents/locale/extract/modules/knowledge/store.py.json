@@ -1,0 +1,65 @@
+{
+ "file": "modules/knowledge/store.py",
+ "namespace": "modules.knowledge.store",
+ "sha": "9e3d99be9a0b366b6482f15457af62a0f34e32aa0108777a03fa620b3e7dbaab",
+ "strings": [
+  {
+   "key": "error.knowledge_source_not_found",
+   "text": "Knowledge source not found: {path}",
+   "source": "f\"Knowledge source not found: {spec.path}\"",
+   "placeholders": {
+    "path": "spec.path"
+   }
+  },
+  {
+   "key": "error.document_not_object",
+   "text": "document {i}: not an object",
+   "source": "f\"document {i}: not an object\"",
+   "placeholders": {
+    "i": "i"
+   }
+  },
+  {
+   "key": "error.document_type_mismatch",
+   "text": "document {i}: neither component JSON, symbol JSON nor {{path, content}}",
+   "source": "f\"document {i}: neither component JSON, symbol JSON nor {{path, content}}\"",
+   "placeholders": {
+    "i": "i"
+   }
+  },
+  {
+   "key": "error.file_not_component",
+   "text": "{file_path}: not a component document",
+   "source": "f\"{file_path}: not a component document\"",
+   "placeholders": {
+    "file_path": "file_path"
+   }
+  },
+  {
+   "key": "error.file_not_symbol",
+   "text": "{file_path}: not a symbol document",
+   "source": "f\"{file_path}: not a symbol document\"",
+   "placeholders": {
+    "file_path": "file_path"
+   }
+  },
+  {
+   "key": "error.empty_source_path",
+   "text": "{origin}: empty source_path",
+   "source": "f\"{origin}: empty source_path\"",
+   "placeholders": {
+    "origin": "origin"
+   }
+  },
+  {
+   "key": "error.semantic_index_failed",
+   "text": "Knowledge: semantic index for '{source_id}' failed: {e}",
+   "source": "f\"Knowledge: semantic index for '{source_id}' failed: {e}\"",
+   "placeholders": {
+    "source_id": "source_id",
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

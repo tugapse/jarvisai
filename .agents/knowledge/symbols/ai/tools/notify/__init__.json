@@ -1,0 +1,63 @@
+{
+  "source_path": "/ai/tools/notify/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/notify/__init__.py#CATEGORY",
+      "label": "Constant",
+      "name": "CATEGORY",
+      "parent": "",
+      "signature": "CATEGORY = \"notify\"",
+      "description": "Defines the category under which the notification tool is registered within the agent system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/notify/__init__.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"Send a desktop notification to the user, e.g. when a long task is done.\"",
+      "description": "Provides a human-readable description of the notification tool's purpose for the agent system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/notify/__init__.py#ORDER",
+      "label": "Constant",
+      "name": "ORDER",
+      "parent": "",
+      "signature": "ORDER = 50",
+      "description": "Sets the priority order for the notification tool relative to other registered tools.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/notify/__init__.py#TOOLS",
+      "label": "Constant",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [send_notification]",
+      "description": "Maintains a list of callable functions that are registered as available tools for the agent system, including the imported notification sender.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.tools.notify.tools.send_notification"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

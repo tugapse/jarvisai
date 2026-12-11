@@ -1,0 +1,113 @@
+{
+ "file": "modules/server/services/auth.py",
+ "namespace": "modules.server.services.auth",
+ "sha": "90ac65755921a8e53a09bb30180f94bf1f97beb84c5d06e7912cc81d4f406d2d",
+ "strings": [
+  {
+   "key": "error.unreadable_device_file",
+   "text": "Auth: unreadable device file {path}: {e}. No device is paired.",
+   "source": "f\"Auth: unreadable device file {self.path}: {e}. No device is paired.\"",
+   "placeholders": {
+    "path": "self.path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.invalid_network",
+   "text": "Auth: ignoring invalid network '{cidr}' in SERVER_TRUSTED_NETWORKS.",
+   "source": "f\"Auth: ignoring invalid network '{cidr}' in SERVER_TRUSTED_NETWORKS.\"",
+   "placeholders": {
+    "cidr": "cidr"
+   }
+  },
+  {
+   "key": "error.unknown_address",
+   "text": "Request from an unknown address.",
+   "source": "\"Request from an unknown address.\""
+  },
+  {
+   "key": "error.untrusted_network",
+   "text": "This network may not use protected routes (SERVER_TRUSTED_NETWORKS).",
+   "source": "\"This network may not use protected routes (SERVER_TRUSTED_NETWORKS).\""
+  },
+  {
+   "key": "error.rate_limited",
+   "text": "Too many failed attempts. Wait a minute.",
+   "source": "\"Too many failed attempts. Wait a minute.\""
+  },
+  {
+   "key": "status.pairing_request_code",
+   "text": "PAIRING REQUEST from '{name}' ({ip}). Code: {code} {code1} (valid {PAIRING_TTL} min)",
+   "source": "f\"PAIRING REQUEST from '{name}' ({ip}). Code: {code[:3]} {code[3:]} (valid {PAIRING_TTL // 60} min)\"",
+   "placeholders": {
+    "name": "name",
+    "ip": "ip",
+    "code": "code[:3]",
+    "code1": "code[3:]",
+    "PAIRING_TTL": "PAIRING_TTL // 60"
+   }
+  },
+  {
+   "key": "error.unknown_pairing",
+   "text": "Unknown pairing. Start again.",
+   "source": "\"Unknown pairing. Start again.\""
+  },
+  {
+   "key": "error.pairing_expired",
+   "text": "Pairing expired. Start again.",
+   "source": "\"Pairing expired. Start again.\""
+  },
+  {
+   "key": "error.wrong_code",
+   "text": "Wrong code.",
+   "source": "\"Wrong code.\""
+  },
+  {
+   "key": "label.local_cli",
+   "text": "local CLI",
+   "source": "\"local CLI\""
+  },
+  {
+   "key": "label.this_machine",
+   "text": "this machine",
+   "source": "\"this machine\""
+  },
+  {
+   "key": "error.not_paired",
+   "text": "Not paired. Pair this device first.",
+   "source": "\"Not paired. Pair this device first.\""
+  },
+  {
+   "key": "error.unknown_or_revoked_device",
+   "text": "Unknown or revoked device. Pair again.",
+   "source": "\"Unknown or revoked device. Pair again.\""
+  },
+  {
+   "key": "error.pairing_expired_device",
+   "text": "Device pairing expired. Pair again.",
+   "source": "\"Device pairing expired. Pair again.\""
+  },
+  {
+   "key": "error.missing_client_header",
+   "text": "Missing X-Jarvis-Client header.",
+   "source": "\"Missing X-Jarvis-Client header.\""
+  },
+  {
+   "key": "error.device_not_found",
+   "text": "Device '{device_id}' not found.",
+   "source": "f\"Device '{device_id}' not found.\"",
+   "placeholders": {
+    "device_id": "device_id"
+   }
+  },
+  {
+   "key": "error.audit_write_failed",
+   "text": "Auth: audit write failed: {e}",
+   "source": "f\"Auth: audit write failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

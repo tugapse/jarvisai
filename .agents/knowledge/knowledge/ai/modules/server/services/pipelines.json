@@ -1,48 +1,58 @@
 {
   "component": {
-    "name": "pipelines.py",
+    "name": "pipelines",
     "source_path": "/ai/modules/server/services/pipelines.py",
     "doc_path": "/ai/modules/server/services/pipelines.json",
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This service module manages the lifecycle of pipeline definitions, handling operations such as locating, reading, validating, creating, saving, and deleting pipeline JSON files. It enforces strict structural and content validation rules, ensuring pipeline integrity before persistence. It also provides functionality to list available tools by aggregating definitions from various modules and user-defined sources."
+    "semantic_summary": "This service component manages the complete lifecycle of pipeline configurations, handling creation, reading, validation, saving, and deletion of pipeline JSON files. It enforces precedence rules, ensuring user-defined pipelines override system defaults during lookup. The component is responsible for gathering and listing available tools from various sources, including active modules and user-defined tool registries."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/server/services/pipelines.py",
       "target": "/ai/services/directory_manager.json",
-      "relation": "depends_on"
+      "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/pipelines.py",
       "target": "/ai/agents/response_format.json",
-      "relation": "depends_on"
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/pipelines.py",
+      "target": "/ai/modules/knowledge/multi.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/pipelines.py",
+      "target": "/ai/tools/knowledge/tools.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/services/pipelines.py",
+      "target": "/ai/tools/memory/tools.json",
+      "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/pipelines.py",
       "target": "/ai/tools/tool_loader.json",
-      "relation": "depends_on"
+      "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/pipelines.py",
       "target": "/ai/tools/tool_registry.json",
-      "relation": "depends_on"
+      "relation": "imports"
     },
     {
       "source": "/ai/modules/server/services/pipelines.py",
       "target": "/ai/tools/base.json",
-      "relation": "depends_on"
+      "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [
-      "json",
-      "os",
-      "re",
-      "typing"
-    ],
+    "external_dependencies": [],
     "has_side_effects": true
   }
 }

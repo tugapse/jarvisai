@@ -3,54 +3,57 @@
 This file implements the core logic for interacting with Hugging Face models, handling parameter extraction, synchronous generation, and asynchronous streaming inference.
 
 ## Look here to
-- how to configure custom stopping criteria for model generation
-- what parameters are used when calling `model.generate()` synchronously
-- how to trigger a model download and load using `pull`
-- how to ensure the background generation thread terminates correctly
-- where the default values for `max_new_tokens`, `top_k`, and `temperature` are set
+- How to configure generation parameters like `max_new_tokens` or `temperature` for a synchronous call.
+- Where to implement custom stopping logic for model generation threads.
+- How to trigger the download and loading of a new Hugging Face model using `pull`.
+- What to change to enable or modify the `TurboQuantCache` optimization during inference.
+- How to manage the lifecycle of the background generation thread using `join_generation_thread`.
 
 ## Not here
 - The definition of the base LLM interface: see [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
-- The specific implementation of caching: see [ai/core/hf_cache.md](/ai/core/hf_cache.md).
-- The definition of general logging utilities: see [ai/functions.md](/ai/functions.md).
+- The mechanism for logging errors: see [ai/functions.md](/ai/functions.md).
+- The structure of the overall AI system events: see [ai/core/events.md](/ai/core/events.md).
 
 ## How it works
-### Synchronous Generation Flow
-1. `_generate_response` is called with `input_data` and optional `options`.
-2. `_extract_generation_params` merges `self.options` with `options` to determine `max_new_tokens`, `do_sample`, `top_k`, `top_p`, `temperature`, and `eos_token_id`.
-3. `generation_kwargs` are constructed using these parameters, including `pad_token_id` and `eos_token_id`.
-4. If `self.turboquant_available` is true, `TurboQuantCache` is injected into `generation_kwargs`.
-5. `self.model.generate(**generation_kwargs)` is called to get synchronous outputs.
-6. The output tensor is decoded using `self.tokenizer.decode()`, and the response is returned.
+### Synchronous Response Generation
+1. Call `_generate_response(input_data, options)`: Checks if `self.model` and `self.tokenizer` are loaded.
+2. Calls `_extract_generation_params(options)`: Determines defaults for generation parameters (e.g., `max_new_tokens=1024`, `do_sample=True`, `temperature=0.7`) and finds the `eos_token_id`.
+3. Constructs `generation_kwargs` by merging input data with extracted parameters.
+4. If `self.turboquant_available` is true, injects `TurboQuantCache` into `generation_kwargs`.
+5. Calls `self.model.generate(**generation_kwargs)` to get outputs.
+6. Decodes the output using `self.tokenizer.decode()` and returns the full response string.
 
-### Asynchronous Streaming Flow
-1. The process is initiated by calling `_generate_in_thread`.
-2. `_generate_in_thread` sets up `generation_kwargs` by adding `CustomStoppingCriteria(stop_event)` to `stopping_criteria`.
-3. `model.generate(**generation_kwargs)` is called within a separate thread.
-4. The generation runs until the `stop_event` is set or generation completes.
-5. Upon completion or error, the `finally` block executes, calling `streamer.end()` and clearing `stop_event`.
-6. `join_generation_thread` is called externally to wait for the thread to finish.
+### Asynchronous Streaming Generation
+1. A thread is started (implied by usage of `_generate_in_thread`).
+2. Call `_generate_in_thread(...)`: Sets `stopping_criteria` using `CustomStoppingCriteria(stop_event)`.
+3. Calls `model.generate(**generation_kwargs)` within the thread.
+4. If successful, the streamer handles output; if an error occurs, it is caught and placed in `error_queue`.
+5. In the `finally` block, `streamer.end()` is called, and `stop_event.clear()` is executed.
+6. Call `join_generation_thread()`: Waits for the background thread to complete, logging a warning if the timeout is exceeded.
 
-### Model Pulling Flow
-1. `pull(model_name, stream)` is called.
-2. `load_pretrained` is called twice: once for `AutoTokenizer.from_pretrained` and once for `AutoModelForCausalLM.from_pretrained` using `model_name`.
-3. If `stream` is True, a status message is yielded; otherwise, the message is returned.
+### Model Pulling
+1. Call `pull(model_name, stream=True)`: Logs the attempt to pull the model.
+2. Calls `load_pretrained(AutoTokenizer.from_pretrained, model_name)` and `load_pretrained(AutoModelForCausalLM.from_pretrained, model_name)` via [ai/core/hf_cache.md](/ai/core/hf_cache.md).
+3. Returns a status message, yielding it if `stream` is True.
 
 ## Changing it
 ### Modifying Default Generation Parameters
-1. Update the default values (e.g., `1024` for `max_new_tokens`) within `_extract_generation_params` in `src/ai/core/llms/hf/hf_engine.py`.
-2. If the change affects how parameters are exposed, update the documentation in `src/ai/core/llms/hf/hf_engine.md`.
+1. Update the default values within `_extract_generation_params` (e.g., changing `max_new_tokens` default from 1024).
+2. Ensure any downstream consumers of `_generate_response` are aware of the new defaults.
 
-### Integrating a New Quantization Method
-1. Introduce the new quantization logic within `_generate_response` in `src/ai/core/llms/hf/hf_engine.py`.
-2. Update the conditional check (`if self.turboquant_available:`) to include the new method's availability check.
-3. Ensure the necessary imports for the new quantization library are present.
+### Implementing a New Thread Stop Condition
+1. Modify `CustomStoppingCriteria` to check a different condition or use a different signal mechanism instead of `self.stop_event.is_set()`.
+2. Update the calling code that initializes `CustomStoppingCriteria` to provide the new signal object.
+
+### Changing the TurboQuantCache Implementation
+1. Modify the conditional block in `_generate_response` where `TurboQuantCache` is imported and injected.
+2. If changing the cache parameters (e.g., `bits=4`), update the instantiation within that block.
 
 ## Contracts & pitfalls
-- The synchronous generation relies on `self.tokenizer.eos_token_id` being correctly set; if it is `None` and `pad_token_id` is also missing, generation may not terminate cleanly (logs a warning).
-- The asynchronous thread must be joined via `join_generation_thread` to ensure cleanup and resource release.
-- Errors during generation are caught as `RuntimeError` (CUDA/Runtime) or general `Exception`, and the error message is placed into `error_queue`.
-- The `CustomStoppingCriteria` relies on an external `threading.Event` being correctly managed by the caller to signal termination.
+- The `CustomStoppingCriteria` relies entirely on the external `threading.Event` being correctly set and cleared by the caller to ensure proper thread termination.
+- `_generate_response` assumes that if `self.model` or `self.tokenizer` is `None`, it should return "Model not loaded."
+- The synchronous generation path (`_generate_response`) truncates the response to 100 characters and escapes newlines for logging/debugging purposes.
+- Errors during generation are caught and logged via `func.error` and placed in `error_queue`, which must be monitored by the caller.
 
 ## Configuration
 No configuration.

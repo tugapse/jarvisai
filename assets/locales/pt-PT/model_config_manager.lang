@@ -1,0 +1,14 @@
+@[error.no_config_template]
+Nenhum modelo de configuração para o tipo de modelo '{value1}'.
+
+@[error.file_not_found]
+Ficheiro de configuração do modelo '{filepath}' não encontrado.
+
+@[error.invalid_json]
+JSON inválido em '{filepath}'
+
+@[status.config_saved]
+INFO: Configuração do modelo guardada em {filepath}
+
+@[error.save_failed]
+ERRO: Falhou ao guardar a configuração do modelo em {filepath}: {e}

@@ -7,6 +7,7 @@ import types
 import pytest
 
 from ai.core import hf_cache
+from optional_deps import needs, skip_unless_symlinks
 from ai.core.hf_cache import (
     ModelNotCachedError,
     find_local_snapshot,
@@ -41,6 +42,7 @@ def no_network(monkeypatch):
 
 def make_snapshot(hub, repo_id, revision="abc123", files=None, ref=True):
     """Builds a hub-cache layout with snapshot files symlinked to blobs, like huggingface_hub."""
+    skip_unless_symlinks()
     repo_dir = hub / ("models--" + repo_id.replace("/", "--"))
     snapshot = repo_dir / "snapshots" / revision
     blobs = repo_dir / "blobs"
@@ -213,8 +215,9 @@ def test_explicit_local_files_only_is_honoured(hf_home):
     assert calls == [("org/absent", {"local_files_only": True})]
 
 
+@needs("transformers")
 def test_transformers_loads_cached_snapshot_with_dns_blocked(hf_home, no_network):
-    transformers = pytest.importorskip("transformers")
+    import transformers
     snapshot = make_snapshot(hf_home / "hub", "org/tiny", files={
         "config.json": json.dumps({"model_type": "bert", "hidden_size": 8}),
         "model.safetensors": "weights",
@@ -246,8 +249,8 @@ def test_embedding_provider_loads_from_cache_without_touching_env(hf_home, monke
     assert "TRANSFORMERS_OFFLINE" not in os.environ
 
 
+@needs("torch")
 def test_vibe_text_tokenizer_cache_check(hf_home, tmp_path):
-    pytest.importorskip("torch")
     from ai.modules.voice.vibe_module import VibeVoiceModule
 
     model_dir = tmp_path / "vibe"

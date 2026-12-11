@@ -1,0 +1,74 @@
+@[error.gpu_load_failed]
+{YELLOW}[ ! ] A GPU não conseguiu carregar {key} ({e}); a carregar apenas na CPU.{RESET}
+
+@[status.finding_gpu_fit]
+{CYAN}[ * ] Achar quanto de {key} cabe na GPU...{RESET}
+
+@[status.layers_on_cpu]
+com {layers} camadas na GPU e o resto na CPU
+
+@[status.cpu_only]
+apenas na CPU
+
+@[status.model_loaded_partial]
+{YELLOW}[ * ] Carregado {key} {where}: as respostas serão mais lentas.{RESET}
+
+@[error.gpu_memory_low]
+{YELLOW}[ ! ] Memória livre insuficiente na GPU para carregar {key}{snapshot}{RESET}
+
+@[status.gpu_memory_info]
+({snapshot} livre de {snapshot1}).
+
+@[status.gpu_holders_present]
+Em uso por:
+
+@[status.server_in_use]
+• servidor JARVIS ({s})  PID {s1} - {s2}
+
+@[choice.use_server_same_model]
+Usar o servidor em execução: já tem este modelo ({current})
+
+@[choice.use_server_any_model]
+Usar o servidor em execução com o seu modelo ({current})
+
+@[choice.server_busy_end]
+quando o seu trabalho atual terminar
+
+@[choice.server_idle_now]
+agora (está ocioso)
+
+@[choice.ask_server_switch]
+Pedir ao servidor para mudar para {key} {when}
+
+@[choice.force_server_switch]
+Forçar o servidor a mudar para {key} agora (CANCELAR o seu trabalho atual)
+
+@[choice.load_partial_gpu]
+Carregar aqui, parcialmente na GPU (mais lento)
+
+@[choice.auto_server_already_has_model]
+Usar o servidor em execução: já tem
+
+@[status.no_terminal_prompt]
+Nenhum terminal para perguntar: {pick}.
+
+@[question.what_to_do]
+O que deseja fazer?
+
+@[question.cancel_option]
+{choices}) Cancelar
+
+@[prompt.choice_input]
+Escolha [1]:
+
+@[warn.invalid_choice_input]
+Introduza um número entre 1 e {choices}.
+
+@[status.cancelled]
+Cancelado.
+
+@[error.cpu_only_failed]
+{e} Mesmo apenas na CPU não coube; libere alguma memória e tente novamente.
+
+@[error.general_failure]
+Não foi possível continuar: {e}

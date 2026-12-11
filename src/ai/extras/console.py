@@ -4,6 +4,12 @@ from ai.chat.chat import ChatRoles
 from ai.color import Color
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"extras.console.{key}", **kwargs)
+
 
 class ConsoleChatReader:
     """
@@ -53,7 +59,7 @@ class ConsoleChatReader:
         #dont process system messages
         if chat_message['role'] == ChatRoles.SYSTEM: return
         color:str = Color.BLUE if chat_message['role'] == ChatRoles.USER else Color.YELLOW
-        text:str = "User :" if chat_message['role'] == ChatRoles.USER else "Assistant"
+        text:str = _t("label.user") if chat_message['role'] == ChatRoles.USER else _t("label.assistant")
         
         content:str = chat_message.get("content")
         colored_text = self.color_text(content)         

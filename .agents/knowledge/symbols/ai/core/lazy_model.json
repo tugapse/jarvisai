@@ -7,7 +7,7 @@
       "name": "LazyModel",
       "parent": "",
       "signature": "class LazyModel:",
-      "description": "A proxy object that defers the actual loading of the primary program model until the first attribute access or assignment occurs. It ensures that attribute writes are correctly propagated to the underlying model once it is loaded.",
+      "description": "A proxy object that defers the actual loading of the primary program model until the first attribute access or assignment occurs. It ensures that attribute writes modify the real model instance.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,13 +21,13 @@
       "name": "LazyModel.__init__",
       "parent": "LazyModel",
       "signature": "def __init__(self, load):",
-      "description": "Initializes the LazyModel by storing the model loading function provided. This function is responsible for creating and returning the actual model instance upon first access.",
+      "description": "Initializes the LazyModel instance by storing the provided model loading function.",
       "params": {
         "load": "The function responsible for loading the actual model instance"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "sets the internal _load attribute",
+      "side_effects": "sets the internal _load attribute on the instance",
       "calls": [],
       "docstring_drift": ""
     },
@@ -37,11 +37,11 @@
       "name": "LazyModel._model",
       "parent": "LazyModel",
       "signature": "def _model(self):",
-      "description": "Executes the stored loading function to retrieve the actual model instance. If the loading function returns None, it raises a RuntimeError to indicate that no model was successfully initialized.",
+      "description": "Executes the stored loading function to retrieve the actual model instance. It raises a RuntimeError if the loading function returns None.",
       "params": {},
       "returns": "the loaded model instance",
       "raises": [
-        "RuntimeError when the loaded model is None"
+        "RuntimeError when the stored load function returns None"
       ],
       "side_effects": "",
       "calls": [],
@@ -53,11 +53,11 @@
       "name": "LazyModel.__getattr__",
       "parent": "LazyModel",
       "signature": "def __getattr__(self, name):",
-      "description": "Intercepts attribute access attempts that are not defined on the LazyModel itself. It retrieves the requested attribute from the underlying loaded model instance.",
+      "description": "Intercepts attribute access attempts on the proxy object. It retrieves the actual model instance and then fetches the requested attribute from that instance.",
       "params": {
         "name": "the name of the attribute being accessed"
       },
-      "returns": "the attribute value from the underlying model",
+      "returns": "the value of the requested attribute from the underlying model",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -71,9 +71,9 @@
       "name": "LazyModel.__setattr__",
       "parent": "LazyModel",
       "signature": "def __setattr__(self, name, value):",
-      "description": "Intercepts attribute assignment attempts. It retrieves the underlying model instance and sets the provided value onto that instance using standard attribute setting.",
+      "description": "Intercepts attribute assignment attempts on the proxy object. It retrieves the actual model instance and sets the attribute directly on that instance.",
       "params": {
-        "name": "the name of the attribute to set",
+        "name": "the name of the attribute being set",
         "value": "the value to assign"
       },
       "returns": "",
@@ -90,7 +90,7 @@
       "name": "LazyModel.__bool__",
       "parent": "LazyModel",
       "signature": "def __bool__(self):",
-      "description": "Always returns True, ensuring that the LazyModel object is always considered truthy in a boolean context.",
+      "description": "Always returns True when the proxy object is evaluated in a boolean context.",
       "params": {},
       "returns": "True",
       "raises": [],

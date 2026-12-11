@@ -1,0 +1,8 @@
+@[help.describe_no_rule]
+this call only
+
+@[help.describe_cmd]
+'{scope}' commands
+
+@[help.describe_all]
+every {tool} call

@@ -1,40 +1,35 @@
 # HandlerManager (`src/ai/extras/handler_manager.py`)
 
-This file manages the pipeline for processing tokens, specifically focusing on distinguishing between user-facing output and internal "thinking" states using `ThinkingAnimationHandler`.
+This file manages the pipeline for processing tokens, specifically focusing on distinguishing between actual user output and internal "thinking" states using the `ThinkingAnimationHandler`.
 
 ## Look here to
-- How to configure the display mode (e.g., "progressbar") for thinking states.
-- Where to modify the logic that decides if a token is considered "thinking" versus "actual output".
-- How to initialize the manager with a specific `ThinkingLogManager` instance.
-- What the return values of `process_token_chain` signify for the calling pipeline.
+- How do I configure the display mode (e.g., "progressbar") for thinking states?
+- Where is the logic to decide if an incoming token is part of a thought process?
+- How can I change the visual behavior (animation vs. none) during token processing?
+- What is the return signature when `process_token_chain` is called?
 
 ## Not here
-- The definition of the thinking progress modes: handled by [ai/extras/think_parser.md](/ai/extras/think_parser.md).
-- The mechanism for logging thinking states: handled by [ai/extras/thinking_log_manager.md](/ai/extras/thinking_log_manager.md).
-- The overall structure of the AI system: found in [ai/__init__.md](/ai/__init__.md).
+- The specific implementation details of logging thinking states are in [ai/extras/thinking_log_manager.md](/ai/extras/thinking_log_manager.md).
+- The core logic for parsing thinking tokens resides in [ai/extras/think_parser.md](/ai/extras/think_parser.md).
+- General AI initialization context is in [ai/__init__.md](/ai/__init__.md).
 
 ## How it works
-### Processing a Token Chain
-1. `HandlerManager` is initialized, creating an instance of `ThinkingAnimationHandler` using provided `ThinkingLogManager` and display settings.
+### Processing a token chain
+1. `HandlerManager` is initialized with a `ThinkingLogManager` and display settings.
 2. `process_token_chain` receives an `initial_token`.
-3. `self.thinking_handler.process_token_and_thinking_state(initial_token)` is called to check the token against thinking logic.
+3. The `self.thinking_handler.process_token_and_thinking_state(initial_token)` method is called, which returns `is_thinking` and `content_from_thinking_handler`.
 4. If `is_thinking` is True, the function immediately returns `(False, "", None)`, suppressing output.
 5. If `is_thinking` is False, the function returns `(True, content_from_thinking_handler, None)`, indicating real output.
 
 ## Changing it
-### Modifying Thinking State Suppression
-1. Locate `process_token_chain` in `src/ai/extras/handler_manager.py`.
-2. Adjust the condition `if is_thinking:` to change when output is suppressed.
-3. Ensure the return signature `(False, "", None)` matches the expected contract for suppressed output.
-
-### Changing Display Configuration
-1. Modify the `__init__` method signature in `src/ai/extras/handler_manager.py` to accept new display parameters.
-2. Pass these new parameters down when instantiating `ThinkingAnimationHandler`.
+### Modifying thinking display behavior
+1. Update the `show_thinking_animation` or `thinking_mode` parameter during `HandlerManager` instantiation.
+2. Ensure the `ThinkingAnimationHandler` constructor in [ai/extras/think_parser.md](/ai/extras/think_parser.md) correctly accepts and uses these new parameters.
 
 ## Contracts & pitfalls
-- The return signature of `process_token_chain` must strictly be `Tuple[bool, str, Optional[str]]`.
-- When `is_thinking` is True, the function *must* return `(False, "", None)` to suppress console output.
-- The `ThinkingAnimationHandler` relies on the `ThinkingLogManager` to handle state persistence/logging.
+- The `process_token_chain` method always returns `None` for the third element, `file_content_saved`, regardless of the input token.
+- The `HandlerManager` strictly focuses on the Thinking/Animation state; other pipeline stages are external.
+- If `is_thinking` is True, the returned content string is always empty (`""`).
 
 ## Configuration
 No configuration.

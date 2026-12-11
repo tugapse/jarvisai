@@ -1,0 +1,407 @@
+{
+  "source_path": "/ai/core/images/image_config.py",
+  "symbols": [
+    {
+      "id": "ai/core/images/image_config.py#IMAGE_MODEL_TYPES",
+      "label": "Constant",
+      "name": "IMAGE_MODEL_TYPES",
+      "parent": "",
+      "signature": "IMAGE_MODEL_TYPES = (\"sd_cpp\",)",
+      "description": "A tuple defining the types of image models supported by the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#DEFAULT_IMAGE_MODEL",
+      "label": "Constant",
+      "name": "DEFAULT_IMAGE_MODEL",
+      "parent": "",
+      "signature": "DEFAULT_IMAGE_MODEL = \"images/z-image-turbo\"",
+      "description": "The default model name used when no specific model is provided.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#FILE_KEYS",
+      "label": "Constant",
+      "name": "FILE_KEYS",
+      "parent": "",
+      "signature": "FILE_KEYS = (\"model_path\", \"diffusion_model_path\", \"llm_path\", \"vae_path\", \"clip_l_path\", \"clip_g_path\", \"t5xxl_path\", \"taesd_path\", \"control_net_path\", \"photo_maker_path\", \"upscaler_path\")",
+      "description": "A tuple listing all valid keys for file paths within model properties.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#ENGINE_OPTION_KEYS",
+      "label": "Constant",
+      "name": "ENGINE_OPTION_KEYS",
+      "parent": "",
+      "signature": "ENGINE_OPTION_KEYS = (\"offload_params_to_cpu\", \"keep_clip_on_cpu\", \"keep_vae_on_cpu\", \"keep_control_net_on_cpu\", \"diffusion_flash_attn\", \"flow_shift\", \"vae_decode_only\", \"wtype\", \"n_threads\", \"rng_type\", \"chroma_use_dit_mask\", \"lora_model_dir\", \"verbose\")",
+      "description": "A tuple listing all valid keys for engine options within model properties.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MIN_SIDE",
+      "label": "Constant",
+      "name": "MIN_SIDE",
+      "parent": "",
+      "signature": "MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16",
+      "description": "Defines the minimum allowed dimension size for image generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_SIDE",
+      "label": "Constant",
+      "name": "MAX_SIDE",
+      "parent": "",
+      "signature": "MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16",
+      "description": "Defines the maximum allowed dimension size for image generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#SIDE_STEP",
+      "label": "Constant",
+      "name": "SIDE_STEP",
+      "parent": "",
+      "signature": "MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16",
+      "description": "Defines the step size used to ensure dimensions are multiples of 16 for model compatibility.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_IMAGES",
+      "label": "Constant",
+      "name": "MAX_IMAGES",
+      "parent": "",
+      "signature": "MAX_IMAGES = 4",
+      "description": "The maximum number of images that can be generated in a single job.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_STEPS",
+      "label": "Constant",
+      "name": "MAX_STEPS",
+      "parent": "",
+      "signature": "MAX_STEPS = 100",
+      "description": "The maximum number of sampling steps allowed for image generation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_PROMPT_CHARS",
+      "label": "Constant",
+      "name": "MAX_PROMPT_CHARS",
+      "parent": "",
+      "signature": "MAX_PROMPT_CHARS = 4000",
+      "description": "The maximum allowed character length for the generation prompt.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_REF_IMAGES",
+      "label": "Constant",
+      "name": "MAX_REF_IMAGES",
+      "parent": "",
+      "signature": "MAX_REF_IMAGES = 4",
+      "description": "The maximum number of reference images allowed per generation request.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#MAX_REF_IMAGE_BYTES",
+      "label": "Constant",
+      "name": "MAX_REF_IMAGE_BYTES",
+      "parent": "",
+      "signature": "MAX_REF_IMAGE_BYTES = 8 * 1024 * 1024",
+      "description": "The maximum allowed size in bytes for a single reference image.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#VAE_TILING_MIN_FREE_MB",
+      "label": "Constant",
+      "name": "VAE_TILING_MIN_FREE_MB",
+      "parent": "",
+      "signature": "VAE_TILING_MIN_FREE_MB = 7500",
+      "description": "The minimum amount of free GPU memory (in MB) required to avoid VAE tiling.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#VAE_TILING_VALUES",
+      "label": "Constant",
+      "name": "VAE_TILING_VALUES",
+      "parent": "",
+      "signature": "VAE_TILING_VALUES = (True, False, \"auto\")",
+      "description": "A tuple defining the allowed string or boolean values for VAE tiling.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#ImageConfigError",
+      "label": "Class",
+      "name": "ImageConfigError",
+      "parent": "",
+      "signature": "class ImageConfigError(ValueError):",
+      "description": "Custom exception raised when an image configuration or request fails validation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#is_image_config",
+      "label": "Function",
+      "name": "is_image_config",
+      "parent": "",
+      "signature": "def is_image_config(config_data: dict) -> bool:",
+      "description": "Checks if the provided dictionary structure conforms to an image model configuration by verifying the 'model_type' against defined types.",
+      "params": {
+        "config_data": "The dictionary data to validate"
+      },
+      "returns": "True if the model_type is recognized, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#FileSpec",
+      "label": "Type",
+      "name": "FileSpec",
+      "parent": "",
+      "signature": "FileSpec = Union[str, Dict[str, str]]",
+      "description": "A type alias representing a file specification, which can either be a local path string or a dictionary containing repository ID and filename.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#ImageModelConfig",
+      "label": "Class",
+      "name": "ImageModelConfig",
+      "parent": "",
+      "signature": "class ImageModelConfig:",
+      "description": "Represents a complete configuration for an image generation model, holding file paths, engine options, and generation defaults.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#ImageModelConfig.from_dict",
+      "label": "Method",
+      "name": "ImageModelConfig.from_dict",
+      "parent": "ImageModelConfig",
+      "signature": "def from_dict(cls, data: dict, key: str = \"\") -> \"ImageModelConfig\":",
+      "description": "Constructs an ImageModelConfig instance from a raw dictionary, performing extensive validation on file keys, required paths, lora structures, and prompt templates.",
+      "params": {
+        "data": "The raw configuration dictionary",
+        "key": "An optional key used for error reporting"
+      },
+      "returns": "A fully validated ImageModelConfig instance",
+      "raises": [
+        "ImageConfigError when model_type is not recognized",
+        "ImageConfigError when model_properties.files is missing or empty",
+        "ImageConfigError when unknown file keys are present",
+        "ImageConfigError when required model paths are missing",
+        "ImageConfigError when file specifications are malformed",
+        "ImageConfigError when engine_options contain unknown keys",
+        "ImageConfigError when loras list is invalid or contains malformed entries",
+        "ImageConfigError when lora strength is not a number",
+        "ImageConfigError when prompt_template or ref_prompt_template lack the {prompt} placeholder"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#ImageModelConfig.to_worker",
+      "label": "Method",
+      "name": "ImageModelConfig.to_worker",
+      "parent": "ImageModelConfig",
+      "signature": "def to_worker(self) -> dict:",
+      "description": "Serializes the model configuration into a plain dictionary format suitable for loading by the worker process.",
+      "params": {},
+      "returns": "A dictionary containing the model's name, files, engine options, and loras",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#parse_size",
+      "label": "Function",
+      "name": "parse_size",
+      "parent": "",
+      "signature": "def parse_size(size: Optional[str]) -> Optional[tuple]:",
+      "description": "Parses a string representation of dimensions (e.g., '1024x768') into a tuple of (width, height). Returns None if the input is None, empty, or 'auto'.",
+      "params": {
+        "size": "The size string, e.g., '1024x768'"
+      },
+      "returns": "A tuple (width, height) if parsing succeeds, or None",
+      "raises": [
+        "ImageConfigError if the size string format is invalid"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#_side",
+      "label": "Function",
+      "name": "_side",
+      "parent": "",
+      "signature": "def _side(value: Any, name: str) -> int:",
+      "description": "Ensures a given dimension value is an integer within defined bounds (MIN_SIDE to MAX_SIDE) and rounds it down to the nearest multiple of SIDE_STEP (16).",
+      "params": {
+        "value": "The dimension value to process",
+        "name": "The name of the dimension (e.g., 'width')"
+      },
+      "returns": "The dimension value rounded down to the nearest multiple of SIDE_STEP",
+      "raises": [
+        "ImageConfigError if the value cannot be converted to an integer",
+        "ImageConfigError if the value is outside the allowed range [MIN_SIDE, MAX_SIDE]"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#build_job",
+      "label": "Function",
+      "name": "build_job",
+      "parent": "",
+      "signature": "def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:",
+      "description": "Assembles the final job dictionary required by the worker by merging configuration defaults with user request parameters, applying prompt templating, and validating constraints.",
+      "params": {
+        "config": "The ImageModelConfig instance defining model parameters",
+        "request": "The user request dictionary containing generation parameters"
+      },
+      "returns": "A dictionary containing all parameters needed for the worker to execute the job",
+      "raises": [
+        "ImageConfigError if the prompt is empty",
+        "ImageConfigError if the prompt exceeds MAX_PROMPT_CHARS",
+        "ImageConfigError if n is out of range [1, MAX_IMAGES]",
+        "ImageConfigError if steps is out of range [1, MAX_STEPS]",
+        "ImageConfigError if invalid numbers are provided in the request"
+      ],
+      "side_effects": "",
+      "calls": [
+        "parse_size",
+        "_side",
+        "check_ref_images"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#check_ref_images",
+      "label": "Function",
+      "name": "check_ref_images",
+      "parent": "",
+      "signature": "def check_ref_images(refs) -> list:",
+      "description": "Validates a list of reference images provided as base64 strings, ensuring they meet size limits, count limits, and are valid PNG, JPEG, or WebP formats.",
+      "params": {
+        "refs": "A list of base64 encoded reference images"
+      },
+      "returns": "A list of the validated base64 strings",
+      "raises": [
+        "ImageConfigError if refs is not a list or exceeds MAX_REF_IMAGES",
+        "ImageConfigError if any reference image is not valid base64",
+        "ImageConfigError if any reference image exceeds MAX_REF_IMAGE_BYTES",
+        "ImageConfigError if any reference image is not a PNG, JPEG, or WebP"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/images/image_config.py#resolve_file",
+      "label": "Function",
+      "name": "resolve_file",
+      "parent": "",
+      "signature": "def resolve_file(spec: FileSpec, download=None) -> str:",
+      "description": "Resolves a file specification, returning either the absolute local path if the spec is a string, or downloading and caching the file from Hugging Face if the spec is a dictionary.",
+      "params": {
+        "spec": "The file specification (string path or dict)",
+        "download": "Optional function for downloading from Hugging Face"
+      },
+      "returns": "The resolved file path as a string",
+      "raises": [
+        "ImageConfigError if the spec is a string but the file does not exist locally"
+      ],
+      "side_effects": "may download and cache files via huggingface_hub.hf_hub_download",
+      "calls": [
+        "huggingface_hub.hf_hub_download"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

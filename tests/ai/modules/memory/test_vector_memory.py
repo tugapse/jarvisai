@@ -1,3 +1,7 @@
+from optional_deps import require
+
+require("pytest_mock")
+
 import pytest
 import time
 import hashlib

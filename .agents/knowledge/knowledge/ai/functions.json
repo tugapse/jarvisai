@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This utility module provides core system interaction functions, handling tasks such as gathering concise system information for LLM prompts, recursively searching directories for files, and robustly reading/writing file contents. It manages application logging across different levels (INFO, ERROR, DEBUG) to both console and persistent log files. Furthermore, it includes path resolution logic to intelligently locate files either in user-defined directories or via direct paths, ensuring application stability through directory creation and error handling."
+    "semantic_summary": "This module centralizes core system utilities, handling critical functions for application interaction such as file I/O, logging, and system state retrieval. It provides methods to gather concise system information for LLM context, resolve file paths based on configuration or direct input, and manage file writing operations. It strictly enforces existence checks for files and directories, exiting upon critical failures. The module also manages console output, including setting titles and clearing the screen, while routing logs based on global configuration flags."
   },
   "graph_edges": [
     {
@@ -26,18 +26,9 @@
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "ACTIVE_ERROR_FILENAME",
-      "SESSION_ERROR_FILENAME",
-      "ACTIVE_LOG_FILENAME",
-      "SESSION_LOG_FILENAME",
-      "LOCK_LOG",
-      "LOCK_DEBUG",
-      "ProgramSetting.ROOT_DIRECTORY"
-    ],
+    "environment_variables": [],
     "external_dependencies": [
       "pathlib",
-      "os",
       "sys",
       "platform",
       "socket",

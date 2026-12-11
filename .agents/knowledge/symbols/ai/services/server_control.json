@@ -7,7 +7,7 @@
       "name": "ON_BUSY",
       "parent": "",
       "signature": "ON_BUSY = (\"wait\", \"fail\", \"force\")",
-      "description": "A tuple defining the acceptable states for busy handling during model loading operations.",
+      "description": "A tuple defining the allowed states for handling model loading busy periods.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "ServerControlError",
       "parent": "",
       "signature": "class ServerControlError(Exception):",
-      "description": "Exception raised when the server refuses a request or cannot answer, intended for user feedback.",
+      "description": "Exception raised when the server refuses a request or cannot answer it, intended for user feedback.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -39,7 +39,7 @@
       "params": {
         "endpoint": "The endpoint string from which to extract the port"
       },
-      "returns": "the port number as a string",
+      "returns": "The port string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -51,21 +51,19 @@
       "name": "pick_server",
       "parent": "",
       "signature": "def pick_server(servers: List[dict], target: Optional[str] = None) -> dict:",
-      "description": "Selects a specific JARVIS server from a list based on a target endpoint or selects the only available server. It raises ServerControlError if no servers are running, if no server matches the target, or if multiple servers are running without a specified target.",
+      "description": "Selects a specific JARVIS server from a list based on a target identifier (port or URL), or selects the only running server if no target is provided. It raises ServerControlError if zero, multiple, or no matching servers are found.",
       "params": {
-        "servers": "A list of server registry entries",
-        "target": "Optional target (port or endpoint URL) to match against"
+        "servers": "A list of server dictionaries returned by the finder",
+        "target": "Optional string specifying the desired server endpoint or port"
       },
-      "returns": "the dictionary representing the selected server",
+      "returns": "The dictionary representing the selected server",
       "raises": [
         "ServerControlError when no servers are running",
-        "ServerControlError when no server matches the provided target",
-        "ServerControlError when multiple servers are running and no target is specified"
+        "ServerControlError when no server matches the target",
+        "ServerControlError when more than one server is running and no target is specified"
       ],
       "side_effects": "",
-      "calls": [
-        "_port"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -74,7 +72,7 @@
       "name": "ServerControl",
       "parent": "",
       "signature": "class ServerControl:",
-      "description": "Service that manages communication with a local JARVIS server instance, providing methods to check status, load, and unload models.",
+      "description": "Manages communication with a single local JARVIS server instance, providing methods to check status, load, and unload models via HTTP requests.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -88,17 +86,17 @@
       "name": "ServerControl.__init__",
       "parent": "ServerControl",
       "signature": "def __init__(self, server: dict, token: Optional[str] = None, request: Optional[Callable[..., object]] = None):",
-      "description": "Initializes the control object by storing the server registry entry, determining the endpoint, and acquiring the local authentication token. It defaults to using httpx.request if no custom request function is provided.",
+      "description": "Initializes the control object with a server's registry entry. It sets the endpoint, fetches or uses a provided token, and sets the request callable, defaulting to httpx.request.",
       "params": {
         "server": "Registry entry containing endpoint, pid, and activity",
-        "token": "The local token for the server, or None to attempt reading it",
-        "request": "A callable function matching the signature of an httpx request, used for testing"
+        "token": "The local token for the server, or None to read from the registry",
+        "request": "A callable function matching the signature of an HTTP request, used for testing or custom implementations"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "reads the local token from the registry folder if token is None",
+      "side_effects": "Reads the local token from the registry if none is provided",
       "calls": [
-        "read_local_token"
+        "ai.services.local_server.read_local_token"
       ],
       "docstring_drift": ""
     },
@@ -108,17 +106,17 @@
       "name": "ServerControl.find",
       "parent": "ServerControl",
       "signature": "def find(cls, target: Optional[str] = None, finder: Optional[LocalServerFinder] = None) -> \"ServerControl\":",
-      "description": "Creates and returns a ServerControl instance by first finding the appropriate local server using the provided finder or default finder. It uses pick_server to resolve the target server.",
+      "description": "Constructs and returns a ServerControl instance by first finding the appropriate local server. It uses a provided LocalServerFinder or instantiates one to retrieve all available servers before calling pick_server.",
       "params": {
-        "target": "Optional target string for server selection",
-        "finder": "Optional LocalServerFinder instance to use for server discovery"
+        "target": "Optional string used to specify the desired server endpoint or port",
+        "finder": "An optional instance of LocalServerFinder to use for server discovery"
       },
-      "returns": "a new ServerControl instance",
+      "returns": "A new ServerControl instance",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "pick_server",
-        "LocalServerFinder.servers"
+        "ai.services.local_server.LocalServerFinder.servers",
+        "ai/services/server_control.pick_server"
       ],
       "docstring_drift": ""
     },
@@ -128,20 +126,19 @@
       "name": "ServerControl._call",
       "parent": "ServerControl",
       "signature": "def _call(self, method: str, path: str, body: Optional[dict] = None, timeout: Optional[float] = 10.0, protected: bool = False):",
-      "description": "Executes an HTTP request against the configured server endpoint. It automatically adds authentication headers if the request is protected, handles connection errors by raising ServerControlError, and processes HTTP status codes >= 400 to extract error details.",
+      "description": "Executes an HTTP request against the configured server endpoint. It automatically sets client headers, adds authorization if protected, and handles response status codes, raising ServerControlError on failure (>= 400).",
       "params": {
         "method": "The HTTP method to use (e.g., 'GET', 'POST')",
-        "path": "The API path relative to the server endpoint",
-        "body": "The JSON body payload for the request",
+        "path": "The specific API path on the server",
+        "body": "Optional dictionary payload to send in the request body",
         "timeout": "The request timeout in seconds, defaults to 10.0",
-        "protected": "Boolean indicating if the request requires the local authentication token"
+        "protected": "If true, the request requires and uses the stored authentication token"
       },
-      "returns": "the parsed JSON response body",
+      "returns": "The JSON response body if the request is successful",
       "raises": [
-        "ServerControlError when the server is not answering",
-        "ServerControlError when the server returns a status code >= 400"
+        "ServerControlError if the server is unreachable or returns a status code >= 400"
       ],
-      "side_effects": "performs network I/O via self._request",
+      "side_effects": "Performs an HTTP request to the configured server endpoint",
       "calls": [
         "self._request"
       ],
@@ -153,16 +150,15 @@
       "name": "ServerControl.status",
       "parent": "ServerControl",
       "signature": "def status(self) -> dict:",
-      "description": "Retrieves the health status from the server's /api/health endpoint. It then augments this health response by appending the server's current activity line obtained from its registry entry.",
+      "description": "Retrieves the server's health status by calling the /api/health endpoint and augments the result with the server's activity status from its registry entry.",
       "params": {},
-      "returns": "a dictionary containing the health status and activity",
+      "returns": "A dictionary containing the health status and activity",
       "raises": [
-        "ServerControlError when the response from /api/health is not a dictionary"
+        "ServerControlError if the /api/health endpoint returns an unexpected non-dictionary answer"
       ],
-      "side_effects": "",
+      "side_effects": "Performs an HTTP GET request to the /api/health endpoint",
       "calls": [
-        "self._call",
-        "self.server.get"
+        "self._call"
       ],
       "docstring_drift": ""
     },
@@ -172,17 +168,16 @@
       "name": "ServerControl.load",
       "parent": "ServerControl",
       "signature": "def load(self, model: str, on_busy: str = \"wait\") -> dict:",
-      "description": "Instructs the server to load a specified model. It validates the provided on_busy state against the allowed states in ON_BUSY and executes the load request as a protected operation.",
+      "description": "Initiates the loading of a specified model onto the server via a POST request. It ensures the provided on_busy state is valid and executes the request as a protected operation.",
       "params": {
         "model": "The name of the model to load",
-        "on_busy": "How to handle the server being busy, defaults to 'wait'"
+        "on_busy": "How to handle the busy state ('wait', 'fail', or 'force'), defaults to 'wait'"
       },
-      "returns": "the server's response dictionary upon successful model loading",
+      "returns": "The JSON response from the server indicating the load operation result",
       "raises": [
-        "ValueError if on_busy is not one of the defined states in ON_BUSY",
-        "ServerControlError if the server returns a status code >= 400"
+        "ValueError if on_busy is not one of the defined ON_BUSY states"
       ],
-      "side_effects": "",
+      "side_effects": "Performs an HTTP POST request to /api/v1/model/load",
       "calls": [
         "self._call"
       ],
@@ -194,11 +189,11 @@
       "name": "ServerControl.unload",
       "parent": "ServerControl",
       "signature": "def unload(self) -> dict:",
-      "description": "Sends a request to the server to free the currently loaded model. This operation is performed as a protected request and uses a specific timeout of 120.0 seconds.",
+      "description": "Frees the currently loaded model on the server by sending a POST request to the unload endpoint. This operation is performed as a protected request.",
       "params": {},
-      "returns": "the server's response dictionary indicating the unloaded model",
+      "returns": "The JSON response from the server indicating the unload operation result",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Performs an HTTP POST request to /api/v1/model/unload",
       "calls": [
         "self._call"
       ],

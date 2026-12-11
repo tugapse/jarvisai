@@ -1,0 +1,116 @@
+@[error.corrupted_session_file]
+BrainHub: Corrupted session file at {filepath}. Starting fresh.
+
+@[label.agent_run]
+an agent run
+
+@[label.multiple_agent_runs]
+{_agent_runs} agent runs
+
+@[label.queued_requests]
+, {usage} queued
+
+@[label.single_image_request]
+1 image request
+
+@[label.multiple_image_requests]
+{_image_jobs} image requests
+
+@[label.activity_for_clients]
+· for {clients}
+
+@[status.busy_state]
+busy: {value1}
+
+@[status.swap_pending]
+, swap to {_swap_target} pending
+
+@[error.unknown_on_busy_policy]
+Unknown on_busy '{on_busy}'. Use one of: {ON_BUSY_POLICIES}.
+
+@[error.model_busy_not_swapping]
+Model '{current}' is in use by {value1}; not swapping to '{key}'.
+
+@[warn.forced_swap_cancellation]
+BrainHub: Forced swap {current} -> {key}: cancelling {value1}.
+
+@[error.cancel_hook_failed]
+BrainHub: cancel hook failed: {e}
+
+@[status.waiting_for_swap]
+BrainHub: {current} is in use by {value1}; swap to {key} waits.
+
+@[error.model_busy_timeout]
+Model '{current}' is still in use by {value1} after {timeout}s; not swapping to '{key}'.
+
+@[error.model_not_found]
+Model '{key}' not found. Available: {value1}
+
+@[error.invalid_model_config]
+Invalid model config '{path}': {e}
+
+@[error.jarvis_client_config]
+Model '{key}' is a Jarvis client config; the server needs a local engine (e.g. gguf).
+
+@[status.model_swapping]
+BrainHub: Swapping {current_model_id} -> {key}
+
+@[error.model_load_failed]
+Failed to load model '{key}': {e}
+
+@[status.model_is_hot]
+BrainHub: {key} is now HOT.
+
+@[status.unloading_model]
+BrainHub: Unloading {model_id}...
+
+@[error.unload_failed]
+BrainHub: Unload of {model_id} failed: {e}
+
+@[error.image_model_not_found]
+Image model '{key}' not found. Available: {available}
+
+@[status.unloading_image_model]
+BrainHub: Unloading image model {key}...
+
+@[error.image_model_unload_failed]
+BrainHub: Unload of image model {key} failed: {e}
+
+@[error.relay_image_requests_not_supported]
+A relay server sends image requests to its Brain Server.
+
+@[error.image_engine_not_installed]
+The image engine (stable-diffusion.cpp) is not installed on this server: run 'ai install' and pick 'Image generation'.
+
+@[status.image_model_swapping]
+BrainHub: Swapping {current_model_id} -> {key} (image)
+
+@[status.loading_image_model]
+BrainHub: Loading image model {key}...
+
+@[status.image_model_is_hot]
+BrainHub: image model {key} is now HOT ({load_s:g}s).
+
+@[error.invalid_idle_setting]
+BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value1}'; using {IDLE_UNLOAD_DEFAULT_MINUTES}.
+
+@[status.model_unloaded_idle]
+BrainHub: idle {idle} min, unloaded {key}.
+
+@[error.idle_unload_check_failed]
+BrainHub: idle unload check failed: {e}
+
+@[status.idle_unloader_started]
+BrainHub: the model is unloaded after {limit:g} idle minutes.
+
+@[error.remote_model_list_format_error]
+expected a list, got {data}
+
+@[error.brain_server_model_list_failed]
+BrainHub: Brain Server {relay_url} model list failed: {e}
+
+@[warn.brain_server_model_list_unavailable]
+BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.
+
+@[error.model_not_found_on_brain_server]
+Model '{key}' not found on Brain Server {relay_url}. Available: {value1}

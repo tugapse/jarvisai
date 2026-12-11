@@ -16,7 +16,7 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 NOW = datetime(2026, 12, 5, 22, 30, 0)
 MAINTENANCE = ["list_sessions", "list_running", "knowledge_list"]
 
-AGENT = {"pid": "200", "mode": "agent", "cwd": os.path.expanduser("~/Code/omega-engine"),
+AGENT = {"pid": "200", "mode": "agent", "cwd": os.path.join(os.path.expanduser("~"), "Code", "omega-engine"),
          "command": "ai agent --resume 3f2a", "started": "2026-12-05 22:10:00", "model": "gemma4",
          "session": "3f2a9c1e-1111-2222-3333-444455556666", "activity": "[3/20] coder: Implement the parser"}
 SERVER = {"pid": "100", "mode": "server", "cwd": "/", "command": "ai server", "started": "2026-12-04 18:40:00",
@@ -60,7 +60,7 @@ def test_table_shows_folder_uptime_model_activity_and_the_detail_line():
     assert lines[1].split()[:5] == ["100", "server", "http://127.0.0.1:9999", "1d3h", "default"]
     assert "busy: 3 chats" in lines[1]
     assert lines[2].strip() == "ai server"
-    assert "~/Code/omega-engine" in lines[3] and "20m" in lines[3] and "[3/20] coder" in lines[3]
+    assert os.path.join("~", "Code", "omega-engine") in lines[3] and "20m" in lines[3] and "[3/20] coder" in lines[3]
     assert lines[4].strip() == "ai agent --resume 3f2a  · session 3f2a9c1e"
 
 
@@ -167,18 +167,24 @@ def test_get_state(monkeypatch):
     assert ProcessManager.get_state("session", "-") == "-"
 
 
-@pytest.mark.parametrize("event, eta, expected", [
-    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, {},
+def _step(left):
+    from ai.services.progress_eta import Step
+    return Step(seconds=10, waited=0, elapsed=60, done=3, total=12, left=left)
+
+
+@pytest.mark.parametrize("event, left, expected", [
+    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, None,
      "[3/12] docs src/a.ts"),
-    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, {"files": 6.4, "session": 2.0},
-     "[3/12] docs src/a.ts · ~6m left"),
-    ({"event": "done", "file": "a.ts", "kind": "symbols", "index": 12, "total": 12}, {"files": 0.3, "session": 0.0},
-     "[12/12] symbols a.ts · <1m left"),
+    ({"event": "start", "file": "src/a.ts", "kind": "docs", "index": 3, "total": 12}, 384,
+     "[3/12] docs src/a.ts · ~6m24s left"),
+    ({"event": "done", "file": "a.ts", "kind": "symbols", "index": 12, "total": 12}, 0,
+     "[12/12] symbols a.ts"),
     ({"event": "failed", "file": "a.ts", "kind": "docs", "index": 1, "total": 2}, None,
      "[1/2] docs a.ts (failed)"),
 ])
-def test_knowledge_activity_line(event, eta, expected):
-    assert view.render_activity(event, eta) == expected
+def test_knowledge_activity_line(event, left, expected):
+    step = _step(left) if left is not None else None
+    assert view.render_activity(event, step) == expected
 
 
 class TestWaiting:

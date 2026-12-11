@@ -9,9 +9,9 @@
       "signature": "def fix_escapes(text: str) -> str:",
       "description": "Repairs invalid backslash escapes found inside JSON strings by iterating through the text character by character. It correctly handles standard JSON escapes, Unicode escapes, and replaces invalid escapes with double backslashes.",
       "params": {
-        "text": "The JSON string potentially containing invalid escapes"
+        "text": "The input string containing JSON content"
       },
-      "returns": "The text with invalid backslash escapes repaired",
+      "returns": "The string with invalid escapes repaired",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -23,7 +23,7 @@
       "name": "_KEY_LINE",
       "parent": "",
       "signature": "re.compile(r'^(\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*:\\s*\")(.*)\"(\\s*,?\\s*)$')",
-      "description": "A regular expression used to match lines representing a JSON key-value pair where the value might be quoted with single quotes.",
+      "description": "A regular expression used to match lines representing key-value pairs in JSON, specifically capturing the key, value, and trailing comma/whitespace.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -36,8 +36,8 @@
       "label": "Variable",
       "name": "_ITEM_LINE",
       "parent": "",
-      "signature": "re.compile(r'^(\\s*)\"(.*)\"(\\s*,?\\s*)$')",
-      "description": "A regular expression used to match lines representing a simple JSON item (value) that might be quoted with single quotes.",
+      "signature": "re.compile(r'^(\\s*\")([^\"']*)'(\\s*,?\\s*)$')",
+      "description": "A regular expression used to match lines representing simple items in JSON, specifically capturing the item content and trailing comma/whitespace when using single quotes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -51,7 +51,7 @@
       "name": "_STARTS_WITH_KEY",
       "parent": "",
       "signature": "re.compile(r'^\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*:')",
-      "description": "A regular expression used to check if a line starts with a quoted key followed by a colon.",
+      "description": "A regular expression used to check if a line starts with a valid JSON key followed by a colon.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -65,7 +65,7 @@
       "name": "_KEY_SQ_LINE",
       "parent": "",
       "signature": "re.compile(r'^(\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*:\\s*\")([^\"']*)'(\\s*,?\\s*)$')",
-      "description": "A regular expression used to match lines representing a JSON key-value pair where the value is quoted with single quotes.",
+      "description": "A regular expression used to match lines where a key is quoted with double quotes but the value is quoted with single quotes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -78,8 +78,8 @@
       "label": "Variable",
       "name": "_ITEM_SQ_LINE",
       "parent": "",
-      "signature": "re.compile(r'^(\\s*)\"([^\"']*)'(\\s*,?\\s*)$')",
-      "description": "A regular expression used to match lines representing a simple JSON item (value) quoted with single quotes.",
+      "signature": "re.compile(r'^(\\s*\")([^\"']*)'(\\s*,?\\s*)$')",
+      "description": "A regular expression used to match lines where the entire item is quoted with single quotes.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -93,11 +93,11 @@
       "name": "fix_endquote",
       "parent": "",
       "signature": "def fix_endquote(text: str) -> str:",
-      "description": "Fixes string values that are opened with double quotes but closed with single quotes by replacing the closing single quote with a double quote.",
+      "description": "Fixes string values that are opened with double quotes but closed with single quotes on their own line. It uses regex to identify these mixed-delimiter lines and rewrites them to use double quotes consistently.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string potentially containing mixed-delimiter quotes"
       },
-      "returns": "The text with endquote errors repaired",
+      "returns": "The string with mixed-delimiter quotes corrected",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -109,11 +109,11 @@
       "name": "_escape_bare_quotes",
       "parent": "",
       "signature": "def _escape_bare_quotes(value: str) -> str:",
-      "description": "Escapes any double quotes found within a given string value by prepending a backslash, while preserving existing backslash sequences.",
+      "description": "Escapes any double quotes found within a given string value that are not already escaped. It preserves existing backslash sequences.",
       "params": {
-        "value": "The string value to escape"
+        "value": "The string value to be checked and escaped"
       },
-      "returns": "The string with internal double quotes escaped",
+      "returns": "The string with bare quotes escaped",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -144,11 +144,11 @@
       "name": "_invalid_only_by_quotes",
       "parent": "",
       "signature": "def _invalid_only_by_quotes(value: str) -> bool:",
-      "description": "Determines if a string value requires escaping because it contains bare double quotes that are not already escaped.",
+      "description": "Determines if a string value contains bare quotes that, when escaped, result in a different string. This helps isolate quote-related errors.",
       "params": {
         "value": "The string value to check"
       },
-      "returns": "True if escaping the value changes its content, False otherwise",
+      "returns": "True if the value contains bare quotes that change upon escaping, False otherwise",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -162,11 +162,11 @@
       "name": "fix_quotes",
       "parent": "",
       "signature": "def fix_quotes(text: str) -> str:",
-      "description": "Escapes bare double quotes found inside string values that are written on a single line. It only applies the fix if the value is determined to be invalid by quotes alone and fails validation after escaping.",
+      "description": "Escapes bare quotes found inside string values that are presented on a single line. It only applies the fix if the fragment is not already valid JSON when wrapped, preventing unnecessary modifications.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string potentially containing bare quotes"
       },
-      "returns": "The text with bare quotes escaped",
+      "returns": "The string with bare quotes escaped",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -181,11 +181,11 @@
       "name": "fix_comments",
       "parent": "",
       "signature": "def fix_comments(text: str) -> str:",
-      "description": "Removes C-style line comments (//) and block comments (/* */) from the text, ensuring that comments appearing inside JSON strings are preserved.",
+      "description": "Removes C-style comments (// and /* */) from the text, ensuring that comments appearing inside JSON strings are preserved. It also handles indentation removal before comments.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string"
       },
-      "returns": "The text with comments removed",
+      "returns": "The string with comments removed",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -197,13 +197,13 @@
       "name": "_scan_cost",
       "parent": "",
       "signature": "def _scan_cost(text: str, start: int, stack: list) -> int:",
-      "description": "Simulates the parsing of the remainder of the text starting from a given index, using a provided stack state. It calculates a cost based on unmatched closing brackets and any brackets left open at the end of the text.",
+      "description": "Simulates the parsing of the remainder of the text starting from a given index, given an initial stack state. It calculates a cost based on mismatched closing brackets and the number of blocks left open at the end.",
       "params": {
-        "text": "The full text being scanned",
-        "start": "The starting index for the simulation",
-        "stack": "The current state of open brackets"
+        "text": "The full text being analyzed",
+        "start": "The starting index for simulation",
+        "stack": "The current stack of open brackets"
       },
-      "returns": "An integer representing the simulated cost of the text segment",
+      "returns": "An integer representing the simulated repair cost",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -215,11 +215,11 @@
       "name": "fix_brackets",
       "parent": "",
       "signature": "def fix_brackets(text: str) -> str:",
-      "description": "Balances curly braces and square brackets in the JSON text by iterating through characters. When a mismatch occurs, it uses _scan_cost to evaluate multiple repair candidates (dropping the closer, replacing it, or closing inner blocks) and selects the lowest cost resolution.",
+      "description": "Balances curly braces and square brackets in the JSON text by tracking open/close characters using a stack. When a mismatch occurs, it calculates repair candidates (dropping, replacing, or closing inner blocks) using _scan_cost and applies the lowest-cost transformation.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string potentially containing unbalanced brackets"
       },
-      "returns": "The text with balanced brackets, potentially appended with necessary closing brackets",
+      "returns": "The string with balanced brackets",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -233,16 +233,14 @@
       "name": "fix_commas",
       "parent": "",
       "signature": "def fix_commas(text: str) -> str:",
-      "description": "Inserts missing commas between values in JSON objects and arrays. It tokenizes the text and maintains a state stack to detect when a value has ended and the next token starts a new value without a preceding comma.",
+      "description": "Inserts missing commas between values in JSON arrays and objects by tokenizing the text and tracking the state (key, value, after) within the current structure. It inserts a comma when a new value or key starts after a previous value has been completed.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string potentially missing commas"
       },
-      "returns": "The text with missing commas inserted",
+      "returns": "The string with missing commas inserted",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "_tokens"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -251,9 +249,9 @@
       "name": "_tokens",
       "parent": "",
       "signature": "def _tokens(text: str):",
-      "description": "Yields tokens from the input text, categorizing them as whitespace runs, complete strings, structural characters (open/close braces/brackets, colon, comma), literal character runs, or an unterminated string at the end.",
+      "description": "Tokenizes the input JSON-like text into meaningful chunks. It yields tokens categorized as whitespace, complete strings, opening/closing structural characters ({[ / }]), colons, commas, literal character runs, or an unterminated string.",
       "params": {
-        "text": "The text to tokenize"
+        "text": "The text to be tokenized"
       },
       "returns": "An iterable of (kind, token) tuples",
       "raises": [],
@@ -267,11 +265,11 @@
       "name": "fix_flatten",
       "parent": "",
       "signature": "def fix_flatten(text: str) -> str:",
-      "description": "Flattens nested structures where a value is itself an object, such as in the pattern '\"key\": \"value\": {props}'. It replaces the structure with a comma-separated sequence, effectively merging the inner object's properties into the parent object.",
+      "description": "Flattens structures where a value is itself an object, appearing as '\"key\": \"value\": {props}'. It transforms this into '\"key\": \"value\", props' by replacing the inner object structure with a comma separator.",
       "params": {
-        "text": "The JSON string to process"
+        "text": "The input string potentially containing nested structures in a value position"
       },
-      "returns": "The text with flattened structures",
+      "returns": "The string with flattened structures",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -285,7 +283,7 @@
       "name": "FIXERS",
       "parent": "",
       "signature": "dict",
-      "description": "A dictionary mapping fixer names (strings) to their corresponding repair functions. The order of keys in this dictionary dictates the sequence in which repairs are applied.",
+      "description": "A dictionary mapping fixer names (strings) to their corresponding repair functions. This defines the set of available repair operations.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -299,11 +297,11 @@
       "name": "parse_error",
       "parent": "",
       "signature": "def parse_error(text: str):",
-      "description": "Attempts to parse the provided text using json.loads. It returns None if the text is valid JSON, or a formatted error message detailing the JSONDecodeError if parsing fails.",
+      "description": "Attempts to parse the provided text using the standard json library. It returns None if parsing succeeds, or a formatted error message detailing the JSONDecodeError if it fails.",
       "params": {
-        "text": "The string to validate as JSON"
+        "text": "The string to attempt parsing"
       },
-      "returns": "None if valid, otherwise a string containing the error message",
+      "returns": "None if valid, or a string containing the error message",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -317,16 +315,16 @@
       "name": "repair_text",
       "parent": "",
       "signature": "def repair_text(text: str, fixers) -> Tuple[str, Optional[str]]:",
-      "description": "Applies a sequence of specified repair functions to the input text sequentially. It returns the fully transformed text along with the result of parsing that final text.",
+      "description": "Applies a sequence of repair functions to the input text in the order specified by the provided list of fixers. It returns the resulting text along with the result of attempting to parse that text.",
       "params": {
         "text": "The initial malformed JSON string",
-        "fixers": "An iterable of fixer names or functions to apply"
+        "fixers": "A list of fixer names to apply"
       },
-      "returns": "A tuple containing the repaired text and the error message (or None)",
+      "returns": "A tuple containing the modified text and the parsing error (or None)",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "FIXERS[name]"
+        "FIXERS.method"
       ],
       "docstring_drift": ""
     },
@@ -336,12 +334,12 @@
       "name": "repair",
       "parent": "",
       "signature": "def repair(text: str, fixers: Optional[Iterable[str]] = None) -> Optional[str]:",
-      "description": "Attempts to repair the input JSON string using all defined fixers by default. It returns the repaired text only if the final result successfully parses as valid JSON; otherwise, it returns None.",
+      "description": "Applies the JSON repair pipeline to the input text. By default, it uses all defined fixers. It returns the repaired text only if the final output successfully parses as JSON; otherwise, it returns None.",
       "params": {
         "text": "The initial malformed JSON string",
         "fixers": "An optional iterable specifying which fixers to use"
       },
-      "returns": "The repaired string if valid, or None if any repair step results in invalid JSON",
+      "returns": "The repaired string if valid, or None",
       "raises": [],
       "side_effects": "",
       "calls": [

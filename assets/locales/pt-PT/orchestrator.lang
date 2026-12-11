@@ -1,0 +1,68 @@
+@[header.resuming_session]
+A retomar sessão: {session_id}
+
+@[header.resuming_subtitle]
+Arquiteto Sentinel
+
+@[header.pipeline_start]
+Início da Execução da Pipeline
+
+@[header.pipeline_start_subtitle]
+Orquestrador de Agentes
+
+@[header.format_loop_error]
+Erro de ciclo no Sentinel!
+
+@[header.format_loop_subtitle]
+{agent} preso num ciclo de formatação.
+
+@[info.context_distilled]
+Sentinel: Contexto destilado para {agent}
+
+@[info.knowledge_updating]
+A atualizar conhecimento do projeto para {count} ficheiro(s) alterado(s)...
+
+@[info.knowledge_updated]
+Conhecimento atualizado: {done} ficheiro(s)
+
+@[info.knowledge_updated_partial]
+Conhecimento atualizado: {done} ficheiro(s), {failed} falhado(s)
+
+@[info.consolidating_ltm]
+A consolidar memória de longo prazo...
+
+@[info.malformed_response_retry]
+Resposta malformada de {agent}, a tentar novamente ({attempt}/{max_attempts})
+
+@[info.oneshot_approval_stop]
+Interrompido antes de executar {tool_name}: em modo one-shot precisa da aprovação do utilizador (oneshot_hil_tools na pipeline). Retoma a sessão interativamente para aprovar.
+
+@[prompt.clarification_required]
+Esclarecimento necessário.
+
+@[error.agent_not_found]
+Agente '{agent}' não encontrado em memória ou inválido. A parar.
+
+@[error.agent_undefined]
+Agente {agent} indefinido.
+
+@[error.session_saved_retry_hint]
+Sessão guardada: envia uma mensagem (ex: 'continuar') para tentar novamente.
+
+@[error.iteration_budget_exhausted]
+Limite de iterações esgotado ({max_iterations}).
+
+@[error.stagnation_stop]
+Interrompido: {agent} chamou {tool_name} com os mesmos parâmetros {repeats} vezes seguidas sem progresso.
+
+@[error.format_loop_halt]
+O agente {agent} falhou ao produzir uma saída válida {max_attempts} vezes. A interromper o ciclo.
+
+@[tool.unauthorized]
+'{tool_name}' não é permitido para {agent}
+
+@[tool.needs_approval]
+a aguardar aprovação do utilizador
+
+@[tool.denied]
+O utilizador recusou a execução.

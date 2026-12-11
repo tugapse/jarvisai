@@ -1,0 +1,13 @@
+{
+ "file": "core/images/sprites.py",
+ "namespace": "core.images.sprites",
+ "sha": "b7d119a2a4f66bf202c5a10d71198185b6afa9e4373bc95ac00737ee29dbeac9",
+ "strings": [
+  {
+   "key": "error.no_character_found",
+   "text": "No character found in the generated frames (all background).",
+   "source": "\"No character found in the generated frames (all background).\""
+  }
+ ],
+ "injected": true
+}

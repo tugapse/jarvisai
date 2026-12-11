@@ -3,53 +3,54 @@
 This file manages context pressure within an agent by monitoring payload size, distilling large tool outputs into technical facts, and pruning conversation history to maintain operational efficiency.
 
 ## Look here to
-- How do I force context compression regardless of the current pressure?
-- Where is the logic to determine if context pressure is high enough to trigger compression?
-- How can I modify the criteria for deciding which tool results are summarized and archived?
-- What are the parameters controlling how many recent results are kept whole during compression?
-- How is the context pressure calculated based on payload size and available window?
+- determine if the agent's context is exceeding the configured `threshold`
+- find out how to force context compression regardless of current pressure (`force=True`)
+- see how heavy tool results are archived to Long-Term Memory (LTM) via `vector_memory`
+- understand the logic for which historical messages are preserved during pruning
+- check the constraints on the context window and output reserve via `current_limits`
 
 ## Not here
-- The specific implementation details of the LLM connector used for distillation are abstracted by the `connector` argument.
-- The definition of the agent memory structure is managed by the `memory_manager` ([ai/agents/context_sentinel.md] references this concept).
-- The specific methods for adding memory to the Vector Memory are handled by the `vector_memory` object.
+- The definition of the LLM connector interface (`connector: Any`)
+- The specific implementation of memory management (`memory_manager: Any`)
+- The definition of heavy result size (`HEAVY_RESULT_CHARS` in [ai/agents/payload_limits.md](/ai/agents/payload_limits.md))
 
 ## How it works
 ### Enforcing Context Limits
-1. The process begins by calling `enforce_limits` with the current `payload`.
-2. It checks if `force` is true or if `_over_threshold` returns true.
-3. If the threshold is exceeded, `_compress` is called.
-4. `_compress` iterates through `agent_memory.messages_received`, identifying system messages containing tool results that are older than the `keep_recent_results` window and exceed 2000 bytes in JSON representation.
-5. For heavy results, `_summarize_data` is called via the `connector` to create a distilled fact sheet.
+1. `enforce_limits` is called, which first checks if compression is necessary via `_over_threshold`.
+2. If `force` is true or `_over_threshold` returns true, `_compress` is called.
+3. `_compress` retrieves agent memory via `memory_manager.get_agent_memory`.
+4. It iterates through `agent_memory.messages_received`, identifying system messages containing "result" that are not in the protected recent set.
+5. If a result exceeds `HEAVY_RESULT_CHARS`, `_summarize_data` is called to create a distilled fact sheet.
 6. If `vector_memory` is provided, the distilled fact is archived using `vector_memory.add_memory`.
-7. The original heavy result in `agent_memory.messages_received` is replaced with a summary object.
-8. Finally, `_compress` prunes `agent_memory.history` based on `keep_recent_results` and the indices of the results that were protected from summarization.
-9. The modified `payload` is returned.
+7. The original message in `agent_memory.messages_received` is updated to contain the `summary` instead of the raw result.
+8. Conversation history (`agent_memory.history`) is pruned based on keeping recent results and the first/last user messages.
+9. The payload is rebuilt with the modified `messages_received` and `conversation_history`.
 
 ### Measuring Context Pressure
-1. `_over_threshold` first calls `current_limits` to get the available context window and reserve from the `connector`.
-2. It calculates an estimated token count based on the JSON serialization of the `payload` plus `overhead_chars`, using a heuristic of 3.2 characters per token.
-3. Context pressure is calculated as `est_tokens / delta` (where `delta` is the available window minus reserve).
-4. If pressure is below `self.threshold`, the function returns False, and no compression occurs.
+1. `_over_threshold` calculates an estimated token count based on the JSON serialization of the payload and `overhead_chars`.
+2. It retrieves the current context window and reserve using `current_limits`.
+3. Pressure is calculated as `est_tokens / delta` (where delta is window minus reserve).
+4. If pressure is below `self.threshold`, no action is taken.
+5. If pressure is high, a warning is logged via `func.out` and `True` is returned, triggering compression.
+
+### Distilling Data
+1. `_summarize_data` constructs a prompt instructing the LLM to act as a "Fact-Sheet Architect."
+2. It calls `self.connector.send_raw_request` with the raw result and a specific system prompt to generate a plain text summary.
 
 ## Changing it
-### Adjusting the Context Pressure Threshold
-1. Modify the `self.threshold` value in the `ContextSentinel.__init__` method to change the trigger point for compression.
-2. If the heuristic calculation needs adjustment, modify the division factor (3.2) within `_over_threshold`.
+### Adjusting Context Pressure Threshold
+1. Modify `self.threshold` in the `ContextSentinel.__init__` method to change the percentage required to trigger compression.
+2. If the heuristic token estimation is inaccurate, adjust the divisor (3.2) in `_over_threshold`.
 
-### Changing Distillation Content Requirements
-1. Modify the `instruction` dictionary within `_summarize_data` to change the persona or required output format for the LLM.
-2. Change the size check (`> 2000`) in `_compress` to alter which tool outputs are considered "heavy" enough to be distilled.
-
-### Modifying History Pruning Logic
-1. Change the `keep_recent_results` parameter passed to `enforce_limits` to alter how many recent tool results are preserved whole.
-2. Adjust the hardcoded history pruning limit (e.g., `len(history) - 3`) within `_compress` to change the general conversation history retention policy.
+### Changing Result Archiving Behavior
+1. Modify the logic within `_compress` to change which messages are considered "protected" (i.e., which recent results are exempt from distillation).
+2. If the archiving mechanism needs to change, update the `memory_type` or `source` string passed to `vector_memory.add_memory`.
 
 ## Contracts & pitfalls
-- The calculation in `_over_threshold` relies on a fixed heuristic of 3.2 characters per token; actual tokenization may differ.
-- The `connector.get_context_limit()` and `connector.get_max_tokens()` calls in `current_limits` are wrapped in `try/except` blocks, meaning failure results in using the initialized `max_tokens` and `buffer`.
-- The summary note added to the result in `_compress` explicitly warns the agent not to repeat the call, which is a critical contract for downstream agents.
-- The distillation process is blocking, as it relies on `self.connector.send_raw_request`.
+- The token estimation heuristic relies on a fixed ratio of ~3.2 characters per token; deviations in serialization complexity will affect pressure readings.
+- The `_compress` method assumes that `memory_manager.get_agent_memory(agent_name)` returns an object with accessible `messages_received` and `history` attributes.
+- The logic for determining which history items to keep is complex, relying on indices derived from `keep_recent_results` and user message positions; altering this risks losing critical session context.
+- The `_summarize_data` method relies on the `connector` successfully executing `send_raw_request` with the specific system prompt "Fact-Sheet Architect."
 
 ## Configuration
 No configuration.

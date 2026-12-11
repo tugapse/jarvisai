@@ -10,6 +10,12 @@ import ai.functions as func
 from ai.core.llms.api_retry import LLMAPIError
 from ai.core.llms.base_llm import BaseModel
 from ai.core.events import Events
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.t5_model.{key}", **kwargs)
+
 
 class T5Model(BaseModel):
     """
@@ -39,10 +45,10 @@ class T5Model(BaseModel):
             self._load_llm_params()
         except GatedRepoError as e:
             func.error(f"\n--- MODEL LOADING FAILED: Gated Model Access Required ---")
-            func.error(f"To use '{self.model_name}', you need to:")
-            func.error(f"1. Request access on Hugging Face: {e.url.replace('/resolve/main/', '/')}")
-            func.error(f"2. Log in to Hugging Face from your terminal: `huggingface-cli login`")
-            func.error(f"   (Get your token from: https://huggingface.co/settings/tokens)")
+            func.error(_t("error.gated_model_access_required", model_name=self.model_name))
+            func.error(_t("error.gated_model_access_required_url", url=e.url.replace('/resolve/main/', '/')))
+            func.error(_t("error.gated_model_access_required_instruction_1"))
+            func.error(("   " + _t("error.gated_model_access_required_instruction_2")))
             func.error(f"----------------------------------------------------\n")
             self.model = None
             self.tokenizer = None
@@ -52,13 +58,13 @@ class T5Model(BaseModel):
         except RepositoryNotFoundError as e:
             self.model = None
             self.tokenizer = None
-            raise RuntimeError(f"Model '{self.model_name}' not found on Hugging Face Hub. Check spelling.") from e
+            raise RuntimeError(_t("error.gated_model_not_found", model_name=self.model_name)) from e
         except requests.exceptions.HTTPError as e:
             self.model = None
             self.tokenizer = None
-            raise RuntimeError(f"Could not download model files for '{self.model_name}'. Check network, disk space, or proxy settings. Details: {e}") from e
+            raise RuntimeError(_t("error.network_download_failed", model_name=self.model_name, e=e)) from e
         except Exception as e:
-            func.error(f"CRITICAL ERROR: Model initialization failed for {self.model_name}: {e}")
+            func.error(_t("error.model_initialization_critical", model_name=self.model_name, e=e))
             import traceback
             func.log(traceback.format_exc(), level="ERROR")
             self.model = None
@@ -100,7 +106,7 @@ class T5Model(BaseModel):
                 func.log("Falling back to non-quantized loading.")
                 self.quantization_bits = 0
             except Exception as e:
-                func.error(f"ERROR: Could not create BitsAndBytesConfig for {self.quantization_bits}-bit quantization: {e}")
+                func.error(_t("error.quantization_config_error", quantization_bits=self.quantization_bits, e=e))
                 func.log("Falling back to non-quantized loading.")
                 self.quantization_bits = 0
 
@@ -133,7 +139,7 @@ class T5Model(BaseModel):
             str: The generated response text from the model.
         """
         if self.model is None or self.tokenizer is None:
-            yield "Model loading failed during initialization. Check logs for details."
+            yield _t("status.model_loading_failed")
             return
 
         input_text = self._prepare_input(messages)
@@ -171,14 +177,14 @@ class T5Model(BaseModel):
             
             yield response_text
         except KeyboardInterrupt:
-            func.error("\nINFO: Ctrl+C detected. Stopping T5Model generation...")
+            func.error(("\n" + _t("warn.generation_interrupted")))
             if isinstance(self, Events):
                 self.trigger(self.STREAMING_FINISHED_EVENT)
         except Exception as e:
-            func.error(f"\nCRITICAL ERROR: An unexpected error occurred during T5Model generation: {e}")
+            func.error(("\n" + _t("error.generation_unexpected_error", e=e)))
             import traceback
             func.log(traceback.format_exc(), level="ERROR")
-            raise LLMAPIError(f"generation failed: {e}", provider="T5") from e
+            raise LLMAPIError(_t("error.generation_failed", e=e), provider="T5") from e
 
 
     def _prepare_input(self, messages: list):
@@ -206,7 +212,7 @@ class T5Model(BaseModel):
     def _generate_response(self, inputs_on_device, options: dict = {}):
         """Generates a complete response from the T5 model."""
         if self.model is None or self.tokenizer is None:
-            return "Model not loaded."
+            return _t("error.model_not_loaded")
 
         max_new_tokens = options.get('max_new_tokens', 1024)
         do_sample = options.get('do_sample', True)
@@ -240,14 +246,14 @@ class T5Model(BaseModel):
             from ai.core.hf_cache import load_pretrained
             _ = load_pretrained(AutoTokenizer.from_pretrained, model_name)
             _ = load_pretrained(AutoModelForSeq2SeqLM.from_pretrained, model_name)
-            message = f"Model {model_name} 'pulled' (downloaded/loaded) successfully."
+            message = _t("status.model_pulled_success", model_name=model_name)
             func.log(message)
             if stream:
                 yield message
             else:
                 return message
         except Exception as e:
-            message = f"Error 'pulling' model {model_name}: {e}"
+            message = _t("error.model_pulling_failed", model_name=model_name, e=e)
             func.error(message)
             if stream:
                 yield message

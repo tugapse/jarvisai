@@ -2,12 +2,12 @@
   "source_path": "/ai/agents/chat_ui/session_picker.py",
   "symbols": [
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#VISIBLE_ROWS",
+      "id": "ai/agents/chat_ui/session_picker.py#VISIBLE_ROWS",
       "label": "Constant",
       "name": "VISIBLE_ROWS",
       "parent": "",
       "signature": "VISIBLE_ROWS = 12",
-      "description": "Defines the maximum number of session rows displayed in the picker view.",
+      "description": "Defines the maximum number of session rows displayed in the picker interface.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,29 +16,29 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#format_age",
+      "id": "ai/agents/chat_ui/session_picker.py#format_age",
       "label": "Function",
       "name": "format_age",
       "parent": "",
       "signature": "def format_age(timestamp: float, now: Optional[float] = None) -> str:",
-      "description": "Calculates and returns a human-readable relative time string from a Unix timestamp. It defaults to the current time if no 'now' timestamp is provided.",
+      "description": "Calculates and returns a human-readable string representing the time difference between a given timestamp and the current time. It uses the provided 'now' time if available, otherwise it defaults to the current system time.",
       "params": {
         "timestamp": "The Unix timestamp of the event.",
-        "now": "Optional current Unix timestamp to use for calculation, defaults to time.time()."
+        "now": "Optional reference time (Unix timestamp) to use for calculation, defaults to time.time()."
       },
-      "returns": "A string representing the relative time (e.g., '5m ago', 'yesterday').",
+      "returns": "A string describing the relative time (e.g., '5m ago', 'yesterday').",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#_one_line",
+      "id": "ai/agents/chat_ui/session_picker.py#_one_line",
       "label": "Function",
       "name": "_one_line",
       "parent": "",
       "signature": "def _one_line(text: Any, limit: int) -> str:",
-      "description": "Truncates a given text string to a specified limit, appending '…' if truncation occurs. It first cleans the text by splitting and rejoining it by spaces.",
+      "description": "Truncates a given text string to a specified maximum length, ensuring it ends with an ellipsis if truncation occurs. It first cleans the text by splitting and rejoining it by spaces.",
       "params": {
         "text": "The input text to be processed.",
         "limit": "The maximum allowed length of the resulting string."
@@ -50,34 +50,34 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#filter_sessions",
+      "id": "ai/agents/chat_ui/session_picker.py#filter_sessions",
       "label": "Function",
       "name": "filter_sessions",
       "parent": "",
       "signature": "def filter_sessions(sessions: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:",
-      "description": "Filters a list of session dictionaries based on a case-insensitive query string. It checks for the query within the session ID, user request, or last user message.",
+      "description": "Filters a list of session dictionaries based on a case-insensitive query string. It checks for the query within the session's ID, user request, or last user message.",
       "params": {
-        "sessions": "The list of all session dictionaries.",
+        "sessions": "The list of session dictionaries to filter.",
         "query": "The search string provided by the user."
       },
-      "returns": "A new list containing only the sessions that match the query.",
+      "returns": "A new list containing only the sessions that match the criteria.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#render_session_row",
+      "id": "ai/agents/chat_ui/session_picker.py#render_session_row",
       "label": "Function",
       "name": "render_session_row",
       "parent": "",
       "signature": "def render_session_row(session: Dict[str, Any], selected: bool, width: int = 100, now: Optional[float] = None) -> str:",
-      "description": "Formats a single session dictionary into a display string suitable for the UI. It calculates the session age, formats the summary based on the request and last message, and applies styling based on the 'selected' flag.",
+      "description": "Formats a single session dictionary into a display string suitable for the UI. It calculates the session's age, determines the summary based on the user request and last message, and applies styling based on whether the session is currently selected.",
       "params": {
         "session": "The session dictionary containing session data.",
         "selected": "Boolean indicating if this row is currently selected.",
-        "width": "The total available width for the row, defaults to 100.",
-        "now": "Optional current timestamp for age calculation."
+        "width": "The total available width for the row display (default 100).",
+        "now": "Optional reference time (Unix timestamp) for age calculation."
       },
       "returns": "A formatted string representing the session row.",
       "raises": [],
@@ -89,26 +89,26 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker",
       "label": "Class",
       "name": "SessionPicker",
       "parent": "",
       "signature": "class SessionPicker:",
-      "description": "Manages the interactive selection of a session from a provided list using a keyboard-driven interface. It initializes the prompt_toolkit application and handles user input events.",
+      "description": "Manages the interactive, keyboard-driven interface for selecting a previously run agent session. It initializes the prompt_toolkit application and handles user input events.",
       "params": {},
       "returns": "",
-      "raises": "",
+      "raises": [],
       "side_effects": "Initializes and runs a prompt_toolkit Application, which interacts with the terminal.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker.__init__",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker.__init__",
       "label": "Constructor",
       "name": "SessionPicker.__init__",
       "parent": "SessionPicker",
       "signature": "def __init__(self, sessions: List[Dict[str, Any]]):",
-      "description": "Initializes the SessionPicker instance by storing the list of sessions, setting the initial search query and index, and building the underlying prompt_toolkit application.",
+      "description": "Initializes the SessionPicker instance with a list of sessions. It sets up internal state variables for the current query and selection index, and builds the underlying prompt_toolkit Application.",
       "params": {
         "sessions": "The list of session dictionaries to be displayed and selected from."
       },
@@ -121,12 +121,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker.visible",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker.visible",
       "label": "Property",
       "name": "SessionPicker.visible",
       "parent": "SessionPicker",
       "signature": "def visible(self) -> List[Dict[str, Any]]:",
-      "description": "Returns the list of sessions that match the current search query, applying filtering logic.",
+      "description": "Returns a filtered list of sessions based on the current text entered in the query field. This leverages the filter_sessions function.",
       "params": {},
       "returns": "A list of session dictionaries matching the current query.",
       "raises": [],
@@ -137,61 +137,60 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker._text",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker._text",
       "label": "Method",
       "name": "SessionPicker._text",
       "parent": "SessionPicker",
       "signature": "def _text(self):",
-      "description": "Generates the complete, formatted string content for the UI control. It determines the visible range of sessions based on the current index and visible row count, then renders each row.",
+      "description": "Generates the complete, formatted text representation of the session picker UI for rendering. It calculates the visible range of sessions based on the current index and query, and returns the text wrapped in ANSI formatting.",
       "params": {},
-      "returns": "An ANSI-formatted string containing the UI content.",
+      "returns": "An ANSI formatted string representing the current UI state.",
       "raises": [],
-      "side_effects": "Reads the terminal size via self.app.output.get_size() to determine rendering width.",
+      "side_effects": "",
       "calls": [
-        "filter_sessions",
         "render_session_row"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker._build",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker._build",
       "label": "Method",
       "name": "SessionPicker._build",
       "parent": "SessionPicker",
       "signature": "def _build(self) -> Application:",
-      "description": "Constructs and returns the prompt_toolkit Application instance. It sets up key bindings for navigation (up/down, pageup/pagedown), filtering (typing), selection (enter), and cancellation (escape/c-c).",
+      "description": "Constructs and configures the prompt_toolkit Application instance. It defines key bindings for navigation (up, down, pageup, pagedown), filtering (backspace, <any>), selection (enter), and cancellation (escape, c-c).",
       "params": {},
       "returns": "A configured prompt_toolkit Application object.",
       "raises": [],
-      "side_effects": "Configures event handlers that modify self.index and self.query.",
+      "side_effects": "Sets up event handlers that modify the instance's state (self.index, self.query) upon user input.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#SessionPicker.run",
+      "id": "ai/agents/chat_ui/session_picker.py#SessionPicker.run",
       "label": "Method",
       "name": "SessionPicker.run",
       "parent": "SessionPicker",
       "signature": "def run(self) -> Optional[str]:",
-      "description": "Executes the prompt_toolkit application loop. It blocks until the user explicitly cancels or selects an item, returning the selected session ID or None.",
+      "description": "Executes the interactive session picker application loop. It blocks execution until the user explicitly cancels or selects an item, returning the selected session ID or None.",
       "params": {},
-      "returns": "The session ID string if selected, or None if cancelled or the initial list was empty.",
+      "returns": "The session ID (str) if selected, or None if cancelled.",
       "raises": [],
-      "side_effects": "Runs the interactive terminal application.",
+      "side_effects": "Runs the interactive application loop.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#pick_session",
+      "id": "ai/agents/chat_ui/session_picker.py#pick_session",
       "label": "Function",
       "name": "pick_session",
       "parent": "",
       "signature": "def pick_session(sessions: List[Dict[str, Any]]) -> Optional[str]:",
-      "description": "Serves as the primary entry point for session selection. It instantiates SessionPicker with the provided sessions and runs the picker, returning the selected session ID or None if the list is empty or the user cancels.",
+      "description": "Initiates the session picking process by creating and running a SessionPicker instance with the provided list of sessions. It returns None immediately if the input session list is empty.",
       "params": {
-        "sessions": "The list of session dictionaries to be presented to the user."
+        "sessions": "The list of session dictionaries to present to the user."
       },
-      "returns": "The session ID string if one is selected, otherwise None.",
+      "returns": "The selected session ID (str) or None if the user cancels or no sessions were provided.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -201,19 +200,19 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/agents/chat_ui/session_picker.py#resolve_session_id",
+      "id": "ai/agents/chat_ui/session_picker.py#resolve_session_id",
       "label": "Function",
       "name": "resolve_session_id",
       "parent": "",
       "signature": "def resolve_session_id(sessions: List[Dict[str, Any]], query: str) -> Optional[str]:",
-      "description": "Attempts to resolve a session ID based on a query string. It returns the exact ID if present, or the unique ID prefix if only one match exists. It raises a ValueError if the query matches multiple session IDs.",
+      "description": "Attempts to resolve a session ID either by exact match or by a unique prefix match against the provided sessions. It raises a ValueError if the query matches multiple session IDs via prefix.",
       "params": {
-        "sessions": "The list of all session dictionaries.",
-        "query": "The ID or prefix to resolve."
+        "sessions": "The list of session dictionaries to search through.",
+        "query": "The ID or prefix string to resolve."
       },
-      "returns": "The matching session ID string, or None if no matches are found.",
+      "returns": "The matching session ID (str) if found uniquely, or None if no matches exist.",
       "raises": [
-        "ValueError when the query matches more than one session ID prefix"
+        "ValueError when the query matches more than one session ID via prefix."
       ],
       "side_effects": "",
       "calls": [],

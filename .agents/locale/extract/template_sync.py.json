@@ -1,0 +1,37 @@
+{
+ "file": "template_sync.py",
+ "namespace": "template_sync",
+ "sha": "75450ca98cce5a6dbe3480f9c4f712ab807b0f8e6c4fbe47f3365e82b3adb544",
+ "strings": [
+  {
+   "key": "error.update_failed",
+   "text": "Could not update {dst}: {e}",
+   "source": "f\"Could not update {dst}: {e}\"",
+   "placeholders": {
+    "dst": "dst",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.manifest_write_failed",
+   "text": "Could not write {manifest_path}: {e}",
+   "source": "f\"Could not write {manifest_path}: {e}\"",
+   "placeholders": {
+    "manifest_path": "manifest_path",
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.user_edited_files_backed_up",
+   "text": "Updated {backed_up} file(s) you had edited in {dst_root}: {backed_up1}. Old copies are in {backup_root}. Put your changes in user/ instead (it's looked up first).",
+   "source": "f\"Updated {len(backed_up)} file(s) you had edited in {dst_root}: \"\n                       f\"{', '.join(backed_up)}. Old copies are in {backup_root}. \"\n                       f\"Put your changes in user/ instead (it's looked up first).\"",
+   "placeholders": {
+    "backed_up": "len(backed_up)",
+    "dst_root": "dst_root",
+    "backed_up1": "', '.join(backed_up)",
+    "backup_root": "backup_root"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -1,0 +1,89 @@
+{
+ "file": "modules/server/routers/prompts.py",
+ "namespace": "modules.server.routers.prompts",
+ "sha": "9873c98028620bb43e1e4c6154f0aed72cad9c488b072b871eaf1e7b640bb3e6",
+ "strings": [
+  {
+   "key": "error.prompt_manager_not_configured",
+   "text": "Prompt manager not configured.",
+   "source": "\"Prompt manager not configured.\""
+  },
+  {
+   "key": "error.invalid_prompt_folder",
+   "text": "Invalid prompt folder",
+   "source": "\"Invalid prompt folder\""
+  },
+  {
+   "key": "error.failed_to_load_prompts",
+   "text": "Failed to load prompts: {e}",
+   "source": "f\"Failed to load prompts: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.prompt_not_found",
+   "text": "Prompt not found",
+   "source": "\"Prompt not found\""
+  },
+  {
+   "key": "error.invalid_prompt_path",
+   "text": "Invalid prompt path",
+   "source": "\"Invalid prompt path\""
+  },
+  {
+   "key": "error.failed_to_load_prompt",
+   "text": "Failed to load prompt: {e}",
+   "source": "f\"Failed to load prompt: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.brain_hub_not_configured",
+   "text": "Brain hub not configured.",
+   "source": "\"Brain hub not configured.\""
+  },
+  {
+   "key": "error.failed_to_create_prompt",
+   "text": "Failed to create prompt: {e}",
+   "source": "f\"Failed to create prompt: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.failed_to_update_prompt",
+   "text": "Failed to update prompt: {e}",
+   "source": "f\"Failed to update prompt: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.prompt_reverted_to_default",
+   "text": "Prompt {prompt_path} reverted to its default.",
+   "source": "f\"Prompt {prompt_path} reverted to its default.\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "status.prompt_deleted",
+   "text": "Prompt {prompt_path} deleted.",
+   "source": "f\"Prompt {prompt_path} deleted.\"",
+   "placeholders": {
+    "prompt_path": "prompt_path"
+   }
+  },
+  {
+   "key": "error.failed_to_delete_prompt",
+   "text": "Failed to delete prompt: {e}",
+   "source": "f\"Failed to delete prompt: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

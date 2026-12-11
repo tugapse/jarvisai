@@ -1,56 +1,54 @@
 # VibeVoiceModule (`src/ai/modules/voice/vibe_module.py`)
 
-This file implements the VibeVoice-Realtime-0.5B text-to-speech model, handling hardware detection, voice profile loading, and audio synthesis using the VibeVoice package.
+This file implements the VibeVoice-Realtime-0.5B text-to-speech model, handling hardware detection, voice embedding loading, and audio generation via the VibeVoice package.
 
 ## Look here to
-- How do I ensure the VibeVoice model loads correctly on a specific device (CUDA vs CPU)?
-- Where should I modify the voice profile file path if the default search fails?
-- How can I change the inference configuration, such as the `cfg_scale` or `num_steps`?
-- What is the expected input format for the `_run_inference` method?
+- How to change the default model ID or voice profile file used for TTS?
+- Where to modify the inference steps for the VibeVoice model?
+- How to force the module to run on CPU instead of auto-detecting CUDA?
+- How to locate or change the path to the voice profile `.pt` files?
+- What are the parameters controlling the audio output volume?
 
 ## Not here
 - The core logic for audio playback and queue management is handled by the base class ([ai/modules/voice/base_module.md](/ai/modules/voice/base_module.md)).
-- Model weight loading utilities are provided by the caching system ([ai/core/hf_cache.md](/ai/core/hf_cache.md)).
-- General logging and utility functions are in ([ai/functions.md](/ai/functions.md)).
+- The mechanism for resolving model paths and checking local snapshots is in ([ai/core/hf_cache.md](/ai/core/hf_cache.md)).
+- General logging utilities are available in ([ai/functions.md](/ai/functions.md)).
 
 ## How it works
-### Model Initialization Flow
-1. `VibeVoiceModule.__init__` is called, setting up model identifiers and calling `super().__init__` to start audio queues.
-2. `preload` calls `_initialize_model` to begin setup.
-3. `_initialize_model` detects hardware (`self.device`) and sets `self.model_dtype`.
-4. It searches up the directory tree from `__file__` to locate the `assets/voices` directory.
-5. It attempts to locate the voice profile specified by `self.voice_file` within that directory; if not found, it falls back to the first available `.pt` file.
-6. If a voice path is found, `torch.load` reads the embeddings, which are then recursively cast using `_recursive_cast`.
-7. `resolve_model` finds the model source, and `VibeVoiceStreamingProcessor.from_pretrained` loads the processor.
-8. `load_pretrained` loads the core model weights onto the detected device.
-9. If the model supports it, `set_ddpm_inference_steps` is called to set inference steps to 5.
+### Initialization and Preloading
+1. The `VibeVoiceModule` is initialized with `model_id` and `voice_file`, setting up base module parameters like `sample_rate=24000`.
+2. `preload()` calls `_initialize_model()` to begin setup.
+3. `_initialize_model()` first detects hardware (`self.device`) and sets the model data type (`self.model_dtype`).
+4. It then searches up the directory tree from the current file's location to find the `assets/voices` directory.
+5. If a `voice_file` is provided and found in `assets/voices`, its embeddings are loaded using `torch.load` and cast via `_recursive_cast`. A fallback mechanism searches for any `.pt` file if the preferred voice is missing.
+6. The processor is loaded using `VibeVoiceStreamingProcessor.from_pretrained` after resolving the model source via `resolve_model`.
+7. The core model weights are loaded using `load_pretrained` and moved to the detected device.
+8. If the model supports it, `set_ddpm_inference_steps(num_steps=5)` is called.
 
-### Audio Inference Flow
-1. `_run_inference` is called with input `text`.
-2. It creates a deep copy of `self.voice_embeddings` as `prompt_cache`.
-3. `self.processor.process_input_with_cached_prompt` converts the text into tensors, which are then recursively cast.
-4. The model generates output within a `torch.no_grad()` block, utilizing `torch.amp.autocast` based on the detected device.
-5. The output is extracted from `output.speech_outputs` or `output.wav`/`output.audio`.
-6. The resulting tensor is moved to CPU, converted to NumPy, and returned.
+### Running Inference
+1. `_run_inference(text)` is called with input text.
+2. A deep copy of `self.voice_embeddings` is created as `prompt_cache`.
+3. `self.processor.process_input_with_cached_prompt` converts the text into raw inputs, which are then cast to the correct device/dtype.
+4. The model generates output within a `torch.no_grad()` block, utilizing `torch.amp.autocast` based on the device.
+5. The resulting audio tensor is extracted from `output.speech_outputs` or `output.wav`/`output.audio`.
+6. The tensor is moved to CPU, converted to a NumPy array, and returned.
 
 ## Changing it
-### Changing the default Triton FP Fusion setting
-1. Modify the line `os.environ.setdefault("TRITON_DEFAULT_FP_FUSION", "1")` to change the default behavior for Triton.
+### Changing the default TTS model or voice profile
+1. Modify the `model_id` argument in the `VibeVoiceModule.__init__` call.
+2. Modify the `voice_file` argument in the `VibeVoiceModule.__init__` call.
+3. If changing the voice file, ensure the corresponding `.pt` file exists in the `assets/voices` directory relative to the module's location.
 
-### Altering the voice file search logic
-1. Modify the loop in `_initialize_model` that iterates through `p.parents` to change the directory structure being searched for `assets/voices`.
-2. Update the fallback logic in `_initialize_model` if the current `try/except StopIteration` block needs modification.
-
-### Adjusting inference parameters
-1. Modify the call to `self.model.set_ddpm_inference_steps(num_steps=5)` within `_initialize_model` to change the default number of DDPM steps.
-2. Modify the `cfg_scale=1.5` parameter in the `self.model.generate` call within `_run_inference`.
+### Adjusting inference quality/speed
+1. Modify the `num_steps=5` argument within `self.model.set_ddpm_inference_steps(num_steps=5)` inside `_initialize_model()`.
+2. If changing the `cfg_scale=1.5` in `_run_inference()`, this affects the generation quality.
 
 ## Contracts & pitfalls
-- The module relies on the existence of an `assets/voices` directory relative to the module file for voice profile discovery.
-- If the preferred `self.voice_file` is missing, the fallback logic attempts to load the first available `.pt` file in `assets/voices`.
-- The `_recursive_cast` method assumes that objects loaded from voice profiles are structured as Tensors, dicts, lists, or objects with `__dict__`.
-- The `_run_inference` method returns `np.zeros(1, dtype=np.float32)` if `self.model` is not loaded or if the input text is empty/whitespace.
-- The `TRITON_DEFAULT_FP_FUSION` environment variable must be set to "1" to maintain current behavior, as warned by Triton 3.9.
+- The module assumes that the `assets/voices` directory structure exists relative to the module file for voice embedding loading.
+- The fallback logic in `_initialize_model` will select the first available `.pt` file if the specified `voice_file` is missing.
+- `_recursive_cast` must correctly handle all nested structures (Tensors, dicts, lists, objects) to ensure data integrity across device/dtype changes.
+- The `_run_inference` method returns an array of zeros if `self.model` is not loaded or if the input text is empty/whitespace.
+- The `TRITON_DEFAULT_FP_FUSION` environment variable is set to "1" to maintain current behavior, and changing this may affect TTS thread warnings.
 
 ## Configuration
-TRITON_DEFAULT_FP_FUSION: Controls the default FP fusion behavior for Triton; default is "1".
+TRITON_DEFAULT_FP_FUSION: Controls FP fusion behavior in Triton; defaults to "1".

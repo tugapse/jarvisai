@@ -6,6 +6,11 @@ import ai.functions as func
 from ai.modules.base_module import BaseModule
 from ai.core.llms.base_llm import BaseModel
 from ai.modules.vector_memory.vector_memory import VectorMemory
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.vector_memory.vector_memory_module.{key}", **kwargs)
 
 
 class VectorMemoryModule(BaseModule):
@@ -69,7 +74,7 @@ class VectorMemoryModule(BaseModule):
                 func.log("VectorMemoryModule initialized successfully.")
                 return self._instance
             except Exception as e:
-                func.error(f"VectorMemory could not start: {e}")
+                func.error(_t("error.vector_memory_could_not_start", e=e))
                 self._instance = None
                 self._is_initialized = False
                 return None

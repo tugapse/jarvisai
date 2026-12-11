@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the package initializer for the AI subsystem, defining the namespace structure for all related components. Its primary role is to expose core AI abstractions and entry points to external consumers. It strictly defines the package boundary without containing detailed implementation logic or runtime flow control."
+    "semantic_summary": "This module acts as the package initializer for the AI module, defining the structure and controlling the public interface of the 'ai' package. Its primary role is to manage package-level imports, exposing core components to external consumers. It contains no detailed implementation logic, focusing solely on structural definitions and symbol exposure for the AI subsystem."
   },
   "graph_edges": [
     {

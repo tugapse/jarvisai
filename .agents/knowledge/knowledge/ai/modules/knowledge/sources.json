@@ -6,17 +6,17 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module is the central authority for defining and resolving knowledge sources within the system. It provides logic to ingest disparate source definitions—whether they are raw paths or structured dictionaries—and unify them into canonical SourceSpec objects. It handles path normalization, ID collision resolution, and determines the visibility scope of these sources based on agent configuration. Its primary role is to build a definitive, deduplicated list of accessible knowledge locations for the pipeline."
+    "semantic_summary": "This module is the central authority for defining and resolving knowledge sources used by the system. It provides logic to ingest raw configuration entries, which can be paths or dictionaries, and transform them into canonical SourceSpec objects. It handles path normalization, including resolving paths prefixed with \"@ROOT\" relative to the project root. The core function, resolve_sources, merges entries from multiple groups, ensuring path uniqueness and managing ID collisions by appending numerical suffixes."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/knowledge/sources.py",
-      "target": "/ai/modules/knowledge/sources.json",
+      "target": "/ai/functions.json",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/knowledge/sources.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/tools/base.json",
       "relation": "imports"
     }
   ],

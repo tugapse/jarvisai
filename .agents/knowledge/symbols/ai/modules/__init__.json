@@ -1,19 +1,4 @@
 {
   "source_path": "/ai/modules/__init__.py",
-  "symbols": [
-    {
-      "id": "ai/modules/__init__.py#_register_modules",
-      "label": "Function",
-      "name": "_register_modules",
-      "parent": "",
-      "signature": "def _register_modules():",
-      "description": "Registers all available modules within the ai.modules package by iterating over discovered modules and adding them to the internal module registry.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "mutates the internal module registry by adding discovered modules",
-      "calls": [],
-      "docstring_drift": ""
-    }
-  ]
+  "symbols": []
 }

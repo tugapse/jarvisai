@@ -3,8 +3,11 @@
 protected routes without pairing.
 """
 
+from optional_deps import assert_private_mode, require
+
+require("fastapi")
+
 import os
-import stat
 
 import pytest
 from fastapi.testclient import TestClient
@@ -93,7 +96,7 @@ class TestLocalToken:
         path = tmp_path / "pids" / "123.token"
         auth.publish_local_token(str(path))
         assert path.read_text() == auth.local_token
-        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+        assert_private_mode(path)
 
     def test_each_server_has_its_own(self, tmp_path):
         from ai.modules.server.services.auth import AuthService

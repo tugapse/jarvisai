@@ -1,56 +1,48 @@
 # Approval Scope Logic (`src/ai/agents/approval_scope.py`)
 
-This file defines the logic for determining the scope of an "always" permission grant, specifically how a blanket approval applies to subsequent tool calls based on command prefixes or file paths.
+This file defines the logic for determining the scope of an "always" permission grant, specifically how a single approval rule applies to subsequent calls for shell commands and file operations.
 
 ## Look here to
-- How to check if a specific tool call is covered by existing permission rules (`is_allowed`).
-- How to generate the specific string rule for an "always" approval for a command or file path (`rule_for`).
-- What the specific string formats for rules are (e.g., `"tool"`, `"tool|cmd:git status"`).
-- How to determine the base command prefix for shell tools (`command_prefix`).
+- How to generate the specific rule string for a shell command like `git status`?
+- What is the exact directory scope covered by a file tool rule?
+- How to check if a given tool call is covered by a set of existing permission rules?
+- Where are the predefined lists of shell and file tools (`SHELL_TOOLS`, `FILE_TOOLS`) defined?
 
 ## Not here
-- The definition of which tools are considered shell or file tools (defined in `SHELL_TOOLS` and `FILE_TOOLS` constants).
-- The actual execution of the tools themselves.
+- The definition of the tools themselves; these are referenced by name (e.g., `execute_command`).
+- The overall session management or rule storage mechanism; this file only evaluates the rules.
 
 ## How it works
-### Generating a Rule for an "Always" Approval
-1. Check if the `tool` is in `never_remember`. If so, return `None`.
-2. If `tool` is in `SHELL_TOOLS`:
-    a. Call `command_prefix` on the command parameter to get a potential prefix.
-    b. If a `prefix` is found, return the formatted string `f"{tool}|cmd:{prefix}"`. Otherwise, return `None`.
-3. If `tool` is in `FILE_TOOLS`:
-    a. Call `_path` on the parameters to get an absolute path.
-    b. If a valid `path` is found, return the formatted string `f"{tool}|dir:{os.path.dirname(path)}"`. Otherwise, return `None`.
-4. For all other tools, return the `tool` name as the rule string.
+### Generating a Shell Command Rule
+1. Call `command_prefix(command)` to parse the input command string.
+2. If the command contains shell operators (`_SHELL_OPERATORS`), `command_prefix` returns `None`.
+3. If parsing succeeds, `command_prefix` returns the program name, optionally followed by a single sub-command if it matches `_SUBCOMMAND`.
+4. `rule_for` uses this prefix to construct a rule string in the format `"{tool}|cmd:{prefix}"`.
 
-### Checking if a Call is Allowed by Rules
-1. Convert the input `rules` iterable into a `set`.
-2. If the `tool` is directly in the `rules` set, return `True`.
-3. If `tool` is in `SHELL_TOOLS`:
-    a. Calculate the `prefix` using `command_prefix`. If no prefix, return `False`.
-    b. Check if the exact rule `f"{tool}|cmd:{prefix}"` or the program-only rule `f"{tool}|cmd:{program}"` (where `program` is the first token of the prefix) exists in the `rules` set.
-4. If `tool` is in `FILE_TOOLS`:
-    a. Calculate the absolute `path` using `_path`. If no path, return `False`.
-    b. Iterate through all `rules`: if a rule starts with `f"{tool}|dir:"`, extract the allowed directory.
-    c. If the call's `folder` matches the allowed directory exactly, or if the call's folder starts with the allowed directory followed by a path separator, return `True`.
-5. If none of the above conditions are met, return `False`.
+### Generating a File Tool Rule
+1. Call `_path(params)` to resolve the input path, handling `@ROOT` prefixes.
+2. If a valid path is found, `rule_for` constructs a rule string in the format `"{tool}|dir:{directory_of_path}"`.
+
+### Checking Rule Coverage
+1. `is_allowed` first checks if the tool name itself is in the `rules` set.
+2. For shell tools, it generates the command prefix and checks if the exact rule (`f"{tool}|cmd:{prefix}"`) or the program-only rule (`f"{tool}|cmd:{program}"`) exists in `rules`.
+3. For file tools, it resolves the path and iterates through `rules`, checking if the folder matches the allowed directory or is within a subdirectory of the allowed directory.
 
 ## Changing it
 ### Modifying Shell Command Scope Logic
-1. Update the regular expression `_SHELL_OPERATORS` if new shell operators need to be excluded from prefix memory.
-2. Modify `command_prefix` to handle new command structures or exceptions.
-3. If the logic for determining the program/subcommand needs refinement, adjust the regex `_SUBCOMMAND` or the token splitting logic within `command_prefix`.
+1. Adjust the regex in `_SHELL_OPERATORS` if different shell operators need to be excluded from rule generation.
+2. Modify `_SUBCOMMAND` regex if the definition of a valid sub-command needs to change.
+3. Update `command_prefix` if the logic for extracting the program/sub-command needs refinement.
 
-### Changing File Path Scope Granularity
-1. Adjust the logic within `_path` if different path resolution conventions (e.g., handling of `@ROOT`) are required.
-2. Modify the directory matching logic in `is_allowed` if subdirectory matching needs to become stricter or looser than `folder.startswith(allowed.rstrip(os.sep) + os.sep)`.
+### Changing File Tool Scope Granularity
+1. Modify the logic inside `is_allowed` for `FILE_TOOLS` if the directory matching (exact match vs. prefix match) needs alteration.
+2. Update `_path` if the path resolution logic (e.g., handling `@ROOT`) needs to change.
 
 ## Contracts & pitfalls
-- Shell commands containing shell operators (`;`, `&`, `|`, `>`, `$(`, etc.) are never remembered by `command_prefix` and will result in no rule being generated.
-- The `command_prefix` function only captures the first token, and optionally the second token if it matches the `_SUBCOMMAND` regex.
-- File path rules (`tool|dir:/abs/folder`) allow for recursive matching: a rule for `/a/b` also covers `/a/b/c`.
-- The `_path` function relies on `os.path.normpath` and `os.path.abspath` for canonicalization.
-- The `describe` function relies on the structure of the rule string (`|cmd:` or `|dir:`) to correctly generate user-facing text.
+- Shell commands containing shell operators (`;`, `|`, `&&`, etc.) will never be remembered by `command_prefix` and will not generate a rule.
+- A rule like `"tool|cmd:git status"` only covers that specific command and not `"git status --all"`.
+- A file rule `"tool|dir:/abs/folder"` covers the folder itself and any subfolders within it.
+- `_path` normalizes paths using `os.path.normpath` and `os.path.abspath`, ensuring consistent path representation for rule matching.
 
 ## Configuration
 No configuration.

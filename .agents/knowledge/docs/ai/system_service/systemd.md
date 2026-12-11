@@ -1,64 +1,61 @@
 # SystemdUserBackend (`src/ai/system_service/systemd.py`)
 
-This file implements the `ServiceBackend` interface specifically for managing a JARVIS service as a systemd user service on Linux.
+This file implements the `ServiceBackend` interface to manage the Jarvis service as a user-level systemd service on Linux.
 
 ## Look here to
 - How to generate the `jarvis.service` file content for a specific launch configuration.
-- What commands are needed to enable or disable the JARVIS service using `systemctl`.
+- What commands are needed to enable or disable the service using `systemctl`.
 - How to check if the systemd user manager is available on the host system.
-- Where to find the path for the generated service unit file (`jarvis.service`).
-- How to check the current running status, PID, and restart count of the service.
+- How to ensure the service starts automatically at boot, even before a user logs in.
+- How to retrieve the current operational status (active, PID, restarts) of the service.
 
 ## Not here
-- The definition of the base service interface: see [ai/system_service/base.md](/ai/system_service/base.md).
-- The structure of the `Launch` object used to define the service command: see [ai/system_service/launcher.md](/ai/system_service/launcher.md).
-- The overall package structure: see [ai/system_service/__init__.md](/ai/system_service/__init__.md).
+- The definition of the base service interface: `ai/system_service/base.md`.
+- The structure of the service launch parameters: `ai/system_service/launcher.md`.
+- The overall package structure: `ai/__init__.md`.
 
 ## How it works
-### Rendering the Unit File
-1. The `render` method constructs the service file content by combining `launch.environment` and `RUNTIME_ENV` (excluding `JARVIS_SERVICE`).
-2. It formats the `ExecStart` command using `quote` to safely embed the command parts from `launch.command`.
-3. It iterates over the sorted environment variables and uses `quote_env` to generate `Environment=` lines.
-4. The resulting list of lines is joined by newlines to form the complete service unit string.
+### Rendering the service unit file
+1. The `render` method constructs the service file content by combining the base unit structure with environment variables from `launch.environment` and `RUNTIME_ENV`.
+2. It uses `quote` and `quote_env` helpers to correctly escape values for `ExecStart` and `Environment=` directives.
+3. The resulting string is written to the unit path defined by `unit_dir()`.
 
-### Installing the Service
+### Installing the service
 1. `install` first ensures the configuration directory exists using `self.directory.mkdir(parents=True, exist_ok=True)`.
-2. It writes the output of `self.render(launch, boot)` to the `self.unit_path`.
-3. It calls `self.systemctl("daemon-reload")` to make the new unit file known to systemd.
-4. It calls `self.systemctl("enable", UNIT)` to enable the service.
-5. If `boot` is true, it executes `loginctl enable-linger` for the user.
+2. It calls `self.render` to get the service content and writes it to `self.unit_path`.
+3. It executes `systemctl("daemon-reload")` to make the new unit available.
+4. It calls `self.systemctl("enable", UNIT)` to activate the service definition.
+5. If `boot` is true, it calls `self.run(["loginctl", "enable-linger", self.user])` to enable lingering sessions.
 
-### Checking Service Status
-1. `status` calls `self.systemctl("show", UNIT, ...)` to retrieve various status fields.
+### Checking service status
+1. `status` calls `self.systemctl("show", UNIT, ...)` to fetch detailed status information.
 2. `parse_show` processes the raw output into a dictionary.
-3. It checks if the service is installed by verifying `LoadState` or if `self.unit_path` exists.
-4. It extracts `ActiveState`, `MainPID`, and checks `NRestarts` and `Result` for details.
-5. It calls `self.linger()` to determine if the user session is configured for boot-time start.
+3. It checks `LoadState` and `ActiveState` to determine installation and activity.
+4. It calls `self.linger()` to check the lingering status via `loginctl`.
+5. It returns a `ServiceStatus` object containing all gathered details.
 
-### Retrieving Logs
-1. `logs` constructs a `journalctl` command targeting the specific `UNIT`.
-2. It accepts an optional `follow` flag to append `-f` to the command.
-3. It executes the command using `subprocess.call` and handles `FileNotFoundError` if `journalctl` is missing.
+### Retrieving logs
+1. `logs` constructs a command using `journalctl --user -u UNIT`.
+2. It executes this command using `subprocess.call`, optionally appending `-f` for following logs.
 
 ## Changing it
-### Changing the default service directory location
-1. Modify the `unit_dir` function to accept a custom environment variable or path.
-2. Update the `SystemdUserBackend.__init__` to respect this new configuration if provided.
+### Modifying the service startup command
+1. Update the command list passed to `launch.command` in `ai/system_service/launcher.md`.
+2. Ensure the new command arguments are correctly escaped using `quote` within `SystemdUserBackend.render`.
 
-### Altering service startup behavior (e.g., changing restart policy)
-1. Modify the `render` method to change the hardcoded values for `Restart=on-failure`, `RestartSec=3`, or `TimeoutStopSec=30`.
-2. If the policy needs to be dynamic, introduce a new parameter to `SystemdUserBackend.__init__` and use it in `render`.
+### Changing service restart behavior
+1. Modify the `Restart=on-failure` or `RestartSec=3` lines within `SystemdUserBackend.render`.
+2. If changing restart logic, verify that the service exits with code 0 upon clean shutdown, as expected by `Restart=on-failure`.
 
-### Adding a custom environment variable to the service
-1. Update the `render` method to include the new key/value pair in the environment dictionary passed to `quote_env`.
-2. Ensure the new variable is available in `RUNTIME_ENV` or passed via `launch.environment`.
+### Changing the service configuration directory
+1. Modify the logic within `unit_dir` to point to a different configuration path.
+2. Update any calling code that relies on the default path, though this class handles path resolution internally.
 
 ## Contracts & pitfalls
-- The service relies on `systemctl --user` being available; `available()` checks for this.
-- The `render` method assumes `launch.command` parts are safe to be quoted by `quote` for `ExecStart`.
-- `uninstall` relies on `systemctl disable --now` and `self.unit_path.unlink()` succeeding or failing gracefully.
-- The `status` method relies on specific keys (`LoadState`, `ActiveState`, etc.) being present in the `systemctl show` output.
-- `loginctl enable-linger` must be run by the user associated with the service for it to take effect.
+- The service relies on `systemctl` and `loginctl` being available in the system PATH for `available()` and `install()` to succeed.
+- `render` assumes `launch.command` is a list of strings that can be joined by spaces and quoted correctly for `ExecStart`.
+- `status()` relies on `systemctl show` returning specific keys (`LoadState`, `ActiveState`, etc.); failure to return these results in default/null values.
+- The `uninstall` method attempts to unlink the unit file but handles `FileNotFoundError` silently.
 
 ## Configuration
 No configuration.

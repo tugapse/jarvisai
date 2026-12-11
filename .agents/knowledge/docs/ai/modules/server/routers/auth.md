@@ -1,59 +1,69 @@
 # Auth Router (`src/ai/modules/server/routers/auth.py`)
 
-This file defines the API routes under `/api/v1/auth` responsible for device pairing, authentication checks, listing, and revoking device sessions.
+This file defines the API endpoints for device pairing, authentication checks, device listing, and device revocation under the `/api/v1/auth` prefix.
 
 ## Look here to
-- How to start a new device pairing session using `pair_start`?
-- Where is the dependency `require_device` used to protect routes?
-- How to complete a pairing using `pair_finish` and set the session cookie?
-- How to revoke a device session via the `/logout` or `/devices/{device_id}` endpoints?
-- What are the required headers/cookies for authentication checks (`require_device`)?
+- How do I start a new device pairing session?
+- Where is the logic to verify a pairing code against a device?
+- How can I check if a request is authenticated via a paired device?
+- Where is the endpoint to list all devices associated with the current authenticated device?
+- How do I programmatically revoke a specific device ID?
 
 ## Not here
-- The core logic for authentication, pairing, and device management: located in `ai/modules/server/services/auth.md`.
-- The definition of the `AuthService` class: located in `ai/modules/server/services/auth.md`.
-- General API structure or application setup: located in `ai/__init__.md`.
+- The core authentication logic (e.g., `authenticate`, `start_pairing`): handled by `ai/modules/server/services/auth.py`.
+- The definition of the authentication dependency (`require_device`): uses `ai/modules/server/services/auth.py` for its implementation.
+- The structure of the application state where the `AuthService` is stored: managed by the FastAPI application state.
 
 ## How it works
 ### Starting Pairing
-1. Client sends a POST request to `/api/v1/auth/pair/start` with a `PairStart` payload.
-2. `_auth(request)` retrieves the configured `AuthService` from `request.app.state`.
-3. `_auth(request).start_pairing()` is called using the device name and client IP (`_ip(request)`).
+1. Client sends `POST` to `/api/v1/auth/pair/start` with `PairStart` payload.
+2. `_auth(request)` retrieves the `AuthService` from the request state.
+3. `_auth(request).start_pairing(payload.device_name, _ip(request))` is called, which prints a 6-digit code to the server terminal.
 4. The result is returned directly.
 
-### Finishing Pairing and Setting Cookie
-1. Client sends a POST request to `/api/v1/auth/pair/finish` with a `PairFinish` payload.
+### Finishing Pairing
+1. Client sends `POST` to `/api/v1/auth/pair/finish` with `PairFinish` payload.
 2. `_auth(request)` retrieves the `AuthService`.
-3. `_auth(request).finish_pairing()` is called with the pairing ID, code, and client IP.
-4. If successful, the response cookie is set using `response.set_cookie` with `COOKIE_NAME`, the returned token, and `DEVICE_TTL`.
-5. The public device information is returned, optionally including the token if `payload.return_token` is true.
+3. `_auth(request).finish_pairing(payload.pairing_id, payload.code, _ip(request))` is called, returning a `token` and `device` dictionary.
+4. The response cookie is set using `response.set_cookie` with `COOKIE_NAME`, `DEVICE_TTL`, and security flags.
+5. The public device information (`_public(device)`) is returned, optionally including the `token` if `payload.return_token` is true.
 
-### Accessing Protected Routes (e.g., `/me`)
-1. A request hits a protected route, invoking `require_device`.
-2. `require_device` calls `_auth(request).authenticate()` using headers, cookies, and IP.
-3. If `AuthError` occurs, an `HTTPException` is raised.
-4. If successful, the authenticated device object is attached to `request.state.device` and returned as the dependency argument.
+### Accessing Device Information (`/me`)
+1. Client sends `GET` to `/api/v1/auth/me`.
+2. `require_device` dependency runs, calling `auth.authenticate(...)` to verify the device based on headers/cookies.
+3. If successful, the authenticated `device` dictionary is passed to `_public(device)` and returned.
 
-### Revoking Device Session
-1. For `/logout`, `_auth(request).revoke()` is called using the device ID from the authenticated device object.
-2. `response.delete_cookie` is called to clear the session cookie.
-3. For `/devices/{device_id}`, `_auth(request).revoke()` is called using the provided `device_id` and the authenticated device's ID.
+### Revoking Device
+1. Client sends `POST` to `/api/v1/auth/logout` (using `require_device`).
+2. The response cookie is deleted via `response.delete_cookie`.
+3. If the device ID is not `LOCAL_BROWSER_ID`, `_auth(request).revoke(...)` is called to remove the device entry.
+4. The result is returned.
+
+### Listing Devices
+1. Client sends `GET` to `/api/v1/auth/devices` (using `require_device`).
+2. `_auth(request).list_devices(current_id=device["device_id"])` is called and the result is returned.
+
+### Revoking Specific Device
+1. Client sends `DELETE` to `/api/v1/auth/devices/{device_id}` (using `require_device`).
+2. `_auth(request).revoke(device_id, by=device["device_id"], ip=_ip(request))` is called.
+3. The status is returned.
 
 ## Changing it
-### Modifying Pairing Start Logic
-1. Update the `PairStart` Pydantic model if new device name fields are required.
-2. Modify the `pair_start` endpoint logic if the call to `_auth(request).start_pairing` needs different parameters or error handling.
-3. Ensure the service layer in `ai/modules/server/services/auth.py` supports the new input structure.
+### Modifying Authentication Dependency Logic
+1. Update the `require_device` function in this file to change how `auth.authenticate` is called.
+2. Ensure the `AuthService` dependency (`_auth`) correctly retrieves the service from `request.app.state`.
+3. If the authentication logic changes, verify that the `AuthError` handling correctly maps to HTTP exceptions.
 
-### Changing Cookie Handling for Pairing Finish
-1. Update `DEVICE_TTL` in `ai/modules/server/services/auth.py` to change session duration.
-2. Modify the `pair_finish` endpoint to change cookie attributes (e.g., `samesite`, `secure`) or the logic for when `payload.return_token` is honored.
+### Changing Pairing Flow Parameters
+1. Modify `PairStart` or `PairFinish` Pydantic models to accept new input fields.
+2. Update the corresponding endpoint (`pair_start` or `pair_finish`) to use the new fields.
+3. If changing `PairFinish`, ensure the logic for setting the cookie (`response.set_cookie`) respects the new parameters or behavior.
 
 ## Contracts & pitfalls
-- `require_device` relies on `request.app.state.auth` being correctly initialized; otherwise, it raises a 503 error.
-- The `_auth` helper assumes the `AuthService` instance retrieved from `request.app.state` has the expected methods (`authenticate`, `start_pairing`, etc.).
-- `pair_finish` sets the session cookie using `httponly=True` and `samesite="strict"`, which must be respected by clients.
-- The `revoke` calls rely on the device ID being present and valid within the authenticated `device` object.
+- The `require_device` dependency relies on `request.app.state.auth` being correctly initialized by the application setup; otherwise, it raises a 503 error.
+- The `pair_finish` endpoint sets the session cookie using `DEVICE_TTL` and requires `request.url.scheme == "https"` for `secure=True` to be honored.
+- The `logout` endpoint treats `LOCAL_BROWSER_ID` as a special case that cannot be revoked by the service.
+- The `_ip(request)` function relies on `request.client` being present; if absent, it defaults to an empty string.
 
 ## Configuration
 No configuration.

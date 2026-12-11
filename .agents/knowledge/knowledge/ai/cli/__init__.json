@@ -1,17 +1,22 @@
 {
   "component": {
-    "name": "ai/cli/__init__.py",
+    "name": "__init__.py",
     "source_path": "/ai/cli/__init__.py",
     "doc_path": "/ai/cli/__init__.json",
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module serves as the central orchestrator for the JARVIS command-line interface (CLI). It is responsible for building the main argument parser, registering all individual command groups defined in other modules, and managing the execution flow. It handles the merging of default arguments and executes lifecycle hooks (maintenance and post-model) for commands. It defines the overall structure and command ordering for the CLI application."
+    "semantic_summary": "This module serves as the primary initialization point for the JARVIS command-line interface structure. It orchestrates the building of the main argument parser by aggregating command groups from various sub-modules listed in COMMAND_MODULES. It manages the lifecycle hooks, including pre-model maintenance and post-model execution, ensuring all defined command logic is correctly registered and executed based on parsed arguments."
   },
   "graph_edges": [
     {
       "source": "/ai/cli/__init__.py",
       "target": "/ai/cli/agent.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/image.json",
       "relation": "imports"
     },
     {
@@ -36,6 +41,11 @@
     },
     {
       "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/ps.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
       "target": "/ai/cli/server.json",
       "relation": "imports"
     },
@@ -52,6 +62,11 @@
     {
       "source": "/ai/cli/__init__.py",
       "target": "/ai/cli/setup.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/cli/__init__.py",
+      "target": "/ai/cli/sprite.json",
       "relation": "imports"
     },
     {

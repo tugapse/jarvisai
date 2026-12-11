@@ -1,60 +1,53 @@
-# Service Runner (`src/ai/system_service/runner.py`)
+# Runner Service (`src/ai/system_service/runner.py`)
 
-This file manages the lifecycle of the AI service, acting as a supervisor that ensures the `ai server` process runs continuously, handles restarts upon crashes, and manages service environment setup.
+This file manages the lifecycle of the AI server process, acting as a supervisor that ensures the server runs continuously, handles restarts upon crashes, and manages service environment setup.
 
 ## Look here to
-- How to configure the `AI_ASSISTANT_DIRECTORY` for the service environment.
-- What to change to alter the crash detection thresholds (`MAX_CRASHES`, `CRASH_WINDOW`).
-- How to modify the command used to start the `ai server` process.
-- Where to find the logic for the Windows supervisor behavior.
-- How to adjust the delay between service restarts (`RESTART_DELAY`).
+- How to configure the service root directory (`service_root`) when starting the service.
+- Where to find the logic for automatically restarting the `ai server` after it crashes.
+- How to modify the crash detection thresholds (`MAX_CRASHES`, `CRASH_WINDOW`) for service failure.
+- How to read or write the service state, including PIDs, via `service.json`.
 
 ## Not here
-- The definition of the `ai server` command: found in [ai/system_service/launcher.md](/ai/system_service/launcher.md).
-- The structure of the service environment variables: defined in [ai/system_service/launcher.md](/ai/system_service/launcher.md).
-- The logic for reading configuration from `service.env`: implemented in `read_env_file`.
+- The specific command used to launch the server: defined in `ai/system_service/launcher.py` ([ai/system_service/launcher.md](/ai/system_service/launcher.md)).
+- The core logic of the AI server itself: this file only launches it.
+- The definition of the service environment variables: these are merged from `launcher.RUNTIME_ENV` and `service.env`.
 
 ## How it works
-### Service Environment Preparation (Entry Point)
+### Service Initialization Flow
 1. `prepare` is called, determining the `root` directory using `ai_root`.
-2. The service environment is initialized by setting `AI_ASSISTANT_DIRECTORY` to the resolved `root`.
-3. Environment variables from `launcher.RUNTIME_ENV` are merged into the environment.
-4. Environment variables from `service.env` (read via `read_env_file`) are merged.
-5. If `sys.platform == "win32"`, `sys.exit(supervise(root))` is called, starting the Windows supervisor loop.
+2. The service environment is constructed by merging `os.environ`, `launcher.RUNTIME_ENV`, and variables read from `service.env` located at `env_file(root)`.
+3. If running on Windows (`sys.platform == "win32"`), `sys.exit(supervise(root))` is called, initiating the Windows supervisor loop.
+4. If running on Linux, `prepare` returns, allowing the calling process (e.g., systemd) to manage the service.
 
-### Continuous Server Supervision (Windows/Linux)
-1. `supervise` is called, creating the necessary logs directory.
-2. The `ai server` command (obtained from `launcher.server_command()`) is executed using `popen`.
-3. If on Windows, `assign` is called to link the server process to a job object for automatic cleanup.
-4. State is written to `service.json` recording the server PID and start time.
-5. The process waits (`process.wait()`) for the server to exit.
-6. If the exit code is 0, the service stops cleanly, and `supervise` returns 0.
-7. If the exit code is non-zero (a crash), the current time is recorded in `crashes`.
-8. `should_give_up` is checked; if true, or if `max_runs` is reached, `supervise` returns the exit code.
-9. Otherwise, the process sleeps for `RESTART_DELAY` before looping to restart the server.
+### Supervisor Loop Flow (Windows/Crash Handling)
+1. `supervise` ensures the logs directory exists and rotates the log file using `rotate_log`.
+2. The `ai server` command is executed via `subprocess.Popen` within a loop.
+3. The process PID is recorded in `service.json` via `write_state`.
+4. If the process exits with code 0, the service stops cleanly, and `supervise` returns 0.
+5. If the process exits with a non-zero code, the crash time is recorded in `crashes`.
+6. `should_give_up` checks if the crash rate exceeds `MAX_CRASHES` within `CRASH_WINDOW`. If so, `supervise` returns the exit code.
+7. Otherwise, the loop pauses for `RESTART_DELAY` seconds before restarting the server.
 
 ## Changing it
-### Altering the Server Command
-1. Modify the call to `launcher.server_command()` within `supervise` to use a different command list.
-2. Ensure any necessary environment variables for the new command are set in `launcher.RUNTIME_ENV` or the `service.env`.
+### Adjusting Crash Recovery Behavior
+1. Modify `RESTART_DELAY` to change the pause time between server restarts.
+2. Modify `MAX_CRASHES` or `CRASH_WINDOW` to change the threshold for declaring the service permanently failed.
+3. If changing the crash logic, ensure `write_state` and `should_give_up` correctly reflect the new failure state before returning.
 
-### Changing Crash Detection Logic
-1. Modify `MAX_CRASHES` or `CRASH_WINDOW` constants at the top of the file.
-2. If the logic needs to be more complex, modify `should_give_up` and ensure it correctly uses the `crash_times` list.
-
-### Changing Log Rotation Behavior
-1. Adjust `LOG_MAX_BYTES` constant.
-2. Modify `rotate_log` if different file naming or retention logic is required.
+### Changing the Service Environment Source
+1. Modify `ai_root` to change the default location resolution (e.g., changing the fallback from `~/Ai` to another path).
+2. Modify `read_env_file` if the format of `service.env` needs to change (e.g., supporting a new comment style).
+3. Ensure `prepare` correctly calls `read_env_file` with the correct path derived from `ai_root`.
 
 ## Contracts & pitfalls
-- The service relies on `launcher.RUNTIME_ENV` providing baseline environment variables for the service to function.
-- Windows execution requires the `_kill_on_close_job` mechanism to correctly manage the server process lifecycle via job objects.
-- `read_env_file` assumes `KEY=VALUE` format; lines starting with `#` or missing `=` are ignored.
-- The supervisor relies on `process.wait()` returning the correct exit code (0 for clean shutdown).
+- The service relies on `launcher.server_command()` from [ai/system_service/launcher.md](/ai/system_service/launcher.md) to determine the exact command to run.
+- On Windows, the supervisor uses `_kill_on_close_job` to ensure the server process is terminated when the supervisor task ends.
+- The state file (`service.json`) must be writable in the logs directory for status checks to work.
+- The log rotation (`rotate_log`) only keeps one previous log file (`service.log.1`).
 
 ## Configuration
-- `AI_ASSISTANT_DIRECTORY`: Controls the root directory for the AI service, defaults to `~/Ai` if not set in the environment.
-- `RESTART_DELAY`: Controls the pause (in seconds) between service restarts upon a crash. Default is 3.
-- `MAX_CRASHES`: The maximum number of crashes allowed within the crash window before the service gives up. Default is 5.
-- `CRASH_WINDOW`: The time window (in seconds) used to count consecutive crashes. Default is 120.
-- `LOG_MAX_BYTES`: The maximum size (in bytes) of `service.log` before rotation occurs. Default is 5242880 (5MB).
+RESTART_DELAY: Controls the delay in seconds between server restarts upon a crash. Default: 3.
+MAX_CRASHES: The maximum number of crashes allowed within the crash window before giving up. Default: 5.
+CRASH_WINDOW: The time window in seconds used to count crashes. Default: 120.
+LOG_MAX_BYTES: The maximum size of `service.log` before rotation occurs. Default: 5242880 (5MB).

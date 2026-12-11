@@ -1,0 +1,26 @@
+@[help.usage_hint]
+ai COMMAND --help para cada comando
+
+@[help.epilog]
+As opções antigas como --agent ou --server ainda funcionam.
+
+@[group.general]
+GERAL
+
+@[group.commands]
+COMANDOS
+
+@[options.help]
+Mostrar esta ajuda (ai COMMAND --help para um comando)
+
+@[options.version]
+Mostrar a versão
+
+@[options.show_logo]
+Mostrar o banner do JARVIS
+
+@[version.format]
+JARVIS Versão {version}
+
+@[warning.legacy_flags]
+As opções antigas ainda funcionam, mas serão removidas: {hints}

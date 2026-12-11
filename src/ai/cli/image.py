@@ -2,20 +2,19 @@
 import os
 from typing import List, Optional
 
+from httpx import Response
+
 from ai.cli.base import add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.image.{key}", **kwargs)
+
 
 NAME = "image"
-HELP = "Generate images with the Brain Server's image models"
-DESCRIPTION = """Sends the prompt to a JARVIS server: the one running on this machine (a relay forwards
-it to its Brain Server), or the one given with --server. The image model takes the GPU from the
-chat model while it works; the next chat request swaps them back.
-
-  ai image "a red fox in the snow"                    image-<time>.png in this folder
-  ai image "a red fox" -o fox.png --size 768x1024 --seed 42
-  ai image "a red fox" --model images/flux2-klein-4b -n 2
-  ai image "a red fox" --server http://server-x:9999
-  ai image --list                                     the image models
-"""
+HELP = _t("help.image_generate")
+DESCRIPTION = (_t("help.image_description") + "\n")
 
 DEFAULTS = {"image_command": False, "image_prompt": None, "image_output": None, "image_model": None,
             "image_size": None, "image_steps": None, "image_cfg": None, "image_seed": None,
@@ -30,21 +29,21 @@ GENERATE_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the 
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage='%(prog)s "PROMPT" [OPTIONS]')
     parser.set_defaults(image_command=True)
-    parser.add_argument("image_prompt", metavar="PROMPT", nargs="?", help="What to draw")
+    parser.add_argument("image_prompt", metavar="PROMPT", nargs="?", help=_t("label.prompt"))
     parser.add_argument("-o", "--output", dest="image_output", metavar="FILE",
-                        help="Output PNG (default image-<time>.png; -1, -2... are added for -n > 1)")
-    parser.add_argument("--model", dest="image_model", metavar="NAME", help="Image model config (see --list)")
-    parser.add_argument("--size", dest="image_size", metavar="WxH", help="Image size, e.g. 1024x1024")
-    parser.add_argument("--steps", dest="image_steps", type=int, help="Sampling steps (default: the model's)")
-    parser.add_argument("--cfg", dest="image_cfg", type=float, help="CFG scale (default: the model's)")
-    parser.add_argument("--seed", dest="image_seed", type=int, help="Seed, for repeatable images")
-    parser.add_argument("--negative", dest="image_negative", metavar="TEXT", help="Negative prompt")
-    parser.add_argument("-n", dest="image_count", type=int, help="How many images (1-4)")
+                        help=_t("label.output"))
+    parser.add_argument("--model", dest="image_model", metavar="NAME", help=_t("label.model"))
+    parser.add_argument("--size", dest="image_size", metavar="WxH", help=_t("label.size"))
+    parser.add_argument("--steps", dest="image_steps", type=int, help=_t("label.steps"))
+    parser.add_argument("--cfg", dest="image_cfg", type=float, help=_t("label.cfg_scale"))
+    parser.add_argument("--seed", dest="image_seed", type=int, help=_t("label.seed"))
+    parser.add_argument("--negative", dest="image_negative", metavar="TEXT", help=_t("label.negative_prompt"))
+    parser.add_argument("-n", dest="image_count", type=int, help=_t("label.image_count"))
     parser.add_argument("--force", dest="image_force", action="store_true",
-                        help="Cancel what the chat model is doing instead of waiting for it")
-    parser.add_argument("--list", dest="image_list", action="store_true", help="List the image models")
+                        help=_t("label.force"))
+    parser.add_argument("--list", dest="image_list", action="store_true", help=_t("label.list_models"))
     parser.add_argument("--server", dest="image_server", metavar="PORT|URL",
-                        help="Server to use: a local server's port, or any server's URL")
+                        help=_t("label.server"))
 
 
 def add_legacy(parser):
@@ -60,7 +59,7 @@ def server_endpoint(target: Optional[str]) -> str:
     try:
         return pick_server(LocalServerFinder().servers(), target)["endpoint"].rstrip("/")
     except ServerControlError as e:
-        raise ServerControlError(f"{e} Or name one with --server http://HOST:9999.") from e
+        raise ServerControlError(_t("error.server_connection_issue", e=e)) from e
 
 
 def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:
@@ -83,16 +82,16 @@ def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 3
     import httpx
     from ai.services.server_control import ServerControlError
     try:
-        response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli"})
+        response: Response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli"})
     except httpx.HTTPError as e:
-        raise ServerControlError(f"{url} is not answering: {e}") from e
+        raise ServerControlError(_t("error.network_timeout", url=url, e=e)) from e
     if response.status_code >= 400:
         try:
             detail = response.json().get("detail")
         except Exception:
             detail = response.text
         if response.status_code == 404 and not detail:
-            detail = "this server has no image generation (update it)"
+            detail = _t("error.no_image_generation_support")
         raise ServerControlError(f"{url}: {detail or f'HTTP {response.status_code}'}")
     return response.json()
 
@@ -114,15 +113,15 @@ def image_command(prog, args, directory_manager) -> None:
         if args.image_list:
             models = _call("GET", f"{endpoint}/api/v1/images/models")
             if not models:
-                func.out(f"No image models on {endpoint}.")
+                func.out(_t("status.no_models_found", endpoint=endpoint))
             for model in models:
                 mark = f"  {Color.DIM}(default){Color.RESET}" if model.get("default") else ""
                 func.out(f"  {Color.CYAN}{model['key']}{Color.RESET}  {model.get('model_name', '')}{mark}")
             sys.exit(0)
         if not args.image_prompt:
-            func.error('Give a prompt: ai image "a red fox in the snow"')
+            func.error(_t("error.missing_prompt"))
             sys.exit(2)
-        func.out(f"Generating on {endpoint} (the first image also loads the model)...")
+        func.log(f"Generating on {endpoint} (the first image also loads the model)...")
         start = time.time()
         result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args), GENERATE_TIMEOUT)
     except ServerControlError as e:
@@ -137,13 +136,11 @@ def image_command(prog, args, directory_manager) -> None:
             os.makedirs(folder, exist_ok=True)
         with open(path, "wb") as f:
             f.write(base64.b64decode(image["b64_json"]))
-        func.out(f"{Color.GREEN}Saved {path}{Color.RESET}  seed {image.get('seed')}")
+        func.out(_t("status.image_saved", GREEN=Color.GREEN, path=path, RESET=Color.RESET, image=image.get('seed')))
     timings = result.get("timings") or {}
-    load = f", load {timings['load_s']:g}s" if timings.get("load_s") else ""
-    tiled = " · VAE tiled" if result.get("vae_tiling") else ""
-    func.out(f"{Color.DIM}{result.get('model')} · {result.get('width')}x{result.get('height')} · "
-             f"{result.get('steps')} steps{tiled} · generate {timings.get('generate_s')}s{load} · "
-             f"total {time.time() - start:.1f}s{Color.RESET}")
+    load = _t("status.load_time_suffix", timings=timings['load_s']) if timings.get("load_s") else ""
+    tiled = (" " + _t("status.vae_tiling_indicator")) if result.get("vae_tiling") else ""
+    func.out(_t("status.generation_summary", DIM=Color.DIM, result=result.get('model'), result1=result.get('width'), result2=result.get('height'), result3=result.get('steps'), tiled=tiled, timings=timings.get('generate_s'), load=load, start=time.time() - start, RESET=Color.RESET))
     sys.exit(0)
 
 

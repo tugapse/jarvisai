@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as the central orchestrator for the JARVIS application, managing the entire lifecycle from configuration loading to agentic loop execution. It coordinates initialization of core services like ModelOrchestrator, HistoryManager, and UIOrchestrator. Its primary role is driving the chat interaction loop, which involves LLM inference, tool execution via the ToolRegistry, and managing state transitions for both standard chat and autonomous agent runs. It handles lazy LLM loading and integrates knowledge retrieval via VectorMemoryModule."
+    "semantic_summary": "This component acts as the primary orchestrator for the JARVIS application, managing the entire lifecycle from configuration loading to agentic execution. It coordinates core services such as the ModelOrchestrator, HistoryManager, and ToolRegistry to handle chat interactions and autonomous agent tasks. It implements lazy loading for the LLM and manages the flow for tool execution, including Human-In-The-Loop (HIL) permission checks. The component is responsible for initializing session paths, loading dynamic tools, and running the main chat or voice loops."
   },
   "graph_edges": [
     {
@@ -123,10 +123,27 @@
       "source": "/ai/program.py",
       "target": "/ai/core/lazy_model.json",
       "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/agents/chat_ui/renderer.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/program.py",
+      "target": "/ai/agents/chat_ui/screen.json",
+      "relation": "imports"
+    },
+      {
+      "source": "/ai/program.py",
+      "target": "/ai/agents/chat_ui/oneshot.json",
+      "relation": "imports"
     }
   ],
   "metadata": {
-    "environment_variables": [],
+    "environment_variables": [
+      "func.ALLOW_CLEAR_CONSOLE"
+    ],
     "external_dependencies": [],
     "has_side_effects": true
   }

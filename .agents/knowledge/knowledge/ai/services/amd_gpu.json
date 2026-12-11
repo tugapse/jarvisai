@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "amd_gpu",
+    "source_path": "/ai/services/amd_gpu.py",
+    "doc_path": "/ai/services/amd_gpu.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This service module provides platform-specific logic for querying AMD GPU metrics, handling both Windows and Linux environments. On Windows, it utilizes DXGI and PDH performance counters to retrieve adapter details and process memory usage via LUIDs. On Linux, it reads specific files within the sysfs directory structure under /sys/class/drm to gather VRAM usage and temperature data. All functions are designed to return empty results upon failure rather than raising exceptions."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/services/amd_gpu.py",
+      "target": "/ai/services/amd_gpu.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ctypes",
+      "glob",
+      "os",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

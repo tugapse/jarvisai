@@ -1,0 +1,35 @@
+{
+  "component": {
+    "name": "tools",
+    "source_path": "/ai/tools/filesystem/tools.py",
+    "doc_path": "/ai/tools/filesystem/tools.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module provides a comprehensive suite of filesystem interaction tools for project management, including reading, writing, patching, and listing directory contents. It handles complex operations such as line-range reading, text block replacement while managing indentation, and ensuring file integrity during writes. The tools rely on path resolution utilities and include error handling for filesystem operations."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/filesystem/tools.py",
+      "target": "/ai/tools/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/filesystem/tools.py",
+      "target": "/ai/__init__.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ast",
+      "difflib",
+      "json",
+      "re",
+      "os",
+      "typing"
+    ],
+    "has_side_effects": true
+  }
+}

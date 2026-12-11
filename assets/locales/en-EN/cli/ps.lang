@@ -1,0 +1,22 @@
+@[help.list]
+List the JARVIS instances running on this machine
+
+@[help.description]
+Every running JARVIS (chat, agent, knowledge build, server) registers itself with its
+folder, model and what it is doing right now. This lists them.
+
+  ai ps                            table of the running instances
+  ai ps --json                     the same as JSON, every field
+  ai sessions running              same as ai ps
+
+@[help.json_option]
+Print JSON with every field
+
+@[status.waiting_prefix]
+waiting for {waiting}
+
+@[status.session_detail]
+· session {inst}
+
+@[error.no_instances_running]
+No JARVIS instances running.

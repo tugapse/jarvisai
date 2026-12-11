@@ -1,0 +1,50 @@
+{
+  "component": {
+    "name": "bridge",
+    "source_path": "/ai/tools/mcp/bridge.py",
+    "doc_path": "/ai/tools/mcp/bridge.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, MCPBridge, serves as a unified gateway for an AI agent to interact with multiple external Message Control Protocol (MCP) servers. It manages the lifecycle of asynchronous connections, handling server startup, tool discovery, and command execution via standard I/O streams. It abstracts complex server interactions into a simple, standardized interface for the agent, while also managing configuration loading and tool schema parsing."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/mcp/bridge.py",
+      "target": "/ai/tools/mcp/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/bridge.py",
+      "target": "/ai/tools/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/bridge.py",
+      "target": "/ai/tools/category.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/bridge.py",
+      "target": "/ai/functions.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/tools/mcp/bridge.py",
+      "target": "/ai/services/directory_manager.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "os.environ"
+    ],
+    "external_dependencies": [
+      "asyncio",
+      "threading",
+      "json",
+      "contextlib"
+    ],
+    "has_side_effects": true
+  }
+}

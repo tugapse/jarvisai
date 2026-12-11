@@ -1,0 +1,143 @@
+@[help.localize]
+Extrair, traduzir e injetar as strings destinadas ao utilizador deste projeto (catálogos por idioma)
+
+@[help.localization_steps]
+Localização em três passos, guiada pelo perfil do projeto (.agents/locale.json):
+
+  ai localize status                     ficheiros por passo, chaves, traduções por idioma
+  ai localize extract                    strings de ficheiros novos/modificados -> catálogo de idioma fonte
+  ai localize extract --files cli/x.py   apenas estes ficheiros (relativo ao src do perfil)
+  ai localize inject --dry-run           mostrar as alterações no código, não escrever nada
+  ai localize inject                     substituir as strings extraídas por pesquisas
+  ai localize translate --to pt-PT       chaves em falta nos catálogos, nesse idioma
+
+Cada passo só processa ficheiros que necessitam (--mode missing | changed | all); --max N para parar mais cedo.
+
+@[help.status_command]
+Ficheiros por passo, chaves e traduções por idioma
+
+@[help.check_command]
+O que rever: strings rejeitadas e suspeitas, problemas de tradução
+
+@[help.ignore_command]
+Eliminar strings extraídas que não são destinadas ao utilizador (antes de injetar)
+
+@[help.ignore_file_description]
+Ficheiro fonte, relativo ao src do perfil
+
+@[help.load_model_description]
+Carregar o modelo aqui mesmo que um servidor JARVIS nesta máquina possa executá-lo
+
+@[help.max_files_description]
+Parar após N ficheiros (ou lotes)
+
+@[help.extract_command]
+Strings dos ficheiros fonte -> catálogo de idioma fonte
+
+@[help.extract_force_description]
+Também ficheiros que estão atualizados ou localizados manualmente
+
+@[help.extract_reset_description]
+Primeiro remover as chaves que a última extração do ficheiro adicionou (todos os idiomas), depois extrair
+
+@[help.inject_command]
+Substituir as strings extraídas por pesquisas do catálogo
+
+@[help.inject_dry_run_description]
+Mostrar as alterações, não escrever nada
+
+@[help.inject_diff_description]
+Mostrar o diff de cada ficheiro
+
+@[help.translate_command]
+Traduzir as chaves em falta nos catálogos
+
+@[help.translate_files_description]
+Apenas os catálogos destes ficheiros fonte, separados por vírgula
+
+@[status.dropped_message]
+Eliminado de {loc_ignore_file}: {result} (nunca mais proposto)
+
+@[status.unknown_message]
+Não está na sua extração: {result}
+
+@[status.summary_header]
+Localização: {summary} ficheiros fonte, {summary1} chaves em {summary2} catálogos ({summary3})
+
+@[status.language_summary]
+{lang:<9} {info} traduzido, {info1} em falta
+
+@[status.check_header]
+Verificar: {report} chaves
+
+@[status.more_items_indicator]
+... +{limit} mais
+
+@[status.failed_files_title]
+Ficheiros com falhas
+
+@[status.suspicious_title]
+Suspeito (ai localize ignore FILE KEY para eliminar)
+
+@[status.rejected_title]
+Rejeitado durante a extração
+
+@[status.missing_keys_per_language]
+{lang}: {info} em falta
+
+@[status.translations_to_fix_title]
+{lang}: traduções a corrigir
+
+@[status.keys_with_no_source_title]
+{lang}: chaves sem fonte
+
+@[status.nothing_to_review]
+Nada para rever.
+
+@[status.localized_by_hand_kept]
+localizado manualmente, mantido
+
+@[status.no_user_facing_strings]
+nenhuma string destinada ao utilizador
+
+@[status.strings_added_new]
+{event} strings, {event1} novas
+
+@[status.rejected_count]
+, {rejected} rejeitadas
+
+@[status.lookups_applied]
+{event} pesquisas aplicadas ({event1} diretas, {event2} via modelo)
+
+@[status.not_placed_count]
+, {event} não colocadas
+
+@[status.translated_count]
+{event}/{event1} traduzido
+
+@[status.rejected_in_result]
+, {event} rejeitadas
+
+@[error.no_model_loaded]
+Nenhum modelo carregado.
+
+@[status.nothing_to_do]
+Nada a fazer.
+
+@[status.command_summary]
+{action}: {results} ok, {failed} falhou em {report}s{args}
+
+@[status.dry_run_note]
+(execução a seco: nada escrito)
+
+@[help.files_help]
+Esquecido (já não está no perfil): {report}
+
+@[help.model_config_description]
+Configuração do modelo a usar (predefinição: MODEL_CONFIG_NAME)
+
+@[help.extract_mode_description]
+faltante | alterado (predefinição) | todos
+
+@[help.translate_languages_description]
+Idiomas de destino, separados por vírgula (predefinição: os idiomas do perfil)

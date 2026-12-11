@@ -1,0 +1,24 @@
+@[help.sessions]
+List the saved agent sessions of this folder, or the running instances
+
+@[help.sessions_description]
+Saved agent sessions belong to the folder they were started in.
+
+  ai sessions list                 sessions of this folder
+  ai sessions running              JARVIS instances running now, any folder (same as ai ps)
+  ai agent --resume [ID]           continue one
+
+@[help.sessions_list]
+List the sessions of this folder
+
+@[help.sessions_running]
+List the JARVIS instances running now (same as ai ps)
+
+@[status.no_sessions_found]
+No agent sessions found.
+
+@[status.agent_sessions]
+Agent Sessions:
+
+@[status.session_details]
+Session ID: {session}, User Request: {session1}

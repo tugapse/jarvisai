@@ -1,62 +1,73 @@
-# Server Application Core (`src/ai/modules/server/app.py`)
+# app.py (`src/ai/modules/server/app.py`)
 
-This file is responsible for bootstrapping, configuring, and wiring together the entire FastAPI server application, including dependency injection for session management, prompt handling, chat services, and routing.
+This file is responsible for bootstrapping and configuring the entire FastAPI web server, wiring together all core services, routers, and middleware.
 
 ## Look here to
-- Configure or change the root directories for sessions and system prompts.
-- Modify the middleware stack (CORS, MIME type fixing) applied to the API.
-- Understand how the `BrainHub` and `AuthService` are initialized and injected into `app.state`.
-- Implement or modify the `/api/v1/chat/completions` endpoint logic.
-- Change the behavior of the `/api/health` endpoint response structure.
-- Adjust the allowed origins for CORS via `SERVER_ALLOWED_ORIGINS`.
+- How do I register a new API endpoint or router?
+- Where are the core services like `SessionManager` and `ChatService` initialized and stored?
+- How is the frontend static content served and configured?
+- What are the specific endpoints for loading or unloading AI models?
+- How is network access restricted via middleware?
 
 ## Not here
-- The specific logic for handling chat completion requests: this is delegated to the `ChatService` ([ai/modules/server/services/chat.md](/ai/modules/server/services/chat.md)).
-- The definition of request/response schemas: these are located in [ai/modules/server/schemas.md](/ai/modules/server/schemas.md).
-- The specific routing logic for sessions, prompts, or agents: these are defined in their respective routers ([ai/modules/server/routers/sessions.md](/ai/modules/server/routers/sessions.md), etc.).
-- The implementation of the authentication logic: this is handled by [ai/modules/server/services/auth.md](/ai/modules/server/services/auth.md).
+- The specific logic for handling chat completions is in the chat service ([ai/modules/server/services/chat.md]).
+- The definition of request/response data structures is in the schemas ([ai/modules/server/schemas.md]).
+- The logic for model loading/unloading is managed by the brain hub ([ai/modules/server/brain_hub.md]).
 
 ## How it works
-### Server Initialization Flow
-1. The `create_app` function is called, taking `brain_hub`, `config`, `modules`, and `auth`.
-2. Root directories (`SESSION_ROOT_DIR`, `PROMPT_ROOT_DIR`) are determined using `func.get_root_directory()`.
-3. Legacy CLI sessions are moved into `SESSION_ROOT_DIR` via `move_legacy_cli_sessions`.
-4. `FastAPI` instance is created.
-5. Routers are included: `sessions_router`, `prompts_router`, `agent_router`, `knowledge_router`, and `auth_router`.
-6. Core managers (`SessionManager`, `PromptManager`, `ChatService`, `AuthService`, `AgentRunService`, `AttachedSessionHub`) are instantiated using the provided dependencies and stored in `app.state`.
-7. The `/api/v1/chat/completions` endpoint is defined, which calls `chat_service.chat_completion` after validating the `chat_service` instance.
-8. The `/api/health` endpoint is defined, which reads status from `brain_hub` and `app.state`.
-9. The `/api/v1/model/load` endpoint is defined, which calls `brain_hub.get_brain` within `asyncio.to_thread` and handles `ModelBusyError` (409) or `ModelNotFoundError` (404).
-10. The `/api/v1/model/unload` endpoint is defined, which calls `brain_hub.unload_brain` within `asyncio.to_thread`, guarded by checks on `agent_service.busy` and `brain_hub.busy`.
-11. The `/api/v1/shutdown` endpoint is defined, which executes a registered `stop` handler via `background_tasks`.
-12. Frontend resolution occurs via `resolve_frontend`, and static files are mounted if a directory is found.
-13. `MIMETypeFixerMiddleware` is added.
-14. The `trusted_networks_only` middleware is added, which checks network permissions via `auth.check_network` and issues a `CLIENT_ID_COOKIE` if absent.
-15. `SameHostCORSMiddleware` is added, enforcing CORS rules based on configured origins and the current request host.
+### Initializing the Application
+1. `create_app` is called, which first determines `SESSION_ROOT_DIR` and `PROMPT_ROOT_DIR` using `func.get_root_directory()`.
+2. Legacy CLI sessions are moved into `SESSION_ROOT_DIR` via `move_legacy_cli_sessions`.
+3. A `FastAPI` instance is created.
+4. All routers (sessions, prompts, agent, etc.) are included into the `app` instance.
+5. Core managers (`SessionManager`, `PromptManager`) and services (`ChatService`, `AgentRunService`) are instantiated using configuration and root directories.
+6. These instantiated objects are attached to `app.state`.
+7. The frontend is resolved using `resolve_frontend(config)`, and if a directory is found, static files are mounted at `/`.
+8. `MIMETypeFixerMiddleware` is added.
+9. The `trusted_networks_only` middleware is added, which checks network access and issues a `CLIENT_ID_COOKIE` if necessary.
+10. `SameHostCORSMiddleware` is added to handle CORS policies.
 
-### Chat Completion Request Flow
-1. Request hits `/api/v1/chat/completions`.
-2. `chat_service.chat_completion` is called, passing the payload and a viewer derived from the `Request` object.
+### Handling Chat Completions
+1. A request hits `/api/v1/chat/completions` or `/api/v1/chat`.
+2. The `chat_completions` endpoint validates the `ChatCompletionRequest` payload.
+3. It checks if `chat_service` is configured; otherwise, it raises a 500 error.
+4. The request is delegated to `chat_service.chat_completion`, passing the request object for client identification.
+
+### Health Check
+1. A request hits `/api/health`.
+2. The endpoint checks `brain_hub` to determine if an LLM is loaded.
+3. It returns a dictionary containing server status, current model ID, and available models.
+
+### Loading a Model
+1. A request hits `/api/v1/model/load` with a `LoadModelRequest`.
+2. The `require_device` dependency ensures the request is authorized.
+3. It checks if the requested model is already loaded; if so, it returns immediately.
+4. `asyncio.to_thread(brain_hub.get_brain, ...)` is called to perform the potentially long-running load operation off the event loop.
+5. Exceptions (`ModelNotFoundError`, `ModelBusyError`, `ModelLoadError`) are caught and translated into appropriate HTTP exceptions.
+6. `auth.audit` is called to log the load attempt.
+
+### Unloading a Model
+1. A request hits `/api/v1/model/unload` with `require_device`.
+2. It checks if `agent_service.busy` or `brain_hub.busy` to prevent concurrent operations.
+3. `asyncio.to_thread(brain_hub.unload_brain)` is called to free memory.
+4. `auth.audit` is called to log the unload.
 
 ## Changing it
-### Changing the Model Loading/Unloading Behavior
-1. Modify the `payload.on_busy` handling within the `load_model` endpoint to change the default behavior when a model is in use (e.g., changing from "wait" to "fail").
-2. If changing the default behavior, ensure the `ModelBusyError` exception raised in `ai/modules/server/exceptions.py` reflects the new logic.
-3. Verify the `unload_model` endpoint correctly checks `agent_service.busy` before proceeding.
+### Adding a new API Router
+1. Create the new router file (e.g., `ai/modules/server/routers/new_feature.py`).
+2. Import the new router in `create_app`.
+3. Call `app.include_router(new_feature_router)` within `create_app`.
 
 ### Modifying CORS Origins
-1. Update the list of allowed origins in the `DEFAULT_ALLOWED_ORIGINS` variable.
-2. Alternatively, update the `SERVER_ALLOWED_ORIGINS` setting in the configuration loaded via `ai/config.py`.
-3. If using configuration, ensure the `_allowed_origins` function correctly handles the `config` dictionary structure.
+1. Update the `DEFAULT_ALLOWED_ORIGINS` list if the default Angular dev server origins need changing.
+2. Alternatively, modify the configuration expected by `_allowed_origins` to read from a different setting in `ai/config.py`.
 
 ## Contracts & pitfalls
-- The `create_app` function relies on `func.get_root_directory()` being correctly set up by the environment.
-- The `SameHostCORSMiddleware` relies on `contextvars.ContextVar` (`_request_host`) to correctly capture the host header for same-host checks.
-- The `load_model` endpoint assumes that if `brain_hub.orchestrator.llm` is not `None`, the model is considered loaded.
-- The `unload_model` endpoint strictly requires that neither the agent service nor the brain hub is busy to proceed.
-- The `auth.check_network` middleware strictly enforces network restrictions; failure results in an immediate `JSONResponse` with the error status.
+- The `create_app` function relies on `func.get_root_directory()` being correctly implemented in `ai/functions.py` to establish correct paths for sessions and prompts.
+- The `chat_completions` endpoint assumes `chat_service` is available in `app.state`; failure to initialize it results in a 500 error.
+- The `load_model` endpoint relies on `require_device` dependency to validate device access before attempting model operations.
+- The `SameHostCORSMiddleware` relies on `_request_host` contextvar being correctly set and reset during the request lifecycle.
 
 ## Configuration
-- `SERVER_ALLOWED_ORIGINS` (in `ai/config.py`): A list of allowed origins for CORS. Defaults to `["http://localhost:4200", "http://127.0.0.1:4200"]` if not set.
-- `CLIENT_HEADER` (in `ai/modules/server/services/auth.py`): Used in CORS headers to specify required authorization headers.
-- `CLIENT_ID_TTL` (in `ai/modules/server/services/auth.py`): Defines the expiration time for the `CLIENT_ID_COOKIE`.
+- `SERVER_ALLOWED_ORIGINS`: Controls the list of allowed CORS origins, read via `ai.config.ProgramSetting`. Default is `["http://localhost:4200", "http://127.0.0.1:4200"]`.
+- `CLIENT_HEADER`: Used in CORS headers to allow specific custom headers for API requests.

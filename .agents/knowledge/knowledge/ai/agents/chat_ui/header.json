@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "header.py",
+    "name": "header",
     "source_path": "/ai/agents/chat_ui/header.py",
     "doc_path": "/ai/agents/chat_ui/header.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines the Header class responsible for managing and rendering the persistent UI header in a chat interface. It calculates the current display state—including greetings, tips, and status messages—based on a snapshot of the HeaderStatus. The rendering logic supports both compact and full-height views, dynamically animating robot faces and typing effects based on time elapsed since the last state change."
+    "semantic_summary": "This component manages the visual state and rendering logic for the pinned header in the chat interface. It dynamically determines the header's height (full or compact) based on terminal size and calculates the appropriate message (greeting, tip, status, or error) based on the current system state snapshot. It handles time-based animations for the robot face and implements text typing effects for dynamic display."
   },
   "graph_edges": [
     {

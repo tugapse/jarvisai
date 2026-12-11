@@ -1,0 +1,11 @@
+@[error.edit_missing_old_new]
+editar sem antigo/novo
+
+@[warn.edit_old_count_mismatch]
+'antigo' encontrado {count} vezes: {old!r}
+
+@[error.code_syntax_error]
+não compila: {msg} (linha {lineno})
+
+@[error.unknown_keys_in_code]
+usa chaves que não estão no catálogo: {unknown}

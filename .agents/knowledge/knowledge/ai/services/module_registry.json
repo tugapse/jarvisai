@@ -6,42 +6,52 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as the central plugin manager for the JARVIS system, responsible for dynamically loading, managing, and unloading all available system modules. It reads module activation status from the global configuration, ensuring that only enabled components are instantiated and made accessible via dictionary-style access. It handles complex lifecycle management, including controlled shutdown procedures and persisting configuration defaults for missing settings."
+    "semantic_summary": "This component acts as the central Plugin Manager for the JARVIS system, responsible for dynamically loading, managing, and unloading all available functional modules. It reads module enablement status from the global configuration, defaulting to built-in tools or engine availability. It provides dictionary-like access to active module instances and manages the entire lifecycle, including safe shutdown procedures for all registered components."
   },
   "graph_edges": [
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/modules/base_module.py",
+      "target": "/ai/entities/model_enums.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/services/engine_manager.py",
+      "target": "/ai/modules/base_module.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/config.py",
+      "target": "/ai/services/engine_manager.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/config.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/modules/vector_memory/vector_memory_module.py",
+      "target": "/ai/tools/builtin.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/modules/knowledge/knowledge_module.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     },
     {
       "source": "/ai/services/module_registry.py",
-      "target": "/ai/modules/voice/vibe_module.py",
+      "target": "/ai/modules/voice/vibe_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/vector_memory/vector_memory_module.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/module_registry.py",
+      "target": "/ai/modules/knowledge/knowledge_module.json",
       "relation": "imports"
     }
   ],

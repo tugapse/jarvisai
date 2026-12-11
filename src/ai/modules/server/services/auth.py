@@ -38,6 +38,12 @@ from typing import Dict, List, Optional
 import ai.functions as func
 from ai.config import ProgramSetting
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.auth.{key}", **kwargs)
+
 
 COOKIE_NAME = "jarvis_session"
 # Random id per browser (not a secret, not a login): an unpaired browser only sees its own chat
@@ -90,7 +96,7 @@ class DeviceStore:
         except FileNotFoundError:
             return {}
         except Exception as e:
-            func.error(f"Auth: unreadable device file {self.path}: {e}. No device is paired.")
+            func.error(_t("error.unreadable_device_file", path=self.path, e=e))
             return {}
 
     def save(self) -> None:
@@ -150,7 +156,7 @@ class AuthService:
             try:
                 nets.append(ipaddress.ip_network(cidr, strict=False))
             except ValueError:
-                func.error(f"Auth: ignoring invalid network '{cidr}' in SERVER_TRUSTED_NETWORKS.")
+                func.error(_t("warn.invalid_network", cidr=cidr))
         return nets
 
     # --- checks ----------------------------------------------------------------------
@@ -159,10 +165,10 @@ class AuthService:
         try:
             address = ipaddress.ip_address(ip or "")
         except ValueError:
-            raise AuthError(403, "Request from an unknown address.")
+            raise AuthError(403, _t("error.unknown_address"))
         if not any(address in net for net in self.networks):
             self.audit("denied_network", ip=ip)
-            raise AuthError(403, "This network may not use protected routes (SERVER_TRUSTED_NETWORKS).")
+            raise AuthError(403, _t("error.untrusted_network"))
 
     def check_rate(self, ip: str) -> None:
         with self._lock:
@@ -171,7 +177,7 @@ class AuthService:
             while window and window[0] < now - 60:
                 window.popleft()
             if len(window) >= FAILURES_PER_MINUTE:
-                raise AuthError(429, "Too many failed attempts. Wait a minute.")
+                raise AuthError(429, _t("error.rate_limited"))
 
     def fail(self, ip: str, status: int, detail: str, **audit) -> AuthError:
         with self._lock:
@@ -199,7 +205,7 @@ class AuthService:
     @staticmethod
     def announce_code(name: str, ip: str, code: str) -> None:
         """Shows the code on the server's terminal only: whoever reads it there is trusted."""
-        func.out(f"PAIRING REQUEST from '{name}' ({ip}). Code: {code[:3]} {code[3:]} (valid {PAIRING_TTL // 60} min)",
+        func.out(_t("status.pairing_request_code", name=name, ip=ip, code=code[:3], code1=code[3:], PAIRING_TTL=PAIRING_TTL // 60),
                  level="WARNING")
 
     def finish_pairing(self, pairing_id: str, code: str, ip: str) -> tuple:
@@ -209,15 +215,15 @@ class AuthService:
         with self._lock:
             pairing = self.pairings.get(pairing_id)
         if pairing is None:
-            raise self.fail(ip, 404, "Unknown pairing. Start again.")
+            raise self.fail(ip, 404, _t("error.unknown_pairing"))
         if pairing["expires"] <= self.clock() or pairing["attempts"] >= PAIRING_MAX_ATTEMPTS:
             self.pairings.pop(pairing_id, None)
-            raise self.fail(ip, 410, "Pairing expired. Start again.")
+            raise self.fail(ip, 410, _t("error.pairing_expired"))
         if not hmac.compare_digest(pairing["code"], str(code or "").replace(" ", "")):
             pairing["attempts"] += 1
             if pairing["attempts"] >= PAIRING_MAX_ATTEMPTS:
                 self.pairings.pop(pairing_id, None)
-            raise self.fail(ip, 401, "Wrong code.", name=pairing["name"])
+            raise self.fail(ip, 401, _t("error.wrong_code"), name=pairing["name"])
         self.pairings.pop(pairing_id, None)
 
         token = secrets.token_urlsafe(32)
@@ -248,7 +254,7 @@ class AuthService:
         except ValueError:
             return None
         now = self.clock()
-        return {"device_id": LOCAL_DEVICE_ID, "name": "local CLI", "created": now, "last_used": now,
+        return {"device_id": LOCAL_DEVICE_ID, "name": _t("label.local_cli"), "created": now, "last_used": now,
                 "expires_at": now + DEVICE_TTL, "ip": ip}
 
     # --- browsers on this machine ----------------------------------------------------
@@ -271,7 +277,7 @@ class AuthService:
 
     def _local_browser(self, ip: str) -> dict:
         now = self.clock()
-        return {"device_id": LOCAL_BROWSER_ID, "name": "this machine", "local": True, "created": now,
+        return {"device_id": LOCAL_BROWSER_ID, "name": _t("label.this_machine"), "local": True, "created": now,
                 "last_used": now, "expires_at": None, "ip": ip}
 
     # --- requests --------------------------------------------------------------------
@@ -292,7 +298,7 @@ class AuthService:
         if not token:
             if local:
                 return self._local(ip, safe, client_header)
-            raise AuthError(401, "Not paired. Pair this device first.")
+            raise AuthError(401, _t("error.not_paired"))
         found = None if from_cookie else self._local_device(ip, token)
         if found is not None:
             return found
@@ -302,11 +308,11 @@ class AuthService:
             if local:   # a stale cookie must not lock this machine out
                 return self._local(ip, safe, client_header)
             if device is None:
-                raise self.fail(ip, 401, "Unknown or revoked device. Pair again.")
-            raise self.fail(ip, 401, "Device pairing expired. Pair again.", device_id=device["device_id"])
+                raise self.fail(ip, 401, _t("error.unknown_or_revoked_device"))
+            raise self.fail(ip, 401, _t("error.pairing_expired_device"), device_id=device["device_id"])
         if from_cookie and not safe and not client_header:
             # A cross-site form can send the cookie but not a custom header.
-            raise self.fail(ip, 403, "Missing X-Jarvis-Client header.", device_id=device["device_id"])
+            raise self.fail(ip, 403, _t("error.missing_client_header"), device_id=device["device_id"])
         if now - device.get("last_used", 0) > RENEW_EVERY:
             device["last_used"], device["expires_at"] = now, now + DEVICE_TTL
             self.store.save()
@@ -315,7 +321,7 @@ class AuthService:
     def _local(self, ip: str, safe: bool, client_header: Optional[str]) -> dict:
         if not safe and not client_header:
             # Any page open in this machine's browser could send a simple cross-site form.
-            raise self.fail(ip, 403, "Missing X-Jarvis-Client header.", device_id=LOCAL_BROWSER_ID)
+            raise self.fail(ip, 403, _t("error.missing_client_header"), device_id=LOCAL_BROWSER_ID)
         return self._local_browser(ip)
 
     def peek_device(self, cookie: Optional[str], authorization: Optional[str],
@@ -340,7 +346,7 @@ class AuthService:
 
     def revoke(self, device_id: str, by: Optional[str] = None, ip: Optional[str] = None) -> None:
         if self.store.devices.pop(device_id, None) is None:
-            raise AuthError(404, f"Device '{device_id}' not found.")
+            raise AuthError(404, _t("error.device_not_found", device_id=device_id))
         self.store.save()
         self.audit("revoke", ip=ip, device_id=device_id, by=by)
 
@@ -355,7 +361,7 @@ class AuthService:
             with open(self.audit_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
         except Exception as e:
-            func.error(f"Auth: audit write failed: {e}")
+            func.error(_t("error.audit_write_failed", e=e))
 
 
 def _is_loopback_host(host: Optional[str]) -> bool:

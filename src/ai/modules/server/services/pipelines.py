@@ -13,6 +13,12 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.pipelines.{key}", **kwargs)
+
 
 NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
 SPECIAL_TARGETS = {"USER", "STOP", "DONE"}
@@ -34,7 +40,7 @@ def _folders() -> List[Tuple[str, str]]:
 
 def _check_name(name: str) -> str:
     if not NAME_RE.fullmatch(name or ""):
-        raise PipelineError(400, "A pipeline name may only use letters, digits, '_' and '-'.")
+        raise PipelineError(400, _t("error.pipeline_name_invalid"))
     return name
 
 
@@ -56,13 +62,13 @@ def read(name: str) -> dict:
     """``{name, source, has_default, content}``: has_default when a system copy is under a user one."""
     found = locate(name)
     if found is None:
-        raise PipelineError(404, f"Pipeline '{name}' not found.")
+        raise PipelineError(404, _t("error.pipeline_not_found", name=name))
     source, path = found
     try:
         with open(path, encoding="utf-8") as f:
             content = json.load(f)
     except (OSError, ValueError) as e:
-        raise PipelineError(500, f"Pipeline '{name}' can't be read: {e}")
+        raise PipelineError(500, _t("error.pipeline_read_failed", name=name, e=e))
     return {"name": name, "source": source, "has_default": source == "user" and _has_default(name),
             "content": content}
 
@@ -80,65 +86,65 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
     errors: List[str] = []
     warnings: List[str] = []
     if not isinstance(content, dict):
-        raise PipelineError(400, ["The pipeline must be a JSON object."])
+        raise PipelineError(400, [_t("error.invalid_json")])
     agents = content.get("agents")
     if not isinstance(agents, dict) or not agents:
-        raise PipelineError(400, ["'agents' must be a non-empty object."])
+        raise PipelineError(400, [_t("error.agents_missing")])
 
     if content.get("entry_point") not in agents:
-        errors.append(f"'entry_point' must be one of the agents ({', '.join(agents)}).")
+        errors.append(_t("error.entry_point_invalid", agents=', '.join(agents)))
     if "max_iterations" in content:
         value = content["max_iterations"]
         if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-            errors.append("'max_iterations' must be a positive integer.")
+            errors.append(_t("error.max_iterations_invalid"))
     for key in ("name", "description"):
         if key in content and not isinstance(content[key], str):
-            errors.append(f"'{key}' must be text.")
+            errors.append(_t("error.field_must_be_text", key=key))
     from ai.agents.response_format import FORMATS
 
     def check_format(holder: dict, where: str) -> None:
         if "response_format" in holder and str(holder["response_format"]).strip().lower() not in FORMATS:
-            errors.append(f"{where}'response_format' must be one of: {', '.join(FORMATS)}.")
+            errors.append(_t("error.response_format_invalid", where=where, FORMATS=', '.join(FORMATS)))
 
     check_format(content, "")
     if "tool_categories" in content and not isinstance(content["tool_categories"], bool):
-        errors.append("'tool_categories' must be true or false.")
+        errors.append(_t("error.tool_categories_invalid"))
 
     targets = set(agents) | SPECIAL_TARGETS
     for agent_name, agent in agents.items():
-        where = f"Agent '{agent_name}'"
+        where = _t("error.agent_name_invalid", agent_name=agent_name)
         if not NAME_RE.fullmatch(agent_name):
-            errors.append(f"{where}: the name may only use letters, digits, '_' and '-'.")
+            errors.append(_t("error.agent_name_format_invalid", where=where))
         if not isinstance(agent, dict):
-            errors.append(f"{where}: must be an object.")
+            errors.append(_t("error.agent_not_object", where=where))
             continue
 
         prompt_file = agent.get("prompt_file")
         if not isinstance(prompt_file, str) or not prompt_file.strip():
-            errors.append(f"{where}: 'prompt_file' is required (e.g. agents/default.md).")
+            errors.append(_t("error.prompt_file_missing", where=where))
         elif os.path.isabs(prompt_file) or ".." in prompt_file.replace("\\", "/").split("/"):
-            errors.append(f"{where}: 'prompt_file' must be a path inside system-prompt/ (e.g. agents/default.md).")
+            errors.append(_t("error.prompt_file_path_invalid", where=where))
         elif not DirectoryManager().resolve_prompt_file(prompt_file):
-            errors.append(f"{where}: prompt file 'system-prompt/{prompt_file}' doesn't exist.")
+            errors.append(_t("error.prompt_file_not_found", where=where, prompt_file=prompt_file))
 
         check_format(agent, f"{where}: ")
 
         tools = agent.get("tools", [])
         if not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
-            errors.append(f"{where}: 'tools' must be a list of tool names.")
+            errors.append(_t("error.tools_not_list", where=where))
         elif known_tools is not None:
             unknown = [t for t in tools if t not in known_tools]
             if unknown:
-                warnings.append(f"{where}: no active module provides {', '.join(unknown)}.")
+                warnings.append(_t("warn.unknown_tools", where=where, unknown=', '.join(unknown)))
 
         allowed = agent.get("allowed_targets")
         if allowed is not None:
             if not isinstance(allowed, list) or not all(isinstance(t, str) for t in allowed):
-                errors.append(f"{where}: 'allowed_targets' must be a list of names.")
+                errors.append(_t("error.allowed_targets_not_list", where=where))
             else:
                 bad = [t for t in allowed if t not in targets]
                 if bad:
-                    errors.append(f"{where}: unknown targets {', '.join(bad)} (use agent names, USER or STOP).")
+                    errors.append(_t("error.unknown_targets", where=where, bad=', '.join(bad)))
 
     if errors:
         raise PipelineError(400, errors)
@@ -157,7 +163,7 @@ def _write(path: str, content: dict) -> None:
 def save(name: str, content: Any, known_tools: Optional[set]) -> dict:
     """Saves an existing pipeline to the user folder (a system one gets a user copy that overrides it)."""
     if locate(name) is None:
-        raise PipelineError(404, f"Pipeline '{name}' not found.")
+        raise PipelineError(404, _t("error.pipeline_not_found", name=name))
     warnings = validate(content, known_tools)
     _write(os.path.join(dict(_folders())["user"], f"{name}.json"), content)
     return {"name": name, "source": "user", "has_default": _has_default(name), "warnings": warnings}
@@ -166,7 +172,7 @@ def save(name: str, content: Any, known_tools: Optional[set]) -> dict:
 def create(name: str, content: Any, known_tools: Optional[set]) -> dict:
     """Creates a pipeline in the user folder; 409 when one with that name exists anywhere."""
     if locate(name) is not None:
-        raise PipelineError(409, f"Pipeline '{name}' already exists.")
+        raise PipelineError(409, _t("error.pipeline_already_exists", name=name))
     warnings = validate(content, known_tools)
     folder = dict(_folders())["user"]
     _write(os.path.join(folder, f"{name}.json"), content)
@@ -181,14 +187,13 @@ def delete(name: str) -> dict:
     """
     found = locate(name)
     if found is None:
-        raise PipelineError(404, f"Pipeline '{name}' not found.")
+        raise PipelineError(404, _t("error.pipeline_not_found", name=name))
     source, path = found
     if source == "system":
-        raise PipelineError(409, f"'{name}' is a built-in pipeline and can't be deleted; "
-                                 "save it to make your own copy.")
+        raise PipelineError(409, _t("error.system_pipeline_cannot_be_deleted", name=name))
     reverted = _has_default(name)
     if name == "default" and not reverted:
-        raise PipelineError(409, "The default pipeline can't be deleted.")
+        raise PipelineError(409, _t("error.default_pipeline_cannot_be_deleted"))
     os.remove(path)
     return {"name": name, "source": source, "reverted": reverted}
 

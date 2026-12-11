@@ -1,6 +1,10 @@
 """Human-in-the-loop: non-interactive command execution, HIL_TOOLS gating and previews."""
 
+import os
 import re
+import shlex
+import subprocess
+import sys
 import time
 
 import pytest
@@ -20,6 +24,20 @@ def plain(lines):
     return "\n".join(ANSI.sub("", line) for line in lines)
 
 
+def python_command(code):
+    """
+    A command line running ``code`` in a child Python: the same under sh and cmd.exe (Windows),
+    where 'read' and '$VAR' don't exist. ``code`` must not use '"' or '%' (cmd.exe expands '%').
+    """
+    return subprocess.list2cmdline([sys.executable, "-c", code]) if os.name == "nt" \
+        else shlex.join([sys.executable, "-c", code])
+
+
+def print_env(sep, *names):
+    """A command printing the child's environment variables ``names``, joined by ``sep``."""
+    return python_command(f"import os; print({sep!r}.join(os.environ.get(k, '') for k in {list(names)!r}))")
+
+
 class TestNonInteractiveCommands:
     @pytest.fixture(autouse=True)
     def project_root(self, tmp_path, monkeypatch):
@@ -27,7 +45,8 @@ class TestNonInteractiveCommands:
 
     def test_stdin_is_closed(self, tmp_path):
         start = time.monotonic()
-        result = agent_tools.execute_command(command="read answer; echo got:[$answer]", path="@ROOT")
+        result = agent_tools.execute_command(command=python_command("import sys; print('got:[' + sys.stdin.read() + ']')"),
+                                             path="@ROOT")
         assert time.monotonic() - start < 5
         assert "got:[]" in result["stdout"]
 
@@ -40,11 +59,13 @@ class TestNonInteractiveCommands:
     def test_messages_in_english_whatever_the_locale(self, tmp_path, monkeypatch):
         monkeypatch.setenv("LC_ALL", "pt_PT.UTF-8")
         monkeypatch.setenv("LANGUAGE", "pt_PT:pt")
-        result = agent_tools.execute_command(command="echo $LC_MESSAGES-$LC_ALL-$LANGUAGE-$LANG", path="@ROOT")
+        result = agent_tools.execute_command(command=print_env("-", "LC_MESSAGES", "LC_ALL", "LANGUAGE", "LANG"),
+                                             path="@ROOT")
         assert result["stdout"].strip() == "C---pt_PT.UTF-8"
 
     def test_pager_and_editor_env(self, tmp_path):
-        result = agent_tools.execute_command(command="echo $GIT_PAGER $PAGER $GIT_EDITOR $GIT_TERMINAL_PROMPT", path="@ROOT")
+        result = agent_tools.execute_command(command=print_env(" ", "GIT_PAGER", "PAGER", "GIT_EDITOR", "GIT_TERMINAL_PROMPT"),
+                                             path="@ROOT")
         assert result["stdout"].split() == ["cat", "cat", "true", "0"]
 
     def test_timeout_kills_whole_process_group(self, tmp_path):

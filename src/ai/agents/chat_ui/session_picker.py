@@ -17,6 +17,12 @@ from prompt_toolkit.layout import HSplit, Layout, Window
 from prompt_toolkit.layout.controls import FormattedTextControl
 
 from ai.agents.chat_ui import renderer as R
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.session_picker.{key}", **kwargs)
+
 
 VISIBLE_ROWS = 12
 
@@ -87,23 +93,23 @@ class SessionPicker:
             width = self.app.output.get_size().columns
         except Exception:
             width = 100
-        lines = [f"{R.BOLD}Resume an agent session{R.RESET}  {R.GREY}(↑/↓ move · type to filter · enter open · esc cancel){R.RESET}"]
+        lines = [_t("help.resume_session", BOLD=R.BOLD, RESET=R.RESET, GREY=R.GREY)]
         if self.query:
-            lines.append(f"{R.GREY}filter:{R.RESET} {self.query}")
+            lines.append(_t("help.filter_sessions", GREY=R.GREY, RESET=R.RESET, query=self.query))
         if not rows:
-            lines.append(f"  {R.GREY}no sessions match{R.RESET}")
+            lines.append(("  " + _t("help.no_sessions", GREY=R.GREY, RESET=R.RESET)))
             return ANSI("\n".join(lines))
 
         self.index = max(0, min(self.index, len(rows) - 1))
         start = max(0, min(self.index - VISIBLE_ROWS // 2, len(rows) - VISIBLE_ROWS))
         end = min(len(rows), start + VISIBLE_ROWS)
         if start > 0:
-            lines.append(f"  {R.GREY}↑ {start} more{R.RESET}")
+            lines.append(("  " + _t("help.more_sessions_up", GREY=R.GREY, start=start, RESET=R.RESET)))
         now = time.time()
         for i in range(start, end):
             lines.append(render_session_row(rows[i], i == self.index, width, now))
         if end < len(rows):
-            lines.append(f"  {R.GREY}↓ {len(rows) - end} more{R.RESET}")
+            lines.append(("  " + _t("help.more_sessions_down", GREY=R.GREY, end=len(rows) - end, RESET=R.RESET)))
         return ANSI("\n".join(lines))
 
     def _build(self) -> Application:
@@ -176,5 +182,5 @@ def resolve_session_id(sessions: List[Dict[str, Any]], query: str) -> Optional[s
         return query
     matches = [i for i in ids if i.startswith(query)]
     if len(matches) > 1:
-        raise ValueError(f"Session prefix '{query}' is ambiguous ({len(matches)} matches).")
+        raise ValueError(_t("error.session_ambiguous", query=query, matches=len(matches)))
     return matches[0] if matches else None

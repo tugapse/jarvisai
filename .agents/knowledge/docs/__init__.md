@@ -1,18 +1,18 @@
-# __init__.py (`src/__init__.py`)
+# Component Guide for src/__init__.py
 
-This file serves as the package initializer, exposing core components and setting up the package structure for the repository.
+This file serves as the package initializer, exposing core components and defining the package structure for the repository.
 
 ## Look here to
-- How do I access the main components of the package from outside?
-- Where are the primary entry points defined for this package?
-- What is the package structure defined by this file?
+- How do I access the main entry points of the package?
+- What components are available when importing from the top level of the package?
+- Where is the package structure defined for external use?
 
 ## Not here
-- Specific implementation details of any exposed class or function: see the respective module files.
-- Configuration settings for the application: these are typically loaded elsewhere.
+- Detailed implementation logic for any specific class or function (see individual module documentation).
+- Configuration settings for the entire application (see specific configuration files).
 
 ## How it works
-Definitions only: no runtime flow. This file defines the package namespace and imports necessary components to make them available under the package name.
+Definitions only: no runtime flow. This file defines the package namespace by making key components available directly under the package name.
 
 ## Changing it
 No extension points: change the code directly.

@@ -1,0 +1,17 @@
+{
+ "file": "modules/knowledge/registry.py",
+ "namespace": "modules.knowledge.registry",
+ "sha": "29796eadf6c802bea8ce0494093e14032f3f8cb52b54efa99b9d13fd0cd51e4a",
+ "strings": [
+  {
+   "key": "error.knowledge_registry_unreadable",
+   "text": "{path}.{os}.tmp",
+   "source": "f\"{self.path}.{os.getpid()}.tmp\"",
+   "placeholders": {
+    "path": "self.path",
+    "os": "os.getpid()"
+   }
+  }
+ ],
+ "injected": true
+}

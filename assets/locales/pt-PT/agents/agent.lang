@@ -1,0 +1,17 @@
+@[error.pipeline_not_found]
+Configuração do pipeline '{pipeline_file}' não encontrada. Verificado: {potential_paths}
+
+@[error.prompt_file_missing]
+Ficheiro de prompt em falta para o agente {agent_name}: {prompt_file} (procurado em user/system-prompt/ e system/system-prompt/)
+
+@[error.config_parse_failed]
+Falha ao analisar a configuração do pipeline: {e}
+
+@[error.pipeline_load_failed]
+Falha ao carregar a configuração do pipeline '{pipeline_file}'.
+
+@[error.llm_not_initialized]
+LLM não inicializado. Impossível prosseguir com o modo agente.
+
+@[error.agent_config_load_failed]
+Falha ao carregar a configuração do pipeline do agente.

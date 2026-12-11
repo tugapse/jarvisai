@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/server/services/prompt_manager.py",
   "symbols": [
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptError",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptError",
       "label": "Class",
       "name": "PromptError",
       "parent": "",
       "signature": "class PromptError(Exception):",
-      "description": "Base exception class for all errors related to prompt handling.",
+      "description": "Base exception class for all errors related to prompt management operations.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptNotFoundError",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptNotFoundError",
       "label": "Class",
       "name": "PromptNotFoundError",
       "parent": "PromptError",
       "signature": "class PromptNotFoundError(PromptError):",
-      "description": "Exception raised specifically when a requested prompt file cannot be found.",
+      "description": "Exception raised when a requested prompt file cannot be found in either the user or system directories.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#InvalidPathError",
+      "id": "ai/modules/server/services/prompt_manager.py#InvalidPathError",
       "label": "Class",
       "name": "InvalidPathError",
       "parent": "PromptError",
       "signature": "class InvalidPathError(PromptError):",
-      "description": "Exception raised when a provided path attempts to access directories outside the designated root prompt directory.",
+      "description": "Exception raised if a provided path attempts to resolve outside the designated root prompt directory, typically due to '..' components.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptAccessError",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptAccessError",
       "label": "Class",
       "name": "PromptAccessError",
       "parent": "PromptError",
       "signature": "class PromptAccessError(PromptError):",
-      "description": "Exception raised upon generic I/O or access errors encountered while managing prompt files.",
+      "description": "Exception raised when generic access or I/O errors occur while the manager is handling prompt files.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,26 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptConflictError",
+      "label": "Class",
+      "name": "PromptConflictError",
+      "parent": "PromptError",
+      "signature": "class PromptConflictError(PromptError):",
+      "description": "Exception raised when an operation, like deletion, cannot be performed because it would affect a shipped default prompt.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager",
       "label": "Class",
       "name": "PromptManager",
       "parent": "",
       "signature": "class PromptManager:",
-      "description": "Service that manages the entire lifecycle of prompt files, including listing, loading, saving, and deleting, while strictly enforcing path boundaries to prevent traversal attacks.",
+      "description": "Manages the lifecycle of prompt files, prioritizing user-specific overrides over system defaults. It operates within a system folder and an optional user folder.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,131 +86,201 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.__init__",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.__init__",
       "label": "Constructor",
       "name": "PromptManager.__init__",
       "parent": "PromptManager",
-      "signature": "def __init__(self, root_dir: Path, logger: Optional[Any] = None):",
-      "description": "Initializes the prompt manager by setting the absolute root directory for prompt storage and optionally configuring a logger callback.",
+      "signature": "def __init__(self, root_dir: Path, logger: Optional[Any] = None, user_dir: Optional[Path] = None):",
+      "description": "Initializes the PromptManager by setting the system root directory, an optional user directory, and a logger callback.",
       "params": {
-        "root_dir": "The base directory where prompts are stored.",
-        "logger": "Optional logger or callback function for logging messages."
+        "root_dir": "The system prompts folder containing shipped defaults.",
+        "logger": "Optional logger or callback function for debug/info messages.",
+        "user_dir": "The user folder, which takes precedence during prompt lookups and is the target for writes."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "sets self.root_dir and self.logger",
+      "side_effects": "Resolves input paths to absolute paths and stores them in instance attributes.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager._log",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.write_dir",
+      "label": "Property",
+      "name": "PromptManager.write_dir",
+      "parent": "PromptManager",
+      "signature": "def write_dir(self) -> Path:",
+      "description": "Returns the directory where new or updated prompts will be written. This is the user directory if it is set, otherwise it defaults to the system root directory.",
+      "params": {},
+      "returns": "the target write directory Path",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager._folders",
+      "label": "Method",
+      "name": "PromptManager._folders",
+      "parent": "PromptManager",
+      "signature": "def _folders(self) -> List[tuple]:",
+      "description": "Determines the order in which prompt folders should be searched. If no user directory is set, it returns only the system folder; otherwise, it returns the user folder first, followed by the system folder.",
+      "params": {},
+      "returns": "a list of (source_name, base_path) tuples in lookup order",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager._log",
       "label": "Method",
       "name": "PromptManager._log",
       "parent": "PromptManager",
       "signature": "def _log(self, message: str) -> None:",
-      "description": "Logs a given message string if a logger function was provided during initialization; it suppresses any exceptions during the logging process to maintain flow integrity.",
+      "description": "Logs a given message using the configured logger if it is a callable object. It safely handles exceptions during logging to prevent flow interruption.",
       "params": {
-        "message": "The string message intended to be logged."
+        "message": "The string message to be logged."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "calls the configured logger if present",
+      "side_effects": "Calls the logger if it is callable.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager._resolve_prompt_path",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager._resolve_in",
+      "label": "Method",
+      "name": "PromptManager._resolve_in",
+      "parent": "PromptManager",
+      "signature": "def _resolve_in(self, base: Path, prompt_path: str) -> Path:",
+      "description": "Resolves the absolute path of a prompt file within a given base directory. It strictly validates that the resulting path does not contain '..' or resolve outside the provided base directory, raising InvalidPathError if validation fails.",
+      "params": {
+        "base": "The base directory Path to resolve within.",
+        "prompt_path": "The path string of the prompt relative to the base."
+      },
+      "returns": "the absolute Path object of the .md file",
+      "raises": [
+        "InvalidPathError when the path contains '..'",
+        "InvalidPathError when the resolved path is outside the base directory"
+      ],
+      "side_effects": "Logs warnings to the internal logger upon detecting invalid path components.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager._resolve_prompt_path",
       "label": "Method",
       "name": "PromptManager._resolve_prompt_path",
       "parent": "PromptManager",
       "signature": "def _resolve_prompt_path(self, prompt_path: str) -> Path:",
-      "description": "Resolves a provided path string into an absolute Path object, strictly ensuring that the resulting path remains within the configured root directory by checking for '..' components and prefix matching.",
+      "description": "Resolves the absolute path where a prompt should be written, using the manager's determined write directory.",
       "params": {
-        "prompt_path": "The path string provided by the user, expected to be relative to the root directory."
+        "prompt_path": "The path string of the prompt."
       },
-      "returns": "The absolute Path object pointing to the resolved prompt file.",
-      "raises": [
-        "InvalidPathError: If the path contains '..' components.",
-        "InvalidPathError: If the resolved path starts outside the self.root_dir."
+      "returns": "the absolute Path object for writing the prompt",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "PromptManager._resolve_in"
       ],
-      "side_effects": "calls self._log if path validation fails",
-      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.list_prompts",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager._existing",
+      "label": "Method",
+      "name": "PromptManager._existing",
+      "parent": "PromptManager",
+      "signature": "def _existing(self, prompt_path: str) -> Dict[str, Path]:",
+      "description": "Checks all configured folders to find existing copies of a prompt path. It returns a dictionary mapping the source ('user' or 'system') to the corresponding file Path object if found.",
+      "params": {
+        "prompt_path": "The path string of the prompt to check for."
+      },
+      "returns": "a dictionary mapping source names to file paths",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "PromptManager._resolve_in",
+        "PromptManager._folders"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.list_prompts",
       "label": "Method",
       "name": "PromptManager.list_prompts",
       "parent": "PromptManager",
       "signature": "def list_prompts(self, sub_folder: Optional[str] = None) -> List[Dict]:",
-      "description": "Searches the root directory, optionally within a specified sub-folder, to find all Markdown files. It returns a sorted list containing the name, path, and last modification time for each found prompt.",
+      "description": "Recursively scans both user and system prompt folders to list all available prompts. It returns a sorted list of dictionaries containing metadata for each prompt, including whether a user override exists for a system default.",
       "params": {
-        "sub_folder": "Optional string specifying a subdirectory to search within."
+        "sub_folder": "Optional string specifying a sub-folder within the prompt directories to search."
       },
-      "returns": "A list of dictionaries, each containing 'name', 'path', and 'last_modified' for a found prompt.",
+      "returns": "a list of dictionaries, each describing a prompt entry",
       "raises": [
-        "InvalidPathError: If the calculated search directory falls outside the root scope when a sub_folder is provided.",
-        "PromptAccessError: If an I/O error occurs while reading the directory contents."
+        "InvalidPathError when the sub_folder is outside the prompt folders",
+        "PromptAccessError if reading any folder fails"
       ],
-      "side_effects": "reads directory contents from disk",
+      "side_effects": "Reads file system contents from the configured root and user directories.",
       "calls": [
+        "PromptManager._folders",
         "Path.rglob"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.load_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.load_prompt",
       "label": "Method",
       "name": "PromptManager.load_prompt",
       "parent": "PromptManager",
       "signature": "def load_prompt(self, prompt_path: str) -> str:",
-      "description": "Loads the entire content of a specified prompt file by first resolving its path safely. It returns the file's content as a string, or raises an error if the file is missing or inaccessible.",
+      "description": "Retrieves the content of a specified prompt. It first checks for a user-specific copy; if none exists, it falls back to the system default copy.",
       "params": {
-        "prompt_path": "The path string identifying the prompt file."
+        "prompt_path": "The path string of the prompt to load."
       },
-      "returns": "The full content of the prompt file as a string.",
+      "returns": "the content of the prompt as a string",
       "raises": [
-        "PromptNotFoundError: If the specified prompt file does not exist.",
-        "PromptAccessError: If an error occurs while reading the file."
+        "PromptNotFoundError if the prompt is not found in either directory",
+        "PromptAccessError if the file cannot be read"
       ],
-      "side_effects": "reads the file content from disk",
+      "side_effects": "",
       "calls": [
-        "PromptManager._resolve_prompt_path"
+        "PromptManager._existing"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.save_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.save_prompt",
       "label": "Method",
       "name": "PromptManager.save_prompt",
       "parent": "PromptManager",
       "signature": "def save_prompt(self, prompt_path: str, content: str) -> None:",
-      "description": "Saves or overwrites a prompt file at the specified path after ensuring the path is safe within the root directory. It automatically creates any necessary parent directories if they do not exist.",
+      "description": "Writes or updates a prompt file, ensuring it is saved to the designated write directory (user or system). It writes content to a temporary file first and then atomically replaces the target file.",
       "params": {
-        "prompt_path": "The path string where the prompt should be saved.",
-        "content": "The string content to write to the file."
+        "prompt_path": "The path string of the prompt to save.",
+        "content": "The string content to write to the prompt file."
       },
       "returns": "None",
       "raises": [
-        "PromptAccessError: If there is an error creating or writing the file."
+        "PromptAccessError if writing or directory creation fails"
       ],
-      "side_effects": "writes to disk, creates directories",
+      "side_effects": "Creates necessary parent directories and performs atomic file replacement on disk.",
       "calls": [
-        "PromptManager._resolve_prompt_path"
+        "PromptManager._resolve_prompt_path",
+        "Path.mkdir",
+        "os.replace"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.read_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.read_prompt",
       "label": "Method",
       "name": "PromptManager.read_prompt",
       "parent": "PromptManager",
       "signature": "def read_prompt(self, prompt_path: str) -> str:",
-      "description": "Acts as a backward-compatible alias for load_prompt, retrieving the full content of a specified prompt file.",
+      "description": "Acts as an alias for load_prompt, retrieving the content of a prompt file.",
       "params": {
-        "prompt_path": "The path string identifying the prompt file."
+        "prompt_path": "The path string of the prompt to read."
       },
-      "returns": "The full content of the prompt file as a string.",
+      "returns": "the content of the prompt as a string",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -205,61 +289,63 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.create_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.create_prompt",
       "label": "Method",
       "name": "PromptManager.create_prompt",
       "parent": "PromptManager",
       "signature": "def create_prompt(self, prompt_path: str, content: str) -> Dict[str, str]:",
-      "description": "Acts as a backward-compatible alias for saving a new prompt file. It calls save_prompt and returns a confirmation message.",
+      "description": "Creates a new prompt by saving it to the user folder. It returns a confirmation dictionary indicating the creation success and source.",
       "params": {
-        "prompt_path": "The path string for the new prompt.",
-        "content": "The content to save in the new prompt."
+        "prompt_path": "The path string of the new prompt.",
+        "content": "The content string for the new prompt."
       },
-      "returns": "A dictionary confirming the creation message.",
+      "returns": "a dictionary containing a success message and the prompt's path and source",
       "raises": [],
-      "side_effects": "writes to disk",
+      "side_effects": "Writes the prompt content to the user directory.",
       "calls": [
         "PromptManager.save_prompt"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.update_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.update_prompt",
       "label": "Method",
       "name": "PromptManager.update_prompt",
       "parent": "PromptManager",
       "signature": "def update_prompt(self, prompt_path: str, content: str) -> Dict[str, str]:",
-      "description": "Acts as a backward-compatible alias for updating an existing prompt file. It calls save_prompt and returns a confirmation message.",
+      "description": "Updates an existing prompt by saving the new content to the user folder, thereby overriding any existing system default.",
       "params": {
         "prompt_path": "The path string of the prompt to update.",
-        "content": "The new content to overwrite the existing prompt with."
+        "content": "The new content string for the prompt."
       },
-      "returns": "A dictionary confirming the update message.",
+      "returns": "a dictionary confirming the save operation, including the path and source",
       "raises": [],
-      "side_effects": "writes to disk",
+      "side_effects": "Writes the prompt content to the user directory.",
       "calls": [
         "PromptManager.save_prompt"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/prompt_manager.py#PromptManager.delete_prompt",
+      "id": "ai/modules/server/services/prompt_manager.py#PromptManager.delete_prompt",
       "label": "Method",
       "name": "PromptManager.delete_prompt",
       "parent": "PromptManager",
-      "signature": "def delete_prompt(self, prompt_path: str) -> None:",
-      "description": "Deletes a specific prompt file after safely resolving its path. It raises PromptNotFoundError if the file does not exist or PromptAccessError upon deletion failure.",
+      "signature": "def delete_prompt(self, prompt_path: str) -> Dict[str, Any]:",
+      "description": "Deletes the prompt file from the determined location. If the user directory is set and no user copy exists, it raises a conflict error. It returns a dictionary indicating if the deletion caused a reversion to the system default.",
       "params": {
-        "prompt_path": "The path string of the prompt file to delete."
+        "prompt_path": "The path string of the prompt to delete."
       },
-      "returns": "None",
+      "returns": "a dictionary indicating if the system default is now active (e.g., {'reverted': True})",
       "raises": [
-        "PromptNotFoundError: If the specified prompt file does not exist.",
-        "PromptAccessError: If an error occurs while deleting the file."
+        "PromptNotFoundError if the prompt is not found",
+        "PromptConflictError if only a system default exists and user_dir is set",
+        "PromptAccessError if the file cannot be unlinked"
       ],
-      "side_effects": "deletes a file from disk",
+      "side_effects": "Unlinks the file from the file system.",
       "calls": [
-        "PromptManager._resolve_prompt_path"
+        "PromptManager._existing",
+        "Path.unlink"
       ],
       "docstring_drift": ""
     }

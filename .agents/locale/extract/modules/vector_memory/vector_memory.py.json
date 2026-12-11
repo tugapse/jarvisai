@@ -1,0 +1,60 @@
+{
+ "file": "modules/vector_memory/vector_memory.py",
+ "namespace": "modules.vector_memory.vector_memory",
+ "sha": "984877f0c880f7c18a106cf26c3846577b6189f31caaa0e69829f92a400d2e4e",
+ "strings": [
+  {
+   "key": "warn.embedding_server_unreachable",
+   "text": "Embedding server {base_url} unreachable: {e}",
+   "source": "f\"Embedding server {self.base_url} unreachable: {e}\"",
+   "placeholders": {
+    "base_url": "self.base_url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "warn.embedding_server_unreachable_fallback",
+   "text": "Embedding server {base_url} unreachable ({__name__}): computing {texts} embedding(s) on this machine (RELAY_FALLBACK_ENABLED).",
+   "source": "f\"Embedding server {self.base_url} unreachable ({type(e).__name__}): computing \"\n                     f\"{len(texts)} embedding(s) on this machine (RELAY_FALLBACK_ENABLED).\"",
+   "placeholders": {
+    "base_url": "self.base_url",
+    "__name__": "type(e).__name__",
+    "texts": "len(texts)"
+   }
+  },
+  {
+   "key": "error.embedding_server_refused",
+   "text": "Embedding server {base_url} refused ({status_code}): {detail}",
+   "source": "f\"Embedding server {self.base_url} refused ({response.status_code}): {detail}\"",
+   "placeholders": {
+    "base_url": "self.base_url",
+    "status_code": "response.status_code",
+    "detail": "detail"
+   }
+  },
+  {
+   "key": "error.embedding_server_mismatch",
+   "text": "Embedding server {base_url} returned {data} vectors for {texts} texts.",
+   "source": "f\"Embedding server {self.base_url} returned {len(data)} vectors for {len(texts)} texts.\"",
+   "placeholders": {
+    "base_url": "self.base_url",
+    "data": "len(data)",
+    "texts": "len(texts)"
+   }
+  },
+  {
+   "key": "error.llm_execution_failed",
+   "text": "LLM Execution failed: {e}",
+   "source": "f\"LLM Execution failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.chroma_db_not_installed",
+   "text": "chromadb is not installed. Run: ai install (Long Term Memory).",
+   "source": "\"chromadb is not installed. Run: ai install (Long Term Memory).\""
+  }
+ ],
+ "injected": true
+}

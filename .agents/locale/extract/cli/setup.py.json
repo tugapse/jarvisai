@@ -1,0 +1,55 @@
+{
+ "file": "cli/setup.py",
+ "namespace": "cli.setup",
+ "sha": "33b9863bfe6eda96b455bfda44ef4a3ce588979d67db5fb60d9b79c12f925435",
+ "strings": [
+  {
+   "key": "help.install_description",
+   "text": "Install or remove optional engines (GGUF, Ollama, server, memory, voice...)",
+   "source": "\"Install or remove optional engines (GGUF, Ollama, server, memory, voice...)\""
+  },
+  {
+   "key": "help.install_details",
+   "text": "Opens the engine menu. What's installed is recorded in installed_engines.json.",
+   "source": "\"Opens the engine menu. What's installed is recorded in installed_engines.json.\""
+  },
+  {
+   "key": "help.config_description",
+   "text": "Reset the config of the AI folder",
+   "source": "\"Reset the config of the AI folder\""
+  },
+  {
+   "key": "help.config_reset_details",
+   "text": "The AI folder is AI_ASSISTANT_DIRECTORY (default ~/Ai).\n\n  ai config reset                  reset config.json to the defaults (your settings are lost)\n                                   and copy missing template files; existing templates are kept",
+   "source": "\"\"\"The AI folder is AI_ASSISTANT_DIRECTORY (default ~/Ai).\n\n  ai config reset                  reset config.json to the defaults (your settings are lost)\n                                   and copy missing template files; existing templates are kept\n\"\"\"",
+   "trail": "\n"
+  },
+  {
+   "key": "help.config_reset_action",
+   "text": "Reset config.json to the defaults and copy missing templates",
+   "source": "\"Reset config.json to the defaults and copy missing templates\""
+  },
+  {
+   "key": "error.engine_installer_not_found",
+   "text": "Engine installer not found at '{installer_path}'. Run 'ai install' from the project checkout.",
+   "source": "f\"Engine installer not found at '{installer_path}'. \"\n                \"Run 'ai install' from the project checkout.\"",
+   "placeholders": {
+    "installer_path": "installer_path"
+   }
+  },
+  {
+   "key": "status.engine_installation_updated",
+   "text": "Engine installation updated the project environment. Run .\\compile.ps1 to include changes in the executable.",
+   "source": "\"Engine installation updated the project environment. \"\n                \"Run .\\\\compile.ps1 to include changes in the executable.\""
+  },
+  {
+   "key": "error.installer_load_failed",
+   "text": "Could not load engine installer from '{installer_path}'.",
+   "source": "f\"Could not load engine installer from '{installer_path}'.\"",
+   "placeholders": {
+    "installer_path": "installer_path"
+   }
+  }
+ ],
+ "injected": true
+}

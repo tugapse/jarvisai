@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "tool_registry",
+    "name": "tool_registry.py",
     "source_path": "/ai/tools/tool_registry.py",
     "doc_path": "/ai/tools/tool_registry.json",
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the ToolRegistry, a Singleton class responsible for centralizing the management, registration, and execution of all callable tools available to an AI agent. It handles tool registration, including standalone functions and categorized tool groups, ensuring global state consistency. Key functionalities include dynamic docstring-to-JSON Schema conversion for prompt generation, parameter type coercion from string inputs, and parsing proprietary streaming text tags (YAML, J.A.R.V.I.S.) to extract function calls."
+    "semantic_summary": "This module implements the ToolRegistry, acting as a centralized, Singleton-patterned manager for all callable tools available to an AI agent. It handles the registration of tools both globally and within categorized groups, ensuring controlled access. Key functionalities include executing registered tools after coercing parameters based on docstring schemas and parsing complex, proprietary text formats from LLM outputs to extract structured tool calls."
   },
   "graph_edges": [
     {

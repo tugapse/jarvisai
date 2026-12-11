@@ -1,48 +1,66 @@
 # ai/cli/server.py (`ai/cli/server.py`)
 
-This file manages the command-line interface for starting and configuring the Brain Server, handling server startup modes, TOTP setup, and frontend version pinning.
+This file defines the command-line interface (CLI) structure for the Brain Server, handling server startup, relay mode configuration, web UI version management, and TOTP authenticator setup.
 
 ## Look here to
-- How do I run the server in relay mode pointing to a specific URL?
-- Where is the logic to generate or replace the TOTP secret for the server?
-- How can I list or pin a specific version of the web UI frontend?
-- What are the available server commands besides just starting the server?
-- How does the server determine which frontend version is currently active?
+- How to run the Brain Server in relay mode pointing to a specific URL.
+- Where to find the command to generate the TOTP secret for web agent tools.
+- How to list or pin a specific version of the cached web UI frontend.
+- How to enable or disable the local model fallback when the main Brain Server is unavailable.
+- What the default values are for server operation settings.
 
 ## Not here
-- The core logic for serving models or agents is not in this file; check the main server execution path.
-- Details on the structure of the cached frontend versions are in [ai/modules/server/services/frontend.py](/ai/modules/server/services/frontend.md).
-- The authentication service implementation details are in [ai/modules/server/services/auth.py](/ai/modules/server/services/auth.md).
-- The general CLI argument parsing structure is defined in [ai/cli/base.py](/ai/cli/base.md).
+- The core logic for model serving or agent execution is handled elsewhere.
+- The specific implementation details of TOTP provisioning are in [ai/modules/server/services/totp.py](/ai/modules/server/services/totp.md).
+- The logic for managing cached frontend versions is in [ai/modules/server/services/frontend.py](/ai/modules/server/services/frontend.md).
+- The underlying configuration file structure is detailed in [ai/config.md](/ai/config.md).
 
 ## How it works
-### Server Startup and Command Dispatch
-1. The script initializes the command parser using `add_command` from [ai/cli/base.py](/ai/cli/base.md).
-2. It registers the main `server` command, which defaults to `server=True`.
-3. Sub-commands like `totp-setup` and `frontend` are registered under the main command structure.
-4. If `totp-setup` is selected, `totp_setup` is called, which checks for existing secrets in `AuthService` and prompts for replacement before generating and printing the secret via `provisioning_uri` from [ai/modules/server/services/totp.py](/ai/modules/server/services/totp.md).
-5. If `frontend` is selected, `frontend` is called, which reads `config.json` via `DirectoryManager` from [ai/services/directory_manager.py](/ai/services/directory_manager.md) to determine the pinned version.
-6. If the action is `list`, it reads the bundled version and iterates over cached versions from [ai/modules/server/services/frontend.py](/ai/modules/server/services/frontend.md) to display status.
-7. If the action is `use <version>`, it validates the version against the cache and server API level before updating `SERVER_FRONTEND_VERSION` in `config.json`.
+### Registering CLI Commands
+1. `register` is called to set up the main parser, defining the primary `server` command.
+2. Sub-commands like `totp-setup`, `frontend`, and `fallback` are added to the main parser actions.
+3. `add_legacy` provides compatibility arguments for older CLI usage.
 
-### Legacy Argument Handling
-1. The `add_legacy` function registers arguments that map old CLI flags to the modern command structure, using `SUPPRESS` from [ai/cli/base.py](/ai/cli/base.md).
+### TOTP Setup Flow
+1. `totp_setup` is executed if `server_totp_setup` is true.
+2. It checks if TOTP is already enabled via `AuthService().totp`. If so, it prompts for replacement confirmation.
+3. `guard.setup()` generates the secret.
+4. The secret and provisioning URI are outputted, and an optional QR code is printed if `qrcode` is installed.
+5. The secret is stored in the path specified by `guard.path` with mode 600.
+
+### Frontend Version Management Flow
+1. `frontend` is called with an action (`list` or `use`).
+2. If `list`, it reads `config.json` to find the `pinned` version, checks the bundled version, and iterates through `fe.cached_versions()` to print details.
+3. If `use <version>`, it validates the version against the cache and the server's `API_LEVEL`.
+4. It updates `SERVER_FRONTEND_VERSION` in `config.json` and exits, requiring a server restart.
+
+### Relay Fallback Flow
+1. `fallback` is called with an action (`status`, `on [MODEL]`, `off`, or `model MODEL`).
+2. The appropriate `body` dictionary is constructed based on the action.
+3. `_fallback_request` attempts to contact the local server at `http://127.0.0.1:{port}/api/v1/brain/fallback`.
+4. If the request succeeds and returns valid data, `_print_fallback` displays the live status.
+5. If the request fails (no server running), `RelayFallback` is initialized using `prog.config`.
+6. `offline.configure` applies the settings to the local configuration.
+7. `_print_fallback` displays the offline status derived from the configuration.
 
 ## Changing it
-### Modifying Server Startup Behavior
-1. Adjust the `DEFAULTS` dictionary in `ai/cli/server.py` to change the default value for `server` or `relay`.
-2. If changing default behavior requires new CLI flags, use `add_command` and `add_argument` within `register` to define the new parser structure.
-3. Ensure any new flags are also registered in `add_legacy` if backward compatibility is required.
+### Modifying the Relay Fallback Logic
+1. Adjust the logic within `_fallback_request` to change the endpoint or timeout parameters.
+2. If changing the endpoint, ensure the corresponding API structure is available in the server implementation.
+3. If changing the timeout, update the `httpx.Timeout` parameters in `_fallback_request`.
 
-### Changing Frontend Version Validation Logic
-1. Modify the logic within `frontend` in `ai/cli/server.py` where it checks `if int(level) > fe.API_LEVEL:` to alter the API level compatibility check.
-2. If the check relies on external data, ensure the necessary reading functions in [ai/modules/server/services/frontend.py](/ai/modules/server/services/frontend.md) are updated or that the `fe.API_LEVEL` constant is correctly set.
+### Changing Frontend Version Validation
+1. Modify the API level check in `frontend` when `command[0] == "use"`.
+2. If the validation logic changes, ensure the dependency on `fe.API_LEVEL` in [ai/modules/server/services/frontend.py](/ai/modules/server/services/frontend.py) is understood.
+3. Update the error messages in `frontend` to reflect new validation constraints.
 
 ## Contracts & pitfalls
-- The `totp_setup` function always calls `sys.exit(0)` or `sys.exit(1)` after execution, meaning it is a terminal command.
-- The `frontend` command requires `config.json` to exist in the root directory managed by `DirectoryManager` for reading/writing settings.
-- When using `frontend use <version>`, the server must be restarted for the change to take effect.
-- The TOTP secret is stored with mode 600 in the path specified by `AuthService().totp.path`.
+- The `totp_setup` function always calls `sys.exit(0)` after printing the secret, regardless of success, meaning it cannot return control flow.
+- The `frontend` command requires a server restart to apply changes made to `config.json` via the `use` action.
+- `_fallback_request` relies on `ai.config.ProgramSetting.SERVER_PORT` being correctly set in `config.json` (defaulting to 9999).
+- The fallback mechanism assumes the local server endpoint is `http://127.0.0.1:{port}/api/v1/brain/fallback`.
 
 ## Configuration
-No configuration.
+SERVER_PORT: Controls the port used by the local server when checking for fallback status. Default is 9999.
+SERVER_TOTP_ENABLED: Controls whether TOTP setup is relevant (checked in `totp_setup`). Default is not explicitly set here, but implied by configuration.
+SERVER_FRONTEND_VERSION: Controls which frontend version is used by the server. Default is "bundled" if not set.

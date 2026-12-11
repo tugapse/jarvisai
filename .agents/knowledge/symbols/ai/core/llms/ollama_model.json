@@ -2,21 +2,7 @@
   "source_path": "/ai/core/llms/ollama_model.py",
   "symbols": [
     {
-      "id": "/ai/core/llms/ollama_model.py#PROVIDER",
-      "label": "Constant",
-      "name": "PROVIDER",
-      "parent": "",
-      "signature": "PROVIDER = \"Ollama\"",
-      "description": "A constant string identifying the LLM provider as Ollama.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel",
       "label": "Class",
       "name": "OllamaModel",
       "parent": "",
@@ -30,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.__init__",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.__init__",
       "label": "Constructor",
       "name": "OllamaModel.__init__",
       "parent": "OllamaModel",
       "signature": "def __init__(self, model_name, system_prompt=\"\", host=None, keep_alive=False,model_params=None,**kargs):",
-      "description": "Initializes the OllamaModel by setting up the connection to the Ollama server. It sets the server IP, instantiates the Ollama client, ensures the required model is pulled, and loads model parameters.",
+      "description": "Initializes the OllamaModel by setting the server IP, instantiating the Ollama client, and immediately pulling the specified model. It finalizes initialization parameters using provided model parameters or defaults.",
       "params": {
         "model_name": "The name of the model to use (e.g., \"llama2\").",
         "system_prompt": "The system prompt to guide the model's behavior.",
@@ -46,7 +32,7 @@
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Instantiates ollama.Client, calls self.pull, sets instance attributes.",
+      "side_effects": "Instantiates ollama.Client, calls self.pull(), and calls self._load_llm_params() which modifies internal state.",
       "calls": [
         "BaseModel.__init__",
         "OllamaModel.pull"
@@ -54,12 +40,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.join_generation_thread",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.join_generation_thread",
       "label": "Method",
       "name": "OllamaModel.join_generation_thread",
       "parent": "OllamaModel",
       "signature": "def join_generation_thread(self, timeout: float = 60.0):",
-      "description": "Clears the stop generation event, as Ollama's streaming is synchronous and does not rely on a separate thread for generation.",
+      "description": "Clears the stop generation event, as Ollama's streaming is synchronous and does not require joining a separate generation thread.",
       "params": {
         "timeout": "The timeout duration for joining. Defaults to 60.0."
       },
@@ -72,62 +58,66 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.chat",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.chat",
       "label": "Method",
       "name": "OllamaModel.chat",
       "parent": "OllamaModel",
       "signature": "def chat(self, messages: list, images:list[str] = None, stream: bool = True, options: object = {}):",
-      "description": "Allows the bot to chat with users by interacting with the Ollama server. If streaming is enabled, it yields content chunks; otherwise, it returns the complete response content.",
+      "description": "Allows the bot to chat with users. If streaming is enabled, it yields text chunks as they are generated; otherwise, it returns the complete response content. It wraps exceptions using wrap_error upon failure.",
       "params": {
         "messages": "A list of message dictionaries for the conversation history.",
         "images": "A list of image paths to include in the prompt. Defaults to None.",
         "stream": "If True, streams the response chunk by chunk. Defaults to True.",
         "options": "Additional generation options to override defaults. Defaults to {}."
       },
-      "returns": "A string chunk of generated text if streaming, or the complete response content string if not streaming.",
+      "returns": "A generator yielding str chunks if stream is True, or a str containing the complete response content if stream is False.",
       "raises": [
         "KeyboardInterrupt when the user interrupts the generation process (Ctrl+C).",
-        "Exception for critical errors during Ollama communication."
+        "Exception for critical errors during Ollama communication, wrapped by wrap_error."
       ],
-      "side_effects": "Mutates self.stop_generation_event.",
+      "side_effects": "Mutates self.stop_generation_event. Calls self.check_system_prompt and potentially super().load_images.",
       "calls": [
         "OllamaModel.check_system_prompt",
-        "super().load_images",
-        "self.model.chat"
-      ],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel._stream_chat",
-      "label": "Method",
-      "name": "OllamaModel._stream_chat",
-      "parent": "OllamaModel",
-      "signature": "def _stream_chat(self, new_messages: list, gen_options: Optional[dict] = None):",
-      "description": "Yields response chunks from the Ollama server when streaming is active. It handles interruption by checking self.stop_generation_event and manages stream closing upon interruption or completion.",
-      "params": {
-        "new_messages": "The prepared list of messages for the chat.",
-        "gen_options": "Optional dictionary of generation options."
-      },
-      "returns": "A string chunk of generated text for each yielded chunk.",
-      "raises": [
-        "KeyboardInterrupt when Ctrl+C is detected.",
-        "Exception for communication errors."
-      ],
-      "side_effects": "Mutates self.stop_generation_event.",
-      "calls": [
+        "super.load_images",
+        "self._stream_chat",
         "self.model.chat",
-        "func.log",
+        "wrap_error",
         "func.error"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.list",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel._stream_chat",
+      "label": "Method",
+      "name": "OllamaModel._stream_chat",
+      "parent": "OllamaModel",
+      "signature": "def _stream_chat(self, new_messages: list, gen_options: Optional[dict] = None):",
+      "description": "Yields response chunks from the Ollama server when streaming is active. It checks the stop generation event within the loop and handles KeyboardInterrupt and general exceptions by wrapping and logging them.",
+      "params": {
+        "new_messages": "The processed list of messages for the conversation.",
+        "gen_options": "Optional generation options to use, defaulting to self.options."
+      },
+      "returns": "A generator yielding str chunks of the generated text content.",
+      "raises": [
+        "KeyboardInterrupt when Ctrl+C is detected.",
+        "Exception for communication errors, wrapped by wrap_error."
+      ],
+      "side_effects": "Mutates self.stop_generation_event. Calls response.close() upon interruption or completion.",
+      "calls": [
+        "self.model.chat",
+        "func.log",
+        "wrap_error",
+        "func.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.list",
       "label": "Method",
       "name": "OllamaModel.list",
       "parent": "OllamaModel",
       "signature": "def list(self):",
-      "description": "Retrieves a list of all models currently available on the connected Ollama server by calling the server's list endpoint.",
+      "description": "Retrieves a list of all available models currently registered on the Ollama server by calling the underlying client's list method.",
       "params": {},
       "returns": "The response object containing the list of models from Ollama.",
       "raises": [],
@@ -138,43 +128,57 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.pull",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.pull",
       "label": "Method",
       "name": "OllamaModel.pull",
       "parent": "OllamaModel",
       "signature": "def pull(self, model_name, stream=True):",
-      "description": "Checks if a specified model exists locally on the Ollama server. If it does not exist, it initiates the process to pull the model using __pull_model.",
+      "description": "Checks if a model exists locally on the Ollama server. If it does not exist, it delegates the pulling process to __pull_model. It ensures the model name includes ':latest' if no tag is specified.",
       "params": {
         "model_name": "The name of the model to pull (e.g., \"mistral\").",
         "stream": "Whether to stream the pull progress. Defaults to True."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Calls self.__pull_model if the model is not found.",
+      "side_effects": "Calls self.model.list() and potentially calls self.__pull_model().",
       "calls": [
         "self.model.list",
-        "OllamaModel.__pull_model"
+        "self.__pull_model"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/ollama_model.py#OllamaModel.__pull_model",
+      "id": "ai/core/llms/ollama_model.py#OllamaModel.__pull_model",
       "label": "Method",
       "name": "OllamaModel.__pull_model",
       "parent": "OllamaModel",
       "signature": "def __pull_model(self,model_name,ollama_inst):",
-      "description": "Handles the actual process of pulling a model from the Ollama server. It iterates over the stream returned by ollama_inst.pull, updating a progress bar using tqdm based on digest and total fields.",
+      "description": "Handles the actual process of pulling a model from the Ollama server. It iterates over the stream returned by ollama_inst.pull, using tqdm to track progress based on digest and total fields.",
       "params": {
         "model_name": "The name of the model to pull.",
         "ollama_inst": "The initialized Ollama client instance."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the state tracked by tqdm progress bars.",
+      "side_effects": "Mutates internal state via tqdm objects tracked in 'bars'.",
       "calls": [
         "ollama_inst.pull",
-        "func.log"
+        "tqdm.tqdm"
       ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/ollama_model.py#PROVIDER",
+      "label": "Constant",
+      "name": "PROVIDER",
+      "parent": "",
+      "signature": "PROVIDER = \"Ollama\"",
+      "description": "A constant string identifying the LLM provider as Ollama.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
       "docstring_drift": ""
     }
   ]

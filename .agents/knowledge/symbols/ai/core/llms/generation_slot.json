@@ -1,0 +1,102 @@
+{
+  "source_path": "/ai/core/llms/generation_slot.py",
+  "symbols": [
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot",
+      "label": "Class",
+      "name": "GenerationSlot",
+      "parent": "",
+      "signature": "class GenerationSlot:",
+      "description": "Service that tracks the number of generations actively running and the number queued waiting for a shared lock. It manages state changes and notifies registered listeners when these counts change.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot.__init__",
+      "label": "Constructor",
+      "name": "GenerationSlot.__init__",
+      "parent": "GenerationSlot",
+      "signature": "def __init__(self):",
+      "description": "Initializes the generation slot state by setting up a lock for internal state protection and initializing running and waiting counts to zero.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot.subscribe",
+      "label": "Method",
+      "name": "GenerationSlot.subscribe",
+      "parent": "GenerationSlot",
+      "signature": "def subscribe(self, listener: Callable[[], None]) -> None:",
+      "description": "Registers a callable listener to be notified whenever the running or waiting generation counts change. It only adds the listener if it is not already present.",
+      "params": {
+        "listener": "A callable function that takes no arguments and returns None"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the internal list of listeners",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot.unsubscribe",
+      "label": "Method",
+      "name": "GenerationSlot.unsubscribe",
+      "parent": "GenerationSlot",
+      "signature": "def unsubscribe(self, listener: Callable[[], None]) -> None:",
+      "description": "Removes a specified callable listener from the list of subscribers. The listener must be present in the internal list to be removed.",
+      "params": {
+        "listener": "A callable function that takes no arguments and returns None"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates the internal list of listeners",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot._change",
+      "label": "Method",
+      "name": "GenerationSlot._change",
+      "parent": "GenerationSlot",
+      "signature": "def _change(self, running: int = 0, waiting: int = 0) -> None:",
+      "description": "Updates the internal running and waiting counts safely under a lock. After updating the counts, it notifies all registered listeners by iterating over a copy of the listener list to prevent iteration errors.",
+      "params": {
+        "running": "The amount to add to the current running count (default 0)",
+        "waiting": "The amount to add to the current waiting count (default 0)"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "mutates self.running, self.waiting, and calls registered listeners",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/core/llms/generation_slot.py#GenerationSlot.hold",
+      "label": "Method",
+      "name": "GenerationSlot.hold",
+      "parent": "GenerationSlot",
+      "signature": "def hold(self, lock):",
+      "description": "Acts as a context manager to acquire a generation slot. It first increments the waiting count, attempts to acquire the provided lock, and if successful, updates the state to running. Upon exiting the context, it releases the lock and decrements the running count.",
+      "params": {
+        "lock": "The threading.Lock object to acquire for the generation slot"
+      },
+      "returns": "the value yielded by the context manager",
+      "raises": [
+        "BaseException when lock acquisition fails"
+      ],
+      "side_effects": "mutates self.waiting and self.running, calls lock.acquire(), calls lock.release()",
+      "calls": [
+        "GenerationSlot._change"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

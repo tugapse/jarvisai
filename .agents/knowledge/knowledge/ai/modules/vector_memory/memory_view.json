@@ -6,7 +6,7 @@
     "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This module provides pure utility functions dedicated to rendering various views of long-term memory records retrieved from VectorMemory. It formats these records into human-readable ANSI strings for console display, handling list views, detailed records, and consolidation reports. Its primary role is presentation logic, relying on other modules for core data retrieval and status definitions."
+    "semantic_summary": "This module provides pure functions dedicated to rendering various textual views of long-term memory records, such as lists, detailed views, conflict groups, and consolidation reports. It transforms structured memory data into formatted ANSI strings for display in user interfaces. The functions rely on external memory retrieval logic but handle all presentation logic, including status tagging and content clipping."
   },
   "graph_edges": [
     {

@@ -24,6 +24,12 @@ from ai.agents.agent_io import (AgentEvent, AgentIO, PERMISSION_ALWAYS, PERMISSI
                                 PERMISSION_YES)
 from ai.config import ProgramSetting
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.agent_runs.{key}", **kwargs)
+
 
 PERMISSION_TIMEOUT = 600
 DEFAULT_TOTP_TOOLS = ["execute_command", "delete_file"]
@@ -90,7 +96,7 @@ class WebAgentIO(AgentIO):
         answered = waiter["event"].wait(PERMISSION_TIMEOUT)
         self.run.pending.pop(request_id, None)
         if not answered:
-            self.run.put({"type": "info", "agent": None, "text": f"Permission for {tool} timed out: denied.",
+            self.run.put({"type": "info", "agent": None, "text": _t("error.permission_timed_out", tool=tool),
                           "data": {"request_id": request_id}})
         return waiter["decision"]
 
@@ -283,7 +289,7 @@ class AgentRunService:
     def read_task(cls, name: str) -> str:
         path = _inside(cls.tasks_directory(), f"{name.removesuffix('.md')}.md")
         if path is None or not os.path.isfile(path):
-            raise AgentApiError(404, f"Task '{name}' not found.")
+            raise AgentApiError(404, _t("error.task_not_found", name=name))
         with open(path, encoding="utf-8") as f:
             return f.read()
 
@@ -302,14 +308,14 @@ class AgentRunService:
         root = self.workspace_root()
         path = _inside(root, (relative or "").strip().rstrip("/") or ".")
         if path is None:
-            raise AgentApiError(400, f"Path must stay inside the agent workspace ({root}).")
+            raise AgentApiError(400, _t("error.workspace_path_out_of_bounds", root=root))
         return path
 
     def list_workspace(self, relative: Optional[str]) -> dict:
         """Entries of a workspace folder: folders first, then files, each sorted by name."""
         path = self._workspace_path(relative)
         if not os.path.isdir(path):
-            raise AgentApiError(404, f"Folder '{relative or '.'}' not found.")
+            raise AgentApiError(404, _t("error.folder_not_found", relative=relative or '.'))
         entries = _scan(path, hidden=False, follow_links=False)  # a link could point outside the workspace
         root = self.workspace_root()
         rel = os.path.relpath(path, root)
@@ -317,10 +323,10 @@ class AgentRunService:
 
     def make_workspace_dir(self, relative: str) -> str:
         if not (relative or "").strip().rstrip("/"):
-            raise AgentApiError(400, "Send the folder path to create.")
+            raise AgentApiError(400, _t("error.create_folder_prompt_missing"))
         path = self._workspace_path(relative)
         if os.path.exists(path):
-            raise AgentApiError(409, f"'{relative}' already exists.")
+            raise AgentApiError(409, _t("error.folder_already_exists", relative=relative))
         os.makedirs(path)
         return os.path.relpath(path, self.workspace_root()).replace(os.sep, "/")
 
@@ -336,10 +342,10 @@ class AgentRunService:
             AgentApiError: 400 relative path leaving the workspace, not a directory, or refused.
         """
         cwd = os.path.expanduser((cwd or "").strip())
-        if not os.path.isabs(cwd):
+        if not _absolute(cwd):
             path = _inside(self.workspace_root(), cwd.rstrip("/") or ".")
             if path is None:
-                raise AgentApiError(400, "A relative cwd must stay inside the default workspace.")
+                raise AgentApiError(400, _t("error.cwd_out_of_workspace"))
             if must_exist:
                 os.makedirs(path, exist_ok=True)
             return path
@@ -348,7 +354,7 @@ class AgentRunService:
         if reason:
             raise AgentApiError(400, reason)
         if must_exist and not os.path.isdir(path):
-            raise AgentApiError(400, f"'{path}' is not an existing directory.")
+            raise AgentApiError(400, _t("error.not_a_directory", path=path))
         return path
 
     def refused_reason(self, path: str) -> Optional[str]:
@@ -358,16 +364,16 @@ class AgentRunService:
         sessions) except the default workspace inside them.
         """
         if os.path.dirname(path) == path:  # "/" or a Windows drive root ("C:\\")
-            return "The filesystem root can't be an agent folder."
+            return _t("error.filesystem_root_forbidden")
         if any(_under(path, d) for d in _system_folders()):
-            return f"'{path}' is a system folder."
+            return _t("error.system_folder_forbidden", path=path)
         if _under(path, self.workspace_root()):
             return None
         directory = DirectoryManager()
         for data in (directory.get_system_dir(), directory.get_user_directory()):
             data = os.path.realpath(data)
             if _under(path, data):
-                return f"'{path}' is inside the server's data folder ({data})."
+                return _t("error.data_folder_forbidden", path=path, data=data)
         return None
 
     def list_folder(self, path: str, hidden: bool = False) -> dict:
@@ -376,35 +382,35 @@ class AgentRunService:
         folders first. Raises 400 not absolute or not a directory, 404 missing, 403 unreadable.
         """
         path = os.path.expanduser((path or "").strip())
-        if not path or not os.path.isabs(path):
-            raise AgentApiError(400, "path must be absolute.")
+        if not path or not _absolute(path):
+            raise AgentApiError(400, _t("error.path_must_be_absolute"))
         path = os.path.realpath(path)
         if not os.path.exists(path):
-            raise AgentApiError(404, f"'{path}' not found.")
+            raise AgentApiError(404, _t("error.folder_not_found_absolute", path=path))
         if not os.path.isdir(path):
-            raise AgentApiError(400, f"'{path}' is not a directory.")
+            raise AgentApiError(400, _t("error.not_a_directory_absolute", path=path))
         try:
             entries = _scan(path, hidden=hidden, follow_links=True)
         except PermissionError:
-            raise AgentApiError(403, f"'{path}' can't be read.")
+            raise AgentApiError(403, _t("error.permission_denied_read", path=path))
         parent = os.path.dirname(path)
         return {"path": path, "parent": None if parent == path else parent, "entries": entries}
 
     def make_folder(self, path: str) -> str:
         """Creates ``path`` (absolute, parents included). 400 bad or refused, 409 exists, 403 denied."""
         path = os.path.expanduser((path or "").strip())
-        if not path or not os.path.isabs(path):
-            raise AgentApiError(400, "path must be absolute.")
+        if not path or not _absolute(path):
+            raise AgentApiError(400, _t("error.path_must_be_absolute"))
         path = os.path.realpath(path)
         if os.path.exists(path):
-            raise AgentApiError(409, f"'{path}' already exists.")
+            raise AgentApiError(409, _t("error.folder_already_exists_absolute", path=path))
         reason = self.refused_reason(path)
         if reason:
             raise AgentApiError(400, reason)
         try:
             os.makedirs(path)
         except PermissionError:
-            raise AgentApiError(403, f"No permission to create '{path}'.")
+            raise AgentApiError(403, _t("error.permission_denied_create", path=path))
         return path
 
     @staticmethod
@@ -456,11 +462,11 @@ class AgentRunService:
         """
         from ai.agents.session_manager import AgentSessionManager
         if not re.fullmatch(r"[A-Za-z0-9._-]+", session_id or "") or session_id.startswith("."):
-            raise AgentApiError(400, "Invalid session id.")
+            raise AgentApiError(400, _t("error.session_id_invalid"))
         folder = self._session_dir(cwd)
         # Checked first: building a manager creates its storage folder.
         if session_id not in {s["session_id"] for s in AgentSessionManager.list_sessions_detailed(folder)}:
-            raise AgentApiError(404, f"Session '{session_id}' not found.")
+            raise AgentApiError(404, _t("error.session_not_found", session_id=session_id))
         state = AgentSessionManager(session_id, working_directory=folder).get_session()
         return {"session_id": session_id,
                 "transcript": AgentSessionManager.extract_transcript(state, limit=0)}
@@ -494,31 +500,29 @@ class AgentRunService:
         from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 
         if self.attached is not None and self.attached.is_attached(session_id):
-            raise AgentApiError(409, "This session is open in the terminal (ai agent); send the message there "
-                                     "through /attached, or close the terminal session first.")
+            raise AgentApiError(409, _t("error.session_already_in_use"))
         compact = action == ACTION_COMPACT
         if action not in (None, ACTION_RUN, ACTION_COMPACT):
-            raise AgentApiError(400, f"Unknown action '{action}'.")
+            raise AgentApiError(400, _t("error.unknown_action", action=action))
         if compact and not session_id:
-            raise AgentApiError(400, "Compacting needs the session_id of the session to compact.")
+            raise AgentApiError(400, _t("error.compact_requires_session_id"))
         text = "\n\n".join(part for part in (self.read_task(task) if task else "", prompt or "") if part.strip())
         if not text.strip() and not compact:
-            raise AgentApiError(400, "Send a prompt or a task.")
+            raise AgentApiError(400, _t("error.prompt_or_task_missing"))
         pipeline = (pipeline or "default").removesuffix(".json")
         if pipeline not in {p["name"] for p in self.list_pipelines()}:
-            raise AgentApiError(404, f"Pipeline '{pipeline}' not found.")
+            raise AgentApiError(404, _t("error.pipeline_not_found", pipeline=pipeline))
         workdir = self.workdir(cwd)
 
         with self._lock:
             self._prune()
             active = self.active()
             if session_id and any(r.session_id == session_id for r in active):
-                raise AgentApiError(409, "This session already has a run in progress; wait for it or cancel it.")
+                raise AgentApiError(409, _t("error.run_already_in_progress"))
             if len(active) >= self.max_runs():
-                raise AgentApiError(409, f"{len(active)} agent runs are already in progress "
-                                         f"(SERVER_AGENT_MAX_RUNS = {self.max_runs()}).")
+                raise AgentApiError(409, _t("error.max_runs_exceeded", active=len(active), value1=self.max_runs()))
             if getattr(self.brain_hub, "knowledge_building", False):
-                raise AgentApiError(409, "A knowledge build is using the model; try again when it ends.")
+                raise AgentApiError(409, _t("error.knowledge_build_in_progress"))
             # Load and claim the model in one step under the hub lock, so no chat swaps it in between.
             with self.brain_hub._lock:
                 if model:
@@ -536,7 +540,7 @@ class AgentRunService:
                     except ModelLoadError as e:
                         raise AgentApiError(500, str(e))
                 if self.brain_hub.orchestrator.llm is None:
-                    raise AgentApiError(409, "No model loaded; pass model.")
+                    raise AgentApiError(409, _t("error.no_model_loaded"))
                 self.brain_hub.agent_running = True
             try:
                 run = self._build_run(build_orchestrator, session_id, pipeline, workdir, prompt, system_prompt)
@@ -579,7 +583,7 @@ class AgentRunService:
             run.put({"type": "done", "reason": getattr(result, "reason", "error"),
                      "message": getattr(result, "message", "")})
         except Exception as e:
-            func.error(f"Agent API: run {run.run_id} failed: {e}")
+            func.error(_t("error.run_failed", run_id=run.run_id, e=e))
             run.put({"type": "error", "agent": None, "text": str(e), "data": {}})
             run.put({"type": "done", "reason": "error", "message": str(e)})
         finally:
@@ -598,14 +602,14 @@ class AgentRunService:
 
         set_fallback_notifier(_fallback_reporter(run))
         try:
-            run.put({"type": "status", "agent": None, "text": "Compacting context and memory…", "data": {}})
+            run.put({"type": "status", "agent": None, "text": _t("status.compacting_context"), "data": {}})
             with project_root(workdir):
                 report = run.orchestrator.compact_session(run.session_id)
             run.put({"type": "message", "agent": None, "text": compact_message(report), "data": {"compact": report}})
             run.put({"type": "done", "reason": "compacted", "message": ""})
         except Exception as e:
-            func.error(f"Agent API: compact {run.run_id} failed: {e}")
-            run.put({"type": "error", "agent": None, "text": f"Compact failed: {e}", "data": {}})
+            func.error(_t("error.compact_failed", run_id=run.run_id, e=e))
+            run.put({"type": "error", "agent": None, "text": _t("error.compact_failed_message", e=e), "data": {}})
             run.put({"type": "done", "reason": "error", "message": str(e)})
         finally:
             try:
@@ -620,7 +624,7 @@ class AgentRunService:
     def get(self, run_id: str) -> AgentRun:
         run = self.runs.get(run_id)
         if run is None:
-            raise AgentApiError(404, f"Run '{run_id}' not found.")
+            raise AgentApiError(404, _t("error.run_not_found", run_id=run_id))
         return run
 
     def totp_tools(self) -> set:
@@ -643,14 +647,14 @@ class AgentRunService:
         run = self.get(run_id)
         waiter = run.pending.get(request_id)
         if waiter is None:
-            raise AgentApiError(404, f"Permission request '{request_id}' not found.")
+            raise AgentApiError(404, _t("error.permission_request_not_found", request_id=request_id))
         if decision not in _DECISIONS:
-            raise AgentApiError(400, "decision must be yes, no or always.")
+            raise AgentApiError(400, _t("error.invalid_permission_decision"))
         if waiter.get("needs_totp") and decision != "no":
             if not totp:
-                raise AgentApiError(401, "This tool needs an authenticator code (totp).")
+                raise AgentApiError(401, _t("error.totp_required"))
             if not self.totp.verify(totp):
-                raise AgentApiError(401, "Wrong or already used authenticator code.")
+                raise AgentApiError(401, _t("error.totp_invalid"))
             decision = "yes"
         waiter["decision"] = _DECISIONS[decision]
         waiter["event"].set()
@@ -712,25 +716,32 @@ _WINDOWS_HIDDEN = 0x2 | 0x4  # FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM
 def compact_message(report: Dict[str, Any]) -> str:
     """What a compact did (``AgentOrchestrator.compact_session``'s report), in Markdown for the user."""
     if not report.get("session"):
-        context = "Context: nothing saved in this session yet."
+        context = _t("status.compact_context_empty")
     elif report.get("summarized") or report.get("pruned"):
         pruned = report.get("pruned", 0)
-        context = (f"Context compacted: {report.get('summarized', 0)} tool result(s) summarized, "
-                   f"{pruned} history entr{'y' if pruned == 1 else 'ies'} dropped.")
+        context = (_t("status.context_compacted", report=report.get('summarized', 0), pruned=pruned, pruned1='y' if pruned == 1 else 'ies'))
     else:
-        context = "Context: already lean."
+        context = _t("status.context_lean")
     if not report.get("ltm"):
-        memory = "Memory: long-term memory is disabled."
+        memory = _t("status.memory_disabled")
     elif report.get("reflection_error"):
-        memory = f"Memory: reflection failed: {report['reflection_error']}"
+        memory = _t("status.memory_reflection_failed", report=report['reflection_error'])
     elif report.get("insights"):
-        memory = f"Memory consolidated: {report['insights']} insight(s) stored."
+        memory = _t("status.memory_consolidated", report=report['insights'])
     else:
-        memory = "Memory: nothing to consolidate yet (needs at least 5 recent memories)."
+        memory = _t("status.memory_needs_consolidation")
     if report.get("consolidated"):
-        memory += (f" Cleaned up {report['consolidated']} group(s) of similar memories, "
-                   f"{report.get('superseded', 0)} out of date.")
+        memory += ((" " + _t("status.memory_cleaned_up", report=report['consolidated'], report1=report.get('superseded', 0))))
     return f"- {context}\n- {memory}"
+
+
+def _absolute(path: str) -> bool:
+    """
+    ``os.path.isabs``, plus a path that starts with a separator on Windows: since Python 3.13 '/' and
+    '\\x' are not absolute there (no drive), but they name the current drive's root, not a folder
+    inside the workspace (``realpath`` turns them into 'C:\\', 'C:\\x').
+    """
+    return os.path.isabs(path) or (os.name == "nt" and path[:1] in ("/", "\\"))
 
 
 def _under(path: str, folder: str) -> bool:
@@ -785,7 +796,7 @@ def _scan(path: str, hidden: bool, follow_links: bool) -> List[dict]:
 
 def _inside(root: str, relative: str) -> Optional[str]:
     """``root/relative`` resolved, or None when it leaves ``root``."""
-    if os.path.isabs(relative) or ".." in relative.replace("\\", "/").split("/"):
+    if _absolute(relative) or ".." in relative.replace("\\", "/").split("/"):
         return None
     root = os.path.realpath(root)
     path = os.path.realpath(os.path.join(root, relative))

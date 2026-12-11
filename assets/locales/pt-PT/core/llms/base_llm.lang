@@ -1,0 +1,17 @@
+@[status.token_usage_log]
+Tokens: [P: {prompt_count} | T: {total_prompt_count} | Out: {printed_tokens_count}] Janela: {max_context_window} ({usage:.1f}%)
+
+@[status.cuda_available]
+CUDA PyTorch disponível. Definir dispositivo de inferência para GPU.
+
+@[status.cuda_unavailable]
+CUDA PyTorch não disponível. Usar CPU.
+
+@[status.pytorch_not_found]
+PyTorch não encontrado. Usar CPU.
+
+@[error.tokenizer_not_defined]
+Tokenizador não definido
+
+@[status.unload_message]
+{__name__}: nada para descarregar.

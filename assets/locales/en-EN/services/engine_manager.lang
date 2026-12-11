@@ -1,0 +1,33 @@
+@[error.config_file_not_found]
+Model configuration file '{filepath}' not found.
+
+@[error.invalid_json]
+Invalid JSON in '{filepath}'. Please check its format. Error: {e}
+
+@[error.invalid_json_format]
+Invalid JSON in '{filepath}'
+
+@[error.load_config_failed]
+Failed to load model config from {filepath}: {e}
+
+@[error.save_config_failed]
+Failed to save model config to {filepath}: {e}
+
+@[error.config_missing_fields]
+Invalid model configuration: missing 'model_name' or 'model_type'.
+
+@[error.config_unknown_type]
+Invalid model configuration: unknown 'model_type'.
+
+@[warn.engine_not_installed]
+The engine for {YELLOW}{value1}{RESET} is not installed.
+Run '{CYAN}ai install{RESET}' to configure it.
+
+@[error.engine_not_installed]
+engine not installed: {value1}
+
+@[error.model_instantiation_failed]
+Failed to instantiate model '{model_name}': {e}
+
+@[error.gguf_filename_missing]
+Invalid model configuration: missing 'gguf_filename'.

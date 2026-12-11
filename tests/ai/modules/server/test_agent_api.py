@@ -5,6 +5,10 @@ The orchestrator is faked (``build_orchestrator`` is patched); the service, rout
 permission waits and working-directory guard are real.
 """
 
+from optional_deps import require, skip_unless_symlinks
+
+require("fastapi")
+
 import json
 import os
 import threading
@@ -19,6 +23,13 @@ from ai.config import ProgramSetting
 from ai.modules.server.app import create_app
 
 AUTH = {}  # the client fixture already sends a paired device's token
+
+# System folders that exist on this OS (a run may never work in them).
+if os.name == "nt":
+    _WINDOWS = os.environ.get("SystemRoot", r"C:\Windows")
+    SYSTEM_FOLDERS = [_WINDOWS, os.path.join(_WINDOWS, "System32")]
+else:
+    SYSTEM_FOLDERS = ["/etc", "/usr/lib"]
 
 
 class FakeOrchestrator:
@@ -465,6 +476,7 @@ class TestWorkspace:
         (workdir / "b.txt").write_text("12345")
         (workdir / "a-dir").mkdir()
         (workdir / ".hidden").write_text("x")
+        skip_unless_symlinks()
         os.symlink(tmp_path, workdir / "link")
         data = client.get("/api/v1/agent/workspace/list").json()
         assert data["path"] == ""
@@ -528,7 +540,7 @@ class TestSessions:
         assert client.get("/api/v1/agent/sessions/nope").status_code == 404
         assert not storage.exists()
 
-    @pytest.mark.parametrize("cwd", ["../", "/etc"])
+    @pytest.mark.parametrize("cwd", ["../", SYSTEM_FOLDERS[0]])
     def test_cwd_outside_the_workdir_is_400(self, client, storage, cwd):
         assert client.get("/api/v1/agent/sessions", params={"cwd": cwd}).status_code == 400
 
@@ -678,7 +690,7 @@ class TestAnyFolder:
         events(run(client, cwd="sub"))
         assert orchestrators[0].cwd == os.path.realpath(workdir / "sub")
 
-    @pytest.mark.parametrize("cwd", ["/", "/etc", "/usr/lib"])
+    @pytest.mark.parametrize("cwd", ["/", *SYSTEM_FOLDERS])
     def test_root_and_system_folders_are_refused(self, client, cwd):
         r = run(client, cwd=cwd)
         assert r.status_code == 400
@@ -733,6 +745,7 @@ def test_tilde_means_home(client, orchestrators, tmp_path, monkeypatch):
     home = tmp_path / "home"
     (home / "proj").mkdir(parents=True)
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))  # where '~' points on Windows
     listed = client.get("/api/v1/agent/fs/list", params={"path": "~"}).json()
     assert listed["path"] == os.path.realpath(home) and [e["name"] for e in listed["entries"]] == ["proj"]
     events(run(client, cwd="~/proj"))

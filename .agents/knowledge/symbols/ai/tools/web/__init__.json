@@ -1,0 +1,64 @@
+{
+  "source_path": "/ai/tools/web/__init__.py",
+  "symbols": [
+    {
+      "id": "ai/tools/web/__init__.py#CATEGORY",
+      "label": "Constant",
+      "name": "CATEGORY",
+      "parent": "",
+      "signature": "CATEGORY = \"web\"",
+      "description": "Defines the category identifier for web tools, which is used by the system to group related functionalities.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/__init__.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"Search the web and read web pages as clean text.\"",
+      "description": "Provides a descriptive summary of the web tools' capabilities, indicating they search the web and extract clean text from pages.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/__init__.py#ORDER",
+      "label": "Constant",
+      "name": "ORDER",
+      "parent": "",
+      "signature": "ORDER = 40",
+      "description": "Sets the precedence order for web tools relative to other tool categories within the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/__init__.py#TOOLS",
+      "label": "Constant",
+      "name": "TOOLS",
+      "parent": "",
+      "signature": "TOOLS = [web_search, web_read]",
+      "description": "Maintains a list containing references to the specific web tools available, namely web_search and web_read.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.tools.web.tools.web_search",
+        "ai.tools.web.tools.web_read"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

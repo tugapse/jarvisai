@@ -1,0 +1,35 @@
+@[error.voice_input_unavailable]
+A entrada de voz não está instalada. Execute `ai install` e escolha "Voice input" (instala jarvis-wake), e execute um serviço jarvis-stt.
+
+@[status.listening]
+a ouvir… diga "hey jarvis"
+
+@[status.recording]
+a gravar…
+
+@[status.no_speech]
+não ouvi nada
+
+@[status.empty]
+não apanhei isso
+
+@[status.wake_yes]
+sim?
+
+@[status.transcribing]
+a pensar no que disse…
+
+@[warn.stt_warmup_failed]
+o aquecimento do speech-to-text falhou: {info}
+
+@[status.stt_status_info]
+{DIM}[ * ] speech-to-text: {url} ({health}), idioma {language}, palavra de ativação {wake_model} ≥ {threshold}. Ctrl+C para parar.{RESET}
+
+@[status.user_utterance]
+{CYAN}si ▸{RESET} {text}
+
+@[status.voice_engine_not_loaded]
+{YELLOW}[ * ] O motor de voz não está carregado, por isso as respostas são apenas impressas (`ai install` → Módulo de Voz).{RESET}
+
+@[warn.unknown_wake_target]
+{YELLOW}[*] WAKE_TARGET desconhecido '{target}' (chat ou router); usando chat.{RESET}

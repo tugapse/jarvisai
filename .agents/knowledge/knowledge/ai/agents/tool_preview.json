@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component is responsible for generating human-readable, often colorized, previews of tool calls that require Human-In-The-Loop (HIL) approval. It handles specific preview logic for tools like 'execute_command', 'write_file', and 'patch_file' by formatting command lines, file content, or diffs. It integrates with approval scope logic to determine if an 'always' scope description should be appended to the final request summary."
+    "semantic_summary": "This module is responsible for generating human-readable, often colorized, previews of tool calls that require human-in-the-loop (HIL) approval. It handles specific preview logic for commands, file writes, and file patches by formatting inputs into digestible lines. It integrates scope checking to determine if a broader 'always' context applies to the requested action."
   },
   "graph_edges": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "source": "/ai/agents/tool_preview.py",
-      "target": "/ai/tools/mcp_admin_tools.py",
+      "target": "/ai/tools/mcp/admin.py",
       "relation": "imports"
     }
   ],
@@ -28,6 +28,6 @@
       "shutil",
       "textwrap"
     ],
-    "has_side_effects": true
+    "has_side_effects": false
   }
 }

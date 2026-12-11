@@ -1,0 +1,241 @@
+{
+ "file": "agents/chat_ui/app.py",
+ "namespace": "agents.chat_ui.app",
+ "sha": "11c609df0c73f4c24c0aa18648d8426728936408f56b5fe91051e906aaaccf39",
+ "strings": [
+  {
+   "key": "status.hint",
+   "text": "esc/ctrl+c interrupt · enter queues a message",
+   "source": "\"esc/ctrl+c interrupt · enter queues a message\""
+  },
+  {
+   "key": "status.loading_model",
+   "text": "loading {_loading_model}, wait a moment…",
+   "source": "f\"loading {self._loading_model}, wait a moment…\"",
+   "placeholders": {
+    "_loading_model": "self._loading_model"
+   }
+  },
+  {
+   "key": "status.consolidating_memory",
+   "text": "consolidating memory, wait a moment…",
+   "source": "\"consolidating memory, wait a moment…\""
+  },
+  {
+   "key": "error.unknown_command",
+   "text": "{RED}Unknown command {name}. Try /help.{RESET}",
+   "source": "f\"{R.RED}Unknown command {name}. Try /help.{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "name": "name",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "warn.agent_busy",
+   "text": "{name} is unavailable while the agent is working (esc to interrupt)",
+   "source": "f\"{name} is unavailable while the agent is working (esc to interrupt)\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "status.waiting_for_interruption",
+   "text": "waiting for the interrupted request to stop…",
+   "source": "\"waiting for the interrupted request to stop…\""
+  },
+  {
+   "key": "status.from_web_ui",
+   "text": "{GREY}  ↳ from the web UI{RESET}",
+   "source": "f\"{R.GREY}  ↳ from the web UI{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "error.orchestrator_error",
+   "text": "{RED}✗ Orchestrator error: {e}{RESET}",
+   "source": "f\"{R.RED}✗ Orchestrator error: {e}{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "e": "e",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.shared_with_web_ui",
+   "text": "{GREY}  shared with the web UI at {endpoint} (agent mode){RESET}",
+   "source": "f\"{R.GREY}  shared with the web UI at {link.endpoint} (agent mode){R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "endpoint": "link.endpoint",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.terminal_busy_message",
+   "text": "The terminal is {why}; send it again in a moment.",
+   "source": "f\"The terminal is {why}; send it again in a moment.\"",
+   "placeholders": {
+    "why": "why"
+   }
+  },
+  {
+   "key": "error.no_model_config",
+   "text": "{RED}No model config '{name}'. See: ai models list{RESET}",
+   "source": "f\"{R.RED}No model config '{name}'. See: ai models list{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "name": "name",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.loading_model_prompt",
+   "text": "loading {name}…",
+   "source": "f\"loading {name}…\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.model_load_failed",
+   "text": "{RED}Could not load {name}: {error}{RESET}",
+   "source": "f\"{R.RED}Could not load {name}: {error}{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "name": "name",
+    "error": "error",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.model_loaded",
+   "text": "{GREEN}Model: {name}{RESET} {GREY}({model}){RESET}",
+   "source": "f\"{R.GREEN}Model: {name}{R.RESET} {R.GREY}({model}){R.RESET}\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "name": "name",
+    "RESET": "R.RESET",
+    "GREY": "R.GREY",
+    "model": "model"
+   }
+  },
+  {
+   "key": "status.waiting_for_compact",
+   "text": "waiting for the interrupted request to stop; try again in a moment",
+   "source": "\"waiting for the interrupted request to stop; try again in a moment\""
+  },
+  {
+   "key": "status.compact_failed",
+   "text": "{RED}Compact failed: {error}{RESET}",
+   "source": "f\"{R.RED}Compact failed: {error}{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "error": "error",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.context_nothing_saved",
+   "text": "{GREY}context: nothing saved in this session yet{RESET}",
+   "source": "f\"{R.GREY}context: nothing saved in this session yet{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.context_compacted",
+   "text": "{GREEN}context compacted:{RESET} {report} tool result(s) summarized, {report1} history entr{report2} dropped",
+   "source": "f\"{R.GREEN}context compacted:{R.RESET} {report['summarized']} tool result(s) summarized, \"\n                       f\"{report['pruned']} history entr{'y' if report['pruned'] == 1 else 'ies'} dropped\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "report": "report['summarized']",
+    "report1": "report['pruned']",
+    "report2": "'y' if report['pruned'] == 1 else 'ies'"
+   }
+  },
+  {
+   "key": "status.context_already_lean",
+   "text": "{GREY}context: already lean{RESET}",
+   "source": "f\"{R.GREY}context: already lean{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.memory_disabled",
+   "text": "{GREY}memory: long-term memory is disabled{RESET}",
+   "source": "f\"{R.GREY}memory: long-term memory is disabled{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.memory_reflection_failed",
+   "text": "{RED}memory: reflection failed: {report}{RESET}",
+   "source": "f\"{R.RED}memory: reflection failed: {report['reflection_error']}{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "report": "report['reflection_error']",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.memory_consolidated",
+   "text": "{GREEN}memory consolidated:{RESET} {report} insight(s) stored",
+   "source": "f\"{R.GREEN}memory consolidated:{R.RESET} {report['insights']} insight(s) stored\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "report": "report['insights']"
+   }
+  },
+  {
+   "key": "status.memory_needs_consolidation",
+   "text": "{GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){RESET}",
+   "source": "f\"{R.GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.memory_cleaned_up",
+   "text": "{GREEN}memory cleaned up:{RESET} {report} group(s) of similar memories merged, {report1} out of date",
+   "source": "f\"\\n{R.GREEN}memory cleaned up:{R.RESET} {report['consolidated']} group(s) of similar memories \"\n                       f\"merged, {report.get('superseded', 0)} out of date\"",
+   "placeholders": {
+    "GREEN": "R.GREEN",
+    "RESET": "R.RESET",
+    "report": "report['consolidated']",
+    "report1": "report.get('superseded', 0)"
+   },
+   "lead": "\n"
+  },
+  {
+   "key": "status.full_access_warning",
+   "text": "{RED}  full access: tools run without asking for permission{RESET}",
+   "source": "f\"{R.RED}  full access: tools run without asking for permission{R.RESET}\"",
+   "placeholders": {
+    "RED": "R.RED",
+    "RESET": "R.RESET"
+   }
+  },
+  {
+   "key": "status.session_saved_resume",
+   "text": "{GREY}Session {session_id} saved. Resume with: ai agent --session-id {session_id}{RESET}",
+   "source": "f\"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "session_id": "self.session_id",
+    "RESET": "R.RESET"
+   }
+  }
+ ],
+ "injected": true
+}

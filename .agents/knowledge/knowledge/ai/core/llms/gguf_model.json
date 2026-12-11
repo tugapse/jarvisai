@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "gguf_model",
+    "name": "GGUFImageLLM",
     "source_path": "/ai/core/llms/gguf_model.py",
     "doc_path": "/ai/core/llms/gguf_model.json",
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the GGUFImageLLM class, serving as the core interface for running Large Language Models via llama-cpp bindings using GGUF format. It manages the entire lifecycle, including downloading models from Hugging Face, initializing the Llama object, and handling both synchronous and streaming inference flows. It supports optional multimodal input through vision projectors (mmproj) and rigorously manages GPU memory headroom to prevent runtime allocation failures."
+    "semantic_summary": "This component implements the LLM interface using llama-cpp bindings to handle GGUF models, supporting both text and vision inputs via an optional projector. It manages complex inference flows, including synchronous and streaming modes, while rigorously controlling GPU memory usage via headroom checks. It integrates thread safety using shared locks and handles external tool call interception during streaming inference."
   },
   "graph_edges": [
     {
@@ -16,12 +16,17 @@
     },
     {
       "source": "/ai/core/llms/gguf_model.py",
+      "target": "/ai/core/llms/generation_slot.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/core/llms/gguf_model.py",
       "target": "/ai/core/llms/load_errors.py",
       "relation": "depends_on"
     },
     {
       "source": "/ai/core/llms/gguf_model.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     },
     {
@@ -36,7 +41,7 @@
     },
     {
       "source": "/ai/core/llms/gguf_model.py",
-      "target": "/ai/services/gpu_advisor.json",
+      "target": "/ai/services/gpu_advisor.py",
       "relation": "imports"
     }
   ],

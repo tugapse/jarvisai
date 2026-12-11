@@ -1,0 +1,203 @@
+{
+  "source_path": "/ai/tools/memory/tools.py",
+  "symbols": [
+    {
+      "id": "ai/tools/memory/tools.py#REMEMBER_KINDS",
+      "label": "Constant",
+      "name": "REMEMBER_KINDS",
+      "parent": "",
+      "signature": "REMEMBER_KINDS = (\"decision\", \"user_preference\", \"fact\")",
+      "description": "A tuple defining the explicit kinds of memories an agent may store using the remember function.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MEMORY_DATES_NOTE",
+      "label": "Constant",
+      "name": "MEMORY_DATES_NOTE",
+      "parent": "",
+      "signature": "MEMORY_DATES_NOTE = (\"Each memory shows when it was written. When two disagree, the newer one is the current \"\n                     \"one. When the user corrects or changes a remembered fact, call remember with \"\n                     \"replaces=<its m-id>.\")",
+      "description": "A descriptive note detailing how memory conflicts are resolved (newer wins) and how to supersede old memories.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#memory_label",
+      "label": "Function",
+      "name": "memory_label",
+      "parent": "",
+      "signature": "def memory_label(hit: Dict[str, Any]) -> str:",
+      "description": "Formats a search hit dictionary into a standardized string format: 'kind · date · m-id'. It checks for the presence of type, creation date, and ID to construct the label.",
+      "params": {
+        "hit": "A dictionary representing a memory search hit."
+      },
+      "returns": "A string formatted as 'kind · date · m-id' or similar.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.memory_date",
+        "ai.modules.vector_memory.vector_memory.short_id"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#as_refs",
+      "label": "Function",
+      "name": "as_refs",
+      "parent": "",
+      "signature": "def as_refs(value: Any) -> List[str]:",
+      "description": "Converts an input value, which might be a string (comma-separated IDs) or a list, into a standardized list of string IDs suitable for the 'replaces' argument.",
+      "params": {
+        "value": "The input value, expected to be a string, tuple, or list of IDs."
+      },
+      "returns": "A list of stripped string IDs.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#remember_report",
+      "label": "Function",
+      "name": "remember_report",
+      "parent": "",
+      "signature": "def remember_report(result: Dict[str, Any], kind: str) -> Dict[str, Any]:",
+      "description": "Formats the raw result returned by VectorMemory.remember() into a standardized tool response dictionary. It handles cases where the memory was a duplicate or was superseded by a newer entry.",
+      "params": {
+        "result": "The raw dictionary result from the VectorMemory.remember() call.",
+        "kind": "The memory kind associated with the stored fact."
+      },
+      "returns": "A dictionary containing the status, ID, and any notes regarding duplication or supersedence.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.short_id"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools",
+      "label": "Class",
+      "name": "MemoryTools",
+      "parent": "",
+      "signature": "class MemoryTools(ToolCategory):",
+      "description": "Service that manages an agent's long-term memory by interfacing with a persistent ChromaDB vector store. It provides methods to query, store, and trigger memory reflection.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.__init__",
+      "label": "Constructor",
+      "name": "MemoryTools.__init__",
+      "parent": "MemoryTools",
+      "signature": "def __init__(self, vector_memory_instance: Optional[Any] = None) -> None:",
+      "description": "Initializes the MemoryTools instance by accepting an optional VectorMemory object to handle persistence and retrieval operations.",
+      "params": {
+        "vector_memory_instance": "The initialized VectorMemory object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.get_category_tools",
+      "label": "Method",
+      "name": "MemoryTools.get_category_tools",
+      "parent": "MemoryTools",
+      "signature": "def get_category_tools(self) -> List[Callable]:",
+      "description": "Retrieves all callable tools registered within this MemoryTools instance.",
+      "params": {},
+      "returns": "A list of callable functions/methods.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.get_tools",
+      "label": "Method",
+      "name": "MemoryTools.get_tools",
+      "parent": "MemoryTools",
+      "signature": "def get_tools(self) -> Dict[str, Callable]:",
+      "description": "Maps the available tool names to their corresponding instance methods, allowing the tool registry to access them.",
+      "params": {},
+      "returns": "A dictionary mapping tool names to callable methods.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.query_memory",
+      "label": "Method",
+      "name": "MemoryTools.query_memory",
+      "parent": "MemoryTools",
+      "signature": "def query_memory(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Recalls facts from long-term memory based on a query string. It first checks if VectorMemory is initialized; if not, it returns a FAILED status. It then searches the memory store, formatting results using memory_label, and returns SUCCESS with results or an empty list if nothing is found.",
+      "params": {
+        "kwargs": "A dictionary containing query parameters, including 'query' (required), 'top_k' (default 3), and 'kind' (optional)."
+      },
+      "returns": "A dictionary indicating SUCCESS or FAILED, containing results or an error message.",
+      "raises": [],
+      "side_effects": "Logs tool execution; reads state from self.vector_memory.",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.search",
+        "memory_label"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.remember",
+      "label": "Method",
+      "name": "MemoryTools.remember",
+      "parent": "MemoryTools",
+      "signature": "def remember(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Stores a durable fact into long-term memory. It validates that the fact content is present and the kind is valid. It attempts to use VectorMemory.remember if available, otherwise uses VectorMemory.add_memory, and reports the outcome using remember_report.",
+      "params": {
+        "kwargs": "A dictionary containing fact content ('fact', 'content', or 'text'), memory 'kind' (default 'fact'), and optional 'replaces' IDs."
+      },
+      "returns": "A dictionary indicating SUCCESS or FAILED, containing the memory ID or an error message.",
+      "raises": [],
+      "side_effects": "Logs tool execution; mutates shared state by adding/updating memory in VectorMemory.",
+      "calls": [
+        "as_refs",
+        "ai.modules.vector_memory.vector_memory.remember",
+        "ai.modules.vector_memory.vector_memory.add_memory",
+        "remember_report"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/memory/tools.py#MemoryTools.trigger_reflection",
+      "label": "Method",
+      "name": "MemoryTools.trigger_reflection",
+      "parent": "MemoryTools",
+      "signature": "def trigger_reflection(self, **kwargs) -> Dict[str, Any]:",
+      "description": "Triggers a reflection cycle within the memory system to archive recent learning into long-term memory. It checks for VectorMemory initialization and calls the underlying trigger_reflection method, returning a success message with the count of archived insights.",
+      "params": {
+        "kwargs": "No parameters are accepted."
+      },
+      "returns": "A dictionary indicating SUCCESS or FAILED, including a message about the archived insights.",
+      "raises": [],
+      "side_effects": "Logs tool execution; mutates shared state by triggering reflection in VectorMemory.",
+      "calls": [
+        "ai.modules.vector_memory.vector_memory.trigger_reflection"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

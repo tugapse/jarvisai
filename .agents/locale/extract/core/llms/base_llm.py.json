@@ -1,0 +1,48 @@
+{
+ "file": "core/llms/base_llm.py",
+ "namespace": "core.llms.base_llm",
+ "sha": "8bd0946861faaff34cb1dd6ecba199eda05dd8c912c27ca6da68544bf6cc7ab0",
+ "strings": [
+  {
+   "key": "status.token_usage_log",
+   "text": "Tokens: [P: {prompt_count} | T: {total_prompt_count} | Out: {printed_tokens_count}] Window: {max_context_window} ({usage:.1f}%)",
+   "source": "f\"Tokens: [P: {self.prompt_count} | T: {self.total_prompt_count} | Out: {self.printed_tokens_count}] \"\n            f\"Window: {self.max_context_window-self.max_output_tokens} ({usage:.1f}%)\"",
+   "placeholders": {
+    "prompt_count": "self.prompt_count",
+    "total_prompt_count": "self.total_prompt_count",
+    "printed_tokens_count": "self.printed_tokens_count",
+    "max_context_window": "self.max_context_window-self.max_output_tokens",
+    "usage": "usage"
+   }
+  },
+  {
+   "key": "status.cuda_available",
+   "text": "PyTorch CUDA available. Set inference device to GPU.",
+   "source": "\"PyTorch CUDA available. Set inference device to GPU.\""
+  },
+  {
+   "key": "status.cuda_unavailable",
+   "text": "PyTorch CUDA not available. Using CPU.",
+   "source": "\"PyTorch CUDA not available. Using CPU.\""
+  },
+  {
+   "key": "status.pytorch_not_found",
+   "text": "PyTorch not found. Using CPU.",
+   "source": "\"PyTorch not found. Using CPU.\""
+  },
+  {
+   "key": "error.tokenizer_not_defined",
+   "text": "Tokenizer we not defined",
+   "source": "\"Tokenizer we not defined\""
+  },
+  {
+   "key": "status.unload_message",
+   "text": "{__name__}: nothing to unload.",
+   "source": "f\"{type(self).__name__}: nothing to unload.\"",
+   "placeholders": {
+    "__name__": "type(self).__name__"
+   }
+  }
+ ],
+ "injected": true
+}

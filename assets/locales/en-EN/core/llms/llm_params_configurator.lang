@@ -1,0 +1,8 @@
+@[error.unsupported_model_type]
+Unsupported model type: '{model_type}'. Supported types are: {model_param_compatibility}
+
+@[warn.param_not_supported]
+Warning: Parameter '{user_param_name}' is not typically supported by '{model_type}' models and will be ignored.
+
+@[warn.unknown_parameter]
+Warning: Unknown parameter '{user_param_name}' and will be ignored.

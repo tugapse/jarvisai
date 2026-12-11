@@ -1,0 +1,50 @@
+@[error.unreadable_device_file]
+Auth: unreadable device file {path}: {e}. No device is paired.
+
+@[warn.invalid_network]
+Auth: ignoring invalid network '{cidr}' in SERVER_TRUSTED_NETWORKS.
+
+@[error.unknown_address]
+Request from an unknown address.
+
+@[error.untrusted_network]
+This network may not use protected routes (SERVER_TRUSTED_NETWORKS).
+
+@[error.rate_limited]
+Too many failed attempts. Wait a minute.
+
+@[status.pairing_request_code]
+PAIRING REQUEST from '{name}' ({ip}). Code: {code} {code1} (valid {PAIRING_TTL} min)
+
+@[error.unknown_pairing]
+Unknown pairing. Start again.
+
+@[error.pairing_expired]
+Pairing expired. Start again.
+
+@[error.wrong_code]
+Wrong code.
+
+@[label.local_cli]
+local CLI
+
+@[label.this_machine]
+this machine
+
+@[error.not_paired]
+Not paired. Pair this device first.
+
+@[error.unknown_or_revoked_device]
+Unknown or revoked device. Pair again.
+
+@[error.pairing_expired_device]
+Device pairing expired. Pair again.
+
+@[error.missing_client_header]
+Missing X-Jarvis-Client header.
+
+@[error.device_not_found]
+Device '{device_id}' not found.
+
+@[error.audit_write_failed]
+Auth: audit write failed: {e}

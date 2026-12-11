@@ -1,0 +1,246 @@
+{
+  "source_path": "/ai/modules/server/routers/model_configs.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/model-configs\", dependencies=[Depends(require_device)])",
+      "description": "An APIRouter instance configured to handle model configuration endpoints under the /api/v1/model-configs prefix, requiring device authentication.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#RELAY_TIMEOUT",
+      "label": "Constant",
+      "name": "RELAY_TIMEOUT",
+      "parent": "",
+      "signature": "RELAY_TIMEOUT = 30.0",
+      "description": "Defines the timeout duration in seconds used when relaying model configuration requests to the Brain Server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#ModelConfigContent",
+      "label": "Class",
+      "name": "ModelConfigContent",
+      "parent": "",
+      "signature": "class ModelConfigContent(BaseModel):",
+      "description": "Data model representing the content of a model configuration, containing a generic content field.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#ModelConfigCreate",
+      "label": "Class",
+      "name": "ModelConfigCreate",
+      "parent": "",
+      "signature": "class ModelConfigCreate(BaseModel):",
+      "description": "Data model used for creating a new model configuration, requiring a unique key and its content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#_relay_url",
+      "label": "Function",
+      "name": "_relay_url",
+      "parent": "",
+      "signature": "def _relay_url(request: Request) -> Optional[str]:",
+      "description": "Retrieves the relay URL from the application state's brain_hub object, returning None if the hub or the URL is not present.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the relay URL string, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#_forget_model_list",
+      "label": "Function",
+      "name": "_forget_model_list",
+      "parent": "",
+      "signature": "def _forget_model_list(request: Request) -> None:",
+      "description": "Clears the relay cache stored within the brain_hub state, forcing subsequent model listings to reload from the Brain Server.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the _relay_cache attribute on the brain_hub state",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#_relay",
+      "label": "Function",
+      "name": "_relay",
+      "parent": "",
+      "signature": "def _relay(relay_url: str, method: str, path: str, prefix: str = \"/api/v1/model-configs\", **kwargs) -> Any:",
+      "description": "Executes an HTTP request against the Brain Server using the provided relay URL and the machine's pairing token. It handles token retrieval, request execution, and error translation.",
+      "params": {
+        "relay_url": "The URL of the Brain Server endpoint",
+        "method": "The HTTP method (e.g., GET, PUT)",
+        "path": "The specific path on the Brain Server",
+        "prefix": "The base API prefix for the Brain Server",
+        "**kwargs": "Additional keyword arguments for the HTTP request"
+      },
+      "returns": "the JSON body response from the Brain Server",
+      "raises": [
+        "HTTPException 502 when the Brain Server does not answer",
+        "HTTPException 409 when the machine is not paired with the Brain Server"
+      ],
+      "side_effects": "makes an HTTP request to the Brain Server",
+      "calls": [
+        "ai.services.remote_server.TokenStore.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#_run",
+      "label": "Function",
+      "name": "_run",
+      "parent": "",
+      "signature": "async def _run(request: Request, method: str, path: str, local, *args, json_body: Any = None):",
+      "description": "Routes the request execution either locally or remotely. If a relay URL is present, it calls _relay; otherwise, it executes the local service function in a separate thread. It also clears the model list cache if the method is not GET.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "method": "The HTTP method of the request",
+        "path": "The path component of the request",
+        "local": "The local service function to execute",
+        "args": "Positional arguments for the local service function",
+        "json_body": "The JSON body payload for the request"
+      },
+      "returns": "the result returned by the executed service function or relay",
+      "raises": [
+        "HTTPException when a ModelConfigError is raised by the local service"
+      ],
+      "side_effects": "mutates the brain_hub state by calling _forget_model_list if method is not GET",
+      "calls": [
+        "_relay_url",
+        "_relay",
+        "asyncio.to_thread",
+        "_forget_model_list"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#_audit",
+      "label": "Function",
+      "name": "_audit",
+      "parent": "",
+      "signature": "def _audit(request: Request, event: str, **data) -> None:",
+      "description": "Records an audit event for the request, provided authentication information is available in the request state. It passes device ID and additional event data to the authentication service.",
+      "params": {
+        "request": "The incoming FastAPI Request object",
+        "event": "The name of the event being audited",
+        "data": "Arbitrary keyword arguments containing audit details"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls the audit method on the authentication object stored in request.app.state",
+      "calls": [
+        "auth.audit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#read_model_config",
+      "label": "Method",
+      "name": "read_model_config",
+      "parent": "",
+      "signature": "async def read_model_config(key: str, request: Request):",
+      "description": "Handles GET requests to read a specific model configuration identified by its key. It delegates the reading operation to the local service function.",
+      "params": {
+        "key": "The unique key of the model configuration to read",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the result of the configuration read operation",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#save_model_config",
+      "label": "Method",
+      "name": "save_model_config",
+      "parent": "",
+      "signature": "async def save_model_config(key: str, payload: ModelConfigContent, request: Request):",
+      "description": "Handles PUT requests to validate and save an existing model configuration to the user folder. It triggers an audit log upon successful saving.",
+      "params": {
+        "key": "The unique key of the model configuration to update",
+        "payload": "The ModelConfigContent containing the new configuration data",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the result of the configuration save operation",
+      "raises": [],
+      "side_effects": "mutates the user models folder state, triggers an audit log",
+      "calls": [
+        "_run",
+        "_audit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#create_model_config",
+      "label": "Method",
+      "name": "create_model_config",
+      "parent": "",
+      "signature": "async def create_model_config(payload: ModelConfigCreate, request: Request):",
+      "description": "Handles POST requests to validate and create a new model configuration in the user folder. It triggers an audit log if the key does not already exist.",
+      "params": {
+        "payload": "The ModelConfigCreate containing the key and content for the new configuration",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the result of the configuration creation operation (status 201)",
+      "raises": [],
+      "side_effects": "mutates the user models folder state, triggers an audit log",
+      "calls": [
+        "_run",
+        "_audit"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/model_configs.py#delete_model_config",
+      "label": "Method",
+      "name": "delete_model_config",
+      "parent": "",
+      "signature": "async def delete_model_config(key: str, request: Request):",
+      "description": "Handles DELETE requests to remove the user's copy of a model configuration. It triggers an audit log for the deletion.",
+      "params": {
+        "key": "The unique key of the model configuration to delete",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the result of the configuration deletion operation",
+      "raises": [],
+      "side_effects": "mutates the user models folder state, triggers an audit log",
+      "calls": [
+        "_run",
+        "_audit"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+@[error.llm_not_initialized]
+LLM not initialized for {context}.
+
+@[error.llm_not_initialized_generic]
+LLM not initialized.
+
+@[error.streaming_error]
+Streaming Error: {e}
+
+@[error.agent_run_in_progress]
+Agent run in progress.
+
+@[error.model_cannot_read_images]
+Model '{current_model_id}' cannot read images.
+
+@[error.invalid_image]
+Invalid image: {e}
+
+@[error.orchestrator_not_initialized]
+BrainHub not initialized for chat completion.
+
+@[error.orchestrator_not_initialized_generic]
+Orchestrator not initialized.
+
+@[error.session_not_paired]
+This session belongs to another device. Pair this device to use it.
+
+@[error.inference_error]
+Inference Error during non-streaming chat completion: {e}

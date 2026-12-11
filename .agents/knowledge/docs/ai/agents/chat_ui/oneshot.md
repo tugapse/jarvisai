@@ -1,55 +1,51 @@
 # OneShotIO (`src/ai/agents/chat_ui/oneshot.py`)
 
-This file provides the `OneShotIO` interface for running a single agent request to completion, mimicking the chat UI output style while handling non-interactive execution paths.
+This file implements the `OneShotIO` interface for running a single, non-interactive agent request that displays output using the chat UI renderer.
 
 ## Look here to
-- How to modify the behavior when the agent hands control back to USER in a non-TTY environment.
-- Where to change the logic for automatically replying when no terminal is present.
-- How to strip ANSI color codes when outputting to a non-TTY stream.
-- How to execute a single agent run with full tool access enabled.
-- Where to find the logic for rendering the initial prompt preview.
+- How to run a single agent request with chat-style output (`run_one_shot`).
+- How to configure automatic replies when running without a terminal (`oneshot_auto_reply`).
+- Where to modify the behavior when the agent hands control back to the user (`request_user_input`).
+- How to force tools to run without asking for permission (`full_access` flag in `run_one_shot`).
 
 ## Not here
-- The core agent orchestration logic: found in [ai/agents/agent.md](/ai/agents/agent.md).
-- The definition of agent event types: found in [ai/agents/agent_io.md](/ai/agents/agent_io.md).
-- The rendering functions for messages and summaries: found in [ai/agents/chat_ui/renderer.md](/ai/agents/chat_ui/renderer.md).
+- The core agent logic or orchestration flow: handled by `ai/agents/agent.md`.
+- The definition of agent events: found in `ai/agents/agent_io.md`.
+- The rendering logic for messages: handled by `ai/agents/chat_ui/renderer.md`.
 
 ## How it works
-### Running a single agent request
-1. `run_one_shot` initializes `OneShotIO` (or uses a provided instance).
-2. `build_orchestrator` creates the orchestrator, injecting the `io` instance and setting `full_access` based on the argument.
-3. `orchestrator.llm_connector.on_token` is set to `io.on_token`.
-4. `io.auto_reply` is set from the pipeline configuration if available.
-5. `io.write` renders the user message preview.
-6. `io.state.start_turn()` begins the session.
-7. `orchestrator.run_loop` executes the agent until completion or user hand-off.
-8. Upon completion, `io.write` renders the turn summary based on the result's `reason`.
-9. A resume hint is written, which may include a `--pipeline` flag derived from the input pipeline.
+### Running a One-Shot Session
+1. `run_one_shot` is called, initializing `OneShotIO` (or using a provided instance).
+2. `build_orchestrator` creates the orchestrator, injecting the `io` instance and setting `orchestrator.full_access` based on the input.
+3. `io.auto_reply` is set from the pipeline configuration if available.
+4. The user prompt is rendered via `io.write(R.render_user_message(_prompt_preview(prompt)))`.
+5. `orchestrator.run_loop` executes the agent until completion or user hand-off.
+6. Upon completion, `io.write(R.render_turn_summary(...))` displays the final state.
+7. A resume hint is written to `io.write`, indicating how to continue the session.
 
-### Handling user input in non-interactive mode
+### Handling User Input (Interactive Mode)
+1. `request_user_input` is called when the agent yields control.
+2. If `self.interactive` is true, the method enters a loop, calling `self.read("  › ")` until input is received or an interrupt occurs.
+3. If `self.interactive` is false (non-TTY), it checks if `self._auto_replied` is true and `self._tools_since_reply` is 0; if so, it returns `self.auto_reply` or `""`.
+
+### Handling User Input (Non-Interactive Mode)
 1. If `self.interactive` is false, `request_user_input` checks if `self._auto_replied` is true and `self._tools_since_reply` is 0.
-2. If both are true, the function returns `self.auto_reply` (or "" if none is set), simulating an automatic reply.
-3. If not auto-replying, the run ends immediately if no terminal is available.
-
-### Handling user input in interactive mode
-1. If `self.interactive` is true, `request_user_input` prompts the user via `self.read("  › ")`.
-2. It wraps the input reading in a `try...except` block to catch `EOFError` or `KeyboardInterrupt`, returning "" on interruption.
-3. The `SIGINT` handler is temporarily set to the default handler to ensure Ctrl+C only ends the run, not the entire process.
+2. If the condition is met, it writes the `self.auto_reply` message and returns it, otherwise it returns `""`.
 
 ## Changing it
-### Modifying the auto-reply condition for non-interactive runs
-1. Change the condition inside `OneShotIO.request_user_input` where `self._auto_replied and self._tools_since_reply == 0` is checked.
-2. If changing this logic, ensure any downstream logic relying on the return value (e.g., in `run_one_shot`) is updated.
+### Modifying the Auto-Reply Logic
+1. Change the logic within `request_user_input` in `OneShotIO` to alter when `self._auto_replied` is set to true or when the return value is determined for non-interactive runs.
+2. Ensure that if the logic changes, the condition for `self._tools_since_reply == 0` is correctly evaluated against the agent's state.
 
-### Changing the resume hint format
-1. Modify the `_pipeline_option` helper function to alter how the pipeline name is extracted or formatted.
-2. If changing the logic, verify that `run_one_shot` correctly calls this helper when constructing the final resume string.
+### Changing the Resume Hint Format
+1. Modify the `_pipeline_option` helper function to change how the pipeline name is extracted or formatted for the resume hint.
+2. Update the call site in `run_one_shot` if the logic for determining the resume hint needs to change based on `reason`.
 
 ## Contracts & pitfalls
-- `OneShotIO.request_user_input` returns "" if the user interrupts (Ctrl+C/EOF) in interactive mode.
-- In non-interactive mode, if the agent reaches a USER hand-off and `oneshot_auto_reply` is not set, the run ends immediately unless a tool was run since the last reply.
-- `_erase_rows` relies on `self.color` being true and the terminal size being large enough; it silently fails otherwise.
-- `run_one_shot` assumes that if `reason` is "awaiting\_user", the session should continue with a message prompt.
+- `OneShotIO` relies on `sys.stdin.isatty()` to determine `self.interactive`; if this check is unreliable, the behavior of `request_user_input` will be incorrect.
+- When running non-interactively, the agent will only auto-reply if it has run a tool since the last automatic reply (`self._tools_since_reply > 0`).
+- `request_user_input` in interactive mode relies on `signal.SIGINT` being handled by the application's main loop to terminate the run gracefully.
+- `_erase_rows` only functions correctly if `self.color` is true and the terminal size is sufficient; otherwise, screen manipulation fails silently.
 
 ## Configuration
 No configuration.

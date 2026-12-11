@@ -1,53 +1,51 @@
-# Frontend Service (`ai/modules/server/services/frontend.py`)
+# Frontend Service (`src/ai/modules/server/services/frontend.py`)
 
-This file determines which version of the web frontend to serve—prioritizing local directory settings, cached versions, or bundled archives—and manages the caching lifecycle.
+This file determines which version of the web frontend to serve, prioritizing local directories, cached versions, bundled archives, and finally falling back to the API only.
 
 ## Look here to
-- How to force the server to use a specific local directory for the frontend?
-- What is the priority order when selecting the frontend source (directory, cache, bundled, legacy)?
-- How do I ensure old frontend versions are cleaned up using `prune`?
-- Where is the logic to safely extract a frontend archive (`frontend.tar.gz`)?
-- How can I check if a pinned version is valid before serving it?
+- How to change the priority order of frontend sources (e.g., making `SERVER_FRONTEND_DIR` take precedence over the bundled archive).
+- Where to modify the maximum number of cached frontend versions to keep (`KEEP_VERSIONS`).
+- How to extract a new frontend version from a `frontend.tar.gz` file into the cache.
+- How to check if a specific pinned frontend version is valid before serving it.
 
 ## Not here
-- The definition of `ProgramSetting` keys: see [ai/config.md](/ai/config.md).
-- The implementation of system directory resolution: see [ai/services/directory_manager.md](/ai/services/directory_manager.md).
-- Logging output details: see [ai/functions.md](/ai/functions.md).
+- The definition of the system directory used for caching: handled by [ai/services/directory_manager.md](/ai/services/directory_manager.md).
+- The specific structure or content of the frontend build: this file only reads the presence of `index.html`.
+- The logic for how `ProgramSetting` values are loaded: handled by [ai/config.md](/ai/config.md).
 
 ## How it works
 ### Resolving Frontend Source
-1. Check `SERVER_FRONTEND_DIR` setting: If set and contains `index.html`, return that path and source "dir".
-2. Attempt to extract the bundled archive (`BUNDLED_TAR`): If successful, extract it to the cache root, and proceed to check pinned versions.
-3. Check `SERVER_FRONTEND_VERSION` setting: If set and not "bundled", check the cache for that version. If valid and API level permits, prune old versions and return the path and source "pinned".
-4. If bundled extraction succeeded, prune any existing versions matching the bundled version, and return the bundled path and source "bundled".
-5. Check legacy directory (`LEGACY_DIR`): If it contains `index.html`, return that path and source "legacy".
-6. Fallback: If no source is found, return `None` and source "none".
+1. Check `SERVER_FRONTEND_DIR` (from `ProgramSetting`): If it exists and contains `index.html`, return this path and source "dir".
+2. Attempt to extract the bundled archive (`BUNDLED_TAR`): If successful, this path and source "bundled" are available.
+3. Check `SERVER_FRONTEND_VERSION` (from `ProgramSetting`): If pinned and not "bundled", check if the version exists in the cache and if its `api_level` is compatible with `API_LEVEL`. If valid, prune older versions and return the pinned path and source "pinned".
+4. If the bundled path was successfully extracted, prune older versions and return the bundled path and source "bundled".
+5. Check the legacy directory (`LEGACY_DIR`): If it contains `index.html`, return this path and source "legacy".
+6. If no source is found, return `None` and source "none", indicating the API runs without a frontend.
 
-### Extracting a Version
-1. Call `archive_version` on the input tar path to read `version.json`.
-2. Check if the target version is valid (no slashes, not reserved).
-3. Check if the target folder already exists and has `index.html`; if so, reuse it.
-4. Create a temporary directory (`tmp`).
-5. Extract the archive contents into `tmp`, ensuring members are safe using `_safe_members`.
-6. If extraction is successful and `index.html` exists in `tmp`, atomically replace the old target directory with `tmp` using `os.replace`.
-7. Return the target path and version info.
+### Extracting a Bundled Archive
+1. Call `archive_version` on the `tar_path` to read the `version.json` and validate the version string.
+2. Check if the target version directory already exists and contains `index.html`; if so, reuse it.
+3. If not present, create a temporary directory (`tmp`).
+4. Extract the archive contents into `tmp`, ensuring paths are safe using `_safe_members`.
+5. Validate that `tmp` contains `index.html`.
+6. Atomically replace the target directory (`target`) with the temporary directory (`tmp`) using `os.replace`.
+7. Log the successful extraction.
 
 ## Changing it
-### Changing Frontend Source Priority
-1. Modify the logic within `resolve` to change the order of checks (e.g., move the check for `SERVER_FRONTEND_DIR` after the bundled extraction).
-2. If changing the order affects caching, update the logic in `prune` to ensure the new priority is respected during cleanup.
+### Changing the Frontend Source Priority
+1. Modify the logic within `resolve` to change the order in which checks (e.g., checking `SERVER_FRONTEND_DIR` vs. checking `BUNDLED_TAR`) are executed.
+2. If changing the order affects how `prune` is called, ensure the necessary `protect` tuples are updated in `resolve`.
 
-### Modifying Archive Extraction Safety
-1. Adjust the validation logic inside `_safe_members` if new types of path traversal or file structures need to be permitted or disallowed.
-2. If changing the extraction mechanism, ensure the fallback logic in `extract` correctly handles the `try...except` block to prevent data loss.
+### Adjusting Cache Management
+1. Change the `KEEP_VERSIONS` constant to alter the maximum number of versions retained.
+2. Modify the `protect` tuple passed to `prune` in `resolve` if specific versions must be exempt from cleanup.
 
 ## Contracts & pitfalls
-- The `resolve` function relies on `ProgramSetting.SERVER_FRONTEND_DIR` being a valid path that can be expanded via `os.path.expanduser`.
-- The bundled extraction relies on `frontend.tar.gz` being present at `PACKAGE_DIR / "frontend.tar.gz"`.
-- Pinned versions must have a valid `version.json` containing a dictionary with a "version" key, or they will be treated as invalid.
-- The `prune` function relies on `cached_versions` correctly identifying directories that contain `index.html` to be considered valid cache entries.
-- The `extract` function uses `os.replace` for atomic replacement; failure during this step will leave the temporary directory for cleanup.
+- The `resolve` function relies on `ProgramSetting` values being correctly loaded from [ai/config.md](/ai/config.md).
+- The extraction process in `extract` assumes `version.json` exists at the root of the archive and contains a valid `version` field.
+- The `api_level` check in `resolve` is a hard gate: if the pinned version's `api_level` exceeds `API_LEVEL` (10), it is rejected in favor of the bundled version.
+- The `_safe_members` function strictly forbids paths starting with `/` or containing `..` to prevent directory traversal attacks during extraction.
 
 ## Configuration
-SERVER_FRONTEND_DIR: Controls the path to a local directory build to serve as frontend. Default: None.
-SERVER_FRONTEND_VERSION: Specifies a pinned version ID to serve from the cache. Default: None.
+SERVER_FRONTEND_DIR: Controls the local directory path to serve as the frontend (development mode). Default: None.
+SERVER_FRONTEND_VERSION: Specifies a specific version ID to load from the cache. Default: None.

@@ -7,7 +7,7 @@
       "name": "UIOrchestrator",
       "parent": "",
       "signature": "class UIOrchestrator:",
-      "description": "Service that manages the visual and feedback components of the assistant. It coordinates user-facing elements like progress bars and console streaming.",
+      "description": "Manages the visual and feedback components of the assistant. It coordinates all user-facing elements, including displaying the AI's thought process, controlling text streaming, and managing formatting.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "UIOrchestrator.__init__",
       "parent": "UIOrchestrator",
       "signature": "def __init__(self, config: ProgramConfig):",
-      "description": "Initializes the orchestrator by storing the provided application configuration and setting up references to optional UI components.",
+      "description": "Initializes the UIOrchestrator by storing the provided application configuration object and setting up internal placeholders for core UI components.",
       "params": {
         "config": "The ProgramConfig object containing global application settings."
       },
@@ -37,13 +37,13 @@
       "name": "UIOrchestrator.initialize",
       "parent": "UIOrchestrator",
       "signature": "def initialize(self, log_filepath: str):",
-      "description": "Sets up the entire UI stack by instantiating and configuring the ThinkingLogManager, OutputPrinter, and HandlerManager using settings from the configuration.",
+      "description": "Sets up the entire UI stack by instantiating and configuring the ThinkingLogManager, OutputPrinter, and HandlerManager using settings from the ProgramConfig. It logs the initialization process.",
       "params": {
         "log_filepath": "The file path where the thinking process logs should be saved."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Initializes ThinkingLogManager, OutputPrinter, and HandlerManager, potentially writing to the log file.",
+      "side_effects": "initializes self.log_manager, self.printer, and self.handler",
       "calls": [
         "ThinkingLogManager.__init__",
         "OutputPrinter.__init__",
@@ -58,11 +58,11 @@
       "name": "UIOrchestrator.reset_turn",
       "parent": "UIOrchestrator",
       "signature": "def reset_turn(self):",
-      "description": "Clears formatting buffers to ensure a clean state before a new user interaction begins. It calls the formatter to clear tokens and flushes the printer buffers if the printer is initialized.",
+      "description": "Clears formatting buffers at the start or end of a chat turn. It calls the formatter to clear tokens and, if the printer is initialized, flushes any buffered output.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the state of self.formatter and potentially self.printer.",
+      "side_effects": "mutates self.formatter state, potentially writes to console via self.printer",
       "calls": [
         "ConsoleTokenFormatter.clear_process_token",
         "OutputPrinter.flush_buffers"
@@ -74,8 +74,8 @@
       "label": "Method",
       "name": "UIOrchestrator.get_components",
       "parent": "UIOrchestrator",
-      "signature": "def get_components(self) -> dict:",
-      "description": "Returns a dictionary containing the necessary initialized components (printer, handler, and formatter) required by the StreamOrchestrator.",
+      "signature": "def get_components(self):",
+      "description": "Returns a dictionary containing the initialized instances of the printer, handler, and formatter components, which are required by the StreamOrchestrator.",
       "params": {},
       "returns": "A dictionary containing the initialized printer, handler, and formatter instances.",
       "raises": [],

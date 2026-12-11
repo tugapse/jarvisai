@@ -7,7 +7,7 @@
       "name": "TASK",
       "parent": "",
       "signature": "TASK = \"JARVIS\"",
-      "description": "Defines the constant string used as the name for the Windows Task Scheduler task, which is \"JARVIS\".",
+      "description": "A hardcoded string representing the name of the Windows Task Scheduler task that manages the AI server process.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -20,8 +20,8 @@
       "label": "Constant",
       "name": "_STATUS_SCRIPT",
       "parent": "",
-      "signature": "_STATUS_SCRIPT = (\"$ErrorActionPreference='Stop';\"...)",
-      "description": "A string containing a PowerShell script template used to query the status of the JARVIS scheduled task. It accepts the task name as a format argument.",
+      "signature": "_STATUS_SCRIPT = ( ... ) % TASK",
+      "description": "A formatted string containing a PowerShell script used to query the state of the JARVIS scheduled task.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,13 +35,13 @@
       "name": "current_user",
       "parent": "",
       "signature": "def current_user(environ: Optional[Dict[str, str]] = None) -> str:",
-      "description": "Determines the current user's identity on the system. It first checks the provided environment dictionary, falling back to the system's USERNAME and USERDOMAIN environment variables if available, or deriving it from the home directory.",
+      "description": "Determines the current user's full identity (domain\\user or just user) by checking environment variables or falling back to the current user's home directory.",
       "params": {
         "environ": "Optional dictionary containing environment variables"
       },
-      "returns": "A string representing the user's domain\\username or just the username.",
+      "returns": "The fully qualified username string.",
       "raises": [],
-      "side_effects": "Reads environment variables from the operating system.",
+      "side_effects": "reads environment variables and system paths.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -51,7 +51,7 @@
       "name": "WindowsTaskBackend",
       "parent": "ServiceBackend",
       "signature": "class WindowsTaskBackend(ServiceBackend):",
-      "description": "Service backend implementation that manages the AI server process using the Windows Task Scheduler. It handles task creation, querying, and lifecycle management for the 'JARVIS' task.",
+      "description": "Service backend implementation that manages the AI server process using the Windows Task Scheduler, specifically targeting the 'JARVIS' task.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -65,18 +65,17 @@
       "name": "WindowsTaskBackend.__init__",
       "parent": "WindowsTaskBackend",
       "signature": "def __init__(self, runner=None, root: Optional[str] = None, user: Optional[str] = None):",
-      "description": "Initializes the backend by setting up necessary paths and determining the user context. It initializes the parent ServiceBackend and calculates the root directory using the provided runner.",
+      "description": "Initializes the backend by setting up the service runner reference, calculating the AI root directory, and determining the user context for the task.",
       "params": {
-        "runner": "The runner instance for the service",
-        "root": "Optional root path for the service",
+        "runner": "The service runner instance",
+        "root": "Optional root path for the AI service",
         "user": "Optional username to use for the task"
       },
       "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "service_runner.ai_root",
-        "current_user"
+        "service_runner.ai_root"
       ],
       "docstring_drift": ""
     },
@@ -86,7 +85,7 @@
       "name": "WindowsTaskBackend.log_path",
       "parent": "WindowsTaskBackend",
       "signature": "def log_path(self) -> str:",
-      "description": "Returns the full file path where the service log file is expected to be located, constructed using the service's root directory and the predefined log name.",
+      "description": "Returns the full file system path where the JARVIS service log is stored.",
       "params": {},
       "returns": "The absolute path to the service log file.",
       "raises": [],
@@ -102,16 +101,14 @@
       "name": "WindowsTaskBackend.schtasks",
       "parent": "WindowsTaskBackend",
       "signature": "def schtasks(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:",
-      "description": "Executes the Windows 'schtasks' command with the provided arguments. It wraps the subprocess call to return a CompletedProcess object, respecting the 'check' flag for error handling.",
+      "description": "Executes the 'schtasks' command-line utility with the provided arguments, returning the process result.",
       "params": {
-        "args": "Arguments passed to schtasks (e.g., /Query, /TN, TASK)",
-        "check": "If True, raises ServiceError if the command returns a non-zero exit code."
+        "args": "Arguments passed to schtasks",
+        "check": "If True, raises an error if the command fails"
       },
-      "returns": "A subprocess.CompletedProcess object from the schtasks execution.",
-      "raises": [
-        "ServiceError when check is True and schtasks fails"
-      ],
-      "side_effects": "Executes external system command 'schtasks'.",
+      "returns": "A subprocess.CompletedProcess object.",
+      "raises": [],
+      "side_effects": "executes external system commands.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -121,13 +118,13 @@
       "name": "WindowsTaskBackend.available",
       "parent": "WindowsTaskBackend",
       "signature": "def available(self) -> Optional[str]:",
-      "description": "Checks if the Windows Task Scheduler task exists by querying it via 'schtasks'. If the query fails with a ServiceError, it returns a specific message indicating that 'schtasks' itself was not found.",
+      "description": "Checks if the JARVIS task exists on the system by querying the Task Scheduler. Returns an error message if the 'schtasks' utility is not found.",
       "params": {},
-      "returns": "A string indicating 'schtasks was not found.' if the command is missing, or None if the task exists.",
+      "returns": "A string indicating 'schtasks was not found.', or None if the task exists.",
       "raises": [],
-      "side_effects": "Executes the 'schtasks /Query /?' command.",
+      "side_effects": "executes the 'schtasks /Query /?' command.",
       "calls": [
-        "WindowsTaskBackend.schtasks"
+        "self.schtasks"
       ],
       "docstring_drift": ""
     },
@@ -137,17 +134,15 @@
       "name": "WindowsTaskBackend.render",
       "parent": "WindowsTaskBackend",
       "signature": "def render(self, launch: Launch, boot: bool = False) -> str:",
-      "description": "Constructs the complete XML definition required by the Windows Task Scheduler. It dynamically generates either a <BootTrigger> or a <LogonTrigger> based on the 'boot' flag, ensuring proper user and argument escaping.",
+      "description": "Constructs the complete XML definition string required by the Task Scheduler for the JARVIS task. It dynamically sets the trigger type (Logon or Boot) and logon type based on the 'boot' flag, and escapes necessary user, executable, and argument strings.",
       "params": {
-        "launch": "An object defining the executable and arguments to run.",
-        "boot": "Boolean flag; True generates a boot trigger, False generates a logon trigger."
+        "launch": "The Launch object defining the executable and arguments",
+        "boot": "Boolean flag indicating if the task should use a boot trigger"
       },
-      "returns": "A string containing the XML definition for the task.",
+      "returns": "A string containing the XML definition of the task.",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "subprocess.list2cmdline"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -156,18 +151,18 @@
       "name": "WindowsTaskBackend.install",
       "parent": "WindowsTaskBackend",
       "signature": "def install(self, launch: Launch, boot: bool = False) -> str:",
-      "description": "Installs the task by first rendering the XML definition, writing it to a temporary file, and then executing 'schtasks /Create'. If 'boot' is True and creation fails, it raises a ServiceError indicating the need for administrator elevation. The temporary file is always cleaned up.",
+      "description": "Installs the JARVIS task by first rendering the XML definition, writing it to a temporary file, and then executing 'schtasks /Create'. If 'boot' is True and creation fails, it raises a ServiceError indicating the need for elevation. The temporary file is always cleaned up.",
       "params": {
-        "launch": "An object defining the executable and arguments to run.",
-        "boot": "Boolean flag; True for boot trigger, False for standard logon trigger."
+        "launch": "The Launch object defining the executable and arguments",
+        "boot": "Boolean flag indicating if the task should use a boot trigger"
       },
-      "returns": "A string confirming the successful installation of the task.",
+      "returns": "A string confirming the task installation.",
       "raises": [
-        "ServiceError when boot is True and task creation fails without elevation"
+        "ServiceError when boot=True and creation fails due to lack of elevation"
       ],
-      "side_effects": "Creates and writes to a temporary file, and executes the 'schtasks /Create' command.",
+      "side_effects": "creates and deletes a temporary XML file; executes 'schtasks /Create'.",
       "calls": [
-        "WindowsTaskBackend.render",
+        "self.render",
         "self.schtasks"
       ],
       "docstring_drift": ""
@@ -178,11 +173,11 @@
       "name": "WindowsTaskBackend.uninstall",
       "parent": "WindowsTaskBackend",
       "signature": "def uninstall(self) -> None:",
-      "description": "Removes the scheduled task by first ending it if it is running, and then deleting the task definition entirely using 'schtasks'.",
+      "description": "Removes the JARVIS task from the Windows Task Scheduler by first ending the task and then deleting it.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes 'schtasks /End' and 'schtasks /Delete' commands.",
+      "side_effects": "executes 'schtasks /End' and 'schtasks /Delete'.",
       "calls": [
         "self.schtasks"
       ],
@@ -194,11 +189,11 @@
       "name": "WindowsTaskBackend.start",
       "parent": "WindowsTaskBackend",
       "signature": "def start(self) -> None:",
-      "description": "Programmatically starts the scheduled task by executing the 'schtasks /Run' command for the defined task name.",
+      "description": "Programmatically starts the JARVIS task using the Task Scheduler.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes the 'schtasks /Run' command.",
+      "side_effects": "executes 'schtasks /Run'.",
       "calls": [
         "self.schtasks"
       ],
@@ -210,11 +205,11 @@
       "name": "WindowsTaskBackend.stop",
       "parent": "WindowsTaskBackend",
       "signature": "def stop(self) -> None:",
-      "description": "Stops the running scheduled task by issuing the 'schtasks /End' command. This command is followed by a 2-second sleep to allow the supervisor process to release any held ports.",
+      "description": "Stops the running JARVIS task by signaling it to end.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes 'schtasks /End' and pauses execution for 2 seconds.",
+      "side_effects": "executes 'schtasks /End'.",
       "calls": [
         "self.schtasks"
       ],
@@ -226,11 +221,11 @@
       "name": "WindowsTaskBackend.restart",
       "parent": "WindowsTaskBackend",
       "signature": "def restart(self) -> None:",
-      "description": "Restarts the scheduled task by first ending it, pausing for 2 seconds to ensure port release, and then calling the start method.",
+      "description": "Stops the JARVIS task, waits for a fixed 2-second delay to allow the port to free up, and then restarts the task.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes 'schtasks /End', pauses execution, and executes 'schtasks /Run'.",
+      "side_effects": "executes 'schtasks /End' and 'schtasks /Run'; pauses execution.",
       "calls": [
         "self.schtasks",
         "self.start"
@@ -243,11 +238,11 @@
       "name": "WindowsTaskBackend.enable",
       "parent": "WindowsTaskBackend",
       "signature": "def enable(self) -> None:",
-      "description": "Enables the scheduled task by running 'schtasks /Change /ENABLE' and then immediately starts the task.",
+      "description": "Enables the JARVIS task in the Task Scheduler and immediately starts it.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes 'schtasks /Change' and 'schtasks /Run'.",
+      "side_effects": "executes 'schtasks /Change /ENABLE' and 'schtasks /Run'.",
       "calls": [
         "self.schtasks"
       ],
@@ -259,11 +254,11 @@
       "name": "WindowsTaskBackend.disable",
       "parent": "WindowsTaskBackend",
       "signature": "def disable(self) -> None:",
-      "description": "Disables the scheduled task by first ending it if running, and then running 'schtasks /Change /DISABLE'.",
+      "description": "Disables the JARVIS task in the Task Scheduler and ensures it is not running.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes 'schtasks /End' and 'schtasks /Change'.",
+      "side_effects": "executes 'schtasks /End' and 'schtasks /Change /DISABLE'.",
       "calls": [
         "self.schtasks"
       ],
@@ -275,11 +270,11 @@
       "name": "WindowsTaskBackend.status",
       "parent": "WindowsTaskBackend",
       "signature": "def status(self) -> ServiceStatus:",
-      "description": "Queries the current state of the JARVIS task. It first attempts to run a PowerShell script to retrieve detailed JSON status. If PowerShell fails, it falls back to checking task existence via 'schtasks'. If the task is active, it reads restart counts from the service runner state.",
+      "description": "Queries the Task Scheduler for the JARVIS task's state using PowerShell. If PowerShell fails, it falls back to a basic existence check via 'schtasks'. If the task is active, it reads the supervisor's state to provide detailed metrics like restarts and PID.",
       "params": {},
-      "returns": "A ServiceStatus object containing installation status, active state, and detailed metadata.",
+      "returns": "A ServiceStatus object containing the task's status, enabled state, and operational details.",
       "raises": [],
-      "side_effects": "Executes external commands (PowerShell, schtasks) and reads shared state via service_runner.read_state.",
+      "side_effects": "executes PowerShell commands and reads the supervisor's state.",
       "calls": [
         "self.run",
         "self.schtasks",
@@ -293,14 +288,14 @@
       "name": "WindowsTaskBackend.logs",
       "parent": "WindowsTaskBackend",
       "signature": "def logs(self, lines: int = 100, follow: bool = False) -> int:",
-      "description": "Reads and prints log entries from the task's log file. It can either print the last 'lines' entries and return 0, or enter a continuous loop to stream new lines if 'follow' is True, stopping on KeyboardInterrupt.",
+      "description": "Reads the service log file located at the configured log path. It prints the last specified number of lines, or enters a loop to stream new lines indefinitely if 'follow' is True.",
       "params": {
-        "lines": "The maximum number of lines to display if not following the log (default 100).",
-        "follow": "If True, streams new log lines in real-time."
+        "lines": "The maximum number of historical log lines to display (default 100)",
+        "follow": "If True, streams new log entries in real-time"
       },
-      "returns": "0 if logs are read or streaming is interrupted.",
+      "returns": "The number of lines processed (0 if streaming or no log found).",
       "raises": [],
-      "side_effects": "Reads from the file system (log file) and prints output to stdout.",
+      "side_effects": "reads the log file from disk and prints content to stdout.",
       "calls": [],
       "docstring_drift": ""
     }

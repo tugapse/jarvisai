@@ -1,22 +1,17 @@
 {
   "component": {
-    "name": "docs_loader.py",
+    "name": "docs_loader",
     "source_path": "/ai/modules/knowledge/docs_loader.py",
     "doc_path": "/ai/modules/knowledge/docs_loader.json",
-    "type": "script"
+    "type": "utility"
   },
   "vector_memory": {
-    "semantic_summary": "This component is a Markdown documentation loader designed to ingest raw documentation files for semantic search indexing. It parses Markdown structure by identifying headings and splitting the content into overlapping word chunks using configurable sizes. Furthermore, it extracts critical metadata, including internal path keys from links and a source file key derived from an 'Overview' table within the document."
+    "semantic_summary": "This utility module is responsible for ingesting raw Markdown documents by parsing their structure into semantically meaningful chunks suitable for vector search. It identifies sections based on Markdown headings, extracts metadata such as internal links and a source file key from an 'Overview' table. The core logic involves splitting text into overlapping word chunks and resolving internal references based on defined file keys."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/knowledge/docs_loader.py",
-      "target": "/ai/modules/knowledge/schema.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/knowledge/docs_loader.py",
-      "target": "/ai/__init__.py",
+      "target": "/ai/modules/knowledge/schema.json",
       "relation": "imports"
     }
   ],

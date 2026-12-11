@@ -1,0 +1,69 @@
+{
+ "file": "agents/chat_ui/session_picker.py",
+ "namespace": "agents.chat_ui.session_picker",
+ "sha": "63cb0d3287d287e6cdfb63797f9a27ffbd6832648d3ca0492d10afdb88eaaaf9",
+ "strings": [
+  {
+   "key": "help.resume_session",
+   "text": "{BOLD}Resume an agent session{RESET}  {GREY}(↑/↓ move · type to filter · enter open · esc cancel){RESET}",
+   "source": "f\"{R.BOLD}Resume an agent session{R.RESET}  {R.GREY}(↑/↓ move · type to filter · enter open · esc cancel){R.RESET}\"",
+   "placeholders": {
+    "BOLD": "R.BOLD",
+    "RESET": "R.RESET",
+    "GREY": "R.GREY"
+   }
+  },
+  {
+   "key": "help.filter_sessions",
+   "text": "{GREY}filter:{RESET} {query}",
+   "source": "f\"{R.GREY}filter:{R.RESET} {self.query}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET",
+    "query": "self.query"
+   }
+  },
+  {
+   "key": "help.no_sessions",
+   "text": "{GREY}no sessions match{RESET}",
+   "source": "f\"  {R.GREY}no sessions match{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "help.more_sessions_up",
+   "text": "{GREY}↑ {start} more{RESET}",
+   "source": "f\"  {R.GREY}↑ {start} more{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "start": "start",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "help.more_sessions_down",
+   "text": "{GREY}↓ {end} more{RESET}",
+   "source": "f\"  {R.GREY}↓ {len(rows) - end} more{R.RESET}\"",
+   "placeholders": {
+    "GREY": "R.GREY",
+    "end": "len(rows) - end",
+    "RESET": "R.RESET"
+   },
+   "lead": "  "
+  },
+  {
+   "key": "error.session_ambiguous",
+   "text": "Session prefix '{query}' is ambiguous ({matches} matches).",
+   "source": "f\"Session prefix '{query}' is ambiguous ({len(matches)} matches).\"",
+   "placeholders": {
+    "query": "query",
+    "matches": "len(matches)"
+   }
+  }
+ ],
+ "injected": true
+}

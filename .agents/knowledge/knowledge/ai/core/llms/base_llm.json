@@ -3,38 +3,44 @@
     "name": "BaseModel",
     "source_path": "/ai/core/llms/base_llm.py",
     "doc_path": "/ai/core/llms/base_llm.json",
-    "type": "model"
+    "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "Abstract base class architecture for managing LLM inference lifecycle, execution state, context window parameters, and system prompt enrichment. Handles token usage tracking via TokenCountInfo, PyTorch CUDA initialization, GPU VRAM cache cleaning, and thread-safe generation shutdown. Provides streaming response sentinel buffering to intercept raw tool call execution tags using ToolRegistry, as well as image base64 data URL formatting for vision-capable models."
+    "semantic_summary": "This component defines the abstract base class for all Large Language Model implementations, serving as the core state manager for inference. It handles critical responsibilities such as context preparation, managing system prompts, and implementing sophisticated tool interception logic during streaming responses. It abstracts hardware resource handling, including PyTorch CUDA initialization and cache clearing, while providing standardized interfaces for chat and structured generation.",
+    "semantic_summary": "This component defines the abstract base class for all Large Language Model implementations, serving as the core state manager for inference. It handles critical responsibilities such as context preparation, managing system prompts, and implementing sophisticated tool interception logic during streaming responses. It abstracts hardware resource handling, including PyTorch CUDA initialization and cache clearing, while providing standardized interfaces for chat and structured generation."
   },
   "graph_edges": [
     {
       "source": "/ai/core/llms/base_llm.py",
-      "target": "/ai/config.py",
+      "target": "/ai/config.json",
       "relation": "imports"
     },
     {
       "source": "/ai/core/llms/base_llm.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/entities/model_enums.json",
       "relation": "imports"
     },
     {
       "source": "/ai/core/llms/base_llm.py",
-      "target": "/ai/entities/model_enums.py",
+      "target": "/ai/tools/tool_registry.json",
       "relation": "imports"
     },
     {
       "source": "/ai/core/llms/base_llm.py",
-      "target": "/ai/tools/tool_registry.py",
+      "target": "/ai/functions.json",
       "relation": "imports"
     }
   ],
   "metadata": {
-    "environment_variables": [],
+    "environment_variables": [
+      "ProgramSetting.HIL_TOOLS"
+    ],
     "external_dependencies": [
       "torch",
-      "PIL"
+      "PIL",
+      "base64",
+      "io",
+      "mimetypes"
     ],
     "has_side_effects": true
   }

@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "embeddings.py",
+    "source_path": "/ai/modules/server/routers/embeddings.py",
+    "doc_path": "/ai/modules/server/routers/embeddings.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module implements a FastAPI router endpoint for generating text embeddings, adhering to an OpenAI-like response format. It strictly enforces constraints on the allowed embedding model, request size (text count and total characters), and prevents infinite request relay loops. It orchestrates the embedding process by retrieving an embedder, potentially wrapping remote providers, and executing the embedding function asynchronously in a threadpool."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/modules/server/routers/embeddings.py",
+      "target": "/ai/modules/vector_memory/vector_memory.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "fastapi",
+      "pydantic"
+    ],
+    "has_side_effects": true
+  }
+}

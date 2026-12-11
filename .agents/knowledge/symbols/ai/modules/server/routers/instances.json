@@ -1,0 +1,39 @@
+{
+  "source_path": "/ai/modules/server/routers/instances.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/routers/instances.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/instances\", dependencies=[Depends(require_device)])",
+      "description": "An APIRouter instance configured to handle API requests under the /api/v1/instances prefix. It enforces authentication via require_device for all routes defined on it.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/routers/instances.py#list_instances",
+      "label": "Method",
+      "name": "list_instances",
+      "parent": "",
+      "signature": "async def list_instances(request: Request):",
+      "description": "Retrieves a list of all running JARVIS instances from the process registry. It enriches each instance record with its uptime and activity text, determines if the instance is running on the current server, and fetches the server's engine slot usage if available.",
+      "params": {
+        "request": "The FastAPI Request object containing application state."
+      },
+      "returns": "A dictionary containing the list of instances, the server's PID, and the determined engine slot usage.",
+      "raises": [],
+      "side_effects": "Reads the current process ID via os.getpid() and attempts to read engine slot usage from request.app.state.brain_hub.",
+      "calls": [
+        "ai.cli.ps.running_instances",
+        "ai.cli.ps.format_uptime",
+        "ai.cli.ps.activity_text"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

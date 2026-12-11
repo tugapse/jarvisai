@@ -70,6 +70,9 @@ function stub_stop() {
 # Forget the requests of the previous test.
 function stub_reset() {
     rm -rf "$STUB_STATE/requests" "$STUB_STATE/last.json" "$STUB_STATE/replies" "$STUB_STATE/reply.txt" "$STUB_STATE/delay.txt"
+    # A new epoch: a request still waiting from before (e.g. an interrupted run's delayed one)
+    # must not take the replies queued for the next test.
+    date +%s%N > "$STUB_STATE/epoch"
 }
 
 # stub_reply_always TEXT : every following request gets TEXT (until stub_reset).
@@ -216,7 +219,8 @@ function expect_no_request() {
     TEST_CASES=$((TEST_CASES + 1))
 }
 
-# set_home_setting KEY JSON_VALUE : writes a setting into the isolated home's config.json.
+# set_home_setting KEY JSON_VALUE : writes a setting into the isolated home's config.json
+# (null removes it).
 function set_home_setting() {
     python3 -I - "$STUB_HOME/config.json" "$1" "$2" <<'EOF'
 import json, sys
@@ -225,7 +229,10 @@ try:
     data = json.load(open(path, encoding="utf-8"))
 except FileNotFoundError:
     data = {}
-data[key] = value
+if value is None:
+    data.pop(key, None)
+else:
+    data[key] = value
 json.dump(data, open(path, "w", encoding="utf-8"), indent=2)
 EOF
 }

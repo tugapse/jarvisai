@@ -18,6 +18,12 @@ from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNo
 from ai.modules.server.schemas import ChatCompletionRequest
 from ai.services.prompt_loader import PromptLoader
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.chat.{key}", **kwargs)
+
 
 _END_OF_STREAM = object()  # next() default: the model's chunk generator is exhausted
 
@@ -186,8 +192,8 @@ class ChatResponseHandler:
             HTTPException: If the LLM is not initialized, returning a 503 Service Unavailable.
         """
         if self.brain_hub.orchestrator.llm is None:
-            func.error(f"LLM not initialized for {context}.")
-            raise HTTPException(status_code=503, detail="LLM not initialized.")
+            func.error(_t("error.llm_not_initialized", context=context))
+            raise HTTPException(status_code=503, detail=_t("error.llm_not_initialized_generic"))
 
     async def stream_response(
         self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None,
@@ -263,7 +269,7 @@ class ChatResponseHandler:
                 yield "data: [DONE]\n\n"
 
             except Exception as e:
-                func.error(f"Streaming Error: {e}")
+                func.error(_t("error.streaming_error", e=e))
                 yield f"data: {json.dumps({'error': str(e)})}\n\n"
             finally:
                 if chunks is not None and not finished:
@@ -380,7 +386,7 @@ class ChatService:
 
     def _ensure_no_agent_run(self):
         if getattr(self.brain_hub, "agent_running", False):
-            raise HTTPException(status_code=409, detail="Agent run in progress.")
+            raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
 
     def _resolve_brain(self, request: ChatCompletionRequest):
         """
@@ -424,7 +430,7 @@ class ChatService:
             raise HTTPException(status_code=500, detail=str(e))
         if getattr(self.brain_hub, "agent_running", False):  # started while we waited for a swap
             lease.release()
-            raise HTTPException(status_code=409, detail="Agent run in progress.")
+            raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
         return lease
 
     def _decode_images(self, image_urls: List[str]) -> list:
@@ -438,7 +444,7 @@ class ChatService:
         llm = self.brain_hub.orchestrator.llm
         if not getattr(llm, "supports_vision", False):
             raise HTTPException(status_code=400,
-                                detail=f"Model '{self.brain_hub.current_model_id}' cannot read images.")
+                                detail=_t("error.model_cannot_read_images", current_model_id=self.brain_hub.current_model_id))
         from PIL import Image
 
         images = []
@@ -448,7 +454,7 @@ class ChatService:
                 image.load()
                 images.append(image)
             except Exception as e:
-                raise HTTPException(status_code=400, detail=f"Invalid image: {e}")
+                raise HTTPException(status_code=400, detail=_t("error.invalid_image", e=e))
         return images
 
     @staticmethod
@@ -492,8 +498,8 @@ class ChatService:
         )
 
         if self.brain_hub is None:
-            func.error("BrainHub not initialized for chat completion.")
-            raise HTTPException(status_code=503, detail="Orchestrator not initialized.")
+            func.error(_t("error.orchestrator_not_initialized"))
+            raise HTTPException(status_code=503, detail=_t("error.orchestrator_not_initialized_generic"))
 
         self._ensure_no_agent_run()
         _, session_file, target_session_id = self.session_router.build_session_path(
@@ -502,7 +508,7 @@ class ChatService:
         exists = Path(session_file).is_file()
         if viewer is not None and not viewer.can_write(self._session_owner(session_file) if exists else None, exists):
             # An unpaired browser may only continue the sessions it created.
-            raise HTTPException(status_code=403, detail="This session belongs to another device. Pair this device to use it.")
+            raise HTTPException(status_code=403, detail=_t("error.session_not_paired"))
         self.session_router.route_memory(
             self.brain_hub, request, session_file, target_session_id
         )
@@ -562,5 +568,5 @@ class ChatService:
         except HTTPException:
             raise
         except Exception as e:
-            func.error(f"Inference Error during non-streaming chat completion: {e}")
+            func.error(_t("error.inference_error", e=e))
             raise HTTPException(status_code=500, detail=str(e))

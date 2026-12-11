@@ -1,0 +1,14 @@
+@[error.brain_server_too_old]
+O Brain Server está demasiado antigo para reportar o seu estado: atualizá-lo.
+
+@[error.brain_server_did_not_answer]
+O Brain Server não respondeu: {e}
+
+@[status.brain_server_no_status]
+O Brain Server não enviou estado.
+
+@[error.no_model_hub]
+Nenhum *model hub* neste servidor.
+
+@[error.model_in_use]
+O modelo está em uso: {hub}.

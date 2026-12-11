@@ -1,54 +1,59 @@
 # Base Tooling Utilities (`src/ai/tools/base.py`)
 
-This file provides core infrastructure for defining, discovering, and safely manipulating file paths for agent tools within the project structure.
+This file provides shared infrastructure for defining, discovering, and safely interacting with agent tools, including path resolution relative to the project root.
 
 ## Look here to
-- How do I mark a function as an agent tool, and should it require human approval?
-- Where is the logic to safely resolve a path provided by an LLM, ensuring it stays within the project boundaries?
-- How can I collect all functions decorated with `@tool` from multiple source modules?
-- What is the mechanism for converting an absolute filesystem path back into the `@ROOT` format for LLM consumption?
+- How do I mark a function as an agent tool, especially one that requires human approval?
+- Where is the logic to safely resolve a path provided by an LLM against the project boundaries?
+- How can I collect all registered tools from multiple source modules?
+- What is the mechanism for temporarily changing the project root for a specific thread execution?
 
 ## Not here
-- The specific implementation details of individual tools are located in modules like `ai.modules.tools_*`.
-- The global project root definition is read from `os.getcwd()` at runtime, but tests can override it by setting `ai.tools.base.PROJECT_ROOT`.
+- The specific implementation details of individual tool logic (these are in `ai.tools.<category>`).
+- The definition of the project root itself (it is initialized via `os.getcwd()` and can be overridden via `ai.tools.base.PROJECT_ROOT`).
+- The overall agent execution flow (this file only provides the building blocks).
 
 ## How it works
-### Tool Registration Flow
-1. A function is decorated with `@tool` or `@tool(hil=True)` to mark it as discoverable.
-2. `collect_tools` iterates over provided sources (modules, callables, or iterables).
-3. For each candidate, it checks if `getattr(candidate, "_is_tool", False)` is true.
-4. If true, the function and its name are added to the `found` dictionary, keyed by function name.
+### Tool Discovery Flow
+1. `collect_tools` iterates over provided `sources` (modules, callables, or iterables).
+2. For each `source`, it extracts candidates (functions/methods).
+3. It checks if a candidate has the `_is_tool` attribute set to `True`.
+4. If it is a tool, it is added to the `found` dictionary using its `__name__` as the key.
 
 ### Path Resolution Flow (`resolve_path`)
-1. `resolve_path` extracts a raw path from `params` using fallbacks (`path`, `filepath`, `location`, or `"."`).
-2. It handles potential LLM errors by checking if `raw_path` is a list or dict, extracting the first string value if necessary.
-3. It enforces string type safety on `raw_path`.
-4. The path is normalized by removing `@ROOT/` or `@ROOT`.
-5. The absolute target path is constructed using `os.path.join(root, normalized)`.
-6. A security check compares the common path of the project root and the resolved path; if they do not match, a `PermissionError` is raised.
-7. The absolute target path is returned.
+1. `resolve_path` extracts a raw path from `params` using keys: "path", "filepath", or "location", defaulting to ".".
+2. It handles resilience by checking if `raw_path` is a list or dictionary, extracting the first string value if necessary.
+3. It enforces type safety, ensuring `raw_path` is a string, defaulting to "." if not.
+4. It normalizes the path by removing "@ROOT/" or "@ROOT" markers.
+5. It calculates the `absolute_target` by joining the project root (`get_project_root()`) and the normalized path.
+6. It performs a security check: it resolves both the project root and the target path to their real paths and verifies that the common path is exactly the project root.
+7. If the security check passes, it returns the `absolute_target`. Otherwise, it raises `PermissionError`.
 
 ### Path Sanitization Flow (`sanitize_output_path`)
 1. `sanitize_output_path` takes an absolute `full_path`.
-2. It checks if `full_path` starts with the project root obtained via `get_project_root()`.
-3. If it starts with the root, it calculates the relative path.
-4. If the relative path is `.` (the root itself), it returns `@ROOT`; otherwise, it returns the path prefixed with `@ROOT/` with OS separators replaced by `/`.
-5. If the path is outside the root, it returns `"EXTERNAL_PATH"`.
+2. It checks if `full_path` starts with the current project root (`get_project_root()`).
+3. If it is within the root, it calculates the relative path.
+4. It returns the path formatted as "@ROOT" or "@ROOT/relative/path", or "EXTERNAL_PATH" if outside the project.
+
+### Thread Context Flow (`project_root` contextmanager)
+1. The `project_root(path)` context manager captures the current thread's `_RUN_ROOT` value using `_RUN_ROOT.set(os.path.realpath(path))`.
+2. The code block inside the `try` yields execution using the new root.
+3. In the `finally` block, `_RUN_ROOT.reset(token)` restores the original thread context.
 
 ## Changing it
 ### Modifying Tool Approval Logic
-1. Change the logic inside `tool_requires_approval` to alter when `hil` is checked against the category object.
-2. If modifying the category check, ensure the category object structure is respected, as it is read by `tool_requires_approval`.
+1. If you need to change how `tool_requires_approval` determines necessity, modify the logic within `tool_requires_approval`.
+2. If you want to change the default behavior for tools, adjust the `hil` default in the `@tool` decorator definition.
 
-### Changing Path Resolution Security Boundaries
-1. Modify the `os.path.commonpath` check within `resolve_path` to change the definition of what constitutes "inside" the project.
-2. Ensure that the `root` variable used in the security check correctly reflects the intended project boundary.
+### Altering Path Security Boundaries
+1. To change the security check logic in `resolve_path`, modify the comparison in step 5 of `resolve_path`.
+2. If you need to change the default path used when no path is provided, modify the fallback in step 1 of `resolve_path`.
 
 ## Contracts & pitfalls
-- `PROJECT_ROOT` is initialized to `os.getcwd()` and can be modified directly to override the root for testing purposes.
-- `resolve_path` strictly enforces that the resolved path must share the same common path prefix as the project root, otherwise it raises `PermissionError`.
-- `sanitize_output_path` relies on `get_project_root()` returning a consistent, absolute path for accurate boundary checking.
-- `ensure_list` handles JSON strings within input values; if JSON parsing fails, it defaults to treating the entire string as a single list element.
+- `get_project_root()` prioritizes the thread-local `_RUN_ROOT` over the global `PROJECT_ROOT`.
+- `resolve_path` strictly enforces that resolved paths must reside within the project boundaries defined by `get_project_root()`, otherwise `PermissionError` is raised.
+- `project_root` modifies thread-local state (`_RUN_ROOT`); ensure cleanup via `finally` block is always executed.
+- `sanitize_output_path` relies on `get_project_root()` being accurate for correct relative path generation.
 
 ## Configuration
 No configuration.

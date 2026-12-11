@@ -16,6 +16,12 @@ import uuid
 from typing import Callable, Dict, List, Optional
 
 from ai.modules.server.services.agent_runs import AgentApiError
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.attached_sessions.{key}", **kwargs)
+
 
 ATTACH_TTL = 30          # seconds without a push or an inbox poll before an attachment expires
 MAX_EVENTS = 5000        # events kept per attachment (older ones drop; a viewer loads the transcript)
@@ -144,7 +150,7 @@ class AttachedSessionHub:
         self._prune()
         session = self._sessions.get(attach_id)
         if session is None:
-            raise AgentApiError(404, f"Attached session '{attach_id}' not found.")
+            raise AgentApiError(404, _t("error.session_not_found", attach_id=attach_id))
         return session
 
     def list(self) -> List[dict]:
@@ -162,7 +168,7 @@ class AttachedSessionHub:
     def register(self, session_id: str, cwd: str, pipeline: Optional[str] = None, model: Optional[str] = None,
                  pid: Optional[int] = None) -> AttachedSession:
         if not session_id or not cwd:
-            raise AgentApiError(400, "session_id and cwd are required.")
+            raise AgentApiError(400, _t("error.missing_session_info"))
         session = AttachedSession(session_id, cwd, (pipeline or "default").removesuffix(".json"), model, pid,
                                   self.clock)
         with self._lock:
@@ -187,7 +193,7 @@ class AttachedSessionHub:
         session = self.get(attach_id)
         session.last_seen = self.clock()
         if len(events) > MAX_BATCH:
-            raise AgentApiError(413, f"At most {MAX_BATCH} events per push.")
+            raise AgentApiError(413, _t("error.too_many_events", MAX_BATCH=MAX_BATCH))
         needs = self.totp_tools()
         for event in events:
             if not isinstance(event, dict) or not event.get("type"):
@@ -216,9 +222,9 @@ class AttachedSessionHub:
     def send_message(self, attach_id: str, text: str) -> None:
         session = self.get(attach_id)
         if not (text or "").strip():
-            raise AgentApiError(400, "Send a message.")
+            raise AgentApiError(400, _t("error.send_message_empty"))
         if session.busy:
-            raise AgentApiError(409, "The terminal session is busy; wait for the turn to end or cancel it.")
+            raise AgentApiError(409, _t("error.session_busy"))
         session.busy = True  # until the CLI starts the turn (its ``user`` event) and ends it (``done``)
         session.send({"type": "message", "text": text})
 
@@ -230,14 +236,14 @@ class AttachedSessionHub:
         session = self.get(attach_id)
         pending = session.pending.get(request_id)
         if pending is None:
-            raise AgentApiError(404, f"Permission request '{request_id}' not found.")
+            raise AgentApiError(404, _t("error.permission_request_not_found", request_id=request_id))
         if decision not in DECISIONS:
-            raise AgentApiError(400, "decision must be yes, no or always.")
+            raise AgentApiError(400, _t("error.invalid_decision"))
         if pending.get("needs_totp") and decision != "no":
             if not totp:
-                raise AgentApiError(401, "This tool needs an authenticator code (totp).")
+                raise AgentApiError(401, _t("error.totp_required"))
             if self.totp is None or not self.totp.verify(totp):
-                raise AgentApiError(401, "Wrong or already used authenticator code.")
+                raise AgentApiError(401, _t("error.invalid_totp"))
             decision = "yes"
         session.send({"type": "permission", "request_id": request_id, "decision": decision})
         return decision

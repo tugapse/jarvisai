@@ -1,47 +1,72 @@
 {
   "component": {
-    "name": "BrainHub",
+    "name": "brain_hub",
     "source_path": "/ai/modules/server/brain_hub.py",
     "doc_path": "/ai/modules/server/brain_hub.json",
-    "type": "controller"
+    "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "Central orchestrator for managing loaded LLM instances, concurrency locks, session history JSON files, idle model unloading, and remote relay forwarding. Coordinates model swapping policies (wait, fail, force) under busy conditions, manages execution leases via ModelLease context managers, and persists session memory updates. Delegates local model lifecycle execution to ModelOrchestrator and process state updates to ProcessManager while supporting remote inference delegation via Jarvis relay configurations."
+    "semantic_summary": "BrainHub serves as the central coordination layer for the AI system, managing the lifecycle of loaded models, session history, and operational state. It orchestrates model loading/swapping via ModelOrchestrator and manages persistence through HistoryManager. It handles complex state transitions, including busy/idle checks, image generation isolation, and optional relay mode communication with a remote Brain Server."
   },
   "graph_edges": [
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/config.json",
+      "target": "/ai/services/history_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/services/model_orchestrator.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/modules/server/exceptions.json",
+      "target": "/ai/services/engine_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/services/engine_manager.json",
+      "target": "/ai/modules/server/exceptions.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/services/history_manager.json",
+      "target": "/ai/services/process_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/services/model_orchestrator.json",
+      "target": "/ai/modules/server/relay_fallback.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/server/brain_hub.py",
-      "target": "/ai/services/process_manager.json",
+      "target": "/ai/modules/server/services/model_configs.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/core/images/image_config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/core/images/sd_cpp_engine.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/config.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/server/brain_hub.py",
+      "target": "/ai/entities/model_enums.py",
       "relation": "imports"
     }
   ],

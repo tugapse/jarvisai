@@ -3,6 +3,12 @@ import random
 from typing import Any
 import ai.functions as func
 from ai.color import Color, format_text
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.voice.speech_bridge.{key}", **kwargs)
+
 
 class SpeechBridge:
     """
@@ -26,11 +32,11 @@ class SpeechBridge:
         self.buffer = ""
         self.in_code_block = False
         self.code_announcements = [
-            "I've updated the console with the code.",
-            "Technical details are on screen.",
-            "Displaying the script now.",
-            "Visualizing the logic for you.",
-            "The data is on your monitor."
+            _t("label.code_announcement_1"),
+            _t("label.code_announcement_2"),
+            _t("label.code_announcement_3"),
+            _t("label.code_announcement_4"),
+            _t("label.code_announcement_5")
         ]
         self.sentence_regex = re.compile(r'[.?!]+["\']*(?=\s|\n|$)')
 

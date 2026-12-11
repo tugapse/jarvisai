@@ -1,19 +1,27 @@
+import os
 import sys
 import threading
 import queue
 import gc
 import ctypes
 import collections
-from typing import List, Dict, Any, NoReturn
+from typing import List, Dict, Any, NoReturn, Optional
 from huggingface_hub import hf_hub_download
 from llama_cpp import Llama, llama_log_set
 
 import ai.functions as func
+from ai.core.llms import gguf_probe
 from ai.core.llms.generation_slot import GenerationSlot
 from ai.core.llms.base_llm import BaseModel, ModelParams
 from ai.core.llms.load_errors import GpuMemoryError
 from ai.color import Color
 from ai.tools.tool_registry import ToolRegistry
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.gguf_model.{key}", **kwargs)
+
 
 # llama.cpp logs go to a small ring buffer instead of the terminal: silent by default, but a
 # failed load can still tell why (e.g. "cudaMalloc failed: out of memory").
@@ -172,6 +180,7 @@ class GGUFImageLLM(BaseModel):
             _engine_log.clear()
             
             with GGUFImageLLM._shared_mem_lock:
+                self._probe_gpu_fit(model_path, kwargs, headroom_mb)
                 self.llama_model = Llama(
                     model_path=model_path,
                     n_ctx=self._n_ctx,
@@ -188,13 +197,13 @@ class GGUFImageLLM(BaseModel):
         except Exception as e:
             log_tail = "".join(list(_engine_log)[-40:])
             if not _gpu_oom_in(log_tail):
-                func.error(f"Failed to load GGUF: {e}")
+                func.error(_t("error.llm_load_failed", gguf_filename=self.gguf_filename, e=e))
                 # A half-built engine answers "Model not loaded." forever; let the caller decide.
-                raise RuntimeError(f"Failed to load GGUF '{self.gguf_filename}': {e}") from e
+                raise RuntimeError(_t("error.llm_load_failed", gguf_filename=self.gguf_filename, e=e)) from e
             # Not a broken file: the GPU is full. The caller can offer alternatives.
             func.debug(f"[GGUF Engine] GPU out of memory loading {self.gguf_filename}:\n{log_tail}")
             oom_error = GpuMemoryError(
-                f"Not enough free GPU memory to load '{self.gguf_filename}'.",
+                _t("error.gpu_oom_memory_not_found", gguf_filename=self.gguf_filename),
                 model_path=model_path, n_gpu_layers=kwargs.get("n_gpu_layers"), log_tail=log_tail)
 
         if oom_error is not None:
@@ -233,8 +242,7 @@ class GGUFImageLLM(BaseModel):
         llama = self.llama_model
         base = llama.chat_handler or getattr(llama, "_chat_handlers", {}).get("chat_template.default")
         if base is None:
-            func.out(f"[GGUF Engine] {self.model_name}: no chat template in the GGUF; "
-                     f"ignoring {', '.join(sorted(extra))}.", level="WARNING")
+            func.out(_t("warn.no_chat_template", model_name=self.model_name, extra=', '.join(sorted(extra))), level="WARNING")
             return
 
         def handler(**request):
@@ -261,9 +269,43 @@ class GGUFImageLLM(BaseModel):
         self.llama_model = None
         gc.collect()
         raise GpuMemoryError(
-            f"Loading '{self.gguf_filename}' leaves only {snapshot.free_mb} MB of GPU memory free "
-            f"({headroom_mb} MB needed to generate).", model_path=model_path,
+            _t("error.gpu_oom_headroom_not_met", gguf_filename=self.gguf_filename, free_mb=snapshot.free_mb, headroom_mb=headroom_mb), model_path=model_path,
             n_gpu_layers=load_kwargs.get("n_gpu_layers"))
+
+    def _probe_gpu_fit(self, model_path: str, load_kwargs: dict, headroom_mb: int) -> None:
+        """
+        On GPU backends that cannot recover from a failed load in the same process (Vulkan), loads
+        the model in a child process first (see gguf_probe), so this process never makes a GPU load
+        that fails: one failed Vulkan load breaks every later GPU load here.
+
+        Raises:
+            GpuMemoryError: The load does not fit (the caller can try fewer GPU layers).
+            RuntimeError: The test load failed for another reason (e.g. a broken model file).
+        """
+        if not gguf_probe.needs_probe(model_path, load_kwargs):
+            return
+        from ai.services.gpu_advisor import gpu_snapshot
+        layers = load_kwargs.get("n_gpu_layers", 0)
+        func.debug(f"[GGUF Engine] Testing the load of {self.gguf_filename} ({layers} GPU layers) in a child process...")
+        result = gguf_probe.check_fit(model_path, self._n_ctx, load_kwargs, headroom_mb if layers != 0 else 0,
+                                      snapshot=gpu_snapshot, is_oom=_gpu_oom_in, cache_path=self._gpu_fit_cache_path())
+        func.debug(f"[GGUF Engine] Test load: {result.status}{' (cached)' if result.cached else ''}"
+                   f"{': ' + result.reason if result.reason else ''}")
+        if result.status == gguf_probe.NO_FIT:
+            raise GpuMemoryError(
+                _t("error.gpu_oom_memory_not_found", gguf_filename=self.gguf_filename), model_path=model_path,
+                n_gpu_layers=layers, log_tail=result.log_tail)
+        if result.status == gguf_probe.FAILED:
+            raise RuntimeError(result.reason or "the test load failed")
+
+    @staticmethod
+    def _gpu_fit_cache_path() -> Optional[str]:
+        """Where the test load results are kept (None when the system folder cannot be found)."""
+        try:
+            from ai.services.directory_manager import DirectoryManager
+            return os.path.join(DirectoryManager().get_system_temp_directory(), "gguf_gpu_fit.json")
+        except Exception:
+            return None
 
     def _generate_in_thread(self, messages: List[Dict[str, str]], gen_options: dict, output_queue: queue.Queue):
         """
@@ -334,7 +376,7 @@ class GGUFImageLLM(BaseModel):
             self.trigger(BaseModel.STREAMING_FINISHED_EVENT, full_response)
             
         except Exception as e:
-            func.error(f"[GGUF Engine] Error: {e}")
+            func.error(_t("error.llm_generation_error", e=e))
             output_queue.put(None)
         finally:
             self.stop_generation_event.clear()
@@ -384,7 +426,7 @@ class GGUFImageLLM(BaseModel):
     def load_images(self, images: list) -> dict:
         """A user message holding the images as OpenAI-style content parts (vision models only)."""
         if not self.supports_vision:
-            raise ValueError(f"Model '{self.model_name}' cannot read images (no mmproj_filename in its config).")
+            raise ValueError(_t("error.vision_not_supported", model_name=self.model_name))
         return {"role": "user", "content": [
             {"type": "image_url", "image_url": {"url": self.image_to_data_url(img)}} for img in images]}
 
@@ -407,7 +449,7 @@ class GGUFImageLLM(BaseModel):
         with GGUFImageLLM._shared_mem_lock:
             if not self.llama_model:
                 func.error("[GGUF Engine] Attempted to chat but model is not loaded.")
-                return iter(["Model not loaded."]) if stream else "Model not loaded."
+                return iter([_t("error.llm_chat_not_loaded")]) if stream else _t("error.llm_chat_not_loaded")
 
         self.stop_generation_event.clear()
 
@@ -521,7 +563,7 @@ class GGUFImageLLM(BaseModel):
             func.debug("[GGUF Engine] Waiting for generation thread to finish...")
             thread.join(timeout=5.0)
             if thread.is_alive():
-                func.error("[GGUF Engine] Generation thread did not terminate in time.")
+                func.error(_t("error.thread_timeout"))
 
         with GGUFImageLLM._shared_mem_lock:
             model_to_unload = self.llama_model
@@ -544,7 +586,7 @@ class GGUFImageLLM(BaseModel):
             except ImportError:
                 func.debug("[GGUF Engine] PyTorch not found, skipping CUDA cache clear.")
             except Exception as e:
-                func.error(f"[GGUF Engine] Error clearing CUDA cache: {e}")
+                func.error(_t("error.cuda_cache_clear_failed", e=e))
 
         self.stop_generation_event.clear()
         func.log(f"BrainHub: Resources cleared for {self.model_name}.")

@@ -1,0 +1,42 @@
+{
+ "file": "services/module_registry.py",
+ "namespace": "services.module_registry",
+ "sha": "0c5674e92ca6da5a66f319aa005810bc20ca01eb7e0051c90b0d2119fa2adbbf",
+ "strings": [
+  {
+   "key": "error.tool_load_failed",
+   "text": "ModuleRegistry: failed to load tool module '{name}': {e}",
+   "source": "f\"ModuleRegistry: failed to load tool module '{name}': {e}\"",
+   "placeholders": {
+    "name": "name",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.vector_memory_import_failed",
+   "text": "Failed to import VectorMemoryModule. Error: {e}",
+   "source": "f\"Failed to import VectorMemoryModule. Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.knowledge_load_failed",
+   "text": "Failed to load KnowledgeModule. Error: {e}",
+   "source": "f\"Failed to load KnowledgeModule. Error: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.module_unload_failed",
+   "text": "ModuleRegistry: Error unloading '{name}': {e}",
+   "source": "f\"ModuleRegistry: Error unloading '{name}': {e}\"",
+   "placeholders": {
+    "name": "name",
+    "e": "e"
+   }
+  }
+ ],
+ "injected": true
+}

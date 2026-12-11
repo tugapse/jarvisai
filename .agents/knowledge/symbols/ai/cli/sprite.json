@@ -1,0 +1,337 @@
+{
+  "source_path": "/ai/cli/sprite.py",
+  "symbols": [
+    {
+      "id": "/ai/cli/sprite.py#NAME",
+      "label": "Constant",
+      "name": "NAME",
+      "parent": "",
+      "signature": "NAME = \"sprite\"",
+      "description": "The command name used for the sprite generation CLI command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#HELP",
+      "label": "Constant",
+      "name": "HELP",
+      "parent": "",
+      "signature": "HELP = \"Generate pixel-art sprite tables, walk sheets or single sprites\"",
+      "description": "A brief description of the sprite generation command.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#DESCRIPTION",
+      "label": "Constant",
+      "name": "DESCRIPTION",
+      "parent": "",
+      "signature": "DESCRIPTION = \"\"\"The Brain Server draws the sprite (FLUX.2 klein with a pixel-art LoRA); this machine turns\\nit into real pixel art: k-centroid downscale to the art's pixel grid, transparent background,\\nreduced palette, and an Aseprite-style JSON with the frames and animations (Godot, Unity...).\\n\\n  ai sprite \\\"a knight in metal armor with a red plume\\\"         4-direction walk sheet (4x4 frames of 32x32)\\n  ai sprite \\\"a witch\\\" --ref witch.png                         the same, for the character in an image\\n  ai sprite \\\"a slime monster\\\" --single --pixels 64            one 64x64 sprite\\n  ai sprite \\\"a knight\\\" -o out/knight --palette 16 --seed 7    out/knight.png, .json, @4x.png, -raw.png\\n\\n  ai sprite \\\"a young warrior with a sword\\\" --table             side-view table: idle, run, attack, jump\\n  ai sprite \\\"a warrior\\\" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120\\n  ai sprite \\\"my hero\\\" --table --ref hero.png                   the table for the character in an image\\n\\nWalk sheet rows: walk down + arms up, walk left + jump left, walk right + jump right, walk up + lying.\\nTable: a base character is drawn first (or --ref), then every frame of every action from it, one pose\\nper image (4 per action, ~6 s each); frames share one scale, ground line and palette. Actions:\\nidle, walk, run, attack, jump, hurt, die. --mirror adds the rows facing left (tags <action>_left).\\n\"\"\"",
+      "description": "Provides a detailed description of the sprite generation process, including usage examples for generating walk sheets and single sprites.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#DEFAULTS",
+      "label": "Constant",
+      "name": "DEFAULTS",
+      "parent": "",
+      "signature": "DEFAULTS = {\"sprite_command\": False, \"sprite_prompt\": None, \"sprite_output\": None, \"sprite_single\": False, \"sprite_ref\": None, \"sprite_pixels\": None, \"sprite_palette\": 24, \"sprite_preview\": 4, \"sprite_seed\": None, \"sprite_steps\": None, \"sprite_tolerance\": 48.0, \"sprite_server\": None, \"sprite_model\": None, \"sprite_force\": False, \"sprite_table\": False, \"sprite_actions\": None, \"sprite_cell\": 128, \"sprite_height\": 100, \"sprite_mirror\": False}",
+      "description": "A dictionary containing default configuration values for all sprite generation parameters.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#LEGACY",
+      "label": "Constant",
+      "name": "LEGACY",
+      "parent": "",
+      "signature": "LEGACY = {}",
+      "description": "A dictionary intended for storing legacy configuration or data.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#WALK_MODEL",
+      "label": "Constant",
+      "name": "WALK_MODEL",
+      "parent": "",
+      "signature": "WALK_MODEL = \"images/sprite-walk\"",
+      "description": "The default model identifier used for generating 4-direction walk sheets.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#SINGLE_MODEL",
+      "label": "Constant",
+      "name": "SINGLE_MODEL",
+      "parent": "",
+      "signature": "SINGLE_MODEL = \"images/pixel-art\"",
+      "description": "The default model identifier used for generating a single sprite.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#WALK_BLOCK",
+      "label": "Constant",
+      "name": "WALK_BLOCK",
+      "parent": "",
+      "signature": "WALK_BLOCK = 4",
+      "description": "A constant defining the block size used when generating walk sheets, corresponding to 4 screen pixels per art pixel.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#register",
+      "label": "Function",
+      "name": "register",
+      "parent": "",
+      "signature": "def register(subparsers, parent):",
+      "description": "Registers the sprite command with the provided subparsers object, setting up arguments for prompt, output, single/table mode, and various generation parameters.",
+      "params": {
+        "subparsers": "The subparsers object to register the command against.",
+        "parent": "The parent object context."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.cli.base.add_command"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#add_legacy",
+      "label": "Function",
+      "name": "add_legacy",
+      "parent": "",
+      "signature": "def add_legacy(parser):",
+      "description": "A placeholder function intended to add legacy arguments to a parser, currently does nothing.",
+      "params": {
+        "parser": "The argument parser object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#slug",
+      "label": "Function",
+      "name": "slug",
+      "parent": "",
+      "signature": "def slug(text: str, limit: int = 40) -> str:",
+      "description": "Converts a given string into a URL-friendly slug format by replacing non-alphanumeric characters with hyphens and truncating it to a specified limit.",
+      "params": {
+        "text": "The input string to convert.",
+        "limit": "The maximum length of the resulting slug (default 40)."
+      },
+      "returns": "The generated slug string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#build_request",
+      "label": "Function",
+      "name": "build_request",
+      "parent": "",
+      "signature": "def build_request(args, ref_b64: Optional[str]) -> dict:",
+      "description": "Constructs the request body dictionary to be sent to the image generation server, incorporating the prompt, selected model, seed, steps, and optional reference image data.",
+      "params": {
+        "args": "The parsed command-line arguments object.",
+        "ref_b64": "Base64 encoded string of the reference image, or None."
+      },
+      "returns": "A dictionary representing the server request body.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#TABLE_BASE_PROMPT",
+      "label": "Constant",
+      "name": "TABLE_BASE_PROMPT",
+      "parent": "",
+      "signature": "TABLE_BASE_PROMPT = (\"pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle facing right, game asset, plain flat white background\")",
+      "description": "The base prompt template used when generating the initial character image for a sprite table.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#TABLE_FRAME_PROMPT",
+      "label": "Constant",
+      "name": "TABLE_FRAME_PROMPT",
+      "parent": "",
+      "signature": "TABLE_FRAME_PROMPT = (\"pixel art sprite, the same character from the image, same outfit, same colours, same weapon, same proportions, {pose}, side view facing right, full body, game asset, plain flat white background\")",
+      "description": "The prompt template used to generate individual frames within a sprite table, referencing the base character.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#TABLE_BASE_SIZE",
+      "label": "Constant",
+      "name": "TABLE_BASE_SIZE",
+      "parent": "",
+      "signature": "TABLE_BASE_SIZE = 768",
+      "description": "The fixed size (width and height) used for the base character image generation in a sprite table.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#TABLE_FRAME_SIZE",
+      "label": "Constant",
+      "name": "TABLE_FRAME_SIZE",
+      "parent": "",
+      "signature": "TABLE_FRAME_SIZE = 512",
+      "description": "The fixed size (width and height) used for individual frame generation in a sprite table.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#table_actions",
+      "label": "Function",
+      "name": "table_actions",
+      "parent": "",
+      "signature": "def table_actions(text: Optional[str]) -> list:",
+      "description": "Parses a comma-separated string of requested actions, validates them against known actions defined in ACTIONS, and returns a unique list of valid actions.",
+      "params": {
+        "text": "A comma-separated string of action names, or None."
+      },
+      "returns": "A list of unique, validated action names.",
+      "raises": [
+        "ValueError when an unknown action is provided or no actions are specified."
+      ],
+      "side_effects": "",
+      "calls": [
+        "ai.core.images.sprites.ACTIONS"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#run_table",
+      "label": "Function",
+      "name": "run_table",
+      "parent": "",
+      "signature": "def run_table(args, endpoint: str, ref_b64: Optional[str], out, call) -> tuple:",
+      "description": "Generates all necessary frames for a sprite table on the server. It first generates a base character image if no reference is provided, then iterates through all requested actions and poses to generate individual frames, returning the base image bytes, the collection of frames, and the total time taken.",
+      "params": {
+        "args": "The parsed command-line arguments object.",
+        "endpoint": "The API endpoint URL for the image generation server.",
+        "ref_b64": "Base64 encoded string of the reference image, or None.",
+        "out": "A function used for outputting status messages.",
+        "call": "A function used to make API calls to the server."
+      },
+      "returns": "A tuple containing (base PNG bytes, dictionary of frames {action: [PIL frames]}, total time in seconds).",
+      "raises": [],
+      "side_effects": "Makes network calls to the server to generate images.",
+      "calls": [
+        "ai.cli.image.GENERATE_TIMEOUT",
+        "ai.core.images.sprites.ACTIONS"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#write_table",
+      "label": "Function",
+      "name": "write_table",
+      "parent": "",
+      "signature": "def write_table(args, base_png: bytes, frames: dict, out) -> list:",
+      "description": "Assembles the generated frames into a final sprite sheet, applies mirroring if requested, and saves the resulting PNG sheet, Aseprite JSON, raw frames, and optionally a preview image and GIF.",
+      "params": {
+        "args": "The parsed command-line arguments object.",
+        "base_png": "The raw PNG bytes of the base character.",
+        "frames": "A dictionary mapping action names to lists of PIL Image objects (frames).",
+        "out": "A function used for outputting status messages."
+      },
+      "returns": "A list of file paths that were written.",
+      "raises": [],
+      "side_effects": "Creates directories and writes multiple files (PNG, JSON, GIF, raw images) to the filesystem.",
+      "calls": [
+        "ai.core.images.sprites.assemble_table",
+        "ai.core.images.sprites.mirror_rows",
+        "ai.core.images.sprites.aseprite_json",
+        "ai.core.images.sprites.upscale",
+        "ai.core.images.sprites.preview_gif"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/sprite.py#sprite_command",
+      "label": "Function",
+      "name": "sprite_command",
+      "parent": "",
+      "signature": "def sprite_command(prog, args, directory_manager) -> None:",
+      "description": "Main entry point for the sprite CLI. It determines whether to generate a single sprite or a table based on arguments. For tables, it orchestrates server calls to generate frames and then uses post-processing functions to assemble and save the output files. For single sprites, it calls the server for a single image and then processes it into a sheet.",
+      "params": {
+        "prog": "The program name.",
+        "args": "The parsed command-line arguments object.",
+        "directory_manager": "The directory management utility."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Performs file I/O, makes network calls to the server, and exits the process upon completion or error.",
+      "calls": [
+        "ai.functions.error",
+        "ai.cli.image.server_endpoint",
+        "ai.core.images.sprites.count_colors",
+        "ai.core.images.sprites.make_sheet",
+        "ai.core.images.sprites.aseprite_json",
+        "ai.core.images.sprites.upscale",
+        "ai.core.images.sprites.SINGLE",
+        "ai.core.images.sprites.WALK4"
+      ],
+      "docstring_drift": "The docstring implies that the function handles all post-processing, but the implementation shows that the logic for single sprite generation (which is not explicitly mentioned in the table flow description) is handled separately from the table flow."
+    }
+  ]
+}

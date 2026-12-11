@@ -7,7 +7,7 @@
       "name": "ConsoleChatReader",
       "parent": "",
       "signature": "class ConsoleChatReader:",
-      "description": "Service that reads and displays chat history from a specified JSON file to the console. It handles loading structured chat data, iterating through messages, and formatting them with appropriate colors based on the speaker (User or Assistant).",
+      "description": "Service that reads and displays chat history from a specified JSON file to the console. It handles loading structured chat data, iterating through messages, and formatting them with appropriate colors based on the speaker.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -20,8 +20,8 @@
       "label": "Constructor",
       "name": "ConsoleChatReader.__init__",
       "parent": "ConsoleChatReader",
-      "signature": "def __init__(self, filename):",
-      "description": "Initializes the ConsoleChatReader by setting the filename, creating a Path object, and instantiating a ConsoleTokenFormatter.",
+      "signature": "def __init__(self, filename) -> None:",
+      "description": "Initializes the reader by storing the provided filename, creating a Path object for it, and instantiating a ConsoleTokenFormatter to manage token processing.",
       "params": {
         "filename": "The path to the JSON file containing the chat history."
       },
@@ -37,13 +37,13 @@
       "name": "ConsoleChatReader.load",
       "parent": "ConsoleChatReader",
       "signature": "def load(self):",
-      "description": "Loads the chat history from the configured JSON file. It first checks for file existence; if the file is missing, it raises FileNotFoundError. Otherwise, it reads and parses the content, then iterates over the messages calling _print_chat for each.",
+      "description": "Loads the chat history from the file path stored in the instance. It first checks for file existence; if the file is missing, it raises a FileNotFoundError. Otherwise, it reads the JSON content and iterates over the resulting list, printing each message.",
       "params": {},
       "returns": "",
       "raises": [
-        "FileNotFoundError when the specified file does not exist."
+        "FileNotFoundError when the specified file does not exist"
       ],
-      "side_effects": "reads the file system to check for and read the JSON file.",
+      "side_effects": "reads the file system",
       "calls": [
         "ConsoleChatReader._print_chat"
       ],
@@ -54,17 +54,16 @@
       "label": "Method",
       "name": "ConsoleChatReader._print_chat",
       "parent": "ConsoleChatReader",
-      "signature": "def _print_chat(self, chat_message):",
-      "description": "Prints a single chat message to the console with appropriate formatting. It skips printing if the message role is ChatRoles.SYSTEM. For other roles, it determines the color (BLUE for USER, YELLOW otherwise) and text prefix, then calls color_text to format the content before outputting it via func.out.",
+      "signature": "def _print_chat(self,chat_message):",
+      "description": "Prints a single chat message to the console after checking its role. It skips printing if the role is SYSTEM. It determines the color and prefix based on whether the role is USER or ASSISTANT, processes the content using color_text, and outputs the final formatted string.",
       "params": {
         "chat_message": "A dictionary representing a single chat message, expected to contain 'role' and 'content'."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "writes to standard output via func.out.",
+      "side_effects": "writes to standard output via func.out",
       "calls": [
-        "ConsoleChatReader.color_text",
-        "func.out"
+        "ConsoleChatReader.color_text"
       ],
       "docstring_drift": ""
     },
@@ -73,12 +72,12 @@
       "label": "Method",
       "name": "ConsoleChatReader.color_text",
       "parent": "ConsoleChatReader",
-      "signature": "def color_text(self, text: str):",
-      "description": "Processes the raw text content by splitting it by spaces into tokens. It then iterates over these tokens, passing each to the token_processor's process_token method to apply formatting based on special characters, and concatenates the results with spaces.",
+      "signature": "def color_text(self, text:str):",
+      "description": "Processes the raw text content by splitting it into tokens based on spaces. It then iterates over these tokens, calling the token_processor to apply formatting rules, and concatenates the results with a space separator.",
       "params": {
         "text": "The raw string content of the message."
       },
-      "returns": "the text with formatting applied via token processing.",
+      "returns": "The text with formatting applied via token processing.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -92,7 +91,7 @@
       "name": "ConsoleTokenFormatter",
       "parent": "",
       "signature": "class ConsoleTokenFormatter:",
-      "description": "Manages the state and processing of individual tokens to apply specific formatting rules, such as highlighting code blocks delimited by backticks. It maintains an internal state to track whether it is currently inside a printing block.",
+      "description": "Manages the state and processing of individual tokens to apply specific formatting rules, such as highlighting code blocks delimited by backticks.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -106,7 +105,7 @@
       "name": "ConsoleTokenFormatter.__init__",
       "parent": "ConsoleTokenFormatter",
       "signature": "def __init__(self) -> None:",
-      "description": "Initializes the formatter by setting up the token_states dictionary, which tracks the 'printing_block' status to False.",
+      "description": "Initializes the formatter by setting up an internal state tracking dictionary, specifically initializing 'printing_block' to False.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -120,13 +119,13 @@
       "name": "ConsoleTokenFormatter.process_token",
       "parent": "ConsoleTokenFormatter",
       "signature": "def process_token(self, token):",
-      "description": "Processes a token to format it for output. If the token contains '``', it checks the 'printing_block' state. If false, it appends Color.YELLOW and sets the state to True; otherwise, it appends Color.RESET and sets the state to False. If '``' is not present, the token is returned unchanged.",
+      "description": "Processes a single token to format it for output based on the current state. If the token contains '``', it toggles the 'printing_block' state and applies Color.YELLOW or Color.RESET accordingly.",
       "params": {
         "token": "The token to process."
       },
-      "returns": "the processed token, potentially wrapped in color codes.",
+      "returns": "The processed token, potentially wrapped in color codes.",
       "raises": [],
-      "side_effects": "mutates the internal state self.token_states['printing_block']",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
@@ -140,7 +139,7 @@
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the internal state self.token_states['printing_block']",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     }

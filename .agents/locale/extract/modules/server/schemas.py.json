@@ -1,0 +1,29 @@
+{
+ "file": "modules/server/schemas.py",
+ "namespace": "modules.server.schemas",
+ "sha": "502169a7e5c4df5321669144f8403ec271edf939c2fb91d352ddf2fad10c2302",
+ "strings": [
+  {
+   "key": "error.image_count_exceeded",
+   "text": "At most {MAX_IMAGES_PER_MESSAGE} images per message.",
+   "source": "f\"At most {MAX_IMAGES_PER_MESSAGE} images per message.\"",
+   "placeholders": {
+    "MAX_IMAGES_PER_MESSAGE": "MAX_IMAGES_PER_MESSAGE"
+   }
+  },
+  {
+   "key": "error.invalid_image_url",
+   "text": "Images must be data URLs: data:image/<png|jpeg|webp|gif>;base64,...",
+   "source": "\"Images must be data URLs: data:image/<png|jpeg|webp|gif>;base64,...\""
+  },
+  {
+   "key": "error.image_size_exceeded",
+   "text": "Each image must be at most {MAX_IMAGE_BYTES} MB.",
+   "source": "f\"Each image must be at most {MAX_IMAGE_BYTES // (1024 * 1024)} MB.\"",
+   "placeholders": {
+    "MAX_IMAGE_BYTES": "MAX_IMAGE_BYTES // (1024 * 1024)"
+   }
+  }
+ ],
+ "injected": true
+}

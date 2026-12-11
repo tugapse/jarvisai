@@ -9,6 +9,7 @@ import pytest
 
 from ai.core.llms.api_retry import LLMAPIError
 from ai.core.llms.jarvis import JarvisAiModel
+from optional_deps import needs
 
 MESSAGES = [{"role": "user", "content": "hi"}]
 
@@ -182,6 +183,7 @@ class TestServerErrorDetail:
         assert info.value.transient  # 5xx is still retried
 
 
+@needs("PIL")
 class TestImages:
     PNG = "data:image/png;base64,iVBORw0KGgo="
 

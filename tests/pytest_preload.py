@@ -7,5 +7,9 @@ This is necessary to work around an issue where the 'transformers' library
 checks for 'torch' during pytest's test discovery phase, leading to a
 "ValueError: torch.__spec__ is not set" error. By pre-loading 'torch' here,
 we ensure it is fully initialized before any test collection begins.
+torch comes with an optional engine: without it there is nothing to preload.
 """
-import torch
+try:
+    import torch  # noqa: F401
+except ImportError:
+    pass

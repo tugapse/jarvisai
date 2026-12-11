@@ -1,0 +1,8 @@
+@[error.image_count_exceeded]
+At most {MAX_IMAGES_PER_MESSAGE} images per message.
+
+@[error.invalid_image_url]
+Images must be data URLs: data:image/<png|jpeg|webp|gif>;base64,...
+
+@[error.image_size_exceeded]
+Each image must be at most {MAX_IMAGE_BYTES} MB.

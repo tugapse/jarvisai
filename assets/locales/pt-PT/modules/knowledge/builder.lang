@@ -1,0 +1,35 @@
+@[help.all_text_files]
+todos os ficheiros de texto
+
+@[error.export_folder_is_output]
+A pasta de exportação é o próprio resultado da construção.
+
+@[error.knowledge_could_not_remove_file]
+Conhecimento: não conseguiu remover {path}: {e}
+
+@[error.git_diff_failed]
+git diff contra '{target}' falhou: {e}
+
+@[error.unknown_build_mode]
+Modo desconhecido '{mode}'. Use um dos seguintes: missing, changed, all, diff[:branch], ou files.
+
+@[help.task_template_not_found]
+Modelo de tarefa '{name}' não encontrado.
+
+@[error.no_llm_available]
+Nenhum LLM disponível para construir conhecimento.
+
+@[warn.context_too_large]
+demasiado grande para o contexto do modelo (~{est} tokens > {limit})
+
+@[error.llm_call_failed]
+Chamada LLM falhou: {e}
+
+@[error.build_already_running]
+Uma construção de conhecimento já está a correr.
+
+@[error.knowledge_export_failed]
+Conhecimento: não conseguiu exportar para {export_dir}: {e}
+
+@[error.knowledge_load_failed]
+Conhecimento: não conseguiu carregar {path}: {e}

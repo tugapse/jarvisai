@@ -1,0 +1,23 @@
+@[label.task_scheduler_task]
+Task Scheduler task
+
+@[error.schtasks_not_found]
+schtasks was not found.
+
+@[status.task_scheduler_task]
+Task Scheduler › {TASK}
+
+@[error.powershell_unavailable]
+unknown (PowerShell unavailable)
+
+@[status.task_not_installed]
+not installed
+
+@[status.last_run]
+last run
+
+@[status.last_result]
+last result
+
+@[status.no_log_yet]
+No log yet ({path}).

@@ -3,6 +3,10 @@ POST /api/v1/embeddings and the remote embedding provider: a machine without a G
 Brain Server for vectors instead of loading the model.
 """
 
+from optional_deps import require
+
+require("fastapi")
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient

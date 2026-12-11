@@ -1,0 +1,23 @@
+@[help.usage_save]
+Uso: {command} NOME
+
+@[help.unknown_command]
+Comando desconhecido: {command}. Comandos: {COMMANDS}
+
+@[error.command_failed]
+{command} falhou: {e}
+
+@[status.session_saved]
+=== Sessão guardada ===
+
+@[warn.session_not_found]
+=== Sessão não encontrada ===
+
+@[status.session_loaded]
+=== Sessão carregada ===
+
+@[help.no_sessions]
+Nenhuma sessão de conversação guardada. Guarde uma com /guardar NOME.
+
+@[label.session_list_header]
+Sessões de conversação :

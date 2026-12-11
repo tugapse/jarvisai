@@ -1,48 +1,50 @@
-# VectorMemoryModule (`src/ai/modules/vector_memory/vector_memory_module.py`)
+# VectorMemoryModule (`ai/modules/vector_memory/vector_memory_module.py`)
 
-This file wraps the `VectorMemory` system, providing a managed interface for initialization, session context handling, and lifecycle control within the module registry.
+This module wraps the `VectorMemory` system, managing its lifecycle, caching instances based on scope and session ID, and providing a controlled interface for initialization.
 
 ## Look here to
-- How do I ensure the `VectorMemory` instance is correctly re-targeted for a new session without recreating it?
+- How do I ensure only one `VectorMemory` instance is active for a specific scope and session?
 - Where do I configure the path for the persistent database used by `VectorMemory`?
-- How is the `VectorMemoryModule` initialized before the session context (like `llm`) is available?
-- What happens if the underlying `VectorMemory` instantiation fails during `initialize()`?
+- How can I force a re-initialization or target a different memory collection scope?
+- What happens when the cache of `VectorMemory` instances exceeds `MAX_CACHED_INSTANCES`?
 
 ## Not here
-- The core logic for vector storage and retrieval is in [ai/modules/vector_memory/vector_memory.md](/ai/modules/vector_memory/vector_memory.md).
-- The definition of the LLM interface used for reflection is in [ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md).
-- The module registration mechanism is handled by [ai/modules/base_module.py](/ai/modules/base_module.md).
+- The core logic for vector storage and retrieval is in `VectorMemory` ([ai/modules/vector_memory/vector_memory.md]).
+- The definition of the LLM used for reflection is in `BaseModel` ([ai/core/llms/base_llm.md]).
+- The general module registration and lifecycle management is handled by `BaseModule` ([ai/modules/base_module.md]).
 
 ## How it works
-### Initializing VectorMemoryModule
-1. An instance of `VectorMemoryModule` is created, storing `db_path` and `kwargs`.
-2. The `initialize` method is called, receiving `session_id`, `llm`, and optional `scope_key`.
-3. The `scope_key` defaults to `session_id` if not provided.
-4. A lock (`self._lock`) is acquired to ensure thread safety.
-5. The code checks if an existing instance (`self._instance`) matches the current `scope_key`. If so, it updates `session_id` and potentially the `llm` reference and returns early.
-6. If no match, it attempts to create a new `VectorMemory` instance using `VectorMemory(session_id=session_id, llm=llm, db_path=self.db_path, scope_key=scope_key, **self.kwargs)`.
-7. If creation succeeds, `self._instance` is set and `self._is_initialized` becomes True.
-8. If creation raises an `Exception`, `func.error` is called, and the instance remains unset (`self._instance = None`, `self._is_initialized = False`).
+### Initializing VectorMemory
+1. The `VectorMemoryModule` is instantiated with a `db_path` and optional `kwargs`.
+2. `initialize(session_id, llm, scope_key)` is called.
+3. A lock (`self._lock`) is acquired.
+4. It checks `self._instances` for a cached instance matching `(scope_key, session_id)`.
+5. If cached, the existing instance is returned (with optional LLM update).
+6. If not cached, `VectorMemory` is instantiated using `session_id`, `llm`, `db_path`, `scope_key`, and `self.kwargs`.
+7. The new instance is stored in `self._instances`, and the cache size is checked against `MAX_CACHED_INSTANCES`, dropping the oldest if exceeded.
+8. The initialized instance is returned.
 
-### Retrieving the instance
-1. `get_instance` is called.
-2. It returns `self._instance` if it exists, otherwise it returns `None`.
+### Retrieving the Instance
+1. `get_instance()` is called.
+2. It returns `self._instance` if it has been initialized, otherwise `None`.
+
+### Cleanup
+1. `shutdown()` is called to clear `self._instances` and reset `self._instance` and `self._is_initialized`.
 
 ## Changing it
-### Changing the database path or kwargs
-1. Modify the `db_path` argument when instantiating `VectorMemoryModule`.
-2. Modify the `kwargs` dictionary passed during instantiation.
-3. Ensure that any downstream code relying on the initialized state calls `initialize()` after providing the necessary context.
+### Adjusting Cache Limits
+1. Modify the `MAX_CACHED_INSTANCES` constant at the top of the file.
+2. If the change affects memory usage patterns, review the logic within `initialize` where `self._instances.pop(next(iter(self._instances)))` is called.
 
-### Modifying initialization logic
-1. Alter the condition within `initialize` that checks `getattr(self._instance, "scope_key", None) == scope_key` to change when an existing instance is reused versus when a new one is created.
-2. Adjust the `try...except` block in `initialize` to change the error handling behavior when `VectorMemory` fails to start.
+### Modifying Initialization Arguments
+1. Change the required arguments in `__init__` (e.g., adding a new required setting).
+2. Update the `VectorMemory` instantiation call inside `initialize` to pass the new argument, ensuring it is available in `self.kwargs` or explicitly passed.
 
 ## Contracts & pitfalls
-- The `initialize` method must be called before `get_instance` is relied upon to return a non-None value.
-- Concurrent calls to `initialize` targeting different `scope_key` values are protected by `self._lock`.
-- If `initialize` fails, `get_instance` will return `None` until a successful initialization occurs.
-- The `llm` object passed to `initialize` must be an instance of `BaseModel` if reflection is expected to work correctly within `VectorMemory`.
+- The module relies on `session_id` and `scope_key` forming a unique tuple key for caching.
+- If `initialize` fails (raises an exception), `self._instance` is set to `None` and `self._is_initialized` to `False`, preventing subsequent calls to `get_instance()` from returning a valid object until a successful re-initialization.
+- The cache eviction policy is FIFO based on dictionary iteration order (`next(iter(self._instances))`).
+- The `llm` passed to `initialize` only updates the LLM on a cached instance if the cached instance already has an LLM (`cached.llm is not None`).
 
 ## Configuration
 No configuration.

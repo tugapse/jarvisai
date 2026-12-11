@@ -1,0 +1,35 @@
+@[error.prompt_manager_not_configured]
+Gestor de prompts não configurado.
+
+@[error.invalid_prompt_folder]
+Pasta de prompts inválida
+
+@[error.failed_to_load_prompts]
+Falha ao carregar prompts: {e}
+
+@[error.prompt_not_found]
+Prompt não encontrado
+
+@[error.invalid_prompt_path]
+Caminho de prompt inválido
+
+@[error.failed_to_load_prompt]
+Falha ao carregar prompt: {e}
+
+@[error.brain_hub_not_configured]
+Hub cerebral não configurado.
+
+@[error.failed_to_create_prompt]
+Falha ao criar prompt: {e}
+
+@[error.failed_to_update_prompt]
+Falha ao atualizar prompt: {e}
+
+@[status.prompt_deleted]
+Prompt {prompt_path} apagado.
+
+@[error.failed_to_delete_prompt]
+Falha ao apagar prompt: {e}
+
+@[status.prompt_reverted_to_default]
+O prompt {prompt_path} foi revertido para a sua predefinição.

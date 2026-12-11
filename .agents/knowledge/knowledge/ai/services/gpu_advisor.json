@@ -6,49 +6,62 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component, GpuAdvisor, is responsible for intelligently resolving GpuMemoryError exceptions encountered during model loading. It inspects the current GPU state using nvidia-smi to identify memory holders and available remote servers. It offers users strategies like loading the model partially on the GPU, or routing the request to a suitable remote JARVIS server, based on whether an interactive terminal is available."
+    "semantic_summary": "This component, GpuAdvisor, is responsible for diagnosing and resolving GpuMemoryError exceptions when loading large language models. It analyzes current GPU resource usage by querying system tools like nvidia-smi or AMD-specific APIs. When memory is insufficient, it presents the user with choices: using a remote server, attempting partial GPU loading via binary search, or failing. It orchestrates interactions with process managers and model loaders to find a viable execution path."
   },
   "graph_edges": [
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/core/llms/load_errors.json",
+      "target": "/ai/services/engine_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/services/local_server.json",
+      "target": "/ai/services/directory_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/services/process_manager.json",
+      "target": "/ai/services/process_manager.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/functions.json",
+      "target": "/ai/services/local_server.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/services/engine_manager.json",
+      "target": "/ai/services/model_orchestrator.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/services/directory_manager.json",
+      "target": "/ai/services/amd_gpu.py",
       "relation": "imports"
     },
     {
       "source": "/ai/services/gpu_advisor.py",
-      "target": "/ai/services/model_orchestrator.json",
+      "target": "/ai/core/llms/load_errors.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/services/gpu_advisor.py",
+      "target": "/ai/color.py",
       "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [
-      "nvidia-smi",
+      "subprocess",
+      "sys",
+      "copy",
+      "gc",
       "llama_cpp"
     ],
     "has_side_effects": true

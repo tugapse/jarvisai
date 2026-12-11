@@ -11,6 +11,12 @@ from pydantic import BaseModel
 
 from ai.modules.server.services.auth import (CLIENT_HEADER, COOKIE_NAME, DEVICE_TTL, LOCAL_BROWSER_ID,
                                              AuthError, AuthService)
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.auth.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/auth")
 
@@ -29,7 +35,7 @@ class PairFinish(BaseModel):
 def _auth(request: Request) -> AuthService:
     service = getattr(request.app.state, "auth", None)
     if service is None:
-        raise HTTPException(status_code=503, detail="Authentication not configured.")
+        raise HTTPException(status_code=503, detail=_t("error.authentication_not_configured"))
     return service
 
 

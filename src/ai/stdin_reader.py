@@ -8,6 +8,12 @@ from typing import Optional
 
 import ai.functions as func
 from ai.color import Color
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"stdin_reader.{key}", **kwargs)
+
 
 STDIN_WAIT_ENV = "AI_STDIN_WAIT"
 STDIN_WAIT_DEFAULT = 3.0   # seconds to wait for the first piped byte when a prompt was also given
@@ -48,8 +54,7 @@ def read_piped_stdin(has_other_input: bool, stream=None, wait: Optional[float] =
 
     if not has_other_input:
         if not select.select([fd], [], [], STDIN_HINT_AFTER)[0]:
-            func.out(f"{Color.YELLOW}[ * ] Waiting for input on stdin... "
-                     f"(end it with Ctrl+D, or run with < /dev/null){Color.RESET}")
+            func.out(_t("status.waiting_for_stdin", YELLOW=Color.YELLOW, RESET=Color.RESET))
         return stream.read().strip()
 
     if wait is None:

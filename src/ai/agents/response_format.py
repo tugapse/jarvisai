@@ -14,6 +14,12 @@ action (tool_name, tool_parameters, agent_target, message_to_target) and respons
 from typing import Any, Dict, Optional
 
 import ai.functions as func
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.response_format.{key}", **kwargs)
+
 
 XML, PLAIN = "xml", "plain"
 FORMATS = (XML, PLAIN)
@@ -36,7 +42,7 @@ def normalize(value: Any) -> Optional[str]:
     text = str(value).strip().lower()
     if text in FORMATS:
         return text
-    func.error(f"Unknown agent response format '{value}'; use one of: {', '.join(FORMATS)}.")
+    func.error(_t("error.unknown_response_format", value1=value, FORMATS=', '.join(FORMATS)))
     return None
 
 

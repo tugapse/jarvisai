@@ -6,9 +6,14 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides the abstract base class for managing the entire text-to-speech pipeline, orchestrating asynchronous generation and playback using dedicated threads. It handles initialization of audio hardware, volume scaling, and ensures graceful shutdown by waiting for audio buffers to drain. Its primary role is to abstract the pipeline flow, leaving specific inference logic to subclasses."
+    "semantic_summary": "This abstract base class orchestrates the entire text-to-speech pipeline, managing concurrent text generation and audio playback using dedicated daemon threads. It handles initialization of audio hardware via PyAudio, manages data flow between text and audio queues, and ensures proper resource cleanup. Key responsibilities include volume scaling, audio resampling, and guaranteeing complete hardware buffer drainage upon completion."
   },
   "graph_edges": [
+    {
+      "source": "/ai/modules/voice/base_module.py",
+      "target": "/ai/modules/voice/base_module.json",
+      "relation": "imports"
+    },
     {
       "source": "/ai/modules/voice/base_module.py",
       "target": "/ai/functions.json",

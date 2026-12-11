@@ -1,0 +1,68 @@
+@[header.resuming_session]
+Resuming Session: {session_id}
+
+@[header.resuming_subtitle]
+Sentinel Architect
+
+@[header.pipeline_start]
+Pipeline Execution Start
+
+@[header.pipeline_start_subtitle]
+Agent Orchestrator
+
+@[header.format_loop_error]
+Sentinel loop error!
+
+@[header.format_loop_subtitle]
+{agent} stuck in format loop.
+
+@[info.context_distilled]
+Sentinel: Context distilled for {agent}
+
+@[info.knowledge_updating]
+Updating project knowledge for {count} changed file(s)...
+
+@[info.knowledge_updated]
+Knowledge updated: {done} file(s)
+
+@[info.knowledge_updated_partial]
+Knowledge updated: {done} file(s), {failed} failed
+
+@[info.consolidating_ltm]
+Consolidating long-term memory...
+
+@[info.malformed_response_retry]
+Malformed response from {agent}, retrying ({attempt}/{max_attempts})
+
+@[info.oneshot_approval_stop]
+Stopped before running {tool_name}: in one-shot mode it needs the user's approval (oneshot_hil_tools in the pipeline). Resume the session interactively to approve it.
+
+@[prompt.clarification_required]
+Clarification required.
+
+@[error.agent_not_found]
+Agent '{agent}' not found in memory or is invalid. Stopping.
+
+@[error.agent_undefined]
+Agent {agent} undefined.
+
+@[error.session_saved_retry_hint]
+Session saved: send a message (e.g. 'continue') to retry.
+
+@[error.iteration_budget_exhausted]
+Iteration budget exhausted ({max_iterations}).
+
+@[error.stagnation_stop]
+Stopped: {agent} called {tool_name} with the same parameters {repeats} times in a row without progress.
+
+@[error.format_loop_halt]
+Agent {agent} failed to produce valid output {max_attempts} times. Halting loop.
+
+@[tool.unauthorized]
+'{tool_name}' is not allowed for {agent}
+
+@[tool.needs_approval]
+waiting for the user's approval
+
+@[tool.denied]
+User denied execution.

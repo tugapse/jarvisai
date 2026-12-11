@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides the ConsoleChatReader class, responsible for reading and displaying structured chat history from a JSON file directly to the console. It manages the loading process, ensuring file existence, and iterates through messages to apply speaker-specific formatting. Token processing is handled by ConsoleTokenFormatter, which manages state to highlight code blocks delimited by '``' during output."
+    "semantic_summary": "This component provides the ConsoleChatReader class, responsible for loading structured chat history from a JSON file and rendering it to the console. It utilizes ConsoleTokenFormatter to apply inline styling, specifically handling code block delimiters (``). The reader skips system messages and assigns distinct colors (Blue for User, Yellow for Assistant) to different roles during output via ai.functions.func.out."
   },
   "graph_edges": [
     {

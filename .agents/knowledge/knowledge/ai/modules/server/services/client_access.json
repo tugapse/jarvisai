@@ -6,8 +6,7 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This service component manages client access permissions for chat sessions, determining visibility and write capabilities based on client pairing status. It constructs a Viewer object by inspecting request cookies, state, and headers to establish the client's identity and pairing state. The logic dictates that paired clients have broad access, while unpaired clients are restricted to sessions they own or are CLI/relay clients. It relies on external authentication services to resolve device and ownership.",
-    "semantic_summary": "This service component manages client access permissions for chat sessions, determining visibility and write capabilities based on client pairing status. It constructs a Viewer object by inspecting request cookies, state, and headers to establish the client's identity and pairing state. The logic dictates that paired clients have broad access, while unpaired clients are restricted to sessions they own or are CLI/relay clients. It relies on external authentication services to resolve device and ownership."
+    "semantic_summary": "This service component is responsible for determining the identity, pairing status, and permissions of a client interacting with the server. It manages logic to derive a client's ID from cookies or request state, and establishes a Viewer object to enforce session visibility and write access rules based on pairing status. It also provides utilities to derive a requester's name and a standardized client label from request context."
   },
   "graph_edges": [
     {

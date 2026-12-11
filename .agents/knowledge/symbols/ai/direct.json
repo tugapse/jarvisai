@@ -2,64 +2,64 @@
   "source_path": "/ai/direct.py",
   "symbols": [
     {
-      "id": "/ai/direct.py#_sanitize_token",
+      "id": "ai/direct.py#_sanitize_token",
       "label": "Function",
       "name": "_sanitize_token",
       "parent": "",
       "signature": "def _sanitize_token(token: str) -> str:",
-      "description": "Cleans and normalizes raw tokens received from the LLM. It normalizes Unicode characters using NFKC and removes specific control characters, while preserving non-ASCII text like accents and emojis.",
+      "description": "Cleans and normalizes raw tokens received from the LLM. It normalizes Unicode characters using NFKC and removes specific control characters (those in ranges 0x00-0x08, 0x0B-0x1F, and 0x7F-0x9F), while preserving non-ASCII characters like accents and emojis.",
       "params": {
-        "token": "The raw token string from the LLM"
+        "token": "The raw token string from the LLM."
       },
-      "returns": "The sanitized and normalized token string",
+      "returns": "The sanitized and normalized token string.",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/direct.py#ask",
+      "id": "ai/direct.py#ask",
       "label": "Function",
       "name": "ask",
       "parent": "",
       "signature": "def ask(llm: BaseModel, input_message: Union[str, List[Dict[str, str]]], write_to_file: bool = False, output_filename: Optional[str] = None, hide_think_anim: bool = False, print_output: bool = True, stream: bool = True, on_token: Optional[Callable[[str], None]] = None, images: Optional[list] = None) -> None:",
-      "description": "Executes a single, direct query against a specified Language Model (LLM). It manages the entire request lifecycle, including initializing UI components, handling input message formatting, streaming the response token by token, sanitizing tokens, printing output, and optionally writing results to a file.",
+      "description": "Executes a single, direct query against a specified Language Model (LLM). It manages the entire request lifecycle, including configuration retrieval, UI initialization, token processing, streaming, file writing, and logging execution time metrics. It converts a string input into a list of ChatRoles messages if necessary.",
       "params": {
-        "llm": "The BaseModel instance representing the LLM to query",
-        "input_message": "The prompt to send to the LLM, which can be a single string or a list of message dictionaries",
-        "write_to_file": "If True, the output will be written to a file",
-        "output_filename": "The path to the file where the output should be saved",
-        "hide_think_anim": "If True, suppresses the thinking animation during processing",
-        "print_output": "If True, prints each token to the console as it is received",
-        "stream": "If True, processes the response token by token instead of waiting for the full response",
-        "on_token": "Optional callback invoked with every sanitized token, used for live progress updates",
-        "images": "Image paths associated with the user message"
+        "llm": "The BaseModel instance representing the LLM to query.",
+        "input_message": "The prompt to send to the LLM, which can be a single string or a list of message dictionaries.",
+        "write_to_file": "If True, the LLM output will be written to a specified file.",
+        "output_filename": "The path to the file where the LLM output should be saved.",
+        "hide_think_anim": "If True, suppresses the thinking animation during processing.",
+        "print_output": "If True, prints each received token to the console.",
+        "stream": "If True, processes the response token by token; otherwise, it waits for the full response.",
+        "on_token": "An optional callback function invoked with every sanitized token for live progress updates.",
+        "images": "A list of image paths associated with the last user message."
       },
       "returns": "None",
       "raises": [
-        "KeyboardInterrupt when the user aborts the task"
+        "KeyboardInterrupt when the execution is aborted by the user."
       ],
-      "side_effects": "Initializes UI components, reads configuration, creates directories, writes to file system, prints to console, and logs execution time.",
+      "side_effects": "Mutates global state by logging execution time metrics; writes to file if configured; interacts with UI components like the printer and handler.",
       "calls": [
         "ProgramConfig.get_current",
         "ProgramConfig.load",
-        "UIOrchestrator",
-        "ThinkingAnimationHandler.THINKING_PREFIX",
+        "UIOrchestrator.__init__",
         "ui.initialize",
-        "ui.get_components",
         "BaseModel.create_message",
         "func.log",
         "os.makedirs",
         "func.write_to_file",
         "llm.chat",
-        "_sanitize_token",
         "ToolRegistry.as_text",
+        "_sanitize_token",
         "on_token",
         "handler.process_token_chain",
         "printer.process_and_print",
+        "func.write_to_file",
         "printer.flush_buffers",
-        "func.out",
-        "func.format_execution_time"
+        "func.log",
+        "func.format_execution_time",
+        "func.out"
       ],
       "docstring_drift": ""
     }

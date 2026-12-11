@@ -1,20 +1,15 @@
 """``ai server``: the Brain Server (models, agents and web UI over HTTP)."""
 from ai.cli.base import SUPPRESS, add_actions, add_command
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"cli.server.{key}", **kwargs)
+
 
 NAME = "server"
 HELP = "Run the Brain Server, relay mode, web UI versions, authenticator setup"
-DESCRIPTION = """Serve models, agents and the web UI to other devices.
-
-  ai server                        start the Brain Server (SERVER_HOST:SERVER_PORT)
-  ai server --relay URL            run here, send inference to the Brain Server at URL
-  ai server totp-setup             create the authenticator secret for risky web tools
-  ai server frontend list          cached web UI versions
-  ai server frontend use VERSION   pin a version ('bundled' to go back)
-  ai server fallback               relay fallback: local model used while the Brain Server is down
-  ai server fallback on [MODEL]    turn it on (MODEL: a local model config, e.g. agents/gemma4-gguf)
-  ai server fallback off           turn it off (keep it off on a machine without a GPU)
-  ai server fallback model MODEL   choose the local model
-"""
+DESCRIPTION = (_t("help.description") + "\n")
 
 DEFAULTS = {"server": False, "relay": None, "modules": [], "frontend": None, "server_totp_setup": False,
             "server_fallback": None, "server_fallback_command": False}
@@ -31,24 +26,24 @@ LEGACY = {
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s [--relay URL] [--modules ...]  |  %(prog)s ACTION")
     parser.add_argument("--relay", type=str, metavar="URL",
-                        help="Run the server here and send model inference to the Brain Server at URL")
+                        help=_t("help.relay_mode"))
     parser.add_argument("--modules", nargs="+", metavar="MODULE", help="Load specific server sub-modules")
     parser.set_defaults(server=True)
 
     actions = add_actions(parser, "server_command", required=False)
-    totp = add_command(actions, "totp-setup", "Create the authenticator secret that approves risky web agent tools",
+    totp = add_command(actions, "totp-setup", _t("help.totp_setup"),
                        usage="%(prog)s")
     totp.set_defaults(server=False, server_totp_setup=True)
 
-    frontend = add_command(actions, "frontend", "Web UI versions: list, or use VERSION|bundled",
+    frontend = add_command(actions, "frontend", _t("help.frontend_versions"),
                            usage="%(prog)s list  |  %(prog)s use VERSION|bundled")
-    frontend.add_argument("frontend", nargs="+", metavar="ACTION", help="'list', or 'use VERSION' / 'use bundled'")
+    frontend.add_argument("frontend", nargs="+", metavar="ACTION", help=_t("help.frontend_action"))
     frontend.set_defaults(server=False)
 
-    fallback = add_command(actions, "fallback", "Relay fallback: answer with a local model while the Brain Server is down",
+    fallback = add_command(actions, "fallback", _t("help.fallback_description"),
                            usage="%(prog)s [status | on [MODEL] | off | model MODEL]")
     fallback.add_argument("server_fallback", nargs="*", metavar="ACTION",
-                          help="'status' (default), 'on [MODEL]', 'off' or 'model MODEL'")
+                          help=_t("help.fallback_action"))
     # A flag of its own: 'ai server fallback' alone parses to an empty (falsy) action list.
     fallback.set_defaults(server=False, server_fallback_command=True)
 
@@ -81,14 +76,14 @@ def totp_setup(prog, args, directory_manager) -> None:
 
     guard = AuthService().totp
     if guard.enabled:
-        answer = input("A TOTP secret already exists; replacing it breaks the current authenticator entry. Replace? (y/N): ")
+        answer = input((_t("error.totp_already_exists") + " "))
         if answer.strip().lower() not in ("y", "yes"):
             func.out("Kept the existing secret.")
             sys.exit(0)
     secret = guard.setup()
-    func.out(f"{Color.GREEN}TOTP enabled.{Color.RESET} Add it to your authenticator app:")
-    func.out(f"  secret: {secret}")
-    func.out(f"  uri:    {provisioning_uri(secret)}")
+    func.out(_t("status.totp_enabled", GREEN=Color.GREEN, RESET=Color.RESET))
+    func.out(("  " + _t("status.totp_secret", secret=secret)))
+    func.out(("  " + _t("status.totp_uri", secret=provisioning_uri(secret))))
     try:
         import qrcode  # optional: shows a scannable code when installed
         qr = qrcode.QRCode(border=1)
@@ -96,8 +91,8 @@ def totp_setup(prog, args, directory_manager) -> None:
         qr.print_ascii(invert=True)
     except ImportError:
         pass
-    func.out(f"Stored in {guard.path} (mode 600).")
-    func.out('Codes are required only when "SERVER_TOTP_ENABLED": true is set in config.json (restart the server after).')
+    func.out(_t("status.totp_stored", path=guard.path))
+    func.out(_t("warn.totp_config_required"))
     sys.exit(0)
 
 
@@ -130,8 +125,8 @@ def frontend(prog, args, directory_manager) -> None:
             try:
                 bundled = fe.archive_version(fe.BUNDLED_TAR).get("version")
             except Exception as e:
-                func.out(f"Bundled frontend unreadable: {e}")
-        func.out(f"Bundled: {bundled or 'none'}   Pinned: {pinned}   Server api_level: {fe.API_LEVEL}")
+                func.out(_t("error.frontend_unreadable", e=e))
+        func.out(_t("status.frontend_summary", bundled=bundled or 'none', pinned=pinned, API_LEVEL=fe.API_LEVEL))
         for entry in fe.cached_versions():
             marks = []
             if entry["version"] == bundled:
@@ -147,11 +142,11 @@ def frontend(prog, args, directory_manager) -> None:
         if version != "bundled":
             folder = fe.cache_root() / version
             if not (folder / "index.html").is_file():
-                func.error(f"Frontend {version} is not in the cache. See: ai server frontend list")
+                func.error(_t("error.frontend_not_in_cache", version=version))
                 sys.exit(1)
             level = fe.read_version(folder).get("api_level") or 0
             if int(level) > fe.API_LEVEL:
-                func.error(f"Frontend {version} needs api_level {level}; this server has {fe.API_LEVEL}.")
+                func.error(_t("error.frontend_api_level_mismatch", version=version, level=level, API_LEVEL=fe.API_LEVEL))
                 sys.exit(1)
         if version == "bundled":
             settings.pop("SERVER_FRONTEND_VERSION", None)
@@ -159,10 +154,10 @@ def frontend(prog, args, directory_manager) -> None:
             settings["SERVER_FRONTEND_VERSION"] = version
         with open(config_path, "w", encoding="utf-8") as f:
             _json.dump(settings, f, indent=4)
-        func.out(f"Frontend set to {version}. Restart the server to apply.")
+        func.out(_t("status.frontend_set_success", version=version))
         sys.exit(0)
 
-    func.error("Usage: ai server frontend list | ai server frontend use <version>|bundled")
+    func.error(_t("error.frontend_usage"))
     sys.exit(1)
 
 
@@ -181,7 +176,7 @@ def _fallback_request(prog, method: str, body=None):
     except ValueError:
         data = {}
     if response.status_code == 404:
-        return {"error": "The server running here is too old for 'ai server fallback': update it and restart."}
+        return {"error": _t("error.fallback_server_too_old")}
     if response.status_code >= 400:
         return {"error": data.get("detail") or f"HTTP {response.status_code}"}
     return data
@@ -191,17 +186,15 @@ def _print_fallback(status: dict, live: bool) -> None:
     import ai.functions as func
     from ai.color import Color
     state = f"{Color.GREEN}on{Color.RESET}" if status.get("enabled") else "off"
-    func.out(f"Relay fallback: {state}   model: {status.get('model') or 'none'}"
-             + ("" if live else "   (no server running here: config.json only)"))
+    func.out(_t("status.fallback_state_model", state=state, status=status.get('model') or 'none', live="" if live else ("   " + _t("status.fallback_no_server_info"))))
     if live:
-        func.out(f"  Brain Server: {status.get('relay')}   loaded locally: {status.get('loaded') or 'no'}   "
-                 f"calls answered locally: {status.get('calls', 0)}")
+        func.out(("  " + _t("status.fallback_live_details", status=status.get('relay'), status1=status.get('loaded') or 'no', status2=status.get('calls', 0))))
         last = status.get("last")
         if last:
-            func.out(f"  last: {last.get('at')} with {last.get('model')} ({last.get('reason')})")
+            func.out(("  " + _t("status.fallback_last_activity", last=last.get('at'), last1=last.get('model'), last2=last.get('reason'))))
     models = status.get("models")
     if models is not None:
-        func.out(f"  local models: {', '.join(models) or 'none'}")
+        func.out(("  " + _t("status.fallback_local_models", models=', '.join(models) or 'none')))
 
 
 def fallback(prog, args, directory_manager) -> None:
@@ -228,7 +221,7 @@ def fallback(prog, args, directory_manager) -> None:
     elif action == "model" and len(rest) == 1:
         body = {"model": rest[0]}
     else:
-        func.error("Usage: ai server fallback [status | on [MODEL] | off | model MODEL]")
+        func.error(_t("error.fallback_usage"))
         sys.exit(1)
 
     result = _fallback_request(prog, "GET" if body is None else "PUT", body)
@@ -252,7 +245,7 @@ def fallback(prog, args, directory_manager) -> None:
     status.pop("relay", None)
     _print_fallback(status, live=False)
     if result is not None:
-        func.out("  The server running here is not in relay mode: the fallback applies only with a relay.")
+        func.out(("  " + _t("error.fallback_not_in_relay_mode")))
     sys.exit(0)
 
 

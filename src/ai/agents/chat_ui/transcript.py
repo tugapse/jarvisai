@@ -14,6 +14,12 @@ from prompt_toolkit.formatted_text import ANSI, to_formatted_text
 from prompt_toolkit.layout.controls import UIContent, UIControl
 from prompt_toolkit.mouse_events import MouseEventType
 from prompt_toolkit.utils import get_cwidth
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.transcript.{key}", **kwargs)
+
 
 Fragment = Tuple[str, str]
 Row = List[Fragment]
@@ -156,7 +162,7 @@ class TranscriptControl(UIControl):
         rows, below = self.transcript.visible(width, height)
         rows = list(rows)
         if below and rows:
-            label = f" ↓ {below} more line{'s' if below != 1 else ''} · pgdn/end to follow "
+            label = (" " + _t("status.more_lines_below", below=below, below1='s' if below != 1 else '') + " ")
             rows[-1] = [("bg:#3a3a3a #dddddd", label.ljust(width)[:width])]
         return UIContent(get_line=lambda i: rows[i] if i < len(rows) else [], line_count=len(rows))
 

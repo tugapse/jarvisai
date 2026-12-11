@@ -1,0 +1,41 @@
+@[help.voice_talk_to_jarvis]
+Falar com JARVIS: palavra de ativação, voz para texto, respostas faladas
+
+@[help.voice_follow_up]
+Ouvir durante este tempo após uma resposta sem a palavra de ativação (0 = desligado)
+
+@[help.voice_no_beep]
+Sem bipe na ativação e no fim da gravação
+
+@[help.voice_no_tts]
+Apenas imprimir as respostas (não carregar o motor de voz)
+
+@[help.voice_description]
+O chat simples, por voz. Diga "hey jarvis", depois o que pretende; a resposta é
+falada (motor de voz) e impressa. Após alguns segundos de uma resposta, pode continuar sem a
+palavra de ativação. Ctrl+C para parar.
+
+Requer o motor "Voice input" (`ai install`, instala jarvis-wake) e um serviço jarvis-stt
+(`jarvis-stt serve`, ou `jarvis-stt service install`). Configurações: VOICE_INPUT_URL,
+VOICE_INPUT_LANGUAGE, WAKE_THRESHOLD, WAKE_FOLLOW_UP_SECONDS, WAKE_BEEP (guia/08).
+
+  ai voice                         falar em português para o modelo predefinido
+  ai voice -md gemma.json          com outro modelo
+  ai voice --language auto         deixar o speech-to-text detetar o idioma
+  ai voice --no-tts                apenas respostas impressas
+  ai voice --target router         o chat ou o agente (ferramentas), escolhido por pedido
+
+@[help.voice_url]
+endereço jarvis-stt (predefinição VOICE_INPUT_URL ou http://127.0.0.1:8178)
+
+@[help.voice_language]
+pt (predefinição), en, ... ou auto
+
+@[help.voice_threshold]
+Pontuação da palavra de ativação que conta (predefinição WAKE_THRESHOLD ou 0.5)
+
+@[help.voice_device]
+Microfone (índice ou nome do sounddevice; predefinição: o do sistema)
+
+@[help.voice_target]
+chat: tudo para o chat (predefinição WAKE_TARGET ou chat); router: o chat ou o agente, escolhido por pedido ("agente, ..." força o agente)

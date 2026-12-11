@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai"
-version = "3.37.0"
+version = "3.38.0"
 authors = [
   { name="Fabio Almeida", email="tugapse@gmail.com" },
 ]
@@ -43,6 +43,8 @@ ai = "ai.main:run"
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
 testpaths = ["tests"]
+# Also list why each test was skipped or xfailed (a missing engine, an OS capability).
+addopts = "-rfEsx"
 
 [tool.pyright]
 extraPaths = ["src"]

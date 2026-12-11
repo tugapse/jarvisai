@@ -7,7 +7,7 @@
       "name": "SHELL_TOOLS",
       "parent": "",
       "signature": "SHELL_TOOLS = (\"execute_command\",)",
-      "description": "A tuple containing names of tools that are considered shell tools, such as execute_command.",
+      "description": "A tuple containing the names of tools that support shell command execution.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "FILE_TOOLS",
       "parent": "",
       "signature": "FILE_TOOLS = (\"write_file\", \"patch_file\", \"delete_file\")",
-      "description": "A tuple containing names of tools that are considered file manipulation tools.",
+      "description": "A tuple containing the names of tools that operate on files.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -34,8 +34,8 @@
       "label": "Constant",
       "name": "_SHELL_OPERATORS",
       "parent": "",
-      "signature": "_SHELL_OPERATORS = re.compile(r\"[;&|<>`\\n]|\\$\\(\")",
-      "description": "A compiled regular expression used to detect shell operators within a command string, preventing prefix memory.",
+      "signature": "_SHELL_OPERATORS = re.compile(r\"[;&|<>`\n]|$\\(\")",
+      "description": "A compiled regular expression used to detect shell operators within a command string, indicating the command cannot be reliably parsed for rule generation.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +49,7 @@
       "name": "_SUBCOMMAND",
       "parent": "",
       "signature": "_SUBCOMMAND = re.compile(r\"^[A-Za-z][\\w.:-]*$\")",
-      "description": "A compiled regular expression used to validate if a token is a valid subcommand.",
+      "description": "A compiled regular expression used to validate if the second token in a command string is a valid sub-command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -63,17 +63,14 @@
       "name": "_path",
       "parent": "",
       "signature": "def _path(params: Dict[str, Any]) -> Optional[str]:",
-      "description": "Resolves a raw path string from parameters (checking for 'path' or 'filepath') into a canonical, absolute path. It handles the '@ROOT' prefix by prepending '.' to the rest of the string before normalization.",
+      "description": "Resolves a raw path provided in parameters (either 'path' or 'filepath'), handling the '@ROOT' prefix by prepending '.' and normalizing the path using os.path.normpath and os.path.abspath.",
       "params": {
         "params": "A dictionary containing path information, expected to have 'path' or 'filepath' keys."
       },
-      "returns": "the absolute, normalized path string, or None if the input is invalid or empty.",
+      "returns": "The absolute, normalized path string, or None if the input is invalid or empty.",
       "raises": [],
-      "side_effects": "mutates the path by calling os.path.normpath and os.path.abspath.",
-      "calls": [
-        "os.path.normpath",
-        "os.path.abspath"
-      ],
+      "side_effects": "Mutates the path representation by calling os.path.normpath and os.path.abspath.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -82,16 +79,14 @@
       "name": "command_prefix",
       "parent": "",
       "signature": "def command_prefix(command: Any) -> Optional[str]:",
-      "description": "Determines a memoryable prefix for a given command string. It returns None if the command is not a string, is empty, or contains shell operators. If valid, it splits the command using shlex and returns the first token, optionally followed by the second token if it matches the subcommand regex.",
+      "description": "Parses a command string to extract the program name, optionally followed by a single sub-command. It returns None if the command is not a string, is empty, contains shell operators, or fails shlex splitting.",
       "params": {
-        "command": "The command string to analyze."
+        "command": "The command string to parse."
       },
-      "returns": "a space-separated string representing the command prefix (e.g., 'git status'), or None if it cannot be remembered.",
+      "returns": "A string representing the program and optional sub-command (e.g., 'git status'), or None if parsing fails.",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "shlex.split"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -100,18 +95,18 @@
       "name": "rule_for",
       "parent": "",
       "signature": "def rule_for(tool: str, params: Dict[str, Any], never_remember: Iterable[str] = ()) -> Optional[str]:",
-      "description": "Generates the specific rule string that an 'always' permission grant applies to for a given tool call. It returns None if the tool is in the never_remember list. For shell tools, it uses command_prefix; for file tools, it uses _path to determine the directory scope; otherwise, it returns the tool name itself.",
+      "description": "Determines the specific rule string that an 'always' permission grant should add for a given tool call. It returns None if the tool is in the 'never_remember' list. For shell tools, it uses command_prefix; for file tools, it uses _path to generate a directory rule.",
       "params": {
         "tool": "The name of the tool being called.",
         "params": "A dictionary containing parameters relevant to the tool call.",
         "never_remember": "An iterable of tool names that should never generate a rule."
       },
-      "returns": "the formatted rule string (e.g., 'tool|cmd:prefix' or 'tool|dir:path'), or None if the rule cannot be determined.",
+      "returns": "The rule string (e.g., 'tool|cmd:prefix' or 'tool|dir:directory'), or None.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "command_prefix",
-        "_path"
+        "_path",
+        "command_prefix"
       ],
       "docstring_drift": ""
     },
@@ -121,18 +116,18 @@
       "name": "is_allowed",
       "parent": "",
       "signature": "def is_allowed(tool: str, params: Dict[str, Any], rules: Iterable[str]) -> bool:",
-      "description": "Checks if a specific tool call is covered by any of the provided permission rules. It first checks for a direct tool match. If the tool is a shell tool, it checks for exact or program-only prefix rules. If it is a file tool, it checks if the call's folder matches any allowed directory rule, allowing for recursive subdirectory matches.",
+      "description": "Checks if a specific tool call is covered by a set of existing permission rules. It first checks if the tool is globally allowed. For shell tools, it checks for exact or program-only command matches. For file tools, it checks if the call's directory matches an allowed directory or is within a subdirectory of an allowed directory.",
       "params": {
         "tool": "The name of the tool being called.",
-        "params": "A dictionary containing parameters for the tool call.",
+        "params": "A dictionary containing parameters relevant to the tool call.",
         "rules": "An iterable collection of existing permission rule strings."
       },
-      "returns": "True if the call is covered by a rule, False otherwise.",
+      "returns": "True if the tool call is covered by any rule, False otherwise.",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "command_prefix",
-        "_path"
+        "_path",
+        "command_prefix"
       ],
       "docstring_drift": ""
     },
@@ -142,11 +137,11 @@
       "name": "describe",
       "parent": "",
       "signature": "def describe(rule: Optional[str]) -> str:",
-      "description": "Generates a short, user-friendly description based on a permission rule string. It interprets the rule structure to state whether the approval covers the entire tool, specific commands, or specific directories.",
+      "description": "Generates a short, human-readable description explaining what a given permission rule covers. If the rule is None, it states that the call is only covered by the rule itself.",
       "params": {
-        "rule": "The rule string generated by rule_for, or None."
+        "rule": "The rule string to describe."
       },
-      "returns": "a descriptive string explaining the scope of the rule.",
+      "returns": "A descriptive string summarizing the scope of the rule.",
       "raises": [],
       "side_effects": "",
       "calls": [],

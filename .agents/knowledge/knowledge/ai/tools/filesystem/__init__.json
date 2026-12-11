@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/filesystem/__init__.py",
+    "doc_path": "/ai/tools/filesystem/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary entry point for filesystem manipulation tools within the AI toolset. It registers and exposes functions for listing, reading, writing, patching, and deleting project files. It defines configuration constants like CATEGORY, DESCRIPTION, and ORDER, and aggregates concrete implementations imported from 'ai.tools.filesystem.tools'. The functionality is globally controlled by the 'TOOLS_FILESYSTEM_ENABLED' setting in the configuration."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/filesystem/__init__.py",
+      "target": "/ai/tools/filesystem/tools.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_FILESYSTEM_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

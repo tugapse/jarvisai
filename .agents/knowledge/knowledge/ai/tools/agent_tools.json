@@ -3,10 +3,10 @@
     "name": "agent_tools",
     "source_path": "/ai/tools/agent_tools.py",
     "doc_path": "/ai/tools/agent_tools.json",
-    "type": "utility"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module functions as a critical backwards-compatibility shim, maintaining compatibility for legacy code that relies on older import patterns for built-in agent tools and project root access. It achieves this by dynamically replacing its own module class with a custom compatibility module. This shim proxies tool calls and PROJECT_ROOT access to underlying implementations found in specific application modules like tools_filesystem, tools_search, and tools_web. Its primary role is to ensure seamless transition while preserving the interface expected by older components."
+    "semantic_summary": "This module functions as a backwards-compatibility shim, ensuring legacy code can access older built-in tools and the PROJECT_ROOT variable. It achieves this by patching the module's class to intercept attribute access, redirecting PROJECT_ROOT operations to ai.tools.base. The module aggregates various tools from filesystem, search, shell, and web submodules into a centralized AVAILABLE_TOOLS dictionary for legacy consumption."
   },
   "graph_edges": [
     {
@@ -16,27 +16,22 @@
     },
     {
       "source": "/ai/tools/agent_tools.py",
-      "target": "/ai/modules/tools_filesystem/tools.py",
+      "target": "/ai/tools/filesystem/tools.py",
       "relation": "imports"
     },
     {
       "source": "/ai/tools/agent_tools.py",
-      "target": "/ai/modules/tools_search/tools.py",
+      "target": "/ai/tools/search/tools.py",
       "relation": "imports"
     },
     {
       "source": "/ai/tools/agent_tools.py",
-      "target": "/ai/modules/tools_shell/tools.py",
+      "target": "/ai/tools/shell/tools.py",
       "relation": "imports"
     },
     {
       "source": "/ai/tools/agent_tools.py",
-      "target": "/ai/modules/tools_web/tools.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/tools/agent_tools.py",
-      "target": "/ai/modules/tools_notify/tools.py",
+      "target": "/ai/tools/web/tools.py",
       "relation": "imports"
     }
   ],

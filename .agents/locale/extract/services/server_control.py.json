@@ -1,0 +1,71 @@
+{
+ "file": "services/server_control.py",
+ "namespace": "services.server_control",
+ "sha": "5f1602ba4cefd44c0ad53d271ef9f0de1ad5e7738c8a12fc617fb31783b47975",
+ "strings": [
+  {
+   "key": "error.no_server_running",
+   "text": "No JARVIS server is running on this machine. Start one with 'ai server' or 'ai service start'.",
+   "source": "\"No JARVIS server is running on this machine. \"\n                                 \"Start one with 'ai server' or 'ai service start'.\""
+  },
+  {
+   "key": "error.no_server_at_target",
+   "text": "No JARVIS server at '{target}'. Running: {s}",
+   "source": "f\"No JARVIS server at '{target}'. Running: \"\n                                     + \", \".join(s[\"endpoint\"] for s in servers)",
+   "placeholders": {
+    "target": "target",
+    "s": "\", \".join(s[\"endpoint\"] for s in servers)"
+   }
+  },
+  {
+   "key": "error.multiple_servers_running",
+   "text": "Several JARVIS servers are running; pick one with --server PORT: {s}",
+   "source": "\"Several JARVIS servers are running; pick one with --server PORT: \"\n                                 + \", \".join(s[\"endpoint\"] for s in servers)",
+   "placeholders": {
+    "s": "\", \".join(s[\"endpoint\"] for s in servers)"
+   }
+  },
+  {
+   "key": "error.no_local_token",
+   "text": "The server at {endpoint} has no local token for the CLI (it runs an older JARVIS, or as another user). Restart it with this version.",
+   "source": "f\"The server at {self.endpoint} has no local token for the CLI \"\n                    \"(it runs an older JARVIS, or as another user). Restart it with this version.\"",
+   "placeholders": {
+    "endpoint": "self.endpoint"
+   }
+  },
+  {
+   "key": "error.server_not_answering",
+   "text": "The server at {endpoint} is not answering: {e}",
+   "source": "f\"The server at {self.endpoint} is not answering: {e}\"",
+   "placeholders": {
+    "endpoint": "self.endpoint",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.token_refused",
+   "text": "{detail} (the local token was refused; restart the server with this version)",
+   "source": "f\"{detail} (the local token was refused; restart the server with this version)\"",
+   "placeholders": {
+    "detail": "detail"
+   }
+  },
+  {
+   "key": "error.unexpected_health_response",
+   "text": "{endpoint}: unexpected answer from /api/health",
+   "source": "f\"{self.endpoint}: unexpected answer from /api/health\"",
+   "placeholders": {
+    "endpoint": "self.endpoint"
+   }
+  },
+  {
+   "key": "error.invalid_on_busy",
+   "text": "on_busy must be one of {ON_BUSY}",
+   "source": "f\"on_busy must be one of {ON_BUSY}\"",
+   "placeholders": {
+    "ON_BUSY": "ON_BUSY"
+   }
+  }
+ ],
+ "injected": true
+}

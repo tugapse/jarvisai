@@ -1,0 +1,18 @@
+@[error.image_generation_needs_source]
+A geração de imagem necessita de ser executada a partir da fonte (run.sh), não de uma compilação congelada.
+
+@[error.worker_not_running]
+O trabalhador de imagem não está a correr: {e}{value1}
+
+@[error.worker_stopped]
+O trabalhador de imagem parou (código de saída {code}).{value1}
+
+@[error.image_worker_error]
+Erro do trabalhador de imagem.
+
+@[status.worker_tail]
+Última saída do trabalhador:
+  {_stderr_tail}
+
+@[error.image_model_not_loaded]
+O modelo de imagem '{key}' não está carregado.{value1}

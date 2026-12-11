@@ -1,0 +1,17 @@
+{
+ "file": "agents/response_format.py",
+ "namespace": "agents.response_format",
+ "sha": "16433e721459c767f15c5a64de7ef77e4d2eda505d256baf6e86705177e6f29b",
+ "strings": [
+  {
+   "key": "error.unknown_response_format",
+   "text": "Unknown agent response format '{value1}'; use one of: {FORMATS}.",
+   "source": "f\"Unknown agent response format '{value}'; use one of: {', '.join(FORMATS)}.\"",
+   "placeholders": {
+    "value1": "value",
+    "FORMATS": "', '.join(FORMATS)"
+   }
+  }
+ ],
+ "injected": true
+}

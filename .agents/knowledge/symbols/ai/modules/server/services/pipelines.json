@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/server/services/pipelines.py",
   "symbols": [
     {
-      "id": "/ai/modules/server/services/pipelines.py#PipelineError",
+      "id": "ai/modules/server/services/pipelines.py#PipelineError",
       "label": "Class",
       "name": "PipelineError",
       "parent": "",
       "signature": "class PipelineError(Exception):",
-      "description": "Custom exception class used to signal errors during pipeline operations, such as validation failures or resource not found errors. It stores an HTTP status code and a detailed message.",
+      "description": "Exception class used to signal errors during pipeline operations, such as validation failures or file not found issues. It encapsulates an HTTP status code and a detailed message or list of messages.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,16 +16,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#_folders",
+      "id": "ai/modules/server/services/pipelines.py#_folders",
       "label": "Function",
       "name": "_folders",
-      "parent": "",
-      "signature": "def _folders() -> List[Tuple[str, str]]:",
-      "description": "Retrieves the paths for both the user and system pipeline directories by initializing and querying the DirectoryManager. It returns a list of tuples containing the source identifier ('user' or 'system') and the corresponding directory path.",
+      "description": "Determines the paths for the user and system pipeline directories by initializing and querying the DirectoryManager. It returns a list of tuples containing the source type ('user' or 'system') and the corresponding directory path.",
       "params": {},
-      "returns": "A list of tuples, where each tuple contains the source identifier and the directory path.",
+      "returns": "A list of tuples, where each tuple contains the source type (str) and the directory path (str).",
       "raises": [],
-      "side_effects": "initializes and calls DirectoryManager to resolve directory paths.",
+      "side_effects": "calls DirectoryManager to resolve directory paths.",
       "calls": [
         "DirectoryManager.get_user_pipelines_directory",
         "DirectoryManager.get_system_pipelines_directory"
@@ -33,38 +31,34 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#_check_name",
+      "id": "ai/modules/server/services/pipelines.py#_check_name",
       "label": "Function",
       "name": "_check_name",
-      "parent": "",
-      "signature": "def _check_name(name: str) -> str:",
-      "description": "Validates that a given pipeline name conforms to the allowed pattern (letters, digits, underscore, hyphen). If the name is invalid, it raises a PipelineError with a 400 status code.",
+      "description": "Validates that the provided pipeline name conforms to the allowed pattern, which permits letters, digits, underscores, and hyphens. It raises a PipelineError if the name format is invalid.",
       "params": {
         "name": "The pipeline name string to validate"
       },
       "returns": "The validated pipeline name string.",
       "raises": [
-        "PipelineError when the name does not match the required regex pattern"
+        "PipelineError when the name does not match the allowed regex pattern"
       ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#locate",
+      "id": "ai/modules/server/services/pipelines.py#locate",
       "label": "Function",
       "name": "locate",
-      "parent": "",
-      "signature": "def locate(name: str) -> Optional[Tuple[str, str]]:",
-      "description": "Searches for an existing pipeline file by name, prioritizing the user pipeline directory over the system pipeline directory. It returns a tuple containing the source ('user' or 'system') and the full path if found, otherwise returns None.",
+      "description": "Searches for a pipeline file by name, prioritizing the user pipeline directory over the system pipeline directory. It returns a tuple containing the source ('user' or 'system') and the full path if found, otherwise returns None.",
       "params": {
         "name": "The name of the pipeline to locate"
       },
-      "returns": "A tuple (source, path) if the file exists, or None.",
+      "returns": "A tuple (source: str, path: str) or None if the pipeline is not found.",
       "raises": [
         "PipelineError when the pipeline name is invalid"
       ],
-      "side_effects": "reads the file system to check for file existence.",
+      "side_effects": "reads the file system to check for the existence of the pipeline file.",
       "calls": [
         "_check_name",
         "_folders"
@@ -72,157 +66,177 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#read",
+      "id": "ai/modules/server/services/pipelines.py#_has_default",
+      "label": "Function",
+      "name": "_has_default",
+      "description": "Checks if a system default copy of a pipeline exists for the given name. It constructs the expected system path and checks for file existence.",
+      "params": {
+        "name": "The name of the pipeline to check"
+      },
+      "returns": "True if the system default file exists, False otherwise.",
+      "raises": [],
+      "side_effects": "reads the file system to check for the existence of the system pipeline file.",
+      "calls": [
+        "_folders"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/pipelines.py#read",
       "label": "Function",
       "name": "read",
-      "parent": "",
-      "signature": "def read(name: str) -> dict:",
-      "description": "Reads the content of a pipeline file given its name. It first locates the file, and if found, opens it, loads the JSON content, and returns a dictionary containing the name, source, and the parsed content. It raises specific errors if the pipeline is missing or if file reading/parsing fails.",
+      "description": "Loads the content of a specified pipeline file by name. It first locates the file, then reads and parses the JSON content. It returns a dictionary containing the name, source, whether it has a system default, and the loaded content.",
       "params": {
         "name": "The name of the pipeline to read"
       },
-      "returns": "A dictionary containing the pipeline's name, source, and content.",
+      "returns": "A dictionary containing pipeline metadata and content.",
       "raises": [
         "PipelineError (404) if the pipeline is not found",
-        "PipelineError (500) if file reading or JSON parsing fails"
+        "PipelineError (500) if the file cannot be read or parsed"
       ],
-      "side_effects": "reads the file system and parses JSON data.",
+      "side_effects": "reads the pipeline file from disk.",
       "calls": [
         "locate",
-        "json.load"
+        "_has_default"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#validate",
+      "id": "ai/modules/server/services/pipelines.py#validate",
       "label": "Function",
       "name": "validate",
-      "parent": "",
-      "signature": "def validate(content: Any, known_tools: Optional[set]) -> List[str]:",
-      "description": "Checks the structural and content validity of a pipeline definition against predefined rules. It verifies that the content is a dictionary, contains a non-empty 'agents' object, checks 'entry_point' existence, ensures 'max_iterations' is a positive integer, and validates agent-specific fields like 'prompt_file' and 'response_format'. It returns a list of warnings for tools that are present in the pipeline but not available in the known tool set.",
+      "description": "Performs structural and content validation on a pipeline configuration dictionary. It checks for required fields, correct data types, and valid values like response formats and agent names. It returns a list of warnings regarding tools not provided by active modules, or raises a PipelineError if critical errors are found.",
       "params": {
-        "content": "The pipeline content (expected to be a dictionary)",
-        "known_tools": "An optional set of tool names available in the current environment"
+        "content": "The pipeline configuration dictionary to validate",
+        "known_tools": "An optional set of tool names provided by active modules"
       },
-      "returns": "A list of strings detailing warnings about unknown tools.",
+      "returns": "A list of strings detailing warnings about missing tools.",
       "raises": [
-        "PipelineError (400) if structural or content validation errors are found"
+        "PipelineError (400) if structural or content validation fails"
       ],
-      "side_effects": "reads the file system via DirectoryManager to resolve prompt file paths.",
+      "side_effects": "",
       "calls": [
-        "DirectoryManager.resolve_prompt_file",
-        "ai.agents.response_format.FORMATS"
+        "DirectoryManager.resolve_prompt_file"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#_write",
+      "id": "ai/modules/server/services/pipelines.py#_write",
       "label": "Function",
       "name": "_write",
-      "parent": "",
-      "signature": "def _write(path: str, content: dict) -> None:",
-      "description": "Atomically writes content to a specified file path. It first ensures the directory structure exists, writes the content to a temporary file with a '.tmp' extension, and then replaces the target file with the temporary file using os.replace to prevent data corruption during the write operation.",
+      "description": "Atomically writes the provided content dictionary to the specified file path. It ensures the directory structure exists, writes to a temporary file, and then renames the temporary file to the final path to prevent data corruption.",
       "params": {
-        "path": "The target file path where content should be saved",
-        "content": "The dictionary content to be written to the file"
+        "path": "The full path where the pipeline should be saved",
+        "content": "The dictionary content to be written"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the file system by creating directories and writing/replacing files.",
+      "side_effects": "writes to the file system, creating directories and files.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#save",
+      "id": "ai/modules/server/services/pipelines.py#save",
       "label": "Function",
       "name": "save",
-      "parent": "",
-      "signature": "def save(name: str, content: Any, known_tools: Optional[set]) -> dict:",
-      "description": "Overwrites an existing pipeline definition. It first locates the pipeline, validates the provided content against known tools, and then atomically writes the new content to the original file path. It returns a dictionary confirming the save operation and any warnings encountered.",
+      "description": "Saves an existing pipeline configuration to the user folder, creating a user override of any system default. It first validates the content and then writes it to the user-specific path.",
       "params": {
-        "name": "The name of the pipeline to overwrite",
-        "content": "The new pipeline content to save",
-        "known_tools": "Optional set of tools available for validation"
+        "name": "The name of the pipeline to save",
+        "content": "The pipeline configuration content",
+        "known_tools": "An optional set of known tools for validation"
       },
-      "returns": "A dictionary containing the pipeline's name, source, and any warnings.",
+      "returns": "A dictionary containing the pipeline name, source ('user'), whether it has a default, and any validation warnings.",
       "raises": [
         "PipelineError (404) if the pipeline does not exist"
       ],
-      "side_effects": "mutates the file system by overwriting an existing pipeline file.",
+      "side_effects": "writes to the user pipeline directory on disk.",
       "calls": [
         "locate",
         "validate",
-        "_write"
+        "_write",
+        "_has_default"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#create",
+      "id": "ai/modules/server/services/pipelines.py#create",
       "label": "Function",
       "name": "create",
-      "parent": "",
-      "signature": "def create(name: str, content: Any, known_tools: Optional[set]) -> dict:",
-      "description": "Creates a new pipeline definition and places it exclusively in the user pipeline directory. It first checks if a pipeline with the same name already exists anywhere; if so, it raises a conflict error. If new, it validates the content and atomically writes it to the user directory.",
+      "description": "Creates a new pipeline configuration in the user folder. It first checks if a pipeline with the same name already exists anywhere; if so, it raises a conflict error. If new, it validates the content and writes it to the user path.",
       "params": {
         "name": "The name for the new pipeline",
-        "content": "The content for the new pipeline",
-        "known_tools": "Optional set of tools available for validation"
+        "content": "The pipeline configuration content",
+        "known_tools": "An optional set of known tools for validation"
       },
-      "returns": "A dictionary confirming the creation, including the source ('user') and any warnings.",
+      "returns": "A dictionary containing the pipeline name, source ('user'), and any validation warnings.",
       "raises": [
         "PipelineError (409) if a pipeline with that name already exists"
       ],
-      "side_effects": "mutates the file system by creating a new pipeline file in the user directory.",
+      "side_effects": "writes to the user pipeline directory on disk.",
       "calls": [
         "locate",
         "validate",
-        "_folders",
         "_write"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#delete",
+      "id": "ai/modules/server/services/pipelines.py#delete",
       "label": "Function",
       "name": "delete",
-      "parent": "",
-      "signature": "def delete(name: str) -> dict:",
-      "description": "Removes a pipeline file from the file system. It enforces a restriction preventing the deletion of the 'default' pipeline. It locates the file and, if found, deletes it using os.remove.",
+      "description": "Removes the user-specific copy of a pipeline. It prevents deletion if the pipeline only exists as a system default, or if the name is 'default' and no user override exists. It returns metadata about the deletion, including whether the system default will reappear.",
       "params": {
         "name": "The name of the pipeline to delete"
       },
-      "returns": "A dictionary confirming the deletion, including the name and source of the deleted file.",
+      "returns": "A dictionary containing the pipeline name, source, and a boolean indicating if the system default will revert.",
       "raises": [
-        "PipelineError (409) if the name is 'default'",
-        "PipelineError (404) if the pipeline is not found"
+        "PipelineError (404) if the pipeline is not found",
+        "PipelineError (409) if the pipeline is a system default or the user's only default pipeline"
       ],
-      "side_effects": "mutates the file system by deleting a pipeline file.",
+      "side_effects": "removes the pipeline file from the user directory on disk.",
       "calls": [
         "locate",
-        "os.remove"
+        "_has_default"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/modules/server/services/pipelines.py#list_tools",
+      "id": "ai/modules/server/services/pipelines.py#_module_categories",
+      "label": "Function",
+      "name": "_module_categories",
+      "description": "Gathers specific tool information from active modules that are not standard tool modules, such as knowledge and memory modules. It checks for the presence of 'knowledge' and 'vector_memory' keys in the modules object and extracts associated tools.",
+      "params": {
+        "modules": "The modules object containing module states"
+      },
+      "returns": "A list of tuples, where each tuple contains the module instance and a dictionary mapping tool names to callable functions.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ai.modules.knowledge.multi.MultiKnowledgeTools.list_projects",
+        "ai.tools.knowledge.tools.KnowledgeTools.get_build_tools",
+        "ai.tools.knowledge.tools.KnowledgeTools.get_tools",
+        "ai.tools.memory.tools.MemoryTools.get_tools"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/pipelines.py#list_tools",
       "label": "Function",
       "name": "list_tools",
-      "parent": "",
-      "signature": "def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:",
-      "description": "Aggregates and returns a comprehensive list of all available tools for a pipeline, combining tools from provided modules and user-defined tools. It checks each tool for required permissions (HIL, TOTP, or internal approval) and returns the final list sorted by tool name.",
+      "description": "Aggregates and returns a comprehensive list of all available tools for a pipeline, combining tools from active modules, user-defined tools, and explicitly provided lists. It sorts the final list by tool name and includes permission flags based on tool requirements.",
       "params": {
-        "modules": "A collection of modules that expose tools",
-        "hil_tools": "A list of tool names requiring HIL permission",
-        "totp_tools": "A set of tool names requiring TOTP permission"
+        "modules": "The modules object containing module states",
+        "hil_tools": "A list of tool names requiring high-level approval",
+        "totp_tools": "A set of tool names requiring TOTP approval"
       },
-      "returns": "A list of dictionaries, where each dictionary describes an available tool, its description, category, and permission requirements.",
+      "returns": "A list of dictionaries, where each dictionary describes an available tool.",
       "raises": [],
-      "side_effects": "loads and registers user tools from the user tools directory.",
+      "side_effects": "reads user tools from disk via DirectoryManager and registers them.",
       "calls": [
-        "load_and_register_user_tools",
-        "ToolRegistry.get_all_tools",
-        "ToolRegistry.parse_docstring_to_schema",
-        "tool_requires_approval"
+        "ai.tools.tool_loader.load_and_register_user_tools",
+        "ai.tools.tool_registry.ToolRegistry.get_all_tools",
+        "ai.tools.tool_registry.ToolRegistry.parse_docstring_to_schema",
+        "ai.tools.base.tool_requires_approval"
       ],
       "docstring_drift": ""
     }

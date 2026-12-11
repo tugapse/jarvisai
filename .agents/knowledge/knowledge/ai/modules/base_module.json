@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines the core architectural blueprints for pluggable components, namely BaseModule and ToolModule. It enforces a strict lifecycle management pattern, including initialization, state tracking, and graceful shutdown procedures. BaseModule provides the foundation for general components, while ToolModule extends this to specifically manage and register agent tools using a dedicated ModuleTools container. It governs how modules interact with the system engine and tools."
+    "semantic_summary": "This module defines the core architectural blueprint for all pluggable components within the system, establishing a consistent lifecycle via BaseModule. It manages initialization state, instance retrieval, and graceful shutdown procedures for modules. ToolModule extends this base to specifically handle the registration and exposure of agent tools, integrating with ToolCategory for discovery. It enforces strict state management to prevent concurrent or premature access to module functionality."
   },
   "graph_edges": [
     {
@@ -23,16 +23,13 @@
       "source": "/ai/modules/base_module.py",
       "target": "/ai/tools/category.json",
       "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/base_module.py",
-      "target": "/__init__.json",
-      "relation": "imports"
     }
   ],
   "metadata": {
     "environment_variables": [],
-    "external_dependencies": [],
-    "has_side_effects": false
+    "external_dependencies": [
+      "typing"
+    ],
+    "has_side_effects": true
   }
 }

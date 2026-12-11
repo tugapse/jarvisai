@@ -2,12 +2,12 @@
   "source_path": "/ai/core/llms/gemini.py",
   "symbols": [
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel",
       "label": "Class",
       "name": "GeminiAPIModel",
       "parent": "",
       "signature": "class GeminiAPIModel(BaseModel):",
-      "description": "LLM model interface implementing integration with Google Gemini models, supporting both direct API key usage and Google Vertex AI via GCP Application Default Credentials.",
+      "description": "Service that implements the Gemini API model interface, supporting both direct API key usage and Google Vertex AI integration. It handles configuration, message conversion, and execution of chat and generation requests against Gemini models.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,118 +16,120 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel.__init__",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel.__init__",
       "label": "Constructor",
       "name": "GeminiAPIModel.__init__",
       "parent": "GeminiAPIModel",
-      "signature": "def __init__(self, model_name=\"gemini-2.5-flash\", system_prompt=\"\", api_key=None, use_vertex=False, project_id=None, location=\"global\", **kargs)",
-      "description": "Initializes the Gemini model interface, configures retry policies, authenticates via Vertex AI or direct API key, instantiates the Google GenAI Client, and maps initial configuration parameters.",
+      "signature": "def __init__(self, model_name=\"gemini-2.5-flash\", system_prompt=\"\", api_key=None, use_vertex=False, project_id=None, location=\"global\", **kargs):",
+      "description": "Initializes the GeminiAPIModel, setting up whether to use Vertex AI or a direct API key. It resolves the necessary credentials, initializes the genai.Client, and maps user-friendly parameters to API-specific configuration arguments.",
       "params": {
-        "model_name": "Name of the Gemini model to target (default 'gemini-2.5-flash')",
-        "system_prompt": "Base system prompt string",
-        "api_key": "Optional Gemini API key; falls back to GEMINI_API_KEY environment variable when direct mode is used",
-        "use_vertex": "Whether to use Google Vertex AI instead of direct Gemini API (default False)",
-        "project_id": "Google Cloud project ID for Vertex AI; falls back to GOOGLE_CLOUD_PROJECT environment variable",
-        "location": "GCP region location for Vertex AI (default 'global')",
-        "**kargs": "Additional keyword arguments containing model_params dict (temperature, max_new_tokens, top_p, top_k, n_ctx, retry policies)"
+        "model_name": "The name of the Gemini model to use (default: \"gemini-2.5-flash\")",
+        "system_prompt": "The initial system prompt for the model",
+        "api_key": "The API key for direct Gemini mode",
+        "use_vertex": "Boolean indicating if Google Vertex AI should be used",
+        "project_id": "The Google Cloud project ID",
+        "location": "The location for Vertex AI operations (default: \"global\")",
+        "kargs": "Additional keyword arguments for configuration"
       },
       "returns": "",
       "raises": [
-        "PermissionError when use_vertex is True but GCP authentication check fails",
-        "ValueError when use_vertex is False and no Gemini API key is provided or present in environment variables"
+        "PermissionError when Google Cloud authentication (ADC) is required but not found",
+        "ValueError when no API key is provided for direct Gemini mode"
       ],
-      "side_effects": "Logs initialization messages and reads environment variables (GOOGLE_CLOUD_PROJECT, GEMINI_API_KEY).",
+      "side_effects": "Initializes the genai.Client, potentially reading environment variables or checking local credentials.",
       "calls": [
-        "BaseModel.__init__",
-        "RetryPolicy.from_config",
-        "GeminiAPIModel._check_gcp_auth",
         "func.log",
+        "super().__init__",
+        "self._check_gcp_auth",
+        "genai.Client",
         "func.error"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel._convert_messages_to_api",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel._convert_messages_to_api",
       "label": "Method",
       "name": "GeminiAPIModel._convert_messages_to_api",
       "parent": "GeminiAPIModel",
-      "signature": "def _convert_messages_to_api(self, messages: list) -> list",
-      "description": "Converts internal message dictionaries into Google GenAI `types.Content` objects. Filters out system role messages, wraps tool/function execution results into text blocks under the user role, serializes model tool calls, and merges consecutive turns of the same effective role to maintain role alternation.",
+      "signature": "def _convert_messages_to_api(self, messages: list) -> list:",
+      "description": "Converts the internal message format into the structure required by the Google GenAI API. It transforms roles, handles tool call arguments by JSON serialization, and merges consecutive messages of the same role into a single API content part.",
       "params": {
-        "messages": "List of message dictionaries containing role, content, and optional tool_calls or function metadata"
+        "messages": "A list of internal message dictionaries"
       },
-      "returns": "List of `types.Content` objects prepared for the Gemini API.",
+      "returns": "A list of google.genai.types.Content objects formatted for the API",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "json.dumps"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel.chat",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel.chat",
       "label": "Method",
       "name": "GeminiAPIModel.chat",
       "parent": "GeminiAPIModel",
-      "signature": "def chat(self, messages: list, images: list = [], stream: bool = True, options: dict = None)",
-      "description": "Prepares generation settings, compiles dynamic system instructions, appends vision inputs, and executes a streaming or synchronous chat request to Gemini.",
+      "signature": "def chat(self, messages: list, images: list = [], stream: bool = True, options: dict = None):",
+      "description": "Executes a chat generation request, either synchronously or as a stream. It first constructs a dynamic system prompt by combining the stored system prompt with any 'system' messages from the input. It then converts messages, applies configuration options, and calls the appropriate generation method.",
       "params": {
-        "messages": "List of message dictionaries representing conversation history",
-        "images": "List of image file paths or PIL Image objects to attach to the prompt",
-        "stream": "Whether to stream tokens via a generator (default True)",
-        "options": "Optional dictionary overriding default generation settings (max_tokens, temperature, top_p, top_k)"
+        "messages": "A list of internal message dictionaries",
+        "images": "A list of image sources to include in the prompt",
+        "stream": "Boolean indicating whether to stream the response (default: True)",
+        "options": "A dictionary of optional parameters to override defaults (e.g., max_tokens, temperature)"
       },
-      "returns": "A generator yielding streaming tokens or tool action dictionaries if stream=True, or response text / parsed tool action if stream=False.",
+      "returns": "A generator yielding response chunks if stream is True, or the final response text/action if stream is False",
       "raises": [],
-      "side_effects": "Clears stop_generation_event state and logs execution details.",
+      "side_effects": "Mutates the internal state by triggering events upon completion or token generation.",
       "calls": [
-        "BaseModel.get_system_info",
-        "GeminiAPIModel._convert_messages_to_api",
-        "GeminiAPIModel._append_images_to_history",
-        "GeminiAPIModel._stream_generator",
-        "GeminiAPIModel._generate_response_sync",
+        "self._convert_messages_to_api",
+        "self._append_images_to_history",
+        "self._stream_generator",
+        "self._generate_response_sync",
+        "self.get_system_info",
         "func.log",
         "func.debug"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel._stream_generator",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel._stream_generator",
       "label": "Method",
       "name": "GeminiAPIModel._stream_generator",
       "parent": "GeminiAPIModel",
-      "signature": "def _stream_generator(self, contents, config)",
-      "description": "Executes a streaming generation API call wrapped in retry logic, processing incoming chunks through sentinel text-action interception and firing token callbacks.",
+      "signature": "def _stream_generator(self, contents, config):",
+      "description": "Generates a response stream from the Gemini API. It iteratively processes chunks, checks for finish and block reasons, and handles sentinel tags to detect and yield function calls immediately. It yields tokens or tool call structures as they arrive.",
       "params": {
-        "contents": "List of `types.Content` objects sent to Gemini",
-        "config": "Instance of `types.GenerateContentConfig` controlling generation parameters"
+        "contents": "The API-formatted message contents",
+        "config": "The generation configuration object"
       },
-      "returns": "Generator yielding text strings or function call action dictionaries.",
+      "returns": "A generator yielding response parts or tool call dictionaries",
       "raises": [
-        "LLMAPIError when an API exception occurs during streaming execution",
-        "Exception wrapped and raised via wrap_error when unexpected errors occur during streaming"
+        "LLMAPIError when an API error occurs",
+        "Exception when other unexpected errors occur"
       ],
-      "side_effects": "Triggers 'tool_detected', 'token', and STREAMING_FINISHED_EVENT callbacks via BaseModel.trigger.",
+      "side_effects": "Mutates internal state by calling self.trigger() upon token receipt or stream completion.",
       "calls": [
         "stream_with_retry",
-        "BaseModel.handle_sentinel",
-        "BaseModel.trigger",
-        "wrap_error",
+        "self.handle_sentinel",
+        "self.trigger",
         "func.log",
-        "func.error"
+        "func.error",
+        "wrap_error"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel._generate_response_sync",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel._generate_response_sync",
       "label": "Method",
       "name": "GeminiAPIModel._generate_response_sync",
       "parent": "GeminiAPIModel",
-      "signature": "def _generate_response_sync(self, contents, config)",
-      "description": "Executes a non-streaming generation API request with retry logic and checks the generated text for manual tool tags.",
+      "signature": "def _generate_response_sync(self, contents, config):",
+      "description": "Synchronously generates a response from the Gemini API. It executes the call using a retry mechanism and then attempts to parse any manual tags found in the resulting text to determine if a tool action was requested.",
       "params": {
-        "contents": "List of `types.Content` objects sent to Gemini",
-        "config": "Instance of `types.GenerateContentConfig` controlling generation parameters"
+        "contents": "The API-formatted message contents",
+        "config": "The generation configuration object"
       },
-      "returns": "A parsed tool call dictionary if manual tool tags are found, otherwise the output text string.",
+      "returns": "The parsed action dictionary if tags are found, otherwise the raw text response",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -137,82 +139,93 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel._check_gcp_auth",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel._check_gcp_auth",
       "label": "Method",
       "name": "GeminiAPIModel._check_gcp_auth",
       "parent": "GeminiAPIModel",
-      "signature": "def _check_gcp_auth(self) -> bool",
-      "description": "Verifies if GCP authentication is available by checking the GOOGLE_APPLICATION_CREDENTIALS environment variable, standard default credentials file locations, or testing `gcloud auth print-access-token`.",
+      "signature": "def _check_gcp_auth(self) -> bool:",
+      "description": "Checks for the presence of Google Cloud credentials. It first checks for the GOOGLE_APPLICATION_CREDENTIALS environment variable, then checks common local paths, and finally attempts to execute 'gcloud auth print-access-token'.",
       "params": {},
-      "returns": "True if valid GCP credentials or tokens are detected, False otherwise.",
+      "returns": "True if credentials are found or accessible, False otherwise",
       "raises": [],
-      "side_effects": "Runs external subprocess command `gcloud auth print-access-token`.",
-      "calls": [],
+      "side_effects": "Executes external subprocess calls to check for gcloud authentication.",
+      "calls": [
+        "os.environ.get",
+        "os.path.expanduser",
+        "os.path.join",
+        "os.path.exists",
+        "subprocess.run"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel.load_images",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel.load_images",
       "label": "Method",
       "name": "GeminiAPIModel.load_images",
       "parent": "GeminiAPIModel",
-      "signature": "def load_images(self, images: list) -> list",
-      "description": "Converts file paths or PIL Image objects into a list of Gemini PNG `types.Part` byte instances.",
+      "signature": "def load_images(self, images: list) -> list:",
+      "description": "Loads a list of image sources (either file paths or PIL Image objects) and converts them into byte arrays formatted as PNG. It returns a list of google.genai.types.Part objects containing the image data.",
       "params": {
-        "images": "List of image file paths or PIL Image objects"
+        "images": "A list of image sources"
       },
-      "returns": "List of `types.Part` byte objects formatted as image/png.",
+      "returns": "A list of types.Part objects representing the loaded images",
       "raises": [],
-      "side_effects": "Logs an error message if an image fail to open or convert.",
+      "side_effects": "Reads image files from disk if the input is a string path.",
       "calls": [
+        "PIL.Image.open",
+        "io.BytesIO",
+        "types.Part.from_bytes",
         "func.error"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel._append_images_to_history",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel._append_images_to_history",
       "label": "Method",
       "name": "GeminiAPIModel._append_images_to_history",
       "parent": "GeminiAPIModel",
-      "signature": "def _append_images_to_history(self, contents, images)",
-      "description": "Loads image inputs into Gemini `types.Part` instances and appends them to the last user message turn inside the contents list.",
+      "signature": "def _append_images_to_history(self, contents, images):",
+      "description": "Appends loaded image parts to the first 'user' role message in the conversation history. This ensures images are correctly associated with the user's input.",
       "params": {
-        "contents": "List of `types.Content` objects representing formatted API messages",
-        "images": "List of image file paths or PIL Image objects"
+        "contents": "The list of API-formatted message contents",
+        "images": "The list of image sources"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Mutates the parts array of the latest user `types.Content` object in `contents` in-place.",
+      "side_effects": "Mutates the contents list by extending the parts of the first user message.",
       "calls": [
-        "GeminiAPIModel.load_images"
+        "self.load_images"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel.is_gpu_available",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel.is_gpu_available",
       "label": "Method",
       "name": "GeminiAPIModel.is_gpu_available",
       "parent": "GeminiAPIModel",
-      "signature": "def is_gpu_available(self) -> bool",
-      "description": "Indicates whether local GPU hardware is utilized by this model instance.",
+      "signature": "def is_gpu_available(self) -> bool:",
+      "description": "Returns a boolean indicating whether a GPU is available. Currently, this method always returns False.",
       "params": {},
-      "returns": "Always returns False for API models.",
+      "returns": "False",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/core/llms/gemini.py#GeminiAPIModel.clean_cache",
+      "id": "src/ai/core/llms/gemini.py#GeminiAPIModel.clean_cache",
       "label": "Method",
       "name": "GeminiAPIModel.clean_cache",
       "parent": "GeminiAPIModel",
-      "signature": "def clean_cache(self)",
-      "description": "Triggers garbage collection to release unreferenced memory.",
+      "signature": "def clean_cache(self):",
+      "description": "Cleans the Python garbage collector's memory cache by explicitly calling gc.collect().",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Executes Python garbage collector (`gc.collect()`).",
-      "calls": [],
+      "side_effects": "Triggers garbage collection.",
+      "calls": [
+        "gc.collect"
+      ],
       "docstring_drift": ""
     }
   ]

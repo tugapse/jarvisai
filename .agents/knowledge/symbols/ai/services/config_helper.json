@@ -7,7 +7,7 @@
       "name": "CliConfig",
       "parent": "",
       "signature": "class CliConfig:",
-      "description": "Service that applies command-line arguments to the ProgramConfig instance. It reads arguments parsed from the command line and updates the central ProgramConfig object with user-specified settings.",
+      "description": "Class that applies command-line arguments to the ProgramConfig instance. It reads arguments parsed from the command line and updates the central ProgramConfig object with user-specified settings.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,21 +21,23 @@
       "name": "CliConfig.apply_cli_args_to_config",
       "parent": "CliConfig",
       "signature": "def apply_cli_args_to_config(config: ProgramConfig, args: Optional[argparse.Namespace]):",
-      "description": "Applies command-line argument values to the program configuration. It checks for various arguments like model name, local server flag, system prompt paths, and logging verbosity, updating the config object accordingly. If no arguments are provided, it returns immediately.",
+      "description": "Applies command-line argument values to the program configuration. It checks for the presence of arguments like model name, local server flag, system prompt paths, and logging flags, updating the configuration accordingly. If no arguments are provided, it returns immediately.",
       "params": {
         "config": "The ProgramConfig instance to be modified",
         "args": "The namespace object containing parsed command-line arguments"
       },
-      "returns": "None",
-      "raises": [],
-      "side_effects": "Mutates the provided ProgramConfig instance; calls sys.exit(1) if a required system prompt file is not found.",
+      "returns": "",
+      "raises": [
+        "SystemExit when --system path does not exist",
+        "SystemExit when --system-file path does not exist"
+      ],
+      "side_effects": "Mutates the state of the provided ProgramConfig object and sets global flags in func.",
       "calls": [
         "config.set",
         "func.debug",
-        "config.get",
-        "os.path.join",
-        "os.path.exists",
-        "func.error"
+        "func.error",
+        "sys.exit",
+        "config.get"
       ],
       "docstring_drift": ""
     }

@@ -1,0 +1,33 @@
+@[error.config_file_not_found]
+Ficheiro de configuração do modelo '{filepath}' não encontrado.
+
+@[error.invalid_json]
+JSON inválido em '{filepath}'. Verifique o seu formato. Erro: {e}
+
+@[error.invalid_json_format]
+JSON inválido em '{filepath}'
+
+@[error.load_config_failed]
+Falha ao carregar a configuração do modelo de {filepath}: {e}
+
+@[error.save_config_failed]
+Falha ao guardar a configuração do modelo em {filepath}: {e}
+
+@[error.config_missing_fields]
+Configuração do modelo inválida: falta 'model_name' ou 'model_type'.
+
+@[error.config_unknown_type]
+Configuração do modelo inválida: 'model_type' desconhecido.
+
+@[warn.engine_not_installed]
+O motor para {YELLOW}{value1}{RESET} não está instalado.
+Execute '{CYAN}ai install{RESET}' para o configurar.
+
+@[error.engine_not_installed]
+motor não instalado: {value1}
+
+@[error.model_instantiation_failed]
+Falha ao instanciar o modelo '{model_name}': {e}
+
+@[error.gguf_filename_missing]
+Configuração do modelo inválida: falta 'gguf_filename'.

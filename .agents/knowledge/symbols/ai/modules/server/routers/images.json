@@ -1,0 +1,149 @@
+{
+  "source_path": "/ai/modules/server/routers/images.py",
+  "symbols": [
+    {
+      "id": "/ai/modules/server/routers/images.py#router",
+      "label": "Variable",
+      "name": "router",
+      "parent": "",
+      "signature": "router = APIRouter(prefix=\"/api/v1/images\")",
+      "description": "An instance of APIRouter used to group image-related REST endpoints under the /api/v1/images prefix.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#RELAYED_HEADER",
+      "label": "Constant",
+      "name": "RELAYED_HEADER",
+      "parent": "",
+      "signature": "RELAYED_HEADER = \"x-jarvis-relayed\"",
+      "description": "A string constant used as the HTTP header name to track the depth of relay requests to prevent infinite loops.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#RELAY_TIMEOUT",
+      "label": "Constant",
+      "name": "RELAY_TIMEOUT",
+      "parent": "",
+      "signature": "RELAY_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the model",
+      "description": "A float constant defining the maximum time, in seconds, that the relay waits for a response from the Brain Server.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#ImageRequest",
+      "label": "Class",
+      "name": "ImageRequest",
+      "parent": "",
+      "signature": "class ImageRequest(BaseModel):",
+      "description": "Data model representing the payload for image generation requests, containing parameters like prompt, model selection, and generation settings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#_hub",
+      "label": "Function",
+      "name": "_hub",
+      "parent": "",
+      "signature": "def _hub(request: Request):",
+      "description": "Retrieves the BrainHub instance from the application state of the incoming request. It raises an HTTP 503 error if the hub is not found.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "the BrainHub instance",
+      "raises": [
+        "HTTPException (status_code=503) when the BrainHub is not present in the request state"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#_relay",
+      "label": "Function",
+      "name": "_relay",
+      "parent": "",
+      "signature": "def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] = None):",
+      "description": "Forwards an HTTP request to the remote Brain Server specified by the hub's relay URL. It enforces that the RELAYED_HEADER is not present twice to prevent infinite loops and translates HTTP errors from the server into FastAPI HTTPExceptions.",
+      "params": {
+        "hub": "The BrainHub instance containing the relay URL",
+        "request": "The incoming FastAPI Request object",
+        "method": "The HTTP method (e.g., 'GET', 'POST')",
+        "path": "The path on the Brain Server",
+        "body": "Optional dictionary payload for POST requests"
+      },
+      "returns": "the JSON response body from the Brain Server",
+      "raises": [
+        "HTTPException (status_code=508) if RELAYED_HEADER is found in request headers",
+        "HTTPException (status_code=502) if httpx.request raises an HTTPError",
+        "HTTPException (status_code=response.status_code) if the Brain Server returns a status code >= 400"
+      ],
+      "side_effects": "makes an external HTTP request to the Brain Server",
+      "calls": [
+        "httpx.request"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#image_models",
+      "label": "Method",
+      "name": "image_models",
+      "parent": "router",
+      "signature": "async def image_models(request: Request):",
+      "description": "Retrieves the configurations of available image models. If a relay URL is configured, it fetches models from the remote Brain Server via _relay; otherwise, it calls hub.list_image_models in a separate thread to list local models.",
+      "params": {
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "a list of image model configuration dictionaries",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_relay",
+        "hub.list_image_models"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/modules/server/routers/images.py#generate",
+      "label": "Method",
+      "name": "generate",
+      "parent": "router",
+      "signature": "async def generate(payload: ImageRequest, request: Request):",
+      "description": "Handles image generation requests. If a relay URL is present, it forwards the request to the Brain Server via _relay. If running locally, it validates the request, calls hub.generate_image in a separate thread, and translates specific engine/model exceptions into appropriate HTTP responses.",
+      "params": {
+        "payload": "The ImageRequest object containing generation parameters",
+        "request": "The incoming FastAPI Request object"
+      },
+      "returns": "a dictionary containing generation metadata and base64 image data",
+      "raises": [
+        "HTTPException (status_code=400) if response_format is not 'b64_json' or on_busy is invalid",
+        "HTTPException (status_code=404) if the requested model is not found",
+        "HTTPException (status_code=409) if the model is currently busy",
+        "HTTPException (status_code=500) if model loading or image engine execution fails"
+      ],
+      "side_effects": "mutates the request body by setting the client host if not provided during relaying",
+      "calls": [
+        "_relay",
+        "hub.generate_image"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

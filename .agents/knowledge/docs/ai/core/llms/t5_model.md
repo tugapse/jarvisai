@@ -1,57 +1,52 @@
 # T5Model (`src/ai/core/llms/t5_model.py`)
 
-This file implements the `T5Model` class, which integrates T5-type (encoder-decoder / Seq2Seq) Hugging Face models for tasks like summarization or translation.
+This file implements the T5Model class, responsible for integrating and running Seq2Seq Hugging Face models for tasks like summarization or translation.
 
 ## Look here to
-- How to load a T5 model using specific quantization bits (4-bit or 8-bit).
-- What to do if Hugging Face model access is gated (GatedRepoError).
-- How to format a list of conversation messages into the single input string required by T5.
-- How to pass generation parameters like `temperature` or `top_p` during a chat call.
-- How to check if GPU resources are available before attempting model loading or inference.
+- How to load a T5 model with 4-bit or 8-bit quantization using `quantization_bits`.
+- What to do if `GatedRepoError` occurs during model initialization for `T5Model`.
+- How to pass generation parameters like `temperature` or `top_p` when calling `chat`.
+- Where to find the logic for preparing conversation history into a single input string in `_prepare_input`.
 
 ## Not here
-- The core definition of `BaseModel` or its required initialization parameters ([ai/core/llms/base_llm.md](/ai/core/llms/base_llm.md)).
-- The mechanism for handling API retries ([ai/core/llms/api_retry.md](/ai/core/llms/api_retry.md)).
-- The definition of events like `STREAMING_FINISHED_EVENT` ([ai/core/events.md](/ai/core/events.md)).
-- The implementation details of caching pretrained models ([ai/core/hf_cache.md](/ai/core/hf_cache.md)).
+- The definition of the base class methods: `BaseModel` ([ai/core/llms/base_llm.md]).
+- The mechanism for triggering events: `Events` ([ai/core/events.md]).
+- The utility for loading pre-trained assets: `load_pretrained` ([ai/core/hf_cache.md]).
 
 ## How it works
-### Initialization Flow
-1. `T5Model.__init__` is called, setting up `self.model_name`, `self.quantization_bits`, and `self.generation_defaults`.
-2. `_load_llm_params` is called to load the model and tokenizer.
+### Model Initialization Flow
+1. `T5Model.__init__` is called, setting up `self.model_name` and `self.quantization_bits`.
+2. `_load_llm_params` is called to load the tokenizer and model.
 3. `init_pytorch_cuda` is called to check for GPU availability.
-4. `load_pretrained` is used to load `AutoTokenizer.from_pretrained` and `AutoModelForSeq2SeqLM.from_pretrained` based on quantization settings.
-5. Errors like `GatedRepoError` or `RepositoryNotFoundError` are caught, raising specific `RuntimeError`s or logging access instructions.
+4. Quantization configuration is checked: if `self.quantization_bits` is 4 or 8, `BitsAndBytesConfig` is created, potentially falling back if `bitsandbytes` is missing.
+5. `load_pretrained` is used to load `AutoTokenizer` and then `AutoModelForSeq2SeqLM` using the determined `load_kwargs` (which includes quantization settings or `torch_dtype`/`device_map`).
+6. Exceptions (`GatedRepoError`, `RepositoryNotFoundError`, `requests.exceptions.HTTPError`) are caught during loading, raising specific `RuntimeError`s or logging detailed failure messages.
 
 ### Chat Generation Flow
-1. `chat` is called with `messages` and optional `options`.
-2. `_prepare_input` converts the `messages` list into a single formatted string, respecting the `system_prompt`.
-3. If GPU is available, CUDA cache is cleared and garbage collection runs.
-4. The input text is tokenized using `self.tokenizer`, ensuring the correct device placement (`inputs_on_device`).
-5. `_generate_response` is called, passing the tokenized inputs and merged generation options.
-6. `self.model.generate` executes the inference, and the resulting tensor is decoded by `self.tokenizer.decode`.
-7. The final response text is yielded.
-
-### Pulling Model Flow
-1. `pull` is called with a `model_name`.
-2. It attempts to load both `AutoTokenizer` and `AutoModelForSeq2SeqLM` using `load_pretrained`.
-3. Success logs a message; failure logs an error.
+1. `T5Model.chat` is called with `messages` and optional `options`.
+2. `_prepare_input` formats the `messages` list into a single string based on roles ("System", "User", "Jarvis Ai").
+3. CUDA cache is cleared and garbage collected if GPU is available.
+4. The input text is tokenized into `inputs` (PyTorch tensors).
+5. Inputs are moved to the correct device (`self.model.device` or 'cuda').
+6. `_generate_response` is called, which uses `self.model.generate` with parameters from `self.generation_defaults` merged with `options`.
+7. The resulting tensor is decoded into `response_text`.
+8. The response is yielded, and if the instance is an `Events` object, `STREAMING_FINISHED_EVENT` is triggered.
 
 ## Changing it
-### Adjusting Quantization Strategy
-1. Modify the logic within `_load_llm_params` to support new quantization bit values (e.g., 2-bit).
-2. Update the `BitsAndBytesConfig` instantiation logic inside `_load_llm_params` to match the new bit depth requirements.
-3. Ensure `self.quantization_bits` is correctly set or reset if the required libraries (`bitsandbytes`) are missing.
+### Modifying Input Formatting for T5
+1. Update the `labels` dictionary within `_prepare_input` to change how roles map to prefixes (e.g., changing "Jarvis Ai" to "AI").
+2. Ensure any changes to the expected structure of `messages` are documented, as this affects how `_prepare_input` iterates over the list.
 
-### Modifying Input Formatting
-1. Change the `labels` dictionary within `_prepare_input` to alter how roles are presented (e.g., change "Jarvis Ai" to "AI").
-2. Update the logic in `_prepare_input` to handle new message roles that might be passed in the `messages` list.
+### Changing Quantization Behavior
+1. Modify the logic inside `_load_llm_params` where `self.quantization_bits` is checked against `[4, 8]`.
+2. If adding support for a new bit depth, update the `BitsAndBytesConfig` instantiation for that depth.
+3. If the fallback logic needs adjustment, modify the `except ImportError` block to handle missing dependencies differently.
 
 ## Contracts & pitfalls
-- The `chat` method does not yield token-by-token output; it returns the full response in one yield, despite the `stream` parameter default.
-- Model loading relies on `ai.core.hf_cache.load_pretrained` to manage local storage; failure here results in a `RuntimeError`.
-- If `bitsandbytes` is not installed, quantization falls back to non-quantized loading, which might consume more VRAM.
-- The `_prepare_input` function strictly expects roles to be 'system', 'user', or 'assistant' (case-insensitive) to be formatted correctly.
+- The `chat` method does not stream token-by-token; it yields the full response at once, even if `stream=True`.
+- The `_prepare_input` method relies on specific role strings ("system", "user", "assistant") being present in the message dictionary.
+- Model loading failures raise `RuntimeError`s, which must be handled by the caller, as the model instance will be unusable.
+- The `_generate_response` method assumes `inputs_on_device` contains `input_ids` and `attention_mask` after tokenization.
 
 ## Configuration
 No configuration.

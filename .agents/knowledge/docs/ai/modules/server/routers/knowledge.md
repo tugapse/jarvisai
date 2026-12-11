@@ -1,66 +1,65 @@
 # Knowledge Router (`src/ai/modules/server/routers/knowledge.py`)
 
-This file exposes REST API endpoints for feeding, inspecting, searching, and building the agents' knowledge base, managing both component JSON and Markdown documentation.
+This file exposes REST API endpoints for feeding, inspecting, and synchronizing the agents' knowledge base, handling both local file ingestion and remote synchronization.
 
 ## Look here to
 - How do I start a background knowledge build for a specific project directory?
-- Where can I find the status or results of a running knowledge build job?
-- How do I ingest documents directly via the API rather than scanning a local path?
-- Which endpoint lists all currently loaded sources in the knowledge base?
-- How do I perform a hybrid search across the knowledge base using a query string?
-- What are the required parameters for `BuildRequest` when initiating a build?
+- Where can I find the current status or coverage of a project's generated knowledge?
+- How do I ingest documents directly via the `/sources` POST endpoint?
+- What endpoints are available for synchronizing knowledge state between machines?
+- How is the agent workspace directory resolved when building knowledge?
+- Which endpoints are used to search the aggregated knowledge base?
 
 ## Not here
-- The definition of required authentication/device pairing: handled by [ai/modules/server/routers/auth.md](/ai/modules/server/routers/auth.md).
-- The logic for parsing source entries from disk: defined in [ai/modules/knowledge/sources.md](/ai/modules/knowledge/sources.md).
-- The implementation details of the build job lifecycle: managed by [ai/modules/server/services/knowledge_builds.md](/ai/modules/server/services/knowledge_builds.md).
-- The specific error handling for agent API interactions: detailed in [ai/modules/server/services/agent_runs.md](/ai/modules/server/services/agent_runs.md).
+- The specific logic for parsing source entries: found in [ai/modules/knowledge/sources.md](/ai/modules/knowledge/sources.md).
+- The implementation details of the knowledge build job lifecycle: found in [ai/modules/server/services/knowledge_builds.md](/ai/modules/server/services/knowledge_builds.md).
+- The definition of project keys used for synchronization: found in [ai/modules/knowledge/registry.md](/ai/modules/knowledge/registry.md).
+- The authentication dependency required for all routes: found in [ai/modules/server/routers/auth.md](/ai/modules/server/routers/auth.md).
 
 ## How it works
-### Listing Sources
-1. Request hits `list_sources` endpoint.
-2. `_module(request)` retrieves the knowledge module instance.
-3. `module.get_instance().list_sources()` is called to return loaded sources.
+### Ingesting a new source
+1. Request hits `/api/v1/knowledge/sources`.
+2. If `body.documents` is present, `store.ingest_documents` is called using the provided `id` and `documents`.
+3. If `body.path` is present, `parse_source_entry` is called using `_base_dir(request)` to resolve paths.
+4. `store.add_source` is called with the parsed spec, potentially triggering a reload.
 
-### Adding Documents (Ingestion)
-1. Request hits `add_source` endpoint with `SourceRequest` body.
-2. If `body.documents` is present, `module.get_instance().ingest_documents()` is called, requiring a non-null `body.id`.
-3. If `body.documents` is absent, the code checks for `body.path`.
-4. If `body.path` is present, `parse_source_entry` is called to create a specification (`spec`).
-5. `store.add_source(spec, reload=True)` is called, which may raise `FileNotFoundError`.
-
-### Searching Knowledge
-1. Request hits `search` endpoint with query `q`.
-2. `_module(request).get_instance().search()` is called, using `top_k` (capped between 1 and 25) and optional `source` list.
-
-### Starting a Build
-1. Request hits `start_build` endpoint with `BuildRequest` body.
+### Starting a knowledge build
+1. Request hits `/api/v1/knowledge/build`.
 2. `_project(request, body.cwd)` resolves the absolute project path.
-3. `parse_kinds(body.only)` converts the `only` filter into a list of kinds.
-4. `_builds(request).start(...)` initiates the background job, passing resolved parameters.
+3. `parse_kinds(body.only)` converts the requested kinds into a usable format.
+4. `_builds(request).start(...)` initiates the background job using the resolved project, kinds, and other build parameters.
 
-### Getting Build Status
-1. Request hits `build_status` endpoint with optional `cwd`.
-2. `_project(request, cwd)` resolves the project path.
-3. `_builds(request).status(project)` returns the coverage status for that project.
+### Retrieving build status
+1. Request hits `/api/v1/knowledge/status`.
+2. `_builds(request).status(_project(request, cwd))` is called to report coverage for the specified project path.
+
+### Synchronizing state
+1. Request hits `/api/v1/knowledge/sync/state`.
+2. `_sync_service(request)` initializes the module service.
+3. `sync.build_config_for` is called to generate the configuration for the given project.
+4. `sync.sync_state` uses this configuration to return the project's source SHAs and generated files.
 
 ## Changing it
-### Modifying Source Ingestion Logic
-1. Modify the logic within `add_source` to handle new ingestion methods (e.g., streaming).
-2. Ensure validation checks for `body.id` and `body.path` remain robust.
-3. If changing how `parse_source_entry` is called, ensure the necessary imports from [ai/modules/knowledge/sources.md](/ai/modules/knowledge/sources.md) are updated or the call signature is adjusted.
+### Modifying how source paths are resolved
+1. Modify the logic within `_base_dir(request)` to change the default working directory resolution.
+2. Ensure any dependent code relying on `os.getcwd()` is updated if the fallback behavior changes.
 
-### Changing Build Parameters
-1. Adjust the default values or constraints within the `BuildRequest` Pydantic model.
-2. If changing how `kinds` are parsed, update the logic in `parse_kinds` (located in [ai/modules/knowledge/builder.md](/ai/modules/knowledge/builder.md)).
-3. Update the call to `_builds(request).start(...)` to pass new parameters to the build service.
+### Changing build parameters for `start_build`
+1. Update the `BuildRequest` Pydantic model to accept new optional fields (e.g., `timeout`).
+2. Update the call to `_builds(request).start(...)` to pass the new parameter.
+3. Verify that `ai/modules/server/services/knowledge_builds.py` can handle the new parameter.
+
+### Adjusting sync batch size
+1. Modify the constant `sync.BATCH` within `ai/modules/knowledge/sync.py`.
+2. Update the validation checks in `/sync/read` and `/sync/delete` to reflect the new limit.
 
 ## Contracts & pitfalls
-- The knowledge module must be enabled, otherwise `_module(request)` raises a 503 error if `KNOWLEDGE_ENABLED` is false in the application state.
-- `add_source` requires either `body.path` or `body.documents` to be present; otherwise, it raises a 400 error.
-- When ingesting documents, `body.id` must be provided if `body.documents` is not null.
-- The `top_k` parameter in `/search` is internally clamped between 1 and 25.
-- The `_project` function relies on `agent_service` being available in `request.app.state` to resolve CWD correctly; otherwise, it defaults to `os.getcwd()`.
+- All routes require a valid device context, enforced by `require_device` dependency.
+- `_module(request)` will raise a 503 if the knowledge module is disabled via `KNOWLEDGE_ENABLED`.
+- `add_source` requires either `body.path` or `body.documents` to be present, otherwise it raises a 400.
+- When ingesting documents, `body.id` must be present if `body.documents` is provided.
+- Path resolution relies on `_base_dir(request)`, which defaults to `os.getcwd()` if `SERVER_AGENT_WORKDIR` is not set in the server config.
+- Sync operations (`/sync/read`, `/sync/write`, `/sync/delete`) enforce a maximum batch size defined by `sync.BATCH`.
 
 ## Configuration
-No configuration.
+SERVER_AGENT_WORKDIR: Controls the base directory used for resolving relative paths when adding sources. Default is the current working directory (`os.getcwd()`).

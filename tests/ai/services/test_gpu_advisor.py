@@ -231,6 +231,35 @@ def test_cpu_only_keeps_kv_cache_and_compute_off_the_gpu(loads, printed):
     assert all("op_offload" not in c["model_properties"] for c in loads[:-1])
 
 
+def test_a_gpu_that_breaks_mid_search_falls_back_to_the_cpu_at_once(loads, printed):
+    # Vulkan: once a failed load breaks the device, every GPU load in the process crashes.
+    def loader(model_config, system_prompt, tool_registry):
+        loads.append(model_config)
+        if model_config["model_properties"]["n_gpu_layers"] != 0:
+            raise RuntimeError("Failed to load GGUF: exception: access violation reading 0xFFFFFFFFFFFFFFFF")
+        return "llm:cpu"
+
+    adv, _ = advisor(loads, answers=["1"])
+    adv.loader = loader
+    assert adv.resolve(error()) == "llm:cpu"
+    tried = [c["model_properties"]["n_gpu_layers"] for c in loads]
+    assert tried[-1] == 0 and len([n for n in tried if n != 0]) == 1  # no more GPU tries after the crash
+    assert any("could not load default" in line and "CPU only" in line for line in printed)
+
+
+def test_a_cpu_only_load_error_is_not_hidden(loads, printed, monkeypatch):
+    errors = []
+    monkeypatch.setattr("ai.services.gpu_advisor.func.error", lambda msg, *a, **k: errors.append(str(msg)))
+
+    def loader(model_config, system_prompt, tool_registry):
+        raise RuntimeError("Failed to load GGUF: unknown model architecture")
+
+    adv, _ = advisor(loads, answers=["1"])
+    adv.loader = loader
+    assert adv.resolve(error()) is None
+    assert any("unknown model architecture" in e for e in errors)
+
+
 # --- GPU memory without nvidia-smi: the AMD GPU ------------------------------------------
 
 AMD = {"name": "AMD Radeon PRO Graphics", "total_mb": 4096, "used_mb": 3900, "utilization_percent": None,

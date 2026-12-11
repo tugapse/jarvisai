@@ -1,3 +1,10 @@
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.llm_params_configurator.{key}", **kwargs)
+
+
 class LLMParamsConfigurator:
     """
     A class to manage and prepare LLM generation parameters for different model types.
@@ -88,8 +95,7 @@ class LLMParamsConfigurator:
         """
         if model_type not in self.model_param_compatibility:
             raise ValueError(
-                f"Unsupported model type: '{model_type}'. "
-                f"Supported types are: {list(self.model_param_compatibility.keys())}"
+                _t("error.unsupported_model_type", model_type=model_type, model_param_compatibility=list(self.model_param_compatibility.keys()))
             )
 
         param_map = self.model_param_compatibility[model_type]
@@ -101,8 +107,8 @@ class LLMParamsConfigurator:
                     target_param_name = param_map[user_param_name]
                     prepared_params[target_param_name] = user_param_value
                 else:
-                    print(f"Warning: Parameter '{user_param_name}' is not typically supported by '{model_type}' models and will be ignored.")
+                    print(_t("warn.param_not_supported", user_param_name=user_param_name, model_type=model_type))
             else:
-                print(f"Warning: Unknown parameter '{user_param_name}' and will be ignored.")
+                print(_t("warn.unknown_parameter", user_param_name=user_param_name))
 
         return prepared_params

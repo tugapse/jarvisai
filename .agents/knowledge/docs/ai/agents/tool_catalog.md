@@ -1,55 +1,51 @@
 # ToolCatalog (`src/ai/agents/tool_catalog.py`)
 
-This file manages how an agent perceives its available tools by grouping them into categories and generating the descriptive text for the agent's prompt.
+This file manages how an agent perceives its available tools by grouping them into categories and rendering the "AVAILABLE TOOLS" block based on which categories are currently unlocked.
 
 ## Look here to
-- How to parse category names from the `open_tools` parameter dictionary.
-- Where to find the logic for grouping tools into categories versus those without a category.
-- How to generate the full "AVAILABLE TOOLS" block text, distinguishing between closed and open categories.
-- What the return structure of the `open` method looks like when categories are successfully opened or when errors occur.
+- How to parse category names from the `open_tools` parameters (`requested_categories`).
+- Where to find the logic for grouping tools into categories vs. loose tools (`group`).
+- How to generate the full text description shown to the agent (`describe`).
+- What the return structure of the `open` method is when categories are requested.
 
 ## Not here
-- The definition of a tool's category mapping: this relies on `self.registry.category_of(tool_name)`.
-- The specific tool description content: this is retrieved via `self.registry.get_tool_info(name)` and `self.registry.get_category(name)`.
-- The definition of the tool registry itself: this is passed into `ToolCatalog.__init__` as `registry`.
+- The definition of a tool's category: this relies on `self.registry.category_of(tool_name)`.
+- The actual tool descriptions: these are retrieved via `self.registry.get_tool_info(name)`.
+- The definition of the tool registry itself: this is passed into `__init__` as `registry`.
 
 ## How it works
-### Generating Tool Grouping
-1. `ToolCatalog.group` iterates over `tool_names` provided.
-2. For each name, it calls `self._category_of(name)` to determine its category using the `registry`.
-3. If a category is found, the tool name is added to the corresponding category dictionary; otherwise, it is added to the `loose` list.
-4. Returns the dictionary of categories and the list of loose tools.
+### Generating Tool Descriptions (`describe`)
+1. `describe` calls `self.group(tool_names)` to separate tools into `categories` (grouped by category name) and `loose` (tools with no assigned category).
+2. It determines which categories are `opened` (present in `open_categories`) and which are `closed`.
+3. If no categories exist, it returns only the descriptions for `loose` tools.
+4. If categories exist, it constructs the output:
+    a. Lists closed categories and their descriptions (if available via `category.description`).
+    b. Appends a header indicating if all categories are open or if there are categories.
+    c. Appends the `OPEN_TOOLS_DOC`.
+    d. Appends descriptions for `loose` tools.
+    e. For each `opened` category, it adds a header (`# category: {name}`), extends the output with descriptions for all tools in that category, and appends any extra description provided by `category.describe_open()`.
 
-### Generating Tool Description (`describe`)
-1. `describe` first calls `self.group(tool_names)` to separate tools into categories and loose tools.
-2. It determines which categories are `opened` based on `open_categories` and which are `closed`.
-3. If no categories exist, it returns only the descriptions of the loose tools.
-4. If categories exist, it constructs the output string:
-    a. Appends a header indicating if categories are closed or all open.
-    b. Appends the `OPEN_TOOLS_DOC` constant.
-    c. Appends descriptions for all loose tools.
-    d. For each opened category, it adds a header, appends the full descriptions of its tools, and appends any extra description provided by the category object via `category.describe_open()`.
-
-### Executing `open_tools` (`open`)
+### Processing Category Requests (`open`)
 1. `open` first calls `self.group(tool_names)` to see what categories are available.
 2. It calls `requested_categories(params)` to parse the requested category names from the input parameters.
-3. It iterates through the `requested` names, updating the `open_categories` list in place, and tracking which categories were `opened`, `already` open, or `unknown`.
-4. It returns a result dictionary indicating `SUCCESS` or `FAILED`, detailing which categories were opened, already open, or if any unknown categories were requested.
+3. It iterates through `requested` names, classifying them as `unknown`, `already` open, or `opened` (newly opened).
+4. It updates the `open_categories` list in place if categories are newly opened.
+5. It constructs and returns a result dictionary detailing the status (`SUCCESS`/`FAILED`) and listing which categories were opened, already open, or unknown.
 
 ## Changing it
 ### Modifying how category names are parsed from parameters
-1. Modify the logic inside `requested_categories` to handle new input formats (e.g., JSON objects instead of strings/lists).
-2. Ensure the new parsing logic correctly handles iteration over values derived from `params.get(key)` for keys "category", "categories", or "name".
+1. Modify the logic within `requested_categories` to handle new input formats for category names.
+2. Ensure the parsing logic correctly handles the replacement of semicolons with commas (`.replace(";", ",")`).
 
-### Changing the structure of the tool description output
-1. Modify the logic within `ToolCatalog.describe` to alter how closed categories are presented (e.g., change the header text or the format of the category name/description line).
-2. If changing the structure of the "OPEN TOOLS" section, ensure the logic correctly handles the inclusion of `extra` descriptions from `category.describe_open()`.
+### Changing the structure of the rendered tool description
+1. Modify the `describe` method to alter how closed categories are presented (e.g., changing the header text).
+2. Adjust the logic in `describe` to change how the `OPEN_TOOLS_DOC` is included or formatted.
 
 ## Contracts & pitfalls
-- `ToolCatalog.__init__` requires a `registry` object that must implement `category_of`, `get_tool_info`, and `get_category`.
-- `self.registry.get_category(name)` must return an object that either has a `description` attribute or is `None`.
+- The `registry` object passed to `__init__` must implement `category_of(tool_name)` (which must be callable) and `get_tool_info(name)` and `get_category(name)`.
+- The `category` object returned by `self.registry.get_category(name)` must support `getattr(category, 'description', '')` and potentially `describe_open()`.
 - The `open` method modifies the `open_categories` list passed to it in place.
-- The `open_tools` mechanism relies on the pipeline allowing the call to proceed even if the category is not yet open; the permission gate is external.
+- The `requested_categories` function expects category names to be lowercased and stripped of quotes/whitespace.
 
 ## Configuration
 No configuration.

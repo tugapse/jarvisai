@@ -1,5 +1,9 @@
 """/api/v1/instances: the process registry for paired devices."""
 
+from optional_deps import require
+
+require("fastapi")
+
 import os
 
 from fastapi import FastAPI

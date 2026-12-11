@@ -7,7 +7,7 @@
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"server\"",
-      "description": "Defines the primary name used for the Brain Server command.",
+      "description": "A constant string identifying the Brain Server command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"Run the Brain Server, relay mode, web UI versions, authenticator setup\"",
-      "description": "Provides a brief description of the server command's functionality.",
+      "description": "A constant string providing a brief help description for the Brain Server command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -34,8 +34,8 @@
       "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
-      "signature": "DESCRIPTION = \"\"\"Serve models, agents and the web UI to other devices.\n\n  ai server                        start the Brain Server (SERVER_HOST:SERVER_PORT)\n  ai server --relay URL            run here, send inference to the Brain Server at URL\n  ai server totp-setup             create the authenticator secret for risky web tools\n  ai server frontend list          cached web UI versions\n  ai server frontend use VERSION   pin a version ('bundled' to go back')\n\"\"\"",
-      "description": "Describes the various operational modes of the Brain Server, including starting, relaying, TOTP setup, and frontend version management.",
+      "signature": "DESCRIPTION = \"\"\"Serve models, agents and the web UI to other devices.\\n\\n  ai server                        start the Brain Server (SERVER_HOST:SERVER_PORT)\\n  ai server --relay URL            run here, send inference to the Brain Server at URL\\n  ai server totp-setup             create the authenticator secret for risky web tools\\n  ai server frontend list          cached web UI versions\\n  ai server frontend use VERSION   pin a version ('bundled' to go back)\\n  ai server fallback               relay fallback: local model used while the Brain Server is down\\n  ai server fallback on [MODEL]    turn it on (MODEL: a local model config, e.g. agents/gemma4-gguf)\\n  ai server fallback model MODEL   choose the local model\\n\"\"\"",
+      "description": "A constant string detailing the various operational modes and subcommands available for the Brain Server.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -48,8 +48,8 @@
       "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
-      "signature": "DEFAULTS = {\"server\": False, \"relay\": None, \"modules\": [], \"frontend\": None, \"server_totp_setup\": False}",
-      "description": "Stores the default configuration values for the server command arguments.",
+      "signature": "DEFAULTS = {\"server\": False, \"relay\": None, \"modules\": [], \"frontend\": None, \"server_totp_setup\": False, \"server_fallback\": None, \"server_fallback_command\": False}",
+      "description": "A dictionary containing default values for server operation settings.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -62,8 +62,8 @@
       "label": "Constant",
       "name": "LEGACY",
       "parent": "",
-      "signature": "LEGACY = {\"--server\": \"ai server\", \"--relay\": \"ai server --relay\", \"--modules\": \"ai server --modules\", \"--server-totp-setup\": \"ai server totp-setup\", \"--frontend\": \"ai server frontend\"}",
-      "description": "Maps old command-line flags to their modern command structure equivalents for backward compatibility.",
+      "signature": "LEGACY = {\"--server\": \"ai server\", \"--relay\": \"ai server --relay\", \"--modules\": \"ai server --modules\", \"--server-totp-setup\": \"ai server totp-setup\", \"--frontend\": \"ai server frontend\",}",
+      "description": "A dictionary mapping legacy command-line arguments to their modern equivalents.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -77,10 +77,10 @@
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Registers the main 'server' command and its sub-commands (like 'totp-setup' and 'frontend') with the command parser.",
+      "description": "Registers the main 'server' command and its subcommands (totp-setup, frontend, fallback) with the provided command parser.",
       "params": {
-        "subparsers": "The command parser object receiving the registration.",
-        "parent": "The parent command structure."
+        "subparsers": "The command parser object to register commands against.",
+        "parent": "The parent parser object."
       },
       "returns": "",
       "raises": [],
@@ -97,9 +97,9 @@
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "Adds arguments to the parser that map legacy CLI flags to the modern command structure, suppressing their direct use.",
+      "description": "Adds arguments to the parser to support older, legacy command-line interface usage.",
       "params": {
-        "parser": "The command parser object."
+        "parser": "The command parser object to modify."
       },
       "returns": "",
       "raises": [],
@@ -113,21 +113,20 @@
       "name": "totp_setup",
       "parent": "",
       "signature": "def totp_setup(prog, args, directory_manager) -> None:",
-      "description": "Creates or replaces the server's TOTP secret and prints the provisioning URI. It prompts the user for confirmation before overwriting an existing secret and exits upon completion.",
+      "description": "Creates or replaces the server's TOTP secret, printing the secret and provisioning URI to standard output for manual entry into an authenticator application. It prompts the user for confirmation before overwriting an existing secret and exits immediately after outputting the necessary codes.",
       "params": {
-        "prog": "Program name.",
+        "prog": "The program object.",
         "args": "The parsed command-line arguments.",
         "directory_manager": "The directory manager instance."
       },
       "returns": "None",
       "raises": [
-        "SystemExit when the setup process completes or is aborted"
+        "SystemExit when the secret is printed"
       ],
-      "side_effects": "Reads and potentially modifies the TOTP secret stored in the file specified by AuthService().totp.path; prints secrets to stdout.",
+      "side_effects": "writes the secret to a file specified by AuthService().totp.path with mode 600; prints secrets and URIs to stdout",
       "calls": [
         "ai.modules.server.services.auth.AuthService.totp",
         "ai.modules.server.services.totp.provisioning_uri",
-        "ai.functions.out",
         "ai.functions.out"
       ],
       "docstring_drift": ""
@@ -138,24 +137,90 @@
       "name": "frontend",
       "parent": "",
       "signature": "def frontend(prog, args, directory_manager) -> None:",
-      "description": "Handles commands related to managing web UI versions. If the action is 'list', it displays the bundled, pinned, and active API level of cached versions. If the action is 'use <version>', it updates the SERVER_FRONTEND_VERSION in config.json after validating the version against the server's API level.",
+      "description": "Manages the web UI versions by either listing available versions or pinning a specific version in the configuration file. If listing, it shows bundled, pinned, and server API level information. If using a version, it validates the version against the server's API level and updates config.json, requiring a server restart to take effect.",
       "params": {
-        "prog": "Program name.",
+        "prog": "The program object.",
         "args": "The parsed command-line arguments.",
         "directory_manager": "The directory manager instance."
       },
       "returns": "None",
       "raises": [
-        "SystemExit when the command execution finishes or fails validation"
+        "SystemExit when an error occurs or command completes"
       ],
-      "side_effects": "Reads and writes to config.json via DirectoryManager; reads cached frontend versions.",
+      "side_effects": "reads and writes to config.json; reads cached frontend versions from disk",
       "calls": [
         "ai.services.directory_manager.DirectoryManager.get_root_dir",
-        "ai.modules.server.services.frontend.archive_version",
-        "ai.modules.server.services.frontend.cached_versions",
-        "ai.modules.server.services.frontend.cache_root",
-        "ai.modules.server.services.frontend.read_version",
+        "ai.modules.server.services.frontend.fe.archive_version",
+        "ai.modules.server.services.frontend.fe.cached_versions",
+        "ai.modules.server.services.frontend.fe.read_version",
+        "ai.functions.out",
         "ai.functions.error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/server.py#_fallback_request",
+      "label": "Function",
+      "name": "_fallback_request",
+      "parent": "",
+      "signature": "def _fallback_request(prog, method: str, body=None):",
+      "description": "Attempts to contact the local server running on the machine to check for live fallback status. It uses the configured SERVER_PORT to construct the endpoint and handles connection errors or non-2xx HTTP responses by returning an error dictionary or None.",
+      "params": {
+        "prog": "The program object containing configuration.",
+        "method": "The HTTP method to use ('GET' or 'PUT').",
+        "body": "The JSON body to send with the request, if any."
+      },
+      "returns": "A dictionary containing the server status, or None if connection fails, or an error dictionary if the server responds with an error status code.",
+      "raises": [],
+      "side_effects": "makes an HTTP request to http://127.0.0.1:{port}/api/v1/brain/fallback",
+      "calls": [
+        "ai.config.ProgramSetting.get"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/server.py#_print_fallback",
+      "label": "Function",
+      "name": "_print_fallback",
+      "parent": "",
+      "signature": "def _print_fallback(status: dict, live: bool) -> None:",
+      "description": "Prints the relay fallback status to the console, differentiating between a live status (when the server is running) and an offline status (when only configuration is available). It displays the enabled state, model in use, and detailed metrics if the status is live.",
+      "params": {
+        "status": "A dictionary containing the current fallback status.",
+        "live": "A boolean indicating if the status was retrieved from a live server connection."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "prints status information to stdout",
+      "calls": [
+        "ai.functions.out"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/ai/cli/server.py#fallback",
+      "label": "Function",
+      "name": "fallback",
+      "parent": "",
+      "signature": "def fallback(prog, args, directory_manager) -> None:",
+      "description": "Manages the relay fallback mechanism. It first attempts to query the local server for live status. If the server is unavailable, it configures the fallback settings (enabled state and model) into the local configuration file for use upon the next server start. It prints the resulting status, either live or offline.",
+      "params": {
+        "prog": "The program object containing configuration.",
+        "args": "The parsed command-line arguments.",
+        "directory_manager": "The directory manager instance."
+      },
+      "returns": "None",
+      "raises": [
+        "SystemExit when an error occurs"
+      ],
+      "side_effects": "makes an HTTP request to the local server; potentially writes configuration to config.json; prints status to stdout",
+      "calls": [
+        "_fallback_request",
+        "_print_fallback",
+        "ai.modules.server.relay_fallback.RelayFallback.configure",
+        "ai.modules.server.relay_fallback.RelayFallback.status",
+        "ai.functions.error",
+        "ai.functions.out"
       ],
       "docstring_drift": ""
     },
@@ -164,8 +229,8 @@
       "label": "Variable",
       "name": "MAINTENANCE",
       "parent": "",
-      "signature": "MAINTENANCE = (totp_setup, frontend)",
-      "description": "A tuple containing references to the maintenance functions (totp_setup and frontend).",
+      "signature": "MAINTENANCE = (totp_setup, frontend, fallback)",
+      "description": "A tuple containing references to the CLI handler functions that are maintained in this file.",
       "params": {},
       "returns": "",
       "raises": [],

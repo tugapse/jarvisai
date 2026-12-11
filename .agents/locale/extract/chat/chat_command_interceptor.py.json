@@ -1,0 +1,60 @@
+{
+ "file": "chat/chat_command_interceptor.py",
+ "namespace": "chat.chat_command_interceptor",
+ "sha": "c2d13f6ecac53bfd4ff4ad53b1eb6ddf74befb419f92c6b3d38a2a1db69c315d",
+ "strings": [
+  {
+   "key": "help.usage_save",
+   "text": "Usage: {command} NAME",
+   "source": "f\"Usage: {command} NAME\"",
+   "placeholders": {
+    "command": "command"
+   }
+  },
+  {
+   "key": "help.unknown_command",
+   "text": "Unknown command: {command}. Commands: {COMMANDS}",
+   "source": "f\"Unknown command: {command}. Commands: {', '.join(self.COMMANDS)}\"",
+   "placeholders": {
+    "command": "command",
+    "COMMANDS": "', '.join(self.COMMANDS)"
+   }
+  },
+  {
+   "key": "error.command_failed",
+   "text": "{command} failed: {e}",
+   "source": "f\"{command} failed: {e}\"",
+   "placeholders": {
+    "command": "command",
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.session_saved",
+   "text": "=== Session saved ===",
+   "source": "\"=== Session saved ===\""
+  },
+  {
+   "key": "warn.session_not_found",
+   "text": "=== Session not found ===",
+   "source": "\"=== Session not found ===\""
+  },
+  {
+   "key": "status.session_loaded",
+   "text": "=== Session loaded ===",
+   "source": "\"=== Session loaded ===\""
+  },
+  {
+   "key": "help.no_sessions",
+   "text": "No saved chat sessions yet. Save one with /save NAME.",
+   "source": "\"No saved chat sessions yet. Save one with /save NAME.\""
+  },
+  {
+   "key": "label.session_list_header",
+   "text": "Chat sessions :",
+   "source": "\"Chat sessions : \"",
+   "trail": " "
+  }
+ ],
+ "injected": true
+}

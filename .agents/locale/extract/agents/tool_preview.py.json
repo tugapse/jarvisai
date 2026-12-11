@@ -1,0 +1,65 @@
+{
+ "file": "agents/tool_preview.py",
+ "namespace": "agents.tool_preview",
+ "sha": "a7a825ba27b5c61c7249acb36610932c7741919dac90880d97648484cce5972d",
+ "strings": [
+  {
+   "key": "status.more_lines",
+   "text": "{GREY}… {count} more line{count1}{RESET}",
+   "source": "f\"    {GREY}… {count} more line{'s' if count != 1 else ''}{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "count": "count",
+    "count1": "'s' if count != 1 else ''",
+    "RESET": "RESET"
+   },
+   "lead": "    "
+  },
+  {
+   "key": "status.no_change",
+   "text": "{GREY}(no change){RESET}",
+   "source": "f\"    {GREY}(no change){RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "RESET": "RESET"
+   },
+   "lead": "    "
+  },
+  {
+   "key": "status.file_summary",
+   "text": "{path}  {GREY}({exists} · {n} line{n1}){RESET}",
+   "source": "f\"{_shown_path(path)}  {GREY}({'overwrite' if exists else 'new file'} · {n} line{'s' if n != 1 else ''}){RESET}\"",
+   "placeholders": {
+    "path": "_shown_path(path)",
+    "GREY": "GREY",
+    "exists": "'overwrite' if exists else 'new file'",
+    "n": "n",
+    "n1": "'s' if n != 1 else ''",
+    "RESET": "RESET"
+   }
+  },
+  {
+   "key": "status.more_items",
+   "text": "{GREY}… {items} more{RESET}",
+   "source": "f\"    {GREY}… {len(items) - 6} more{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "items": "len(items) - 6",
+    "RESET": "RESET"
+   },
+   "lead": "    "
+  },
+  {
+   "key": "status.always_scope",
+   "text": "{GREY}always = {scope}{RESET}",
+   "source": "f\"  {GREY}always = {scope or 'this call only'}{RESET}\"",
+   "placeholders": {
+    "GREY": "GREY",
+    "scope": "scope or 'this call only'",
+    "RESET": "RESET"
+   },
+   "lead": "  "
+  }
+ ],
+ "injected": true
+}

@@ -1,6 +1,8 @@
 import json
 import os
 import pytest
+
+from optional_deps import needs
 import sys
 from unittest.mock import MagicMock, patch, mock_open, ANY
 
@@ -152,8 +154,8 @@ def test_gemini_model_type_is_checked(tmp_path, monkeypatch):
     assert EngineManager.is_engine_installed(ModelType.GEMINI, "vertex-gemini") is True
 
 
+@needs("huggingface_hub")
 def test_seq2seq_lm_loads_t5_model(monkeypatch):
-    pytest.importorskip("huggingface_hub")
     monkeypatch.setattr(EngineManager, "is_engine_installed", staticmethod(lambda *a, **k: True))
     created = {}
 
@@ -171,8 +173,8 @@ def test_seq2seq_lm_loads_t5_model(monkeypatch):
     assert created["model_params"]["temperature"] == 0.2
 
 
+@needs("huggingface_hub")
 def test_t5_prompt_text_keeps_every_role():
-    pytest.importorskip("huggingface_hub")
     from ai.core.llms.t5_model import T5Model
     model = T5Model.__new__(T5Model)
     model.system_prompt = "Be brief."

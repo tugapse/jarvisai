@@ -50,6 +50,20 @@ def test_summary_lists_files_kinds_and_reasons(project, tmp_path):
     text = plain(view.render_summary(preview, str(project), "changed", width=100))
     assert "knowledge build" in text and "╭─" in text and "╰" in text
     assert "2 files to process" in text and "app/main.py" in text and "new" in text
+    assert "No outputs of deleted or moved sources to remove" in text
+
+
+def test_summary_and_question_show_the_outputs_to_remove(project, tmp_path):
+    builder(project, tmp_path).run()
+    (project / "src" / "app" / "util.py").unlink()
+    preview = builder(project, tmp_path).preview()
+    text = plain(view.render_summary(preview, str(project), "changed", width=100))
+    assert "3 outputs to remove" in text and "1 source deleted or moved" in text
+    assert text.index("╰") < text.index("to remove")   # right below the card
+    assert "files to process" not in text           # nothing to generate
+    assert "Remove 3 outputs" in plain(view.render_question(preview))
+    preview["files"], preview["calls"] = [{"file": "app/main.py", "kinds": ["docs"], "status": {"docs": "ok"}}], 1
+    assert "for 1 file and remove 3 outputs" in plain(view.render_question(preview))
 
 
 def test_summary_counts_files_beyond_the_list():
@@ -138,22 +152,13 @@ def test_busy_stays_quiet_without_a_terminal():
     assert stream.text == "" and not busy.active
 
 
-def test_eta_has_a_files_and_a_session_estimate():
+def test_progress_line_shows_the_file_time_elapsed_and_left():
+    from ai.services.progress_eta import Progress
     now = [0.0]
-    eta = view.Eta(calls=4, clock=lambda: now[0])
-    now[0] = 60                      # first call: 60 s of model time, 60 s of wall time
-    first = eta.finish(60)
-    assert first == {"files": 3.0, "session": 3.0}
-    now[0] = 360                     # second call: the model took 60 s, but it waited 4 more minutes
-    second = eta.finish(60)
-    assert second["files"] == 2.0 and second["session"] == 10.0
-    now[0] = 400
-    assert eta.finish(40)["session"] == 40 / 60     # follows the latest call, not the average
-    assert eta.finish(10) == {"files": 0.0, "session": 0.0}
-
-
-def test_progress_line_shows_both_estimates():
-    event = {"event": "done", "index": 1, "total": 2, "kind": "docs", "file": "a.py", "seconds": 60}
-    line = ANSI.sub("", view.render_progress(event, {"files": 2.0, "session": 10.0}))
-    assert line.endswith("60s · ETA 2.0m · session 10.0m")
-    assert "ETA" not in view.render_progress(event, {"files": 0.0, "session": 0.0})
+    run = Progress(4, clock=lambda: now[0])
+    now[0] = 60
+    step = run.finish(60)
+    event = {"event": "done", "index": 1, "total": 4, "kind": "docs", "file": "a.py", "seconds": 60}
+    line = ANSI.sub("", view.render_progress(event, step))
+    assert line.endswith("60.0s · elapsed 1m00s · ~3m00s left")
+    assert "left" not in ANSI.sub("", view.render_progress(event, None))

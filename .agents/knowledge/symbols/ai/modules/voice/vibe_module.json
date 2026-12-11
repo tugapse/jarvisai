@@ -2,12 +2,12 @@
   "source_path": "/ai/modules/voice/vibe_module.py",
   "symbols": [
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule",
       "label": "Class",
       "name": "VibeVoiceModule",
       "parent": "",
       "signature": "class VibeVoiceModule(BaseVoiceModule):",
-      "description": "Service that implements the VibeVoice-Realtime-0.5B text-to-speech model. It automatically detects hardware (CUDA or CPU) and handles loading voice embeddings from specified local files.",
+      "description": "Service that implements the VibeVoice-Realtime-0.5B text-to-speech model. It automatically detects hardware and uses the VibeVoice package for high-quality, real-time audio generation, handling voice embedding loading.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,16 +16,17 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule.__init__",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule.__init__",
       "label": "Constructor",
       "name": "VibeVoiceModule.__init__",
       "parent": "VibeVoiceModule",
-      "signature": "def __init__(self, model_id: str = \"microsoft/VibeVoice-Realtime-0.5B\", voice_file: str = \"pt-Spk1_man\", volume: float = 1.0, **kwargs):",
-      "description": "Initializes the VibeVoice module by setting model identifiers and volume. It calls the base class constructor to start audio queues and playback threads.",
+      "signature": "def __init__(self, model_id=\"microsoft/VibeVoice-Realtime-0.5B\", voice_file=\"pt-Spk1_man\", volume=1.0, **kwargs):",
+      "description": "Initializes the VibeVoice module by setting the model identifier, voice profile name, and volume multiplier. It calls the base class constructor to set up audio queues and playback threads.",
       "params": {
         "model_id": "The identifier for the VibeVoice model to load",
         "voice_file": "The name of the voice profile file (e.g., \"pt-Spk1_man\")",
-        "volume": "The playback volume multiplier"
+        "volume": "The playback volume multiplier",
+        "kwargs": "Additional keyword arguments passed to the BaseVoiceModule"
       },
       "returns": "",
       "raises": [],
@@ -36,12 +37,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule.preload",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule.preload",
       "label": "Method",
       "name": "VibeVoiceModule.preload",
       "parent": "VibeVoiceModule",
       "signature": "def preload(self):",
-      "description": "Triggers the actual model loading sequence by calling _initialize_model to prepare the module for use.",
+      "description": "Triggers the actual model loading sequence by calling the internal initialization method.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -52,78 +53,87 @@
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule._initialize_model",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule._initialize_model",
       "label": "Method",
       "name": "VibeVoiceModule._initialize_model",
       "parent": "VibeVoiceModule",
       "signature": "def _initialize_model(self):",
-      "description": "Auto-detects hardware (CUDA or CPU) and loads the VibeVoice weights. It searches up the directory tree for 'assets/voices', attempts to load the specified voice profile, and then loads the core model and processor components.",
+      "description": "Auto-detects hardware (CUDA or CPU) and loads the VibeVoice weights. It searches up the directory tree for the 'assets/voices' directory, loads voice embeddings (with a fallback mechanism), resolves the model source, and loads both the processor and the core model.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Reads the file system to locate voice assets and loads model weights into memory.",
+      "side_effects": "Reads the file system to locate voice assets; sets self.device, self.model_dtype, self.voice_embeddings, self.processor, and self.model.",
       "calls": [
         "func.log",
+        "Path.resolve",
+        "Path.parents",
+        "Path.is_dir",
+        "torch.load",
+        "self._recursive_cast",
         "resolve_model",
         "VibeVoiceStreamingProcessor.from_pretrained",
         "load_pretrained",
-        "self._recursive_cast"
+        "self.model.set_ddpm_inference_steps"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule._text_tokenizer_cached",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule._text_tokenizer_cached",
       "label": "Method",
       "name": "VibeVoiceModule._text_tokenizer_cached",
       "parent": "VibeVoiceModule",
       "signature": "def _text_tokenizer_cached(source):",
-      "description": "Checks if the tokenizer repository associated with the model source is locally available or cached. It reads 'preprocessor_config.json' to find the tokenizer name and verifies its existence.",
+      "description": "Checks if the tokenizer associated with a model source can be loaded offline. It reads 'preprocessor_config.json' to find the tokenizer repository name and verifies if that repository is locally available.",
       "params": {
-        "source": "The model source object returned by resolve_model"
+        "source": "The resolved model source object"
       },
-      "returns": "True if the tokenizer repository is found locally, False otherwise.",
+      "returns": "True if the tokenizer repository is found locally, False otherwise",
       "raises": [],
-      "side_effects": "Reads configuration files from the model source path.",
+      "side_effects": "Reads the file system to check for local snapshot existence.",
       "calls": [
+        "json.loads",
+        "Path.read_text",
         "find_local_snapshot"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule._recursive_cast",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule._recursive_cast",
       "label": "Method",
       "name": "VibeVoiceModule._recursive_cast",
       "parent": "VibeVoiceModule",
       "signature": "def _recursive_cast(self, obj):",
-      "description": "Recursively traverses an object structure (Tensors, dicts, lists, custom objects) and casts its contents to the module's determined device and data type.",
+      "description": "Recursively traverses an object structure (Tensors, dicts, lists, custom objects) and casts its components to the module's determined device and data type.",
       "params": {
         "obj": "The object to cast"
       },
-      "returns": "The object after all its contained elements have been cast to the correct device and dtype.",
+      "returns": "The object after all its components have been cast to the correct device and dtype",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Mutates the input object structure by moving tensors to the correct device/dtype.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "ai/modules/voice/vibe_module.py#VibeVoiceModule._run_inference",
+      "id": "/ai/modules/voice/vibe_module.py#VibeVoiceModule._run_inference",
       "label": "Method",
       "name": "VibeVoiceModule._run_inference",
       "parent": "VibeVoiceModule",
       "signature": "def _run_inference(self, text: str) -> np.ndarray:",
-      "description": "Converts input text into an audio waveform using the loaded VibeVoice model. It processes the text using the processor, runs the generation within a no-grad/autocast context, and returns the resulting audio data as a NumPy array.",
+      "description": "Converts input text into an audio waveform using the loaded VibeVoice model. It processes the text using the processor with cached voice embeddings, runs the generation in a no-grad/autocast context, and returns the resulting audio data as a NumPy array.",
       "params": {
         "text": "The text string to be synthesized into speech"
       },
-      "returns": "The generated audio waveform as a NumPy array, or np.zeros(1, dtype=np.float32) if the model is not loaded or the input text is empty.",
+      "returns": "The generated audio waveform as a NumPy array, or an array of zeros if the model or input text is invalid",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Performs forward passes on the model, which involves GPU/CPU computation.",
       "calls": [
         "copy.deepcopy",
         "self.processor.process_input_with_cached_prompt",
         "self._recursive_cast",
+        "torch.no_grad",
+        "torch.amp.autocast",
         "self.model.generate",
-        "func.debug"
+        "torch.cat"
       ],
       "docstring_drift": ""
     }

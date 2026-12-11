@@ -26,6 +26,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from ai.tools.mcp.bridge import MCPBridge
+from optional_deps import needs_proc
 from ai.tools.tool_registry import ToolRegistry
 
 FIXTURE_SERVER = os.path.join(os.path.dirname(__file__), "fixtures", "mcp_test_server.py")
@@ -329,6 +330,7 @@ b.close()
 
 
 class TestLifecycle:
+    @needs_proc
     def test_close_stops_server_processes_and_unregisters(self, tmp_path):
         registry = ToolRegistry()
         name = SERVER + "_lifecycle"
@@ -348,6 +350,7 @@ class TestLifecycle:
             time.sleep(0.1)
         assert not (_child_server_pids() & pids_before), "server process still running after close()"
 
+    @needs_proc
     def test_call_after_server_died_fails_cleanly(self, tmp_path):
         registry = ToolRegistry()
         name = SERVER + "_dies"

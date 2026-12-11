@@ -1,0 +1,8 @@
+@[error.unsupported_model_type]
+Tipo de modelo não suportado: '{model_type}'. Tipos suportados são: {model_param_compatibility}
+
+@[warn.param_not_supported]
+Aviso: O parâmetro '{user_param_name}' não é tipicamente suportado por modelos '{model_type}' e será ignorado.
+
+@[warn.unknown_parameter]
+Aviso: Parâmetro desconhecido '{user_param_name}' e será ignorado.

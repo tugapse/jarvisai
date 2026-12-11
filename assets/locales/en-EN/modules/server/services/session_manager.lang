@@ -1,0 +1,41 @@
+@[error.invalid_path_access]
+Access outside allowed session directory
+
+@[status.session_metadata_loaded]
+Loaded session metadata from: {file_path}
+
+@[warn.corrupted_session_skipped]
+Skipping corrupted session file due to JSONDecodeError: {file_path}
+
+@[error.session_processing_error]
+Error processing session file {file_path}: {e}
+
+@[error.failed_to_read_sessions]
+Failed to read sessions: {e}
+
+@[error.session_not_found]
+Session not found: {session_path}
+
+@[error.session_file_corrupted]
+Session file corrupted: {session_path}
+
+@[error.session_read_error]
+Error reading session {session_path}: {e}
+
+@[error.session_save_failed]
+Failed to save session {session_path}: {e}
+
+@[error.invalid_session_content]
+session_content must be a session object with a 'messages' list, or a list of messages.
+
+@[error.session_update_failed]
+Failed to update session {session_path}: {e}
+
+@[error.session_title_update_corrupted]
+Session file corrupted during title update: {session_path}
+
+@[error.session_title_update_failed]
+Failed to update session title for {session_path}: {e}
+
+@[error.session_delete_failed]
+Failed to delete session {session_path}: {e}

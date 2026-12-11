@@ -1,72 +1,68 @@
 # AgentOrchestrator (`src/ai/agents/agent_orchestrator.py`)
 
-This file manages the entire multi-agent execution lifecycle, handling routing between agents, state persistence across turns, context management, and tool authorization.
+This file manages the entire multi-agent execution lifecycle, handling state persistence, context management, tool authorization, and routing between agents based on LLM responses.
 
 ## Look here to
-- How to start or resume an agent pipeline run using `run_loop`?
-- Where to modify the maximum number of execution steps (`MAX_ITERATIONS`)?
-- How to implement custom logic for agent state persistence between turns?
-- How to change the default agent routing logic when an agent produces a response?
-- Where to configure which tools require explicit human approval (`HIL_TOOLS`)?
-- How to ensure context size limits are respected during LLM requests?
+- How to start or resume a multi-agent run using `run_loop` with a specific `session_id`.
+- Where to modify the maximum number of execution steps (`MAX_ITERATIONS`).
+- How to implement or change the authorization logic for tools using `_gatekeeper`.
+- How to configure or inspect the tools available to a specific agent via `_allowed_tools`.
+- Where to hook into the process of saving or loading session state using `SessionManager`.
+- How to adjust context size limits or knowledge injection parameters via `ContextEnricher` initialization.
 
 ## Not here
-- The specific implementation details of an individual agent's logic or prompt structure ([ai/agents/agent_io.md]).
-- The definition of available tools or their signatures ([ai/tools/tool_registry.md]).
-- The logic for how context is compressed or summarized ([ai/agents/context_sentinel.md]).
-- The mechanism for saving and loading session state ([ai/agents/session_manager.md]).
+- The definition of individual agent behaviors or prompts: these are defined in the pipeline configuration passed to `__init__`.
+- The specific implementation of LLM calls: handled by `LLMConnector` ([ai/agents/llm_connector.md](/ai/agents/llm_connector.md)).
+- The definition of individual tools: these are registered via `ToolRegistry` ([ai/tools/tool_registry.md](/ai/tools/tool_registry.md)).
+- The logic for user input handling: managed by `AgentIO` ([ai/agents/agent_io.md](/ai/agents/agent_io.md)).
 
 ## How it works
-### Starting a new pipeline run
+### Starting a new run
 1. `run_loop` is called with `user_prompt` and `session_id`.
-2. `_get_saved_session` determines if a session exists; if not, state is reset, and the `user_prompt` is added to the initial agent's memory.
+2. `_get_saved_session` checks `AgentSessionManager` ([ai/agents/session_manager.md](/ai/agents/session_manager.md)); if no state, it resets state and sets the entry point.
 3. The loop iterates from `start_iteration` up to `start_iteration + max_iterations`.
-4. Inside the loop, the current agent's memory is retrieved, and context is updated.
-5. `_assemble_agent_tools` gathers the agent's allowed tools, and `_prepare_payload` builds the LLM input, enforcing context limits via `context_sentinel.enforce_limits`.
-6. `llm_connector.send_request` is called to get the response.
-7. `_process_agent_response` interprets the response: it checks for status, processes thoughts, and determines the `next_agent`.
-8. State is committed via `session_manager.commit` using `_capture_state`.
-9. If the response requires user input (`_awaiting_user` is set), the loop returns `awaiting_user`. If the agent signals completion (`DONE_SIGNAL`), the loop continues to the next defined entry point.
-10. If the loop completes all iterations, it returns `max_iterations`.
+4. Inside the loop, `_assemble_agent_tools` gathers available tools for `current_agent`.
+5. `_prepare_payload` constructs the LLM input, incorporating context from `ContextSentinel` ([ai/agents/context_sentinel.md](/ai/agents/context_sentinel.md)).
+6. `llm_connector.send_request` executes the LLM call.
+7. `_process_agent_response` interprets the LLM output to determine `next_agent`.
+8. `session_manager.commit` persists the state before the next iteration.
+9. The loop continues with `current_agent = next_agent` until a terminal signal (`DONE_SIGNAL`, `USER_TARGET`, `max_iterations`) is reached.
 
-### Compacting a session
-1. `compact_session` is called with a `session_id`.
-2. The session state is loaded via `session_manager.get_session()`.
-3. For each agent, `context_sentinel.enforce_limits` is called with `force=True` to summarize and prune history based on context pressure.
-4. If vector memory is available, `vector_memory.trigger_reflection()` runs, and `_consolidate_memory` resolves memories.
-5. The updated state is committed using `session_manager.commit`.
+### Handling User Interaction
+1. If `_process_agent_response` determines the target is `USER_TARGET`, `_hand_to_user` is called.
+2. `_hand_to_user` emits a `QUESTION` event and requests input via `io.request_user_input`.
+3. If input is received, it's added to memory; otherwise, `_awaiting_user` is set, causing `run_loop` to return `awaiting_user`.
+
+### Context Compression and Knowledge Update
+1. Before LLM request, `context_sentinel.enforce_limits` runs, potentially compressing the payload.
+2. If a tool write operation occurs, `_mark_knowledge_stale` flags affected files.
+3. Upon loop completion (`_finish`), if knowledge was changed, `_auto_update_knowledge` attempts to regenerate knowledge for changed files.
 
 ## Changing it
-### Modifying the iteration limit
-1. Change the `MAX_ITERATIONS` constant at the top of the file.
-2. If you need a per-pipeline limit, modify the logic within `run_loop` to use a custom value from `pipeline_config` instead of relying solely on the constant.
+### Modifying Tool Authorization Rules
+1. Update the list `GATED_TOOLS` or `MCP_ADMIN_TOOLS` to change default gated tools.
+2. Modify the logic within `_gatekeeper` to change when `full_access` bypasses approval.
+3. If implementing a new approval rule, update the logic in `ai/agents/approval_scope.py` ([ai/agents/approval_scope.md](/ai/agents/approval_scope.md)) and ensure the tool is correctly decorated.
 
-### Changing how context is limited
-1. Modify the `KEEP_RECENT_RESULTS` constant or the logic within `_capped_history` to alter how many recent tool results are kept in full vs. summarized.
-2. Adjust the `context_sentinel` initialization parameters in `__init__` to change the token thresholds used for compression.
+### Changing Context Size Limits
+1. Adjust `DEFAULT_TOOL_RESULT_MAX_CHARS`, `HEAVY_RESULT_CHARS`, or `HISTORY_RESULT_MAX_CHARS` in `ai/agents/payload_limits.py` ([ai/agents/payload_limits.py](/ai/agents/payload_limits.py)).
+2. Modify the initialization parameters passed to `ContextEnricher` in `__init__` to change `KNOWLEDGE_INJECT_TOP_K` or `LTM_INJECT_TOP_K`.
 
-### Altering tool authorization logic
-1. Modify `_gatekeeper` to change the conditions under which a tool requires user approval (e.g., changing the check against `ALWAYS_GATED_TOOLS`).
-2. To change the default list of tools requiring HIL, modify the `GATED_TOOLS` list or the logic in `get_hil_tools` which reads `ProgramSetting.HIL_TOOLS` from `ai/config.md`.
+### Altering Session Persistence Behavior
+1. Modify the logic inside `compact_session` to change what data is included in the state report.
+2. Adjust the logic in `_capture_state` to include or exclude specific memory fields when saving state.
 
 ## Contracts & pitfalls
-- The `_process_agent_response` function is the single source of truth for routing; any change here affects the entire flow.
-- State persistence relies heavily on `_capture_state` correctly serializing all necessary components (memory, context plan, etc.).
-- If `_handle_tool_execution` returns `False` due to authorization, the flow must correctly transition to `_hand_to_user` or remain on the current agent based on the specific failure mode (e.g., `NEEDS_APPROVAL` vs `DENIED`).
-- The `_capped_messages` function's logic for calculating the token limit based on `context_sentinel.current_limits()` is fragile and relies on the sentinel correctly reporting available window/reserve.
-- If `_initialize_modules` fails to initialize `self.knowledge`, subsequent calls to `_mark_knowledge_stale` or `_auto_update_knowledge` will fail silently or require explicit error handling.
+- The `run_loop` relies on `AgentSessionManager` ([ai/agents/session_manager.md](/ai/agents/session_manager.md)) to correctly load and commit state; state corruption will lead to unpredictable behavior.
+- Tool execution relies on `_gatekeeper` to correctly determine if user approval is needed; bypassing this can lead to unauthorized actions.
+- Context compression (`ContextSentinel`) is aggressive; relying on the full history being present in the payload is unsafe if compression is active.
+- The transition logic in `_process_agent_response` is complex; an unexpected return value from the LLM (e.g., missing `action` field) defaults to the current agent, which might cause infinite loops if not handled by `_handle_idle_turn`.
+- MCP tools require the `mcp_bridge` to be initialized correctly via `_initialize_mcp` before any MCP tool can be used.
 
 ## Configuration
-- `MAX_ITERATIONS`: Controls the maximum number of turns before the loop terminates with "max_iterations". Default is 300.
-- `MANAGER_AGENT_ROLE`: Defines the role string used for the management agent.
-- `STOP_SIGNAL`, `DONE_SIGNAL`, `USER_TARGET`, `SELF_TARGET`: Constants used throughout the routing logic to define termination and targeting states.
-- `full_access`: A boolean flag set during initialization that bypasses certain authorization checks for tools.
-- `HIL_TOOLS` (via `ProgramSetting.HIL_TOOLS`): Controls the list of tools requiring human approval, read by `get_hil_tools`.
-- `AGENT_TOOL_CATEGORIES` (via `ProgramSetting.AGENT_TOOL_CATEGORIES`): Determines if tools are presented as categories or individually.
-- `KNOWLEDGE_INJECT_TOP_K` (via `ProgramSetting.KNOWLEDGE_INJECT_TOP_K`): Sets the maximum number of knowledge documents injected into the prompt. Default is 4.
-- `KNOWLEDGE_INJECT_MAX_CHARS` (via `ProgramSetting.KNOWLEDGE_INJECT_MAX_CHARS`): Sets the maximum character limit for injected knowledge. Default is 1500.
-- `LTM_INJECT_TOP_K` (via `ProgramSetting.LTM_INJECT_TOP_K`): Sets the maximum number of long-term memory items injected into the prompt. Default is 4.
-- `LTM_MIN_RELEVANCE` (via `ProgramSetting.LTM_MIN_RELEVANCE`): The minimum relevance score required for LTM items to be injected. Default is 0.3.
-- `LTM_AUTO_REFLECT_MIN` (via `ProgramSetting.LTM_AUTO_REFLECT_MIN`): The threshold of new memories required before an automatic reflection/consolidation is triggered upon completion. Default is 15.
-- `KNOWLEDGE_AUTO_UPDATE` (via `ProgramSetting.KNOWLEDGE_AUTO_UPDATE`): Boolean flag to enable automatic regeneration of knowledge for changed files. Default is True.
-- `KNOWLEDGE_AUTO_UPDATE_MAX` (via `ProgramSetting.KNOWLEDGE_AUTO_UPDATE_MAX`): Limits the number of files to regenerate knowledge for during auto-update. Default is 5.
+- `max_iterations`: Controls the maximum number of loop iterations, defaults to `MAX_ITERATIONS` (300).
+- `scope`: Controls whether the orchestrator uses knowledge/memory across all projects or just the current one.
+- `mcp`: Boolean flag determining if MCP servers and admin tools are initialized.
+- `oneshot_hil_tools`: A list of tools that require human approval specifically during a one-shot run.
+- `HIL_TOOLS`: List of tools requiring human approval, read via `ProgramSetting.HIL_TOOLS` in `ai/config.md`.
+- `full_access`: Boolean flag that allows gated tools to run without asking the user, except for `ALWAYS_GATED_TOOLS`.

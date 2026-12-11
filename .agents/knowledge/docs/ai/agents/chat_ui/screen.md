@@ -1,53 +1,56 @@
 # Screen Handling (`src/ai/agents/chat_ui/screen.py`)
 
-This file manages low-level terminal interactions, specifically handling full-screen mode, capturing standard output/error streams, and ensuring terminal state restoration.
+This file manages low-level terminal interactions, specifically handling full-screen modes, capturing standard output/error streams, and ensuring terminal state is correctly restored.
 
 ## Look here to
-- How do I force the UI to run without touching the terminal screen?
-- Where is the mechanism to capture all text printed during a UI session?
-- How can I ensure the terminal state is perfectly restored after a chat UI block finishes?
-- What is the `TUI_FULLSCREEN` setting and how is it interpreted?
+- How to force the chat UI to run without altering the terminal's visual state?
+- Where is the mechanism to capture all text output (stdout/stderr) during a UI session?
+- How to ensure the terminal returns to its original state after a chat session, even on failure?
+- How to handle Windows-specific console output redirection for prompt_toolkit?
 
 ## Not here
-- The definition of `ProgramSetting` is in [ai/config.md](/ai/config.md).
-- The core logic for the chat UI itself is not in this file.
-- The `prompt_toolkit` integration details are abstracted by `KeepScreenOutput`.
+- The definition of the `TUI_FULLSCREEN` setting: found in [ai/config.md](/ai/config.md).
+- The implementation details of the prompt_toolkit application session: referenced via `get_app_session()` within `pin_console_output`.
 
 ## How it works
-### Entering Alternate Screen
+### Entering Alternate Screen Mode
 1. The `alt_screen` context manager writes `ENTER_ALT_SCREEN` to the provided stream.
-2. It registers a `restore` function with `atexit` to ensure cleanup.
+2. `atexit.register(restore)` is called to ensure cleanup.
 3. The code yields control to the block.
-4. Upon exiting the block (or error), the `finally` block calls `restore()`, which writes `MOUSE_OFF + SHOW_CURSOR + LEAVE_ALT_SCREEN` and flushes the stream.
+4. Upon exiting the block (or error), the `finally` block calls `restore()`, which writes `MOUSE_OFF + SHOW_CURSOR + LEAVE_ALT_SCREEN` to the stream, and then unregisters the cleanup function.
 
-### Capturing Standard Output/Error
+### Capturing Standard Output
 1. The `capture_output` context manager saves the original `sys.stdout` and `sys.stderr`.
-2. It creates `LineWriter` instances for stdout and stderr, redirecting them to the provided `callback`.
-3. If `native_stderr` is true, it initializes an `_FdCapture` for file descriptor 2.
-4. `sys.stdout` and `sys.stderr` are temporarily replaced with the `LineWriter` instances.
-5. Upon exiting, the original streams are restored, and `close_line()` is called on the writers.
+2. It replaces `sys.stdout` and `sys.stderr` with instances of `LineWriter`, which buffers output.
+3. If `native_stderr` is true, it initializes `_FdCapture` for file descriptor 2, which runs a background thread (`_pump`) to read from a pipe and feed the `LineWriter`.
+4. The code yields control.
+5. In the `finally` block, the original streams are restored, and `close_line()` is called on the writers.
 6. If `fd_capture` exists, `fd_capture.stop()` is called to restore the original file descriptor.
 
-### Handling Native FD Output
-1. The `_FdCapture` constructor duplicates the target file descriptor (`fd`) to a saved copy (`_saved`).
-2. It creates a pipe and uses `os.dup2` to point the target `fd` to the pipe's write end.
-3. A daemon thread (`_pump`) reads from the pipe's read end, decodes chunks, and passes them to the `LineWriter`'s callback.
-4. `stop()` restores the original descriptor using `os.dup2(self._saved, self.fd)` and joins the thread.
+### Windows Console Pinning
+1. `pin_console_output` checks if the platform is "win32" and if the environment is interactive.
+2. It uses `ctypes` to get the original standard output handle (`original`).
+3. It duplicates this handle into a new handle (`own`) using `DuplicateHandle`.
+4. It sets the standard output handle (`STD_OUTPUT_HANDLE`) to the new handle (`own`).
+5. It attempts to use the application session's output to ensure the new handle is active.
+6. Finally, it restores the original handle.
 
 ## Changing it
-### Modifying Terminal State Restoration
-1. Change the sequence of characters in `MOUSE_OFF`, `SHOW_CURSOR`, or `LEAVE_ALT_SCREEN` within the `restore` function inside `alt_screen`.
-2. Ensure the `atexit.register(restore)` and `atexit.unregister(restore)` calls remain in place to guarantee cleanup.
+### Modifying the Alternate Screen Behavior
+1. Adjust the terminal escape sequences (`ENTER_ALT_SCREEN`, `LEAVE_ALT_SCREEN`, `MOUSE_OFF`, `SHOW_CURSOR`) if different terminal control is required.
+2. If the cleanup logic needs to be conditional, modify the `restore` function inside `alt_screen`.
+3. Ensure `atexit.register` and `atexit.unregister` are correctly paired around the `try...finally` block in `alt_screen`.
 
-### Changing Output Capture Behavior
-1. To change how output is processed, modify the `LineWriter.write` method to alter how lines are split or how `_emit` processes the text before calling the callback.
-2. To change the native stderr capture, modify the `_FdCapture` initialization logic, specifically the `try...except` block in `capture_output`.
+### Changing Output Capture Logic
+1. To change how lines are processed, modify the `_emit` method in `LineWriter` to alter how `line` is stripped or processed before calling `self._callback`.
+2. To change the capture mechanism for native output, modify the `_FdCapture` class, specifically the `_pump` method, to change the read buffer size or the decoding logic.
+3. To disable native stderr capture, set `native_stderr=False` when calling `capture_output`.
 
 ## Contracts & pitfalls
-- `alt_screen` guarantees restoration of the terminal state via `atexit` and the `finally` block, even on exceptions.
-- `LineWriter` is thread-safe for writing via `write()` due to the use of `threading.Lock`.
-- `_FdCapture` relies on the thread being daemonized and the `stop()` method being called to properly restore the file descriptor.
-- `KeepScreenOutput` must be used when running inside `alt_screen()` to prevent the wrapped output from interfering with the screen state management.
+- `alt_screen` guarantees restoration of the terminal state via `atexit.register(restore)` and `finally` block execution, even on exceptions.
+- `LineWriter` is thread-safe due to the use of `threading.Lock` around `_pending` modification.
+- `_FdCapture` relies on the background thread (`_pump`) terminating cleanly when `stop()` is called by restoring the original descriptor, which must be handled correctly.
+- `KeepScreenOutput` assumes that the caller of `alt_screen()` is responsible for managing the entire session lifecycle, as it explicitly ignores screen switching requests.
 
 ## Configuration
-TUI_FULLSCREEN: Controls whether the full-screen mode is active. Default is true.
+No configuration.

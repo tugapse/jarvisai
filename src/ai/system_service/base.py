@@ -5,6 +5,11 @@ from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from ai.system_service.launcher import Launch
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"system_service.base.{key}", **kwargs)
 
 
 class ServiceError(Exception):
@@ -40,10 +45,10 @@ class ServiceBackend(ABC):
         try:
             result = self._runner(list(command), capture_output=True, text=True)
         except FileNotFoundError as e:
-            raise ServiceError(f"'{command[0]}' was not found: {e}") from e
+            raise ServiceError(_t("error.command_not_found", command=command[0], e=e)) from e
         if check and result.returncode != 0:
             message = (result.stderr or result.stdout or "").strip()
-            raise ServiceError(f"{' '.join(command[:3])} failed ({result.returncode}): {message}")
+            raise ServiceError(_t("error.command_failed", command=' '.join(command[:3]), returncode=result.returncode, message=message))
         return result
 
     @abstractmethod

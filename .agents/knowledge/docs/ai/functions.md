@@ -1,87 +1,83 @@
 # ai/functions.py (`ai/functions.py`)
 
-This file provides core utility functions for system interaction, file I/O, logging, and environment introspection within the application.
+This file provides core utility functions for system interaction, file I/O, logging, and configuration resolution within the application.
 
 ## Look here to
 - How to gather concise system information for LLM prompts?
-- Where is the logic to recursively find files by extension within a directory?
-- How to resolve an input string into either a user-specific file or a direct file path?
-- What are the functions for setting and clearing the console title/screen?
+- Where to find the function that resolves an input string to a file path or content?
 - How to ensure a directory structure exists before writing a file?
-- How to format elapsed time between two datetime objects?
+- What is the flow for logging messages to both console and persistent files?
+- How to set the console title across different operating systems?
 
 ## Not here
-- The definition of `ContextFile` objects: see [ai/core/context_file.md](/ai/core/context_file.md).
-- The structure of configuration settings: see [ai/config.md](/ai/config.md).
-- The specific color definitions: see [ai/color.md](/ai/color.md).
+- The definition of `ProgramConfig` or `ProgramSetting`: found in [ai/config.md](/ai/config.md).
+- The structure of a `ContextFile` object: found in [ai/core/context_file.md](/ai/core/context_file.md).
+- The specific color codes used: defined in [ai/color.md](/ai/color.md).
 
 ## How it works
-### Getting System Info
-1. `get_system_info_prompt_concise()` captures the current time using `datetime.datetime.now().isoformat(timespec='seconds')`.
-2. It constructs the OS string using `platform.system()`, `platform.release()`, and `platform.machine()`.
-3. It returns a dictionary containing the 'time' and 'os' keys.
+### System Info Gathering
+1. `get_system_info_prompt_concise()` gathers the current time (`datetime.datetime.now().isoformat(timespec='seconds')`) and OS details (`platform.system()`, `platform.release()`, `platform.machine()`).
+2. It returns these values in a dictionary containing 'time' and 'os'.
 
 ### File Searching
-1. `get_files(directory, extension)` converts the input `directory` string to a `Path` object.
-2. It checks if the base path exists; if not, it logs an error and calls `sys.exit(1)`.
-3. It constructs a `search_pattern` based on whether `extension` is provided.
-4. It iterates over results from `base_path.rglob(search_pattern)`, appending `ContextFile(filename=str(filepath.resolve()))` for each file found.
+1. `get_files(directory, extension)` takes a `directory` and optional `extension`.
+2. It checks if the `base_path` exists; if not, it logs an ERROR and calls `sys.exit(1)`.
+3. It constructs a `search_pattern` based on the extension.
+4. It iterates over results from `base_path.rglob(search_pattern)` and appends `ContextFile` objects for existing files to `file_list`.
 
 ### File Reading
-1. `read_file(filename)` converts the input `filename` to a `Path` object.
-2. It checks for file existence; if missing, it logs an error and calls `sys.exit(1)`.
-3. It attempts to read the file content using `file_path.read_text(encoding="utf-8")`, exiting on any exception.
+1. `read_file(filename)` converts the input `filename` to a `Path`.
+2. It checks if the file exists; if not, it logs an ERROR and calls `sys.exit(1)`.
+3. It attempts to read the file content using `file_path.read_text(encoding="utf-8")`; on any `Exception`, it logs an ERROR and calls `sys.exit(1)`.
 
 ### Path Resolution and Content Retrieval
-1. `resolve_path_and_get_content(input_value, base_folder_setting, default_ext)` first checks if `input_value` is empty, returning `""` if true.
-2. It retrieves the user directory path using `ProgramConfig.get_current().get(base_folder_setting)`.
-3. If the user directory exists, it constructs a path by potentially appending `default_ext` and checks if the resulting `user_path` exists and is a file; if so, it reads and returns the content.
-4. If not found in the user directory, it checks if `input_value` itself points to an existing file path; if so, it reads and returns the content.
-5. If neither check succeeds, it returns an empty string.
+1. `resolve_path_and_get_content(input_value, base_folder_setting, default_ext)` checks if `input_value` is empty; if so, it returns `""`.
+2. It retrieves the user directory using `ProgramConfig.get_current().get(base_folder_setting)`.
+3. If the user directory exists, it constructs a path by appending the default extension if needed, and checks if the resulting `user_path` exists and is a file; if so, it reads and returns the content.
+4. If not found in the user directory, it checks if `input_value` itself is a direct, existing file path; if so, it reads and returns the content.
+5. If neither check succeeds, it returns `""`.
 
 ### File Writing
 1. `write_to_file(filename, content, filemode, silent)` resolves the `filename` to an absolute path.
-2. It calls `ensure_directory_exists(str(file_path.parent), silent=silent)` to guarantee the parent directory exists.
-3. It opens the file using the specified `filemode` and encoding, writing the `content`.
-4. It flushes the file handle and exits on any write exception unless `silent` is true.
+2. It calls `ensure_directory_exists(str(file_path.parent), silent)` to guarantee parent directories exist.
+3. It opens the file using the specified `filemode` and encoding, writes the `content`, and calls `f.flush()`.
+4. On any `Exception`, it logs an ERROR (unless `silent` is True) and calls `sys.exit(1)`.
 
 ### Logging Flow
-1. `log(text, ...)` first formats the text using `get_formatted_text`.
-2. It checks for `ACTIVE_LOG_FILENAME` and writes the formatted text to it using `write_to_file` in append mode if set.
-3. It checks for `SESSION_LOG_FILENAME` and writes the raw text to it if set.
-4. If `LOCK_LOG` is false, it prints the formatted text to `stdout`.
-2. `error(text, ...)` performs similar logging to `log`, but also captures the current time, file name, and line number, and *always* prints the formatted text to `stdout`.
+1. `log(text, ...)` formats the text using `get_formatted_text`.
+2. If `ACTIVE_LOG_FILENAME` is set, it calls `write_to_file` to append to the active log.
+3. If `SESSION_LOG_FILENAME` is set, it calls `write_to_file` to append to the session log.
+4. If `LOCK_LOG` is False, it prints the formatted text to `stdout`.
+5. `error(text, ...)` performs the same logging steps but also captures file/line number information and *always* prints the formatted text to `stdout`.
 
 ### Directory Creation
-1. `ensure_directory_exists(path, silent)` checks if the `path` exists using `os.path.exists`.
+1. `ensure_directory_exists(path, silent)` checks if the `path` exists.
 2. If it does not exist, it calls `os.makedirs(path, exist_ok=True)`.
-3. It logs the creation event unless `silent` is true, exiting on `OSError`.
+3. It logs an INFO message upon successful creation unless `silent` is True.
+4. On `OSError`, it logs an ERROR and calls `sys.exit(1)`.
 
 ## Changing it
-### Modifying File Search Recursion
-1. Change the `search_pattern` logic within `get_files` if the globbing behavior needs to change (e.g., adding specific file type exclusions).
-2. If the search needs to be non-recursive, replace `base_path.rglob(search_pattern)` with `base_path.glob(search_pattern)`.
+### Modifying Log Output Behavior
+1. Change the global `LOCK_LOG` or `LOCK_DEBUG` variables at the top of the file.
+2. If changing logging destinations, modify the logic within `log()` or `debug()` to check for different global filename variables (`ACTIVE_LOG_FILENAME`, etc.).
+3. If changing how errors are logged, modify `error()` to alter the data captured (e.g., adding a timestamp format change).
 
-### Changing Path Resolution Logic
-1. Modify the order of checks inside `resolve_path_and_get_content` to prioritize different resolution strategies (e.g., checking direct path before user directory).
-2. Adjust the logic for appending `default_ext` in `resolve_path_and_get_content` if the extension detection needs refinement.
-
-### Customizing Logging Output
-1. To change how errors are logged, modify the logic inside `error()` to alter what information is captured (e.g., adding process ID).
-2. To change the console output behavior, modify the `LOCK_LOG` or `LOCK_DEBUG` global flags or the conditional checks in `log()` and `debug()`.
+### Changing Default Root Directory Fallback
+1. Modify the fallback path construction within `get_root_directory()` if the default `~/Ai` is insufficient.
+2. If the fallback logic needs to change, ensure that `ProgramConfig.get_current()` is correctly initialized before calling this function, as it relies on configuration being loaded.
 
 ## Contracts & pitfalls
-- `read_file` and `get_files` will cause a hard exit (`sys.exit(1)`) if the specified file or directory does not exist.
-- `write_to_file` will cause a hard exit (`sys.exit(1)`) if writing fails, unless `silent=True` is passed.
-- `resolve_path_and_get_content` relies on `ProgramConfig.get_current()` being correctly initialized by the main application entry point.
-- The logging functions (`log`, `debug`, `error`) rely on global state variables (`ACTIVE_LOG_FILENAME`, `LOCK_LOG`, etc.) being set correctly before use.
-- `get_system_info_prompt_concise` assumes `datetime` and `platform` modules provide standard OS information.
+- `read_file` and `get_files` will cause `sys.exit(1)` if the requested file or directory does not exist, enforcing strict existence checks.
+- `write_to_file` relies on `ensure_directory_exists` to handle parent directories; failure in directory creation results in `sys.exit(1)`.
+- `resolve_path_and_get_content` has a strict resolution order: User Directory $\rightarrow$ Direct Path $\rightarrow$ Empty String.
+- The logging functions (`log`, `debug`, `error`) rely on global state variables (`ACTIVE_LOG_FILENAME`, `LOCK_LOG`, etc.) being correctly set by the main application flow.
+- `get_formatted_text` assumes `Color` object from `ai.color` is available and correctly defined for ANSI codes.
 
 ## Configuration
-- `LOCK_LOG`: Controls whether messages are printed to stdout when logging is active. Default: `False`.
-- `LOCK_DEBUG`: Controls whether debug messages are printed to stdout when logging is active. Default: `True`.
-- `ACTIVE_ERROR_FILENAME`: Controls the path where critical errors are appended. Default: `None`.
-- `SESSION_ERROR_FILENAME`: Controls the path where session errors are appended. Default: `None`.
-- `ACTIVE_LOG_FILENAME`: Controls the path where general logs are appended. Default: `None`.
-- `SESSION_LOG_FILENAME`: Controls the path where session logs are appended. Default: `None`.
-- `ProgramSetting.ROOT_DIRECTORY`: Controls the root directory used by `get_root_directory()`. Default: `~/Ai`.
+- `LOCK_LOG`: Controls whether messages are printed to console when logging is active. Default: `False`.
+- `LOCK_DEBUG`: Controls whether debug messages are printed to console when logging is active. Default: `True`.
+- `ACTIVE_ERROR_FILENAME`: Controls the filename for persistent error logging. Default: `None`.
+- `SESSION_ERROR_FILENAME`: Controls the filename for persistent session error logging. Default: `None`.
+- `ACTIVE_LOG_FILENAME`: Controls the filename for persistent general log writing. Default: `None`.
+- `SESSION_LOG_FILENAME`: Controls the filename for persistent session log writing. Default: `None`.
+- `ALLOW_CLEAR_CONSOLE`: Controls whether console clearing is permitted. Default: `False`.

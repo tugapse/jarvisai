@@ -1,0 +1,68 @@
+@[error.pipeline_name_invalid]
+Um nome de pipeline só pode usar letras, dígitos, '_' e '-'.
+
+@[error.pipeline_not_found]
+Pipeline '{name}' não encontrado.
+
+@[error.pipeline_read_failed]
+Não foi possível ler o pipeline '{name}': {e}
+
+@[error.invalid_json]
+O pipeline deve ser um objeto JSON.
+
+@[error.agents_missing]
+'agents' deve ser um objeto não vazio.
+
+@[error.entry_point_invalid]
+'entry_point' deve ser um dos agentes ({agents}).
+
+@[error.max_iterations_invalid]
+'max_iterations' deve ser um número inteiro positivo.
+
+@[error.field_must_be_text]
+'{key}' deve ser texto.
+
+@[error.tool_categories_invalid]
+'tool_categories' deve ser verdadeiro ou falso.
+
+@[error.agent_name_invalid]
+Agente '{agent_name}'
+
+@[error.agent_name_format_invalid]
+{where}: o nome só pode usar letras, dígitos, '_' e '-'.
+
+@[error.agent_not_object]
+{where}: deve ser um objeto.
+
+@[error.prompt_file_missing]
+{where}: 'prompt_file' é obrigatório (ex: agents/default.md).
+
+@[error.prompt_file_path_invalid]
+{where}: 'prompt_file' deve ser um caminho dentro de system-prompt/ (ex: agents/default.md).
+
+@[error.prompt_file_not_found]
+{where}: o ficheiro de prompt 'system-prompt/{prompt_file}' não existe.
+
+@[error.tools_not_list]
+{where}: 'tools' deve ser uma lista de nomes de ferramentas.
+
+@[warn.unknown_tools]
+{where}: nenhum módulo ativo fornece {unknown}.
+
+@[error.allowed_targets_not_list]
+{where}: 'allowed_targets' deve ser uma lista de nomes.
+
+@[error.unknown_targets]
+{where}: alvos desconhecidos {bad} (use nomes de agentes, USER ou STOP).
+
+@[error.pipeline_already_exists]
+O pipeline '{name}' já existe.
+
+@[error.system_pipeline_cannot_be_deleted]
+'{name}' é um pipeline incorporado e não pode ser apagado; guarde-o para fazer a sua cópia.
+
+@[error.response_format_invalid]
+'{where}'response_format' deve ser um dos: {FORMATS}.
+
+@[error.default_pipeline_cannot_be_deleted]
+A pipeline predefinida não pode ser apagada.

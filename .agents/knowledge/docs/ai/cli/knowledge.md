@@ -1,32 +1,70 @@
-## 1. Overview & Purpose
-| Component | Source File |
-| :--- | :--- |
-| **knowledge** | [ai/cli/knowledge.py](/ai/cli/knowledge.py) |
+# Knowledge Management CLI (`src/ai/cli/knowledge.py`)
 
-This component provides the command-line interface (CLI) functionality for building, managing, and querying the project knowledge base. Its primary responsibility is to orchestrate the process of generating structured knowledge (JSON and Markdown documentation) from source files within a project directory, allowing agents to reference this context.
+This file provides the command-line interface for building, listing, forgetting, syncing, and querying the project knowledge managed by the agents.
 
-It acts as a high-level controller within the application architecture, interfacing with the knowledge building logic found in [ai/modules/knowledge/builder.md] and managing the persistence and retrieval of this knowledge via [ai/modules/knowledge/registry.md]. It exposes subcommands for building, listing, forgetting sources, and querying the accumulated knowledge across projects.
+## Look here to
+- How do I generate the project knowledge for the current directory or a specific source root?
+- Where can I find the command to list all projects that have registered knowledge?
+- What options control which file types or build modes are used when running `ai knowledge build`?
+- How do I exchange knowledge between this local project and a remote JARVIS server?
+- How do I ask a question against the aggregated knowledge of all projects?
 
-## 2. Public API & Interfaces
-| Entity | Type | Description |
-| :--- | :--- | :--- |
-| `register(subparsers, parent)` | Function | Registers the `knowledge` command and its subcommands (`build`, `list`, `forget`, `query`) with the main parser. |
-| `_JoinMessage(argparse.Action)` | Class | Custom argparse action that collects multiple input words into a single message string for the `query` command. |
-| `_kinds_arg(value: str)` | Function | Custom type checker for argparse that parses comma-separated kind strings (e.g., "docs,knowledge") into a list. |
-| `add_legacy(parser)` | Function | Adds legacy command-line arguments to a parser for backward compatibility. |
-| `registry_command(prog, args, directory_manager)` | Function | Handles the `list` and `forget` subcommands, interacting with the knowledge registry. |
-| `build(prog, args, directory_manager)` | Function | Handles the `build` subcommand, previewing, confirming, and executing the knowledge generation process. |
-| `confirm(question: str, ask=input, interactive=None)` | Function | Prompts the user with a question and requires a 'y' or 'yes' confirmation, respecting terminal availability. |
+## Not here
+- The specific logic for parsing file kinds: handled in [ai/modules/knowledge/builder.py](/ai/modules/knowledge/builder.md).
+- The implementation of the knowledge registry: found in [ai/modules/knowledge/registry.py](/ai/modules/knowledge/registry.md).
+- The UI rendering logic for displaying knowledge details: located in [ai/cli/knowledge_view.py](/ai/cli/knowledge_view.md).
+- The underlying model configuration: referenced via `prog.llm` and `MODEL_CONFIG_NAME`.
 
-## 3. Implementation Details & Side Effects
-- **Core Logic:** The component uses `argparse` to define a complex CLI structure. The `build` function first calls a `service.preview()` method to determine which files need processing. If files are found, it prompts the user for confirmation (unless `--yes` is used). If confirmed, it executes `service.build()`, which iteratively processes files, generating knowledge and documentation, and then renders the final report. The `registry_command` reads and writes state to the knowledge registry based on CLI flags.
-- **Side Effects:** The code interacts with the filesystem (reading source files, writing knowledge/docs via the service layer), spawns processes implicitly through the underlying LLM interaction (if available), and interacts with standard input/output for user prompts (`confirm`, `registry_command`).
-- **Error Handling:** It catches general `Exception` during preview and build phases, reporting errors via `func.error` and exiting with a non-zero status code. The `confirm` function handles `EOFError` and `KeyboardInterrupt`.
+## How it works
+### Building Knowledge
+1. Entry point is `build(prog, args, directory_manager)`.
+2. Checks if `args.build_knowledge` is set; otherwise, returns.
+3. Verifies the knowledge module is enabled (`prog.modules["knowledge"]`).
+4. Calls `service.preview(project, **options, **overrides)` to determine files to touch.
+5. If `preview["files"]` is empty:
+    a. If orphans exist, it calls `service.prune()` and exits.
+    b. If no files are to be built, it checks for `--export` and calls `service.export()`.
+6. If files exist:
+    a. If `--yes` is not set, it prompts the user via `confirm()`.
+    b. If `prog.llm` is missing, it errors out.
+    c. Calls `service.build()` with progress reporting via `progress()` function.
+    d. Renders the final report and exits.
 
-## 4. Dependencies & Configuration
-**Environment & Configuration:**
-- None
+### Listing Knowledge
+1. Entry point is `registry_command(prog, args, directory_manager)`.
+2. Checks if `knowledge_list` or `knowledge_forget` is set.
+3. If `knowledge_forget` is set, it uses `KnowledgeRegistry().remove_source()` and exits.
+4. If `knowledge_list` is set:
+    a. If `knowledge_list_scope` is "all", it iterates through `registry.projects()` and renders summaries using `project_summary()`.
+    b. Otherwise, it renders details for the current project using `project_details()`.
 
-**Module Dependencies:**
-- **Standard/External:** `argparse`, `os`, `sys`
-- **Internal:** [ai/cli/base.py](/ai/cli/base.md), [ai/cli/knowledge_view.py](/ai/cli/knowledge_view.md), [ai/color.py](/ai/color.md), [ai/functions.py](/ai/functions.md), [ai/agents/chat_ui/renderer.py](/ai/agents/chat_ui/renderer.md), [ai/modules/knowledge/builder.py](/ai/modules/knowledge/builder.md), [ai/modules/knowledge/registry.py](/ai/modules/knowledge/registry.md)
+### Syncing Knowledge
+1. Entry point is `sync_command(prog, args, directory_manager)`.
+2. Initializes `RemoteServer` using `args.knowledge_sync`.
+3. Determines `pull` and `push` flags based on `--pull` and `--push`.
+4. Calls `sync_with()` from [ai/modules/knowledge/sync.py](/ai/modules/knowledge/sync.md) to perform the exchange, handling `SyncError` or `RemoteServerError`.
+5. Reports the results based on `report["dry_run"]`.
+
+### Querying Knowledge
+1. Entry point is `query(prog, args, directory_manager)`.
+2. Sets the agent pipeline to `QUERY_PIPELINE` ("knowledge.json").
+3. If `query_words` are provided, they are packaged into `namespace.msg` via `_JoinMessage`.
+4. Sets `agent=True` to initiate the knowledge-aware chat session.
+
+## Changing it
+### Modifying Build File Selection Logic
+1. Adjust the logic within `build()` to change how `overrides` dictionary is constructed, specifically modifying how `args.kb_ext` or `args.kb_files` are processed before calling `service.preview()`.
+2. Ensure any changes to file selection logic are tested against the behavior defined in `ai/modules/knowledge/builder.py`.
+
+### Changing Sync Behavior
+1. Modify `sync_command()` to alter how `pull` and `push` flags are derived from command-line arguments, potentially changing the default behavior of `pull = not getattr(args, "sync_push", False)`.
+2. Update the reporting logic in `sync_command()` if the structure of the report returned by `sync_with()` changes.
+
+## Contracts & pitfalls
+- The `build` function relies on `prog.llm` being present; if it is absent, the build fails immediately.
+- The `confirm()` function requires an interactive terminal (`sys.stdin.isatty() and sys.stdout.isatty()`) to proceed; non-interactive runs require `--yes`.
+- `registry_command` assumes that if `knowledge_forget` is provided, the ID exists in the registry for the current project path.
+- The `sync_with` function dictates that the version made from the current source wins in conflicts, and nothing is deleted.
+
+## Configuration
+No configuration.

@@ -1,0 +1,153 @@
+@[help.service_run]
+Executar o Brain Server como um serviço em segundo plano: instalar, estado, iniciar/parar, desativar, desinstalar
+
+@[help.service_description]
+Manter o Brain Server a funcionar em segundo plano, iniciado com a sessão do utilizador (ou ao arranque).
+Inicia sempre em modo de espera, sem modelo carregado: a primeira solicitação que necessita de um modelo carrega-o,
+e SERVER_IDLE_UNLOAD_MINUTES sem uso descarrega-o novamente.
+
+  ai service install               instalar, ativar o arranque automático e iniciar
+  ai service install --boot        iniciar ao arranque, antes de qualquer utilizador iniciar sessão
+  ai service install --print       apenas mostrar a unidade / tarefa que instalaria
+  ai service status                instalado? a correr? e o servidor está a responder?
+  ai service start | stop | restart
+  ai service disable               parar e desativar o arranque automático (mantido instalado)
+  ai service enable                ativar o arranque automático e iniciar
+  ai service logs [-f] [-n 200]    a sua saída (journal no Linux, service.log no Windows)
+  ai service uninstall             parar e remover
+
+Linux: um serviço de utilizador systemd (~/.config/systemd/user/jarvis.service). Windows: uma tarefa do Agendador de Tarefas
+(JARVIS) que corre como o utilizador. O host, a porta e o relé vêm de config.json: após os alterar,
+executar 'ai service restart'. As chaves de API vão para <AI>/user/config/service.env (linhas KEY=VALUE).
+
+@[action.status]
+Está instalado e a correr, e o servidor está a responder
+
+@[action.start]
+Iniciar agora
+
+@[action.stop]
+Parar agora (o arranque automático mantém-se como está)
+
+@[action.restart]
+Reiniciar (por exemplo, após alterar config.json)
+
+@[action.enable]
+Ativar o arranque automático e iniciar
+
+@[action.disable]
+Parar e desativar o arranque automático (mantém-se instalado)
+
+@[action.uninstall]
+Parar e remover
+
+@[action.install]
+Instalar, ativar o arranque automático e iniciar
+
+@[help.install_boot]
+Iniciar ao arranque em vez de ao iniciar sessão (Linux: lingering; Windows: requer administrador)
+
+@[help.install_no_start]
+Instalar e ativar o arranque automático, mas não iniciar agora
+
+@[help.install_force]
+Reinstalar sobre um serviço existente (por exemplo, após mover JARVIS ou a pasta AI)
+
+@[help.install_print]
+Imprimir a definição da unidade / tarefa e não alterar nada
+
+@[action.logs]
+Mostrar a sua saída
+
+@[help.logs_follow]
+Continuar a seguir
+
+@[help.run_root]
+Pasta AI (AI_ASSISTANT_DIRECTORY)
+
+@[status.not_answering]
+não está a responder
+
+@[status.online_relay]
+online, relé -> {health}
+
+@[status.online_loaded]
+online, modelo {health} carregado
+
+@[status.online_standby]
+online, em modo de espera (sem modelo carregado)
+
+@[error.can_not_manage_service]
+Não é possível gerir o serviço aqui: {reason}
+
+@[warn.no_service_manager]
+Sem um gestor de serviços, os scripts/server/jarvis.sh mantêm o servidor a correr (ver guia/07).
+
+@[error.service_not_installed]
+O serviço não está instalado. Executar: ai service install
+
+@[status.service_removed]
+Serviço removido ({definition}).
+
+@[error.something_already_answers]
+Algo já está a responder na porta {port} (outro 'ai server'?). Pare-o primeiro.
+
+@[status.service_started]
+Serviço iniciado. O servidor inicia em {url} daqui a alguns segundos (ai service status).
+
+@[status.service_stopped]
+Serviço parado.
+
+@[status.service_restarted]
+Serviço reiniciado ({url}).
+
+@[status.autostart_on]
+Arranque automático ativado; serviço iniciado.
+
+@[status.autostart_off]
+Serviço parado e arranque automático desativado (ainda instalado: ai service enable).
+
+@[error.service_already_installed]
+O serviço já está instalado ({definition}). Usar --force para reinstalar, ou: ai service uninstall
+
+@[warn.server_engine_missing]
+{YELLOW}[ ! ] O motor do servidor (fastapi, uvicorn) não está instalado: executar 'ai install' e selecionar o Neural Hub, ou o serviço falhará ao iniciar.{RESET}
+
+@[status.service_installed]
+{GREEN}[ OK ] Instalado o JARVIS {kind}:{RESET} {where}
+
+@[status.service_runs]
+executa: {launch}
+
+@[status.autostart_setting]
+arranque automático: {args}
+
+@[warn.service_not_started]
+não iniciado (--no-start): ai service start
+
+@[warn.something_already_answers_install]
+{YELLOW}[ ! ] Algo já está a responder na porta {port} (outro 'ai server'?), por isso o serviço não foi iniciado. Pare-o, e depois: ai service start{RESET}
+
+@[status.server_comes_up]
+iniciado; o servidor inicia em {url} daqui a alguns segundos (ai service status)
+
+@[warn.env_vars_missing]
+{YELLOW}[ ! ] Definido neste shell mas não visto pelo serviço: {missing}.{RESET}
+
+@[warn.env_vars_missing_prompt]
+Adicione-os a {env_path} (linhas KEY=VALUE), depois: ai service restart
+
+@[status.service_not_installed_prompt]
+Serviço JARVIS: {DIM}não instalado{RESET} (ai service install)
+
+@[status.server_answers_prompt]
+um servidor (não o serviço) responde em {url}: {health}
+
+@[status.service_state]
+Serviço JARVIS ({kind}): {color}{status}{RESET}
+
+@[status.another_server_prompt]
+(não este serviço: outro 'servidor ai'?)
+
+@[help.logs_lines]
+Quantas linhas mostrar (predefinição 100)

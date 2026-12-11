@@ -1,0 +1,17 @@
+@[help.resume_session]
+{BOLD}Retomar uma sessão de agente{RESET}  {GREY}(↑/↓ mover · escrever para filtrar · enter abrir · esc cancelar){RESET}
+
+@[help.filter_sessions]
+{GREY}filtrar:{RESET} {query}
+
+@[help.no_sessions]
+{GREY}nenhuma sessão corresponde{RESET}
+
+@[help.more_sessions_up]
+{GREY}↑ {start} mais{RESET}
+
+@[help.more_sessions_down]
+{GREY}↓ {end} mais{RESET}
+
+@[error.session_ambiguous]
+O prefixo de sessão '{query}' é ambíguo ({matches} correspondências).

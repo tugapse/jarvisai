@@ -1,69 +1,67 @@
 # CliArgs (`src/ai/cli_args.py`)
 
-This file is responsible for parsing command-line arguments and dispatching the execution flow into Standalone, Server, or Client (Agent) modes.
+This file orchestrates the entire command-line interface (CLI) execution flow, determining whether JARVIS runs as a Server (Brain), Client (Body), or a Standalone agent based on parsed arguments.
 
 ## Look here to
-- How do I start the JARVIS server mode?
-- Where is the logic to decide if JARVIS should run as a server, client, or standalone task?
-- How do I initiate a one-shot agent run from the CLI?
-- What are the conditions under which the CLI falls back to a direct question (`ask`)?
-- How is session resumption handled when using the `--resume` flag?
-- How do I load context from a specific directory or file path via CLI arguments?
+- How to initiate the JARVIS server mode using `--server` or `--relay`.
+- How to run a single, non-interactive agent task using `--task` or `--task-file`.
+- Where to find the logic for resuming a previous agent session using `--resume`.
+- How to process input from piped standard input (`stdin`) when running in direct or agent mode.
+- Where to check for multimodal input like images (`--image`) or folder contents (`--load-folder`).
 
 ## Not here
-- The specific logic for running maintenance tasks: handled by `ai/cli/run_maintenance`.
-- The detailed implementation of the agent pipeline execution: handled by `ai/agents/agent.py` (via `run_one_shot`).
-- The UI interaction for multi-turn chat: handled by `ai/agents/chat_ui/app.md`.
-- The definition of specific task templates: located in the user tasks directory managed by `ai/services/directory_manager.md`.
+- The specific logic for running maintenance tasks: handled by `ai/cli/__init__.py` (`ai/cli/__init__.md`).
+- The detailed implementation of the BrainHub or ServerModule: found in `ai/modules/server/brain_hub.py` (`ai/modules/server/brain_hub.md`) and `ai/modules/server/server_module.py` (`ai/modules/server/server_module.md`).
+- The definition of the AgentOrchestrator or ToolRegistry: found in `ai/agents/agent.py` (`ai/agents/agent.md`).
+- The UI logic for interactive chat: handled by `ai/agents/chat_ui/app.py` (`ai/agents/chat_ui/app.md`).
 
 ## How it works
 ### Mode Dispatching Flow
 1. `CliArgs.parse_args` is called, which first runs maintenance (`cli.run_maintenance`) and checks for print chat (`_is_print_chat`).
-2. It checks for server/relay flags; if present, `_handle_server_mode` is called, and the process exits via `os._exit(0)`.
+2. It checks for Server Mode (`--server` or `--relay`); if present, `_handle_server_mode` runs, and the process exits immediately (`os._exit(0)`).
 3. If not server mode, `cli.run_after_model` runs.
-4. It defaults to local/direct task mode (`_handle_local_direct_mode`) by checking for various input flags (`--file`, `--task`, etc.).
-5. It checks for agent execution flags (`args.agent` or `args.resume`); if present, `_handle_agent_mode` is called, and the process exits via `os._exit(0)`.
-6. If no agent mode is triggered, `_has_message` runs, which processes piped input and direct messages, and finally calls `ask` if input exists.
+4. It checks for Agent Mode (`args.agent` or `args.resume`); if present, `_handle_agent_mode` runs, and the process exits immediately (`os._exit(0)`).
+5. If neither server nor agent mode is active, it proceeds to check for direct input (`_has_message`), which calls `ask` if input is present.
 
-### Server Mode Initialization Flow
+### Server Mode Flow
 1. `_handle_server_mode` checks for `--server` or `--relay`.
 2. It retrieves `SERVER_HOST` and `SERVER_PORT` from `prog.config`.
 3. It normalizes the relay URL and checks for self-relay conflicts.
-4. It initializes `BrainHub` and sets up the orchestrator.
-5. If a model is specified via `--model`, it attempts to load it into the hub.
-6. It starts the idle unloader (`brain_hub.start_idle_unloader()`).
-7. It loads all available modules (`prog.modules.load_all()`).
-8. It instantiates `JarvisServerModule` and starts the server via `server.start()`.
+4. A `BrainHub` is initialized, and if a relay is present, it checks the remote API level.
+5. If `--model` is provided, `brain_hub.get_brain` is called; otherwise, it starts in Standby Mode.
+6. `brain_hub.start_idle_unloader` is called.
+7. If `prog.modules` exist, `prog.modules.load_all()` is called.
+8. `JarvisServerModule` is instantiated, initialized, and `ProcessManager.set_state` is called.
+9. `brain_hub._publish_activity()` is called, blocking until shutdown, and `server.start()` begins the server loop.
 
-### Agent Mode Execution Flow
-1. `_handle_agent_mode` checks for `--resume`. If present, it calls `_resolve_resume_session` to get a `session_id`.
-2. It determines `user_input` by prioritizing `--task_file`, then `--task` template, and finally piped stdin (`read_piped_stdin`).
-3. If no input is found and stdin is interactive, `_handle_agent_chat` is called for interactive mode.
-4. If input exists, a `session_id` is generated or used.
-5. `run_one_shot` is called with the collected input, pipeline, and session ID.
-6. The process exits using the exit code determined by `agent_exit_code` based on the run's `reason`.
+### Agent Mode Flow (One-Shot/Task)
+1. `_handle_agent_mode` checks for `--resume`; if present, `_resolve_resume_session` is called to get a `session_id`.
+2. It reads content from `--task-file` or `--task` (if found in the user tasks directory).
+3. It reads piped input using `read_piped_stdin`.
+4. All inputs are concatenated into `user_input`.
+5. If no input exists, it checks if the terminal is interactive; if so, it calls `_handle_agent_chat` (interactive mode).
+6. If input exists, a `session_id` is generated or used.
+7. `run_one_shot` is called with the combined input, pipeline, and session ID.
+8. The process exits using the exit code determined by `agent_exit_code` based on the result's `reason`.
 
 ## Changing it
-### Modifying Server Startup Parameters
-1. Update the logic within `_handle_server_mode` to read new configuration keys from `prog.config`.
-2. Ensure any new required arguments are added to the argument parser structure (external to this file, likely in `ai/cli.py`).
-3. Verify that `BrainHub` initialization correctly handles the new configuration parameters.
+### Changing Server Host/Port Defaults
+1. Modify the default values for `ProgramSetting.SERVER_HOST` or `ProgramSetting.SERVER_PORT` within `ai/config.py` (`ai/config.md`).
+2. Update the default values used in `_handle_server_mode` if they are hardcoded (e.g., `9999`).
 
-### Changing Agent Input Precedence
-1. Modify the conditional logic in `_handle_agent_mode` to change the order of precedence for `taskfile`, `_task`, and piped input.
-2. If changing precedence affects how `user_input` is constructed, update the logic in `_has_message` to reflect the new input combination.
+### Adding a New Input Type for Direct Mode
+1. Implement a new private method in `CliArgs` (e.g., `_has_new_input`).
+2. Call this new method within `_handle_local_direct_mode`.
+3. Update `_has_message` to check for the new input type and incorporate it into the `should_ask` logic.
 
 ## Contracts & pitfalls
-- The server mode relies heavily on `prog.config` for `SERVER_HOST` and `SERVER_PORT`; failure to provide these results in hardcoded defaults.
-- `_handle_agent_mode` assumes that if `sys.stdin.isatty()` and `sys.stdout.isatty()` are true, the user expects interactive mode if no input is provided.
-- `_resolve_resume_session` requires an interactive terminal if `--resume` is used without an explicit ID.
-- The exit codes in `AGENT_EXIT_CODES` must be strictly maintained for external process control.
-- `_has_message` enforces that if images are present, the loaded LLM (`prog.llm`) must support vision, or it exits with an error.
+- Server mode relies on `prog.config` having valid `SERVER_HOST` and `SERVER_PORT` settings, defaulting to "0.0.0.0" and 9999 respectively.
+- The server mode checks for self-relay conflicts using `is_self_relay` from `ai/modules/server/relay.py` (`ai/modules/server/relay.md`).
+- Agent mode relies on `ai/agents/session_manager.py` (`ai/agents/session_manager.md`) to correctly list sessions in the current working directory for `--resume`.
+- The `_handle_agent_mode` logic assumes that if input is present, the process should run a one-shot, unless the terminal is interactive, in which case it defaults to chat mode.
+- The `_is_print_chat` function relies on the file structure `logs/chat` relative to the script location.
 
 ## Configuration
-- `ProgramSetting.SERVER_HOST`: Controls the host address for the server (Default: "0.0.0.0").
-- `ProgramSetting.SERVER_PORT`: Controls the port for the server (Default: 9999).
-- `ProgramSetting.SERVER_RELAY_URL`: Controls the default relay URL used by the server (Default: None).
-- `args.output_file`: Controls if the program should write output to a specific file.
-- `args.no_think_anim`: Controls whether the thinking animation should be hidden during direct ask.
-- `args.no_out`: Controls whether the output should be suppressed during direct ask.
+- `ProgramSetting.SERVER_HOST`: Controls the host address for the JARVIS server (Default: "0.0.0.0").
+- `ProgramSetting.SERVER_PORT`: Controls the port for the JARVIS server (Default: 9999).
+- `ProgramSetting.SERVER_RELAY_URL`: Controls the default relay URL used when starting the server (Default: None).

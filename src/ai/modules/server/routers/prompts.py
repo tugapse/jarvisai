@@ -10,6 +10,12 @@ from ai.modules.server.services.prompt_manager import (
     PromptAccessError,
     PromptConflictError,
 )
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.prompts.{key}", **kwargs)
+
 
 router = APIRouter()
 
@@ -26,15 +32,15 @@ async def get_prompts(request: Request, prompt_folder: Optional[str] = None):
     prompt_manager = request.app.state.prompt_manager
     if prompt_manager is None:
         raise HTTPException(
-            status_code=500, detail="Prompt manager not configured."
+            status_code=500, detail=_t("error.prompt_manager_not_configured")
         )
     try:
         prompts = prompt_manager.list_prompts(prompt_folder)
         return {"prompts": prompts}
     except PromptInvalidPathError:
-        raise HTTPException(status_code=400, detail="Invalid prompt folder")
+        raise HTTPException(status_code=400, detail=_t("error.invalid_prompt_folder"))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to load prompts: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_load_prompts", e=e))
 
 @router.get("/api/v1/prompts/{prompt_path:path}")
 async def get_prompt_content(request: Request, prompt_path: str):
@@ -49,16 +55,16 @@ async def get_prompt_content(request: Request, prompt_path: str):
     prompt_manager = request.app.state.prompt_manager
     if prompt_manager is None:
         raise HTTPException(
-            status_code=500, detail="Prompt manager not configured."
+            status_code=500, detail=_t("error.prompt_manager_not_configured")
         )
     try:
         return prompt_manager.read_prompt(prompt_path)
     except PromptNotFoundError:
-        raise HTTPException(status_code=404, detail="Prompt not found")
+        raise HTTPException(status_code=404, detail=_t("error.prompt_not_found"))
     except PromptInvalidPathError:
-        raise HTTPException(status_code=400, detail="Invalid prompt path")
+        raise HTTPException(status_code=400, detail=_t("error.invalid_prompt_path"))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to load prompt: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_load_prompt", e=e))
 
 @router.get("/api/v1/model-configs")
 async def get_model_configs(request: Request, folder: Optional[str] = None):
@@ -73,7 +79,7 @@ async def get_model_configs(request: Request, folder: Optional[str] = None):
     """
     brain_hub = getattr(request.app.state, "brain_hub", None)
     if brain_hub is None:
-        raise HTTPException(status_code=500, detail="Brain hub not configured.")
+        raise HTTPException(status_code=500, detail=_t("error.brain_hub_not_configured"))
     return brain_hub.list_model_configs(folder)
 
 @router.post("/api/v1/prompts", dependencies=[Depends(require_device)])
@@ -89,7 +95,7 @@ async def create_prompt(request: Request, payload: PromptCreateRequest):
     prompt_manager = request.app.state.prompt_manager
     if prompt_manager is None:
         raise HTTPException(
-            status_code=500, detail="Prompt manager not configured."
+            status_code=500, detail=_t("error.prompt_manager_not_configured")
         )
     try:
         result = prompt_manager.create_prompt(
@@ -101,7 +107,7 @@ async def create_prompt(request: Request, payload: PromptCreateRequest):
     except PromptAccessError as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to create prompt: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_create_prompt", e=e))
 
 @router.put("/api/v1/prompts/{prompt_path:path}", dependencies=[Depends(require_device)])
 async def update_prompt_content(
@@ -120,7 +126,7 @@ async def update_prompt_content(
     prompt_manager = request.app.state.prompt_manager
     if prompt_manager is None:
         raise HTTPException(
-            status_code=500, detail="Prompt manager not configured."
+            status_code=500, detail=_t("error.prompt_manager_not_configured")
         )
     try:
         result = prompt_manager.update_prompt(prompt_path, payload.content)
@@ -132,7 +138,7 @@ async def update_prompt_content(
     except PromptAccessError as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to update prompt: {e}")
+        raise HTTPException(status_code=500, detail=_t("error.failed_to_update_prompt", e=e))
 
 @router.delete("/api/v1/prompts/{prompt_path:path}", dependencies=[Depends(require_device)])
 async def delete_prompt(request: Request, prompt_path: str):
@@ -148,12 +154,12 @@ async def delete_prompt(request: Request, prompt_path: str):
     prompt_manager = request.app.state.prompt_manager
     if prompt_manager is None:
         raise HTTPException(
-            status_code=500, detail="Prompt manager not configured."
+            status_code=500, detail=_t("error.prompt_manager_not_configured")
         )
     try:
         result = prompt_manager.delete_prompt(prompt_path)
-        message = (f"Prompt {prompt_path} reverted to its default." if result.get("reverted")
-                   else f"Prompt {prompt_path} deleted.")
+        message = (_t("status.prompt_reverted_to_default", prompt_path=prompt_path) if result.get("reverted")
+                   else _t("status.prompt_deleted", prompt_path=prompt_path))
         return {"status": "success", "message": message, "path": prompt_path, **result}
     except PromptConflictError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -165,5 +171,5 @@ async def delete_prompt(request: Request, prompt_path: str):
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to delete prompt: {e}"
+            status_code=500, detail=_t("error.failed_to_delete_prompt", e=e)
         )

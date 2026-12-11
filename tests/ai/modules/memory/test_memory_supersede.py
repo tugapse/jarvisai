@@ -1,10 +1,13 @@
 """Keeping long-term memory current: newer facts supersede the ones they update (phase 1)."""
 
+import json
 import time
 
 import pytest
 
-pytest.importorskip("chromadb")
+from optional_deps import require
+
+require("chromadb")
 
 import ai.modules.vector_memory.vector_memory as vm
 from ai.modules.vector_memory.multi_scope import MultiScopeMemory
@@ -178,7 +181,7 @@ class TestFileStaleness:
         memory = self._memory_in(tmp_path, monkeypatch, root)
         memory.add_memory(POSTGRES, "SENTINEL", "distilled_observation", files=["@ROOT/src/db.py"])
         stored = next(iter(memory.db.get().values()))
-        assert str(db_file) in stored["files"]
+        assert str(db_file) in json.loads(stored["files"])
 
         hit = memory.search("web app database")[0]
         assert hit["stale"] == []

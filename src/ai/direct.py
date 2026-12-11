@@ -13,6 +13,12 @@ from ai.chat.chat import ChatRoles
 from ai.config import ProgramConfig, ProgramSetting
 from ai.services.ui_orchestrator import UIOrchestrator
 from ai.extras.think_parser import ThinkingAnimationHandler
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"direct.{key}", **kwargs)
+
 
 def _sanitize_token(token: str) -> str:
     """Cleans and normalizes tokens for clean file output.
@@ -66,7 +72,7 @@ def ask(
     config = ProgramConfig.get_current() or ProgramConfig.load()
     ui = UIOrchestrator(config)
     
-    ThinkingAnimationHandler.THINKING_PREFIX = "Processing request"
+    ThinkingAnimationHandler.THINKING_PREFIX = _t("help.thinking_prefix")
     ui.initialize(log_filepath="active_thinking_process.log")
     
     ui_tools = ui.get_components()

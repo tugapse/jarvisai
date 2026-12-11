@@ -1,22 +1,22 @@
 {
   "component": {
-    "name": "tool_loader.py",
+    "name": "tool_loader",
     "source_path": "/ai/tools/tool_loader.py",
     "doc_path": "/ai/tools/tool_loader.json",
-    "type": "script"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module is responsible for dynamically discovering, importing, and registering custom tools defined in external Python files located within a specified user tools directory. It manipulates sys.path to enable relative imports among user tools before executing each module. The core logic iterates through files, loads them using importlib, and checks for subclasses of ToolCategory and loose functions decorated with @tool. It enforces that all tools must belong to a defined category, raising ToolCategoryError otherwise."
+    "semantic_summary": "This module is responsible for the dynamic discovery, loading, and registration of user-defined tools from a specified directory. It manipulates sys.path to allow relative imports within the user tools directory. It scans modules for subclasses of ToolCategory and functions marked as tools, ensuring all tools are properly categorized before registering them with a provided ToolRegistry. It handles path cleanup and raises errors if tools are uncategorized or loading fails."
   },
   "graph_edges": [
     {
       "source": "/ai/tools/tool_loader.py",
-      "target": "/ai/tools/category.py",
+      "target": "/ai/functions.py",
       "relation": "imports"
     },
     {
       "source": "/ai/tools/tool_loader.py",
-      "target": "/ai/functions.py",
+      "target": "/ai/tools/category.py",
       "relation": "imports"
     }
   ],

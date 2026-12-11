@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "ui_orchestrator.py",
+    "name": "UIOrchestrator",
     "source_path": "/ai/services/ui_orchestrator.py",
     "doc_path": "/ai/services/ui_orchestrator.json",
-    "type": "service"
+    "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "The UIOrchestrator service is responsible for managing all user-facing feedback mechanisms within the assistant, acting as the central coordinator for visual output. It initializes and configures the logging, token printing, and thinking display handlers based on global application settings. Its primary roles include setting up display systems upon initialization and resetting state between user interactions."
+    "semantic_summary": "The UIOrchestrator class serves as the central coordinator for all user-facing interactions within the assistant application. It is responsible for initializing and managing the display pipeline, which includes controlling console output rate via OutputPrinter, handling thinking process visualization via HandlerManager, and managing text formatting via ConsoleTokenFormatter. It orchestrates these components based on settings loaded from ProgramConfig, ensuring a coherent user experience across chat turns."
   },
   "graph_edges": [
     {

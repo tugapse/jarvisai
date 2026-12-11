@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/search/__init__.py",
+    "doc_path": "/ai/tools/search/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the central registration point for search functionalities within the AI toolset. It defines the metadata—including category, description, and execution order—for available search tools. It aggregates specific search functions, such as smart_search and grep_file, into a defined list. Its primary role is configuration and aggregation rather than implementing search logic."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/search/__init__.py",
+      "target": "/ai/tools/search/tools.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_SEARCH_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

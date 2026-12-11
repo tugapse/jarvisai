@@ -1,47 +1,57 @@
-# Client Access (`ai/modules/server/services/client_access.py`)
+# Client Access Service (`src/ai/modules/server/services/client_access.py`)
 
-This file determines the viewing and writing permissions for a client accessing chat sessions based on whether the client is paired or identified via a cookie.
+This file determines the identity and permissions of the client accessing the server, distinguishing between paired and unpaired devices.
 
 ## Look here to
-- determine if a client can see a specific chat session based on pairing status
-- find the client ID used for session identification from request cookies or state
-- understand how the `Viewer` object is constructed from a request
-- check the conditions under which a client can write to an existing session
+- determine if a client is paired or unpaired for session visibility checks
+- find the client ID associated with a request, checking cookies first
+- understand how the requester's name is derived for activity logs
+- check the rules for writing to an existing session based on client pairing/ownership
 
 ## Not here
-- The definition of `CLIENT_HEADER`, `CLIENT_ID_COOKIE`, `COOKIE_NAME`, or `owner_key` (See `ai/modules/server/services/auth.md`).
-- The mechanism for generating or setting the `jarvis_client` cookie (See `ai/modules/server/services/auth.md`).
+- The definition of `CLIENT_HEADER`, `CLIENT_ID_COOKIE`, `COOKIE_NAME`, or `owner_key` (see `ai/modules/server/services/auth.md`).
+- The logic for determining if a request is local (see `ai/modules/server/services/auth.md`).
 
 ## How it works
-### Constructing the Viewer
-1. `viewer(request)` is called to create a `Viewer` object.
-2. It retrieves the authentication state (`auth`) from `request.app.state`.
-3. If `auth` exists, it calls `auth.peek_device` using the `COOKIE_NAME` cookie and the `authorization` header to determine the `device`.
-4. The `Viewer` is instantiated: `paired` is set to `device is not None`, and `owner` is set by calling `owner_key(client_id(request))`.
-5. `client_id(request)` retrieves the client ID by first checking `request.cookies` for `CLIENT_ID_COOKIE`, then checking `request.state.client_id`, and finally checking `request.headers` for `CLIENT_HEADER`.
+### Determining Viewer Identity
+1. `viewer(request)` is called to establish the client's `Viewer` object.
+2. It first attempts to retrieve authentication state from `request.app.state.auth`.
+3. If `auth` is missing, it defaults to an unpaired client using `owner_key(client_id(request))`.
+4. If `auth` exists, it calls `auth.peek_device` using cookies and headers to determine if the device is paired.
+5. It returns a `Viewer` object reflecting the paired status and the client's owner ID derived from `client_id(request)`.
 
-### Checking Visibility (`Viewer.can_see`)
-1. `can_see(session_owner)` checks if the viewer is `paired`.
-2. If not paired, it checks if the viewer has an `owner` and if that owner matches the `session_owner`.
+### Determining Client ID
+1. `client_id(request)` checks `request.cookies` for `CLIENT_ID_COOKIE`.
+2. If found, it returns the cookie value.
+3. If not found, it checks `request.state.client_id`.
+4. If `request.state.client_id` exists and `CLIENT_HEADER` is present in headers, it returns the state value; otherwise, it returns `None`.
 
-### Checking Write Access (`Viewer.can_write`)
-1. `can_write(session_owner, exists)` returns `True` if the viewer is `paired` or if the session does not `exists`.
-2. If the viewer is not paired and the session exists, it returns `True` if the viewer's `owner` is `None` (CLI/relay clients).
-3. Otherwise, it returns `True` only if `session_owner` matches the viewer's `owner`.
+### Determining Requester Name
+1. `requester_name(request)` retrieves the client's IP address.
+2. It checks `request.app.state.auth` for authentication.
+3. If `auth` exists, it attempts to determine if the request is local using `auth.is_local_request`.
+4. It calls `auth.peek_device` to get device details.
+5. If the device has a "name", it returns that name; otherwise, it falls back to the IP address or "unknown".
+
+### Determining Client Label
+1. `client_label(client)` takes a client dictionary (containing "host" and "activity").
+2. It strips whitespace from "host" and "activity".
+3. If "activity" starts with "busy: ", it strips the prefix.
+4. It constructs a label as "host: activity" if both exist, otherwise returns the host or activity alone.
 
 ## Changing it
-### Modifying visibility rules for unpaired clients
-1. Change the logic within `Viewer.can_see` to alter how `session_owner` is compared when `self.paired` is false.
-2. If the logic relies on the `owner` being set, ensure `client_id(request)` correctly populates `request.state.client_id` before calling `viewer(request)`.
+### Modifying Session Visibility Rules
+1. Modify the `can_see` method within the `Viewer` dataclass to change the logic for when a client can view a session.
+2. Modify the `can_write` method within the `Viewer` dataclass to change the conditions for writing to a session.
 
-### Altering write permissions for CLI clients
-1. Modify the condition `if self.owner is None: return True` inside `Viewer.can_write` to restrict write access for cookie-less clients.
-2. If the restriction requires knowing the session owner, ensure the calling context provides the correct `session_owner`.
+### Changing how Client ID is determined
+1. Modify `client_id(request)` to check for alternative sources of the client ID instead of or in addition to cookies/state.
 
 ## Contracts & pitfalls
-- The `Viewer` object's `owner` relies on `client_id(request)` successfully retrieving a value from cookies, state, or headers.
-- `Viewer.can_write` assumes that if `self.owner is None`, the client is a CLI/relay client that should bypass owner checks for writing.
-- The `viewer` function depends on `request.app.state` containing an `auth` object populated correctly by middleware.
+- `Viewer.can_see` relies on `self.paired` being accurate; if pairing status is wrong, visibility rules are incorrect.
+- `Viewer.can_write` has specific behavior for `self.owner is None` (CLI clients) which is hardcoded to return `True` if `exists` is false.
+- `requester_name` relies on `auth.is_local_request` succeeding without exception to return a device name.
+- `client_label` assumes the structure of the `client` dictionary passed to it.
 
 ## Configuration
 No configuration.

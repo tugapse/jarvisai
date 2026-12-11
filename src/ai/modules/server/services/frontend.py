@@ -21,8 +21,14 @@ from typing import Optional, Tuple
 import ai.functions as func
 from ai.config import ProgramSetting
 from ai.services.directory_manager import DirectoryManager
+from ai.services.locale_service import LocaleService
 
-API_LEVEL = 10         # raise when the server adds endpoints a frontend may depend on
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.frontend.{key}", **kwargs)
+
+
+API_LEVEL = 11         # raise when the server adds endpoints a frontend may depend on
 KEEP_VERSIONS = 5
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 BUNDLED_TAR = PACKAGE_DIR / "frontend.tar.gz"
@@ -52,9 +58,9 @@ def _safe_members(archive: tarfile.TarFile):
     for m in members:
         name = m.name
         if name.startswith("/") or ".." in Path(name).parts:
-            raise FrontendError(f"Unsafe path in archive: {name}")
+            raise FrontendError(_t("error.unsafe_path_in_archive", name=name))
         if not (m.isfile() or m.isdir()):
-            raise FrontendError(f"Links and special files are not allowed in the archive: {name}")
+            raise FrontendError(_t("error.links_and_special_files_not_allowed", name=name))
     return members
 
 
@@ -65,9 +71,9 @@ def archive_version(tar_path: Path) -> dict:
             if m.isfile() and m.name.lstrip("./") == "version.json":
                 data = json.load(archive.extractfile(m))
                 if not isinstance(data, dict) or not data.get("version"):
-                    raise FrontendError("version.json has no version.")
+                    raise FrontendError(_t("error.version_json_no_version"))
                 return data
-    raise FrontendError("The archive has no version.json at its root.")
+    raise FrontendError(_t("error.archive_no_version_json"))
 
 
 def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:
@@ -79,7 +85,7 @@ def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:
     info = archive_version(tar_path)
     version = str(info["version"])
     if "/" in version or version in ("", ".", "..", "bundled"):
-        raise FrontendError(f"Invalid version '{version}'.")
+        raise FrontendError(_t("error.invalid_version", version=version))
     target = root / version
     if (target / "index.html").is_file():
         return target, info
@@ -93,14 +99,14 @@ def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:
             else:
                 archive.extractall(tmp, members=members)
         if not (tmp / "index.html").is_file():
-            raise FrontendError("The archive has no index.html at its root.")
+            raise FrontendError(_t("error.archive_no_index_html"))
         if target.exists():
             shutil.rmtree(target)
         os.replace(tmp, target)
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
-    func.out(f"Frontend {version} extracted to {target}")
+    func.out(_t("status.frontend_extracted", version=version, target=target))
     return target, info
 
 
@@ -140,7 +146,7 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
         path = Path(os.path.expanduser(folder))
         if (path / "index.html").is_file():
             return path, {"version": read_version(path).get("version"), "source": "dir"}
-        func.out(f"SERVER_FRONTEND_DIR '{folder}' has no index.html; ignoring it.", level="WARNING")
+        func.out(_t("warn.dir_no_index_html", folder=folder), level="WARNING")
 
     root = root or cache_root()
     bundled_version = None
@@ -149,7 +155,7 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
             bundled_path, info = extract(bundled, root)
             bundled_version = str(info["version"])
         except Exception as e:
-            func.error(f"Bundled frontend unusable: {e}")
+            func.error(_t("error.bundled_frontend_unusable", e=e))
             bundled_path = None
     else:
         bundled_path = None
@@ -159,10 +165,9 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
         path = root / pinned
         info = read_version(path)
         if not (path / "index.html").is_file():
-            func.out(f"Pinned frontend {pinned} is not in the cache; serving the bundled one.", level="WARNING")
+            func.out(_t("warn.pinned_frontend_not_in_cache", pinned=pinned), level="WARNING")
         elif int(info.get("api_level") or 0) > API_LEVEL:
-            func.out(f"Pinned frontend {pinned} needs api_level {info.get('api_level')} "
-                     f"but this server has {API_LEVEL}; serving the bundled one.", level="WARNING")
+            func.out(_t("warn.pinned_frontend_api_level_mismatch", pinned=pinned, info=info.get('api_level'), API_LEVEL=API_LEVEL), level="WARNING")
         else:
             prune(protect=(pinned, bundled_version or ""), root=root)
             return path, {"version": pinned, "source": "pinned"}
@@ -174,5 +179,13 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
     if (legacy / "index.html").is_file():
         return legacy, {"version": read_version(legacy).get("version"), "source": "legacy"}
 
-    func.out("No frontend found: serving the API only.", level="WARNING")
+    func.out(_t("warn.no_frontend_found"), level="WARNING")
     return None, {"version": None, "source": "none"}
+
+
+def web_locales_dir(config, frontend_dir: Optional[Path]) -> Optional[Path]:
+    """The web UI's catalogs: SERVER_WEB_LOCALES_DIR (development), else ``<frontend>/locales``."""
+    folder = _setting(config, ProgramSetting.SERVER_WEB_LOCALES_DIR)
+    if folder:
+        return Path(os.path.expanduser(folder))
+    return frontend_dir / "locales" if frontend_dir is not None else None

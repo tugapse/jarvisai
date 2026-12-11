@@ -1,0 +1,90 @@
+@[help.description]
+Serve modelos, agentes e a interface web a outros dispositivos.
+
+  ai server                        iniciar o Brain Server (SERVER_HOST:SERVER_PORT)
+  ai server --relay URL            executar aqui, enviar inferência para o Brain Server no URL
+  ai server totp-setup             criar o segredo do autenticador para ferramentas web arriscadas
+  ai server frontend list          versões em cache da UI web
+  ai server frontend use VERSION   fixar uma versão ('bundled' para voltar)
+  ai server fallback               fallback de relay: modelo local usado enquanto o Brain Server está inativo
+  ai server fallback on [MODEL]    ativar (MODEL: uma configuração de modelo local, ex. agents/gemma4-gguf)
+  ai server fallback off           desativar (manter desativado em máquina sem GPU)
+  ai server fallback model MODEL   escolher o modelo local
+
+@[help.relay_mode]
+Executar o servidor aqui e enviar inferência de modelo para o Brain Server no URL
+
+@[help.totp_setup]
+Criar o segredo do autenticador que aprova ferramentas de agente web arriscadas
+
+@[help.frontend_versions]
+Versões da UI web: listar, ou usar VERSÃO|bundled
+
+@[help.frontend_action]
+'list', ou 'use VERSION' / 'use bundled'
+
+@[help.fallback_description]
+Fallback de relay: responder com um modelo local enquanto o Brain Server está inativo
+
+@[error.totp_already_exists]
+Um segredo TOTP já existe; substituí-lo quebra a entrada do autenticador atual. Substituir? (y/N):
+
+@[status.totp_enabled]
+{GREEN}TOTP ativado.{RESET} Adicione-o à aplicação de autenticador:
+
+@[status.totp_secret]
+segredo: {secret}
+
+@[status.totp_uri]
+uri:    {secret}
+
+@[status.totp_stored]
+Guardado em {path} (modo 600).
+
+@[warn.totp_config_required]
+Os códigos são necessários apenas quando "SERVER_TOTP_ENABLED": true está definido em config.json (reiniciar o servidor depois).
+
+@[error.frontend_unreadable]
+Frontend em cache ilegível: {e}
+
+@[status.frontend_summary]
+Em cache: {bundled}   Fixado: {pinned}   Nível da API do servidor: {API_LEVEL}
+
+@[error.frontend_not_in_cache]
+O frontend {version} não está no cache. Ver: ai server frontend list
+
+@[error.frontend_api_level_mismatch]
+O frontend {version} necessita de nível de API {level}; este servidor tem {API_LEVEL}.
+
+@[status.frontend_set_success]
+Frontend definido para {version}. Reiniciar o servidor para aplicar.
+
+@[error.frontend_usage]
+Uso: ai server frontend list | ai server frontend use <version>|bundled
+
+@[error.fallback_server_too_old]
+O servidor em execução aqui é demasiado antigo para 'ai server fallback': atualizá-lo e reiniciar.
+
+@[status.fallback_state_model]
+Fallback de relay: {state}   modelo: {status}{live}
+
+@[status.fallback_no_server_info]
+(nenhum servidor em execução aqui: apenas config.json)
+
+@[status.fallback_live_details]
+Brain Server: {status}   carregado localmente: {status1}   chamadas respondidas localmente: {status2}
+
+@[status.fallback_last_activity]
+último: {last} com {last1} ({last2})
+
+@[status.fallback_local_models]
+modelos locais: {models}
+
+@[error.fallback_usage]
+Uso: ai server fallback [status | on [MODEL] | off | model MODEL]
+
+@[error.fallback_not_in_relay_mode]
+O servidor em execução aqui não está em modo de relay: o fallback aplica-se apenas com um relay.
+
+@[help.fallback_action]
+'status' (predefinição), 'on [MODEL]', 'off' ou 'model MODEL'

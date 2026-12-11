@@ -1,0 +1,26 @@
+@[help.install_description]
+Install or remove optional engines (GGUF, Ollama, server, memory, voice...)
+
+@[help.install_details]
+Opens the engine menu. What's installed is recorded in installed_engines.json.
+
+@[help.config_description]
+Reset the config of the AI folder
+
+@[help.config_reset_details]
+The AI folder is AI_ASSISTANT_DIRECTORY (default ~/Ai).
+
+  ai config reset                  reset config.json to the defaults (your settings are lost)
+                                   and copy missing template files; existing templates are kept
+
+@[help.config_reset_action]
+Reset config.json to the defaults and copy missing templates
+
+@[error.engine_installer_not_found]
+Engine installer not found at '{installer_path}'. Run 'ai install' from the project checkout.
+
+@[status.engine_installation_updated]
+Engine installation updated the project environment. Run .\compile.ps1 to include changes in the executable.
+
+@[error.installer_load_failed]
+Could not load engine installer from '{installer_path}'.

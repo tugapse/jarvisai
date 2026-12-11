@@ -13,6 +13,11 @@ import re
 from typing import Any, Dict, List
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.schema.{key}", **kwargs)
 
 
 class _Loose(BaseModel):
@@ -29,7 +34,7 @@ class ComponentInfo(_Loose):
     @classmethod
     def _not_empty(cls, v: str) -> str:
         if not v or not str(v).strip():
-            raise ValueError("component.source_path is required")
+            raise ValueError(_t("error.component_source_path_required"))
         return str(v).strip()
 
 
@@ -83,7 +88,7 @@ class Symbol(_Loose):
     @classmethod
     def _name_not_empty(cls, v: str) -> str:
         if not v or not str(v).strip():
-            raise ValueError("symbol name is required")
+            raise ValueError(_t("error.symbol_name_required"))
         return str(v).strip()
 
     # Only the name is required: a field the model left null or wrote in a near type is kept
@@ -133,7 +138,7 @@ class SymbolsDoc(_Loose):
     @classmethod
     def _not_empty(cls, v: str) -> str:
         if not v or not str(v).strip():
-            raise ValueError("source_path is required")
+            raise ValueError(_t("error.source_path_required"))
         return str(v).strip()
 
 

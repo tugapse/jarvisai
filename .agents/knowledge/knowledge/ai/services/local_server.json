@@ -6,7 +6,7 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component, LocalServerFinder, is responsible for intelligently routing inference requests to a local JARVIS server instance if one is available and capable of handling the required model. It checks process registries and server health endpoints to determine if the model is already loaded or if the server can switch to it. It also includes logic to clean up stale server tokens left behind by crashed processes, ensuring system state integrity."
+    "semantic_summary": "This component, LocalServerFinder, is responsible for determining if model inference should be offloaded to a locally running JARVIS server instance rather than being processed locally. It queries the process registry to find available servers and checks their health and model availability via HTTP endpoints. The core logic routes requests based on server state (idle, busy) and model matching, returning a ServerRoute object if a suitable server is found, or None otherwise."
   },
   "graph_edges": [
     {
@@ -21,24 +21,27 @@
     },
     {
       "source": "/ai/services/local_server.py",
-      "target": "/ai/services/model_orchestrator.py",
-      "relation": "depends_on"
-    },
-    {
-      "source": "/ai/services/local_server.py",
       "target": "/ai/services/engine_manager.py",
       "relation": "depends_on"
     },
     {
       "source": "/ai/services/local_server.py",
+      "target": "/ai/services/model_orchestrator.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
       "target": "/ai/functions.py",
-      "relation": "imports"
+      "relation": "depends_on"
+    },
+    {
+      "source": "/ai/services/local_server.py",
+      "target": "/ai/config.py",
+      "relation": "depends_on"
     }
   ],
   "metadata": {
-    "environment_variables": [
-      "USE_LOCAL_SERVER"
-    ],
+    "environment_variables": [],
     "external_dependencies": [
       "httpx"
     ],

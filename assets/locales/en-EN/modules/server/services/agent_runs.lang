@@ -1,0 +1,134 @@
+@[error.permission_timed_out]
+Permission for {tool} timed out: denied.
+
+@[error.task_not_found]
+Task '{name}' not found.
+
+@[error.workspace_path_out_of_bounds]
+Path must stay inside the agent workspace ({root}).
+
+@[error.folder_not_found]
+Folder '{relative}' not found.
+
+@[error.create_folder_prompt_missing]
+Send the folder path to create.
+
+@[error.folder_already_exists]
+'{relative}' already exists.
+
+@[error.cwd_out_of_workspace]
+A relative cwd must stay inside the default workspace.
+
+@[error.not_a_directory]
+'{path}' is not an existing directory.
+
+@[error.filesystem_root_forbidden]
+The filesystem root can't be an agent folder.
+
+@[error.system_folder_forbidden]
+'{path}' is a system folder.
+
+@[error.data_folder_forbidden]
+'{path}' is inside the server's data folder ({data}).
+
+@[error.path_must_be_absolute]
+path must be absolute.
+
+@[error.folder_not_found_absolute]
+'{path}' not found.
+
+@[error.not_a_directory_absolute]
+'{path}' is not a directory.
+
+@[error.permission_denied_read]
+'{path}' can't be read.
+
+@[error.folder_already_exists_absolute]
+'{path}' already exists.
+
+@[error.permission_denied_create]
+No permission to create '{path}'.
+
+@[error.session_id_invalid]
+Invalid session id.
+
+@[error.session_not_found]
+Session '{session_id}' not found.
+
+@[error.session_already_in_use]
+This session is open in the terminal (ai agent); send the message there through /attached, or close the terminal session first.
+
+@[error.unknown_action]
+Unknown action '{action}'.
+
+@[error.compact_requires_session_id]
+Compacting needs the session_id of the session to compact.
+
+@[error.prompt_or_task_missing]
+Send a prompt or a task.
+
+@[error.pipeline_not_found]
+Pipeline '{pipeline}' not found.
+
+@[error.run_already_in_progress]
+This session already has a run in progress; wait for it or cancel it.
+
+@[error.max_runs_exceeded]
+{active} agent runs are already in progress (SERVER_AGENT_MAX_RUNS = {value1}).
+
+@[error.knowledge_build_in_progress]
+A knowledge build is using the model; try again when it ends.
+
+@[error.no_model_loaded]
+No model loaded; pass model.
+
+@[error.run_failed]
+Agent API: run {run_id} failed: {e}
+
+@[status.compacting_context]
+Compacting context and memory…
+
+@[error.compact_failed]
+Agent API: compact {run_id} failed: {e}
+
+@[error.compact_failed_message]
+Compact failed: {e}
+
+@[error.run_not_found]
+Run '{run_id}' not found.
+
+@[error.permission_request_not_found]
+Permission request '{request_id}' not found.
+
+@[error.invalid_permission_decision]
+decision must be yes, no or always.
+
+@[error.totp_required]
+This tool needs an authenticator code (totp).
+
+@[error.totp_invalid]
+Wrong or already used authenticator code.
+
+@[status.compact_context_empty]
+Context: nothing saved in this session yet.
+
+@[status.context_compacted]
+Context compacted: {report} tool result(s) summarized, {pruned} history entr{pruned1} dropped.
+
+@[status.context_lean]
+Context: already lean.
+
+@[status.memory_disabled]
+Memory: long-term memory is disabled.
+
+@[status.memory_reflection_failed]
+Memory: reflection failed: {report}
+
+@[status.memory_consolidated]
+Memory consolidated: {report} insight(s) stored.
+
+@[status.memory_needs_consolidation]
+Memory: nothing to consolidate yet (needs at least 5 recent memories).
+
+@[status.memory_cleaned_up]
+Cleaned up {report} group(s) of similar memories, {report1} out of date.

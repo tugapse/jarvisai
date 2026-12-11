@@ -1,0 +1,26 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/shell/__init__.py",
+    "doc_path": "/ai/tools/shell/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the registration point for the shell execution tool within the AI system's tool discovery mechanism. It defines metadata such as the category (\"shell\"), description, and execution order (30) for the tool. It imports the core execution logic from `ai.tools.shell.tools` and exposes it by populating the global `TOOLS` list, making it available to the system.",
+    "semantic_summary": "This module serves as the registration point for the shell execution tool within the AI system's tool discovery mechanism. It defines metadata such as the category (\"shell\"), description, and execution order (30) for the tool. It imports the core execution logic from `ai.tools.shell.tools` and exposes it by populating the global `TOOLS` list, making it available to the system."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/shell/__init__.py",
+      "target": "/ai/tools/shell/tools.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_SHELL_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

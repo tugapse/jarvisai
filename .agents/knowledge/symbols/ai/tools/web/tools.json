@@ -1,0 +1,341 @@
+{
+  "source_path": "/ai/tools/web/tools.py",
+  "symbols": [
+    {
+      "id": "ai/tools/web/tools.py#SEARCH_URL",
+      "label": "Constant",
+      "name": "SEARCH_URL",
+      "parent": "",
+      "signature": "",
+      "description": "The base URL endpoint for querying the DuckDuckGo HTML search service.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#USER_AGENT",
+      "label": "Constant",
+      "name": "USER_AGENT",
+      "parent": "",
+      "signature": "",
+      "description": "A string identifying the client making the web requests, mimicking a standard Chrome browser.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#TIMEOUT",
+      "label": "Constant",
+      "name": "TIMEOUT",
+      "parent": "",
+      "signature": "",
+      "description": "The maximum number of seconds to wait for a network request to complete.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#MAX_DOWNLOAD_BYTES",
+      "label": "Constant",
+      "name": "MAX_DOWNLOAD_BYTES",
+      "parent": "",
+      "signature": "",
+      "description": "The maximum size in bytes allowed for downloading content during a web read operation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_requests",
+      "label": "Function",
+      "name": "_requests",
+      "parent": "",
+      "signature": "def _requests() -> requests",
+      "description": "Lazily imports and returns the requests library module, ensuring network dependencies are only loaded when needed.",
+      "params": {},
+      "returns": "the requests module",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_DuckDuckGoParser",
+      "label": "Class",
+      "name": "_DuckDuckGoParser",
+      "parent": "",
+      "signature": "class _DuckDuckGoParser(HTMLParser):",
+      "description": "Parses HTML content retrieved from DuckDuckGo's search endpoint to extract structured results like title, URL, and snippet.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_DuckDuckGoParser.handle_starttag",
+      "label": "Method",
+      "name": "_DuckDuckGoParser.handle_starttag",
+      "parent": "_DuckDuckGoParser",
+      "signature": "def handle_starttag(self, tag, attrs):",
+      "description": "Processes the start tag of an HTML element, updating the internal state to identify result boundaries, set the current field (title/snippet), or detect if the element is an advertisement.",
+      "params": {
+        "tag": "the tag name",
+        "attrs": "a dictionary of attributes"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_DuckDuckGoParser.handle_endtag",
+      "label": "Method",
+      "name": "_DuckDuckGoParser.handle_endtag",
+      "parent": "_DuckDuckGoParser",
+      "signature": "def handle_endtag(self, tag):",
+      "description": "Processes the end tag of an HTML element, resetting the current field tracker if the tag is one that holds data.",
+      "params": {
+        "tag": "the tag name"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_DuckDuckGoParser.handle_data",
+      "label": "Method",
+      "name": "_DuckDuckGoParser.handle_data",
+      "parent": "_DuckDuckGoParser",
+      "signature": "def handle_data(self, data):",
+      "description": "Appends the text content found between tags to the current field being tracked (title or snippet) in the current result.",
+      "params": {
+        "data": "the text content"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_DuckDuckGoParser.close",
+      "label": "Method",
+      "name": "_DuckDuckGoParser.close",
+      "parent": "_DuckDuckGoParser",
+      "signature": "def close(self):",
+      "description": "Finalizes the parsing process, ensuring the last result is captured, and then cleans the collected results by stripping extra whitespace and filtering out results that do not start with http and are not from duckduckgo.com/y.js.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_clean_result_url",
+      "label": "Function",
+      "name": "_clean_result_url",
+      "parent": "",
+      "signature": "def _clean_result_url(href: str) -> str:",
+      "description": "Converts a URL found in DuckDuckGo results, which might be wrapped in a specific redirect format (e.g., //duckduckgo.com/l/?uddg=...), into its final, clean target URL.",
+      "params": {
+        "href": "the raw URL string from the HTML attribute"
+      },
+      "returns": "the fully resolved URL string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#parse_search_results",
+      "label": "Function",
+      "name": "parse_search_results",
+      "parent": "",
+      "signature": "def parse_search_results(html: str, max_results: int) -> List[Dict[str, str]]:",
+      "description": "Feeds raw HTML content into the DuckDuckGo parser, closes the parser, and then filters the results to ensure uniqueness based on URL before truncating the list to the specified maximum number of results.",
+      "params": {
+        "html": "the raw HTML string response",
+        "max_results": "the maximum number of results to return"
+      },
+      "returns": "a list of dictionaries, each containing title, url, and snippet",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_DuckDuckGoParser.feed",
+        "_DuckDuckGoParser.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#web_search",
+      "label": "Method",
+      "name": "web_search",
+      "parent": "tool",
+      "signature": "def web_search(**kwargs) -> Dict[str, Any]:",
+      "description": "Searches the web using DuckDuckGo by sending a POST request to the search endpoint. It validates the query, constructs the payload including optional region data, executes the request, and processes the results. If no results are found, it checks for block indicators like 'anomaly' or 'captcha' to report a specific failure status.",
+      "params": {
+        "query": "the search term (can be passed as 'q')",
+        "max_results": "the maximum number of results to return (defaults to 8, clamped between 1 and 20)",
+        "region": "the region code for the search"
+      },
+      "returns": "a dictionary containing the status ('SUCCESS' or 'FAILED'), query, and either results or an error message",
+      "raises": [],
+      "side_effects": "makes an HTTP POST request to SEARCH_URL",
+      "calls": [
+        "_requests().post",
+        "parse_search_results"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor",
+      "label": "Class",
+      "name": "_TextExtractor",
+      "parent": "",
+      "signature": "class _TextExtractor(HTMLParser):",
+      "description": "A specialized HTML parser designed to strip out non-content elements (like scripts, navigation, footers) and extract readable text. It prioritizes content found within <main> or <article> tags, falling back to the entire document body if no main content span is identified.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor.handle_starttag",
+      "label": "Method",
+      "name": "_TextExtractor.handle_starttag",
+      "parent": "_TextExtractor",
+      "signature": "def handle_starttag(self, tag, attrs):",
+      "description": "Processes the start tag, determining if the tag should be skipped based on predefined lists (SKIP_TAGS, SKIP_ROLES, SKIP_CLASS_HINTS). It tracks the depth to identify the start of the main content span if it encounters a tag in MAIN_TAGS or one with role='main'.",
+      "params": {
+        "tag": "the tag name",
+        "attrs": "a dictionary of attributes"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor.handle_endtag",
+      "label": "Method",
+      "name": "_TextExtractor.handle_endtag",
+      "parent": "_TextExtractor",
+      "signature": "def handle_endtag(self, tag):",
+      "description": "Processes the end tag, managing the internal stack depth. It checks if the closing tag corresponds to the end of the main content span, updating the span's end index if necessary.",
+      "params": {
+        "tag": "the tag name"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor.handle_data",
+      "label": "Method",
+      "name": "_TextExtractor.handle_data",
+      "parent": "_TextExtractor",
+      "signature": "def handle_data(self, data):",
+      "description": "Appends the text data found between tags to the internal parts list, unless the parser is currently in a skipping state.",
+      "params": {
+        "data": "the text content"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor.text",
+      "label": "Method",
+      "name": "_TextExtractor.text",
+      "parent": "_TextExtractor",
+      "signature": "def text(self) -> str:",
+      "description": "Returns the extracted text. If a main content span was identified, it returns the tidied text from that span, provided it is at least 200 characters long; otherwise, it returns the tidied text from the entire document.",
+      "params": {},
+      "returns": "the cleaned text content",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#_TextExtractor._tidy",
+      "label": "Method",
+      "name": "_TextExtractor._tidy",
+      "parent": "_TextExtractor",
+      "signature": "def _tidy(raw: str) -> str:",
+      "description": "Cleans raw text by joining words within lines and removing empty lines or lines containing only separators ('-' or '|'), ensuring the output is stripped of leading/trailing whitespace.",
+      "params": {
+        "raw": "the raw text string"
+      },
+      "returns": "the tidied string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#html_to_text",
+      "label": "Function",
+      "name": "html_to_text",
+      "parent": "",
+      "signature": "def html_to_text(html: str):",
+      "description": "Converts a full HTML string into a tuple containing the extracted title and the cleaned, readable text content by utilizing the _TextExtractor.",
+      "params": {
+        "html": "the raw HTML content"
+      },
+      "returns": "a tuple containing the title (str) and the text (str)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_TextExtractor.feed",
+        "_TextExtractor.close"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/tools/web/tools.py#web_read",
+      "label": "Method",
+      "name": "web_read",
+      "parent": "tool",
+      "signature": "def web_read(**kwargs) -> Dict[str, Any]:",
+      "description": "Downloads a web page content by performing a GET request. It sanitizes the URL to ensure it has http(s) prefix, streams the content up to MAX_DOWNLOAD_BYTES, and attempts to decode it based on headers or meta tags. If the content type is HTML, it uses html_to_text to extract clean text; otherwise, it returns the raw stripped content. It returns a status indicating success or failure, including truncation information if the content exceeded the requested maximum characters.",
+      "params": {
+        "url": "the full URL of the page to read",
+        "max_chars": "the maximum number of characters to return (defaults to 25000)"
+      },
+      "returns": "a dictionary containing status, URL, title, content, truncated status, and total character count",
+      "raises": [],
+      "side_effects": "makes an HTTP GET request to the specified URL",
+      "calls": [
+        "_requests().get",
+        "html_to_text"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

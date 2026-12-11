@@ -6,7 +6,8 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the core KnowledgeStore, acting as an in-memory repository for structural knowledge derived from component JSON, symbol JSON, and Markdown documents. It manages the ingestion, indexing, and retrieval of knowledge across multiple sources, supporting both lexical (BM25) and semantic (vector) search capabilities. It orchestrates the building of a KnowledgeGraph and maintains state regarding source validity and staleness for agent interaction."
+    "semantic_summary": "This module implements the KnowledgeStore, serving as the central, in-memory repository for an agent's structural knowledge base. It manages the ingestion of components (summaries), symbol definitions, and markdown documentation from various sources. It supports hybrid search by fusing results from a lexical BM25 index and an optional vector database index. The store is thread-safe and handles the dynamic rebuilding of the knowledge graph upon data updates.",
+    "semantic_summary": "This module implements the KnowledgeStore, serving as the central, in-memory repository for an agent's structural knowledge base. It manages the ingestion of components (summaries), symbol definitions, and markdown documentation from various sources. It supports hybrid search by fusing results from a lexical BM25 index and an optional vector database index. The store is thread-safe and handles the dynamic rebuilding of the knowledge graph upon data updates."
   },
   "graph_edges": [
     {
@@ -31,17 +32,17 @@
     },
     {
       "source": "/ai/modules/knowledge/store.py",
-      "target": "/ai/modules/knowledge/tools.py",
-      "relation": "imports"
-    },
-    {
-      "source": "/ai/modules/knowledge/store.py",
       "target": "/ai/modules/vector_memory/vector_memory.py",
       "relation": "imports"
     },
     {
       "source": "/ai/modules/knowledge/store.py",
       "target": "/ai/functions.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/ai/modules/knowledge/store.py",
+      "target": "/ai/tools/knowledge/tools.py",
       "relation": "imports"
     }
   ],
@@ -53,9 +54,9 @@
       "ai.modules.knowledge.graph",
       "ai.modules.knowledge.schema",
       "ai.modules.knowledge.sources",
-      "ai.modules.knowledge.tools",
-      "ai.modules.vector_memory.vector_memory"
+      "ai.modules.vector_memory.vector_memory",
+      "ai.tools.knowledge.tools"
     ],
-    "has_side_effects": true
+    "has_side_effects": false
   }
 }

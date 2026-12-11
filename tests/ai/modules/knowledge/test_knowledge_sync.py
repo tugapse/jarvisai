@@ -3,9 +3,12 @@ ai knowledge sync: two machines exchange generated knowledge file by file, throu
 server routes (/api/v1/knowledge/sync/*).
 """
 
+from optional_deps import assert_private_mode, require
+
+require("fastapi")
+
 import json
 import os
-import stat
 
 import pytest
 from fastapi import FastAPI
@@ -138,6 +141,54 @@ def test_a_server_without_the_sources_keeps_everything(machines, tmp_path):
     assert os.path.isfile(os.path.join(out, "docs", "a.md"))
 
 
+def test_knowledge_of_moved_sources_is_removed_on_both_sides(machines, tmp_path):
+    server, sp = machines["server"], machines["server_project"]
+    local, lp = machines["local"], machines["local_project"]
+    for svc, proj in ((server, sp), (local, lp)):
+        generate(svc, proj, "docs", "a.py", DOC + "a", src_sha(proj, "a.py"), 100)
+        generate(svc, proj, "docs", "b.py", DOC + "b", src_sha(proj, "b.py"), 100)
+    # b.py moves to pkg/b.py here; on the server it is gone too
+    os.makedirs(os.path.join(lp, "src", "pkg"))
+    os.rename(os.path.join(lp, "src", "b.py"), os.path.join(lp, "src", "pkg", "b.py"))
+    os.remove(os.path.join(sp, "src", "b.py"))
+
+    preview = sync.sync_with(machines["remote"], local, lp, dry_run=True)
+    assert preview["removed_here"] == 1 and preview["removed_there"]["docs"] == 1
+    local_out, server_out = local.build_config(lp).output_dir, server.build_config(sp).output_dir
+    assert os.path.isfile(os.path.join(local_out, "docs", "b.md"))       # dry run keeps it
+
+    sync.sync_with(machines["remote"], local, lp)
+    assert not os.path.exists(os.path.join(local_out, "docs", "b.md"))
+    assert not os.path.exists(os.path.join(server_out, "docs", "b.md"))
+    assert os.path.isfile(os.path.join(server_out, "docs", "a.md"))
+    state = json.load(open(os.path.join(server_out, "docs", ".state.json")))["files"]
+    assert "b.py" not in state and "a.py" in state
+
+
+def test_a_source_still_on_the_server_keeps_its_knowledge_there(machines):
+    server, sp = machines["server"], machines["server_project"]
+    local, lp = machines["local"], machines["local_project"]
+    generate(server, sp, "docs", "c.py", DOC + "c", src_sha(sp, "c.py"), 100)
+    os.remove(os.path.join(lp, "src", "c.py"))          # e.g. another branch here
+    report = sync.sync_with(machines["remote"], local, lp, push=True, pull=False)
+    assert report["removed_there"]["docs"] == 0
+    assert os.path.isfile(os.path.join(server.build_config(sp).output_dir, "docs", "c.md"))
+
+
+def test_a_server_without_sources_loses_knowledge_deleted_here(machines, tmp_path):
+    local, lp = machines["local"], machines["local_project"]
+    missing = str(tmp_path / "nowhere" / "proj")
+    generate(local, lp, "docs", "a.py", DOC, src_sha(lp, "a.py"), 100)
+    generate(local, lp, "docs", "b.py", DOC, src_sha(lp, "b.py"), 100)
+    sync.sync_with(machines["remote"], local, lp, pull=False, remote_project=missing)
+    out = machines["server"].build_config(missing).output_dir
+    assert os.path.isfile(os.path.join(out, "docs", "b.md"))
+    os.remove(os.path.join(lp, "src", "b.py"))
+    report = sync.sync_with(machines["remote"], local, lp, pull=False, remote_project=missing)
+    assert report["removed_here"] == 1 and report["removed_there"]["docs"] == 1
+    assert not os.path.exists(os.path.join(out, "docs", "b.md"))
+
+
 def test_write_refuses_paths_outside_the_kind_folder(machines):
     client = machines["remote"].client
     for target in ["../../evil.md", "/etc/passwd", "docs/../../x.md", ".state.json"]:
@@ -224,11 +275,11 @@ def test_remote_server_pairs_once_and_keeps_the_token(tmp_path):
     assert remote.url == "http://server-x:9999"
     assert remote.call("GET", "/api/v1/knowledge/sync/projects") == {"ok": True}
     assert tokens.get("http://server-x:9999") == server.token
-    assert stat.S_IMODE(os.stat(tokens.path).st_mode) == 0o600
 
     again = RemoteServer("http://server-x:9999/", tokens=tokens, ask=lambda prompt: pytest.fail("asked again"),
                          request=server)
     assert again.call("GET", "/x") == {"ok": True}
+    assert_private_mode(tokens.path)
 
 
 def test_remote_server_pairs_again_when_the_token_is_refused(tmp_path):

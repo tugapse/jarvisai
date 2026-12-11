@@ -22,6 +22,12 @@ from typing import Any, Callable, Dict, List, Optional
 
 import ai.functions as func
 from ai.config import ProgramSetting
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.relay_fallback.{key}", **kwargs)
+
 
 DOWN_STATUS = {502, 504}  # a gateway in front of the Brain Server answered: the server itself did not
 
@@ -64,11 +70,10 @@ def notify_fallback(notice: Dict[str, Any], log_unheard: bool = False) -> None:
 
 def notice_text(notice: Dict[str, Any]) -> str:
     """The line a user sees: which machine was down and what answered instead."""
-    where = notice.get("host") or "this machine"
-    text = (f"{notice.get('relay') or 'The Brain Server'} is unreachable: answered by the local model "
-            f"'{notice.get('model')}' on {where}.")
+    where = notice.get("host") or _t("label.this_machine")
+    text = (_t("label.brain_server_unreachable", notice=notice.get('relay') or 'The Brain Server', notice1=notice.get('model'), where=where))
     if notice.get("trimmed"):
-        text += f" The oldest {notice['trimmed']} message(s) were left out to fit its context."
+        text += (" " + _t("label.context_trimmed", notice=notice['trimmed']))
     return text
 
 
@@ -188,7 +193,7 @@ class RelayFallback:
         try:
             return [c["key"] for c in self._list_configs() if c.get("loadable")]
         except Exception as e:
-            func.error(f"RelayFallback: cannot list local model configs: {e}")
+            func.error(_t("error.cannot_list_local_model_configs", e=e))
             return []
 
     def configure(self, enabled: Optional[bool] = None, model: Optional[str] = None) -> Dict[str, Any]:
@@ -205,12 +210,11 @@ class RelayFallback:
                 available = self.local_models()
                 match = next((k for k in available if k.lower() == new_model.lower().removesuffix(".json")), None)
                 if match is None:
-                    raise FallbackError(f"'{new_model}' is not a local model config. "
-                                        f"Available: {', '.join(available) or 'none'}")
+                    raise FallbackError(_t("error.invalid_model_config", new_model=new_model, available=', '.join(available) or 'none'))
                 new_model = match
             new_enabled = self.enabled if enabled is None else bool(enabled)
             if new_enabled and not new_model:
-                raise FallbackError("Choose the local model first (RELAY_FALLBACK_MODEL).")
+                raise FallbackError(_t("error.must_select_model_first"))
             values = {ProgramSetting.RELAY_FALLBACK_ENABLED: new_enabled,
                       ProgramSetting.RELAY_FALLBACK_MODEL: new_model}
             for key, value in values.items():
@@ -219,7 +223,7 @@ class RelayFallback:
                 self.config.update_file(values)
             if not new_enabled or (self.loaded_key and self.loaded_key != new_model):
                 self.unload()
-            func.out(f"RelayFallback: {'on, local model ' + new_model if new_enabled else 'off'}.")
+            func.out(_t("status.fallback_enabled_state", new_enabled='on, local model ' + new_model if new_enabled else 'off'))
             return self.status()
 
     def status(self) -> Dict[str, Any]:
@@ -253,7 +257,7 @@ class RelayFallback:
                 self._last_used = self._clock()
                 return self.llm
             self.unload()
-            func.out(f"RelayFallback: loading local model '{key}'...", level="WARNING")
+            func.out(_t("warn.loading_local_model", key=key), level="WARNING")
             self.llm = self._load_model(key)
             self.loaded_key = key
             self._last_used = self._clock()
@@ -266,8 +270,7 @@ class RelayFallback:
         self._last_used = self._clock()
         self.last = {"at": datetime.now().isoformat(timespec="seconds"), "model": self.loaded_key or self.model,
                      "reason": reason}
-        func.out(f"RelayFallback: Brain Server {self.relay_url} unreachable ({reason}); "
-                 f"answered with local model '{self.last['model']}'.", level="WARNING")
+        func.out(_t("warn.brain_server_unreachable_local_answer", relay_url=self.relay_url, reason=reason, last=self.last['model']), level="WARNING")
 
     def touch(self) -> None:
         self._last_used = self._clock()
@@ -283,8 +286,8 @@ class RelayFallback:
             try:
                 llm.unload()
             except Exception as e:
-                func.error(f"RelayFallback: unload of '{key}' failed: {e}")
-            func.out(f"RelayFallback: unloaded local model '{key}'.")
+                func.error(_t("error.unload_failed", key=key, e=e))
+            func.out(_t("status.local_model_unloaded", key=key))
             return key
 
     def idle_unload_seconds(self) -> float:
@@ -317,7 +320,7 @@ class RelayFallback:
                 try:
                     self.unload_if_idle()
                 except Exception as e:
-                    func.error(f"RelayFallback: idle unload check failed: {e}")
+                    func.error(_t("error.idle_unload_check_failed", e=e))
 
         self._idle_thread = threading.Thread(target=loop, name="relay-fallback-idle", daemon=True)
         self._idle_thread.start()

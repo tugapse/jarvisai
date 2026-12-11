@@ -2,12 +2,12 @@
   "source_path": "/ai/cli/voice.py",
   "symbols": [
     {
-      "id": "/ai/cli/voice.py#NAME",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#NAME",
+      "label": "Constant",
       "name": "NAME",
       "parent": "",
       "signature": "NAME = \"voice\"",
-      "description": "A constant string identifying the voice command.",
+      "description": "Defines the command name used for voice interaction in the CLI.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#HELP",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#HELP",
+      "label": "Constant",
       "name": "HELP",
       "parent": "",
       "signature": "HELP = \"Talk to JARVIS: wake word, speech to text, spoken answers\"",
-      "description": "A constant string providing a brief help description for the voice command.",
+      "description": "Provides a brief description of the voice command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#DESCRIPTION",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#DESCRIPTION",
+      "label": "Constant",
       "name": "DESCRIPTION",
       "parent": "",
       "signature": "DESCRIPTION = \"\"\"The plain chat, by voice. Say \\\"hey jarvis\\\", then what you want; the answer is\\nspoken (voice engine) and printed. For a few seconds after an answer you can go on without the\\nwake word. Ctrl+C to stop.\\n\\nNeeds the \\\"Voice input\\\" engine (`ai install`, it installs jarvis-wake) and a jarvis-stt\\nservice (`jarvis-stt serve`, or `jarvis-stt service install`). Settings: VOICE_INPUT_URL, VOICE_INPUT_LANGUAGE, WAKE_THRESHOLD, WAKE_FOLLOW_UP_SECONDS, WAKE_BEEP (guide/08).\\n\\n  ai voice                         talk in Portuguese to the default model\\n  ai voice -md gemma.json          with another model\\n  ai voice --language auto         let speech-to-text detect the language\\n  ai voice --no-tts                answers only printed\\n  ai voice --target router         the chat or the agent (tools), picked per request \\\"agente, ...\\\" forces the agent\"\"\"\"",
-      "description": "A multi-line string detailing the functionality of the voice chat interface, including usage examples and prerequisites.",
+      "description": "Provides detailed usage instructions and prerequisites for the voice command.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,12 +44,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#DEFAULTS",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#DEFAULTS",
+      "label": "Constant",
       "name": "DEFAULTS",
       "parent": "",
       "signature": "DEFAULTS = { ... }",
-      "description": "A dictionary holding default configuration values for voice-related settings.",
+      "description": "Stores default configuration values for voice interaction parameters.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -58,12 +58,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#LEGACY",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#LEGACY",
+      "label": "Constant",
       "name": "LEGACY",
       "parent": "",
       "signature": "LEGACY = {}",
-      "description": "An empty dictionary intended for storing legacy configuration or data.",
+      "description": "A placeholder dictionary for legacy configuration or features.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -72,14 +72,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#register",
+      "id": "src/ai/cli/voice.py#register",
       "label": "Function",
       "name": "register",
       "parent": "",
       "signature": "def register(subparsers, parent):",
-      "description": "Sets up the command-line interface for the 'voice' command by adding it to the subparsers object. It configures various arguments related to voice input, such as URL, language, and TTS suppression.",
+      "description": "Sets up the command-line interface for the 'voice' command. It configures arguments such as URL, language, wake word threshold, and target behavior, and sets defaults to enable voice mode.",
       "params": {
-        "subparsers": "The object used to register subcommands.",
+        "subparsers": "The subparsers object used to register commands.",
         "parent": "The parent object for command registration."
       },
       "returns": "",
@@ -91,12 +91,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#add_legacy",
+      "id": "src/ai/cli/voice.py#add_legacy",
       "label": "Function",
       "name": "add_legacy",
       "parent": "",
       "signature": "def add_legacy(parser):",
-      "description": "A placeholder function intended to add legacy command-line arguments to the provided parser.",
+      "description": "A placeholder function intended for adding legacy command-line arguments to the parser.",
       "params": {
         "parser": "The command line parser object."
       },
@@ -107,32 +107,32 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#voice_command",
+      "id": "src/ai/cli/voice.py#voice_command",
       "label": "Function",
       "name": "voice_command",
       "parent": "",
       "signature": "def voice_command(prog, args, directory_manager) -> None:",
-      "description": "Executes the voice chat sequence. It first checks if voice mode is enabled; if so, it sets the --no-tts flag based on argument presence, then calls voice_input.run to start the interaction loop, finally exiting the program with status 0.",
+      "description": "Executes the voice command logic. It first checks if voice mode is enabled; if so, it sets the --no-tts flag based on the presence of the 'modules' list, then initiates the main voice interaction loop by calling voice_input.run.",
       "params": {
         "prog": "The program name.",
-        "args": "The parsed command-line arguments.",
-        "directory_manager": "The directory management utility."
+        "args": "The parsed command line arguments.",
+        "directory_manager": "The directory management object."
       },
       "returns": "None",
       "raises": [],
-      "side_effects": "calls sys.exit(0) upon completion; initiates voice interaction via voice_input.run.",
+      "side_effects": "terminates the process via sys.exit(0) upon completion of the voice interaction loop.",
       "calls": [
         "ai.modules.voice.voice_input.run"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/cli/voice.py#AFTER_MODEL",
-      "label": "Variable",
+      "id": "src/ai/cli/voice.py#AFTER_MODEL",
+      "label": "Constant",
       "name": "AFTER_MODEL",
       "parent": "",
       "signature": "AFTER_MODEL = (voice_command,)",
-      "description": "A tuple containing the voice_command function, which is intended to run after the model has been initialized.",
+      "description": "A tuple containing the function that should be executed after the model is initialized.",
       "params": {},
       "returns": "",
       "raises": [],

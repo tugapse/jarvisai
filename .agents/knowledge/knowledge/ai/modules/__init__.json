@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as the package initializer for the `ai.modules` namespace, serving as the primary entry point for module registration. Its core responsibility is to trigger the internal module discovery and registration process upon package import. It defines the architectural contract for how new modules must be integrated into the package structure."
+    "semantic_summary": "This module acts as the package initializer for the `ai.modules` namespace, defining the structure and exposing core components for external access. It serves purely as a structural entry point, aggregating functionality from sub-modules within the directory. It does not contain specific implementation logic but rather dictates the package's public interface for the rest of the application."
   },
   "graph_edges": [
     {

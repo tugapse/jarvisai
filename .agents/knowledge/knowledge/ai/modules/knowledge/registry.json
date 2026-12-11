@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the KnowledgeRegistry, a thread-safe, JSON-file backed system for managing project-specific knowledge configurations. It handles atomic loading, saving, and updating of registry data stored in a central projects.json file. Its primary role is to map project identifiers to their associated knowledge sources and build metadata, ensuring data integrity through locking mechanisms."
+    "semantic_summary": "This module implements the KnowledgeRegistry, a thread-safe, file-backed system for managing project-specific knowledge source configurations. It serializes and deserializes registry data from a JSON file, ensuring atomic writes using temporary file replacement. Its primary role is to map project identifiers to lists of configured knowledge sources and build settings, providing consistent access across the application."
   },
   "graph_edges": [
     {

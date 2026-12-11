@@ -33,6 +33,11 @@ from ai.modules.server.services.prompt_manager import (
 from ai.modules.server.services.chat import ChatService
 from ai.modules.server.brain_hub import BrainHub
 from ai.modules.server.services.frontend import API_LEVEL
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.app.{key}", **kwargs)
 
 
 def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None, auth: Any = None) -> FastAPI:
@@ -57,7 +62,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.services.chat import move_legacy_cli_sessions
     move_legacy_cli_sessions(SESSION_ROOT_DIR)
 
-    app = FastAPI(title="JARVIS Neural Hub")
+    app = FastAPI(title=_t("help.app_title"))
 
     # Include external routers
     from ai.modules.server.routers.sessions import router as sessions_router
@@ -69,6 +74,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.routers.embeddings import router as embeddings_router
     from ai.modules.server.routers.images import router as images_router
     from ai.modules.server.routers.model_configs import router as model_configs_router
+    from ai.modules.server.routers.locale import router as locale_router
     from ai.modules.server.routers.auth import router as auth_router, require_device
     from ai.modules.server.services.auth import AuthService, CLIENT_HEADER
     from ai.modules.server.services.agent_runs import AgentRunService
@@ -82,6 +88,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     app.include_router(embeddings_router)
     app.include_router(images_router)
     app.include_router(model_configs_router)
+    app.include_router(locale_router)
     app.include_router(auth_router)
 
     session_manager = SessionManager(SESSION_ROOT_DIR)
@@ -121,7 +128,7 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
             HTTPException: If the chat service is not configured.
         """
         if chat_service is None:
-            raise HTTPException(status_code=500, detail="Chat service not configured.")
+            raise HTTPException(status_code=500, detail=_t("error.chat_service_not_configured"))
 
         func.debug(
             f"Incoming chat request: model={payload.model!r}, system_prompt={payload.system_prompt!r}, "
@@ -205,9 +212,9 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
             ``{"status": "unloaded", "model": <key that was loaded, or null>}``.
         """
         if agent_service.busy:
-            raise HTTPException(status_code=409, detail="Agent run in progress.")
+            raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
         if brain_hub.busy:
-            raise HTTPException(status_code=409, detail="Model in use by a chat generation.")
+            raise HTTPException(status_code=409, detail=_t("error.model_in_use"))
         # Off the event loop: unloading joins the generation thread and frees memory.
         model = await asyncio.to_thread(brain_hub.unload_brain)
         auth.audit("unload", device_id=device["device_id"], model=model)
@@ -223,8 +230,8 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         """
         stop = getattr(app.state, "shutdown_handler", None)
         if stop is None:
-            raise HTTPException(status_code=501, detail="Shutdown is not available on this server.")
-        func.out(f"Shutdown requested over the API by '{device['name']}'.", level="WARNING")
+            raise HTTPException(status_code=501, detail=_t("error.shutdown_not_available"))
+        func.out(_t("status.shutdown_requested", device=device['name']), level="WARNING")
         auth.audit("shutdown", device_id=device["device_id"])
         agent_service.cancel_current()
         background_tasks.add_task(stop)
@@ -237,9 +244,12 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
     from ai.modules.server.services.frontend import resolve as resolve_frontend
     frontend_dir, frontend_info = resolve_frontend(config)
     app.state.frontend = frontend_info
+    from ai.modules.server.routers.locale import web_locales
+    from ai.modules.server.services.frontend import web_locales_dir
+    app.state.web_locales = web_locales(web_locales_dir(config, frontend_dir))
     if frontend_dir is not None:
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="static_app")
-        func.out(f"Frontend {frontend_info['version'] or '?'} ({frontend_info['source']}) served from {frontend_dir}")
+        func.out(_t("status.frontend_served", frontend_info=frontend_info['version'] or '?', frontend_info1=frontend_info['source'], frontend_dir=frontend_dir))
     
     app.add_middleware(MIMETypeFixerMiddleware)
 

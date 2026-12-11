@@ -15,6 +15,11 @@ from ai.modules.knowledge.registry import KnowledgeRegistry, project_slug
 from ai.modules.knowledge.store import KnowledgeStore
 from ai.tools.knowledge.tools import KnowledgeTools
 from ai.tools.base import tool
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.knowledge.multi.{key}", **kwargs)
 
 
 def project_labels(projects: Iterable[str]) -> Dict[str, str]:
@@ -67,7 +72,7 @@ class MultiProjectKnowledge:
                 except FileNotFoundError:
                     func.log(f"Knowledge: registered source missing, skipped: {spec.path}", level="WARN")
                 except Exception as e:
-                    func.error(f"Knowledge: could not load '{spec.path}': {e}")
+                    func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))
             if store.has_sources():
                 stores[labels[os.path.normpath(project)]] = (project, store)
         func.log(f"Knowledge: {len(stores)} project(s) loaded for the knowledge agent")
@@ -114,7 +119,8 @@ class MultiProjectKnowledge:
         found = project_path(path, root)
         if not found:
             return None
-        return os.path.join(root, found[len("@ROOT/"):]) if found.startswith("@ROOT/") else found
+        # The '@ROOT/...' part uses '/': normpath gives the OS's separators all along the path.
+        return os.path.normpath(os.path.join(root, found[len("@ROOT/"):])) if found.startswith("@ROOT/") else found
 
     # ------------------------------------------------------------------ store interface
 
@@ -300,7 +306,7 @@ class MultiKnowledgeTools(KnowledgeTools):
         try:
             hits = self.kb.search(str(query), top_k=top_k, project=project)
         except Exception as e:
-            func.error(f"search_knowledge failed: {e}")
+            func.error(_t("error.search_failed", e=e))
             return {"status": "FAILED", "error": str(e)}
         if not hits:
             return {"status": "SUCCESS", "results": [], "note": f"Nothing found for '{query}'. Try other words."}

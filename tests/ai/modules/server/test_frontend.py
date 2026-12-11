@@ -11,6 +11,7 @@ import pytest
 
 from ai.config import ProgramSetting
 from ai.modules.server.services import frontend as fe
+from optional_deps import needs
 
 
 def make_tar(path, version="0.1.0", api_level=1, extra=None, index=True):
@@ -134,6 +135,7 @@ class TestUnsafeArchives:
         assert info["source"] == "legacy"
 
 
+@needs("fastapi")
 def test_health_reports_frontend_and_api_level(hub, auth, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from ai.modules.server.app import create_app

@@ -3,6 +3,10 @@ Model config editing from the web (/api/v1/model-configs/{key}): writes go to th
 because the system folder is rewritten from the shipped templates on every start.
 """
 
+from optional_deps import require
+
+require("fastapi")
+
 import json
 
 import pytest

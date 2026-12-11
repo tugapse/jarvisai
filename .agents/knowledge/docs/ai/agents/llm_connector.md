@@ -1,48 +1,57 @@
-# LLMConnector (`ai/agents/llm_connector.py`)
+# LLMConnector (`src/ai/agents/llm_connector.py`)
 
-`LLMConnector` bridges high-level agent requests with LLM execution. It formats system prompts with tool descriptions, target options, and response rules, executes stream calls to output logs, handles transient stream failures, and delegates parsing to structured response parsers.
+This file manages the interface for communicating with a Language Model (LLM), handling prompt loading, configuration injection, execution, and response parsing for both structured (XML) and raw text outputs.
 
 ## Look here to
-- change how available agent targets or tools are formatted and injected into system prompts
-- modify output rule injection for prompt templates (`{{AGENT_OUTPUT_RULES}}` and `{{TOOLS}}`)
-- adjust stream-drop retry behavior for mid-response LLM interruptions
-- change how active LLM streams write to and read back from disk log files
+- How to inject custom instructions into the system prompt for a specific run.
+- Where to find the maximum context window size supported by the connected LLM.
+- How to configure the LLMConnector to use a specific response format (e.g., "xml" vs "plain").
+- How to execute a direct, non-structured request bypassing XML parsing.
+- Where to find the logic for retrying LLM calls when a stream is interrupted.
 
 ## Not here
-- Parsing XML output tags into structured dictionaries: done by [ResponseParser](/ai/agents/xml_response_parser.md).
-- Format definitions and parser instantiation: managed in [response_format](/ai/agents/response_format.md).
-- Low-level LLM API invocation: handled by [ask](/ai/direct.md).
-- LLM base capabilities and message formatting: defined in [BaseModel](/ai/core/llms/base_llm.md).
+- The definition of the LLM itself: handled by `ai/core/llms/base_llm.py`.
+- The specific logic for XML parsing: handled by `ai/agents/xml_response_parser.py`.
+- The core mechanism for asking the LLM: handled by `ai/direct.py`.
+- The structure of the base LLM object: handled by `ai/core/llms/base_llm.py`.
 
 ## How it works
+### Structured Request Flow (`send_request`)
+1. The function reads the base system prompt content from `system_prompt_path`.
+2. If `agent_config` is present, tool descriptions are injected into the content via `load_tools_descriptions`.
+3. Agent output rules are injected into the content via `load_system_prompt_agent_output_rules`.
+4. The `extra_system_prompt` is appended to the content.
+5. Messages are constructed using `BaseModel.create_message` for SYSTEM and USER roles.
+6. The system content is passed to `_execute_llm_call`.
+7. `_execute_llm_call` acquires the `llm_call_lock`, sets `self.llm.system_prompt`, and calls `_generate`.
+8. `_generate` calls `ask` (from `ai/direct.py`) with `stream=True` and writes output to a temporary file.
+9. Upon successful execution, the content is read from the file.
+10. The response is parsed using `self.parser` or `self._parser_for(response_format)`.
+11. The final parsed dictionary is returned.
 
-### Executing structured agent requests
-1. `send_request` reads the prompt template file at `system_prompt_path`.
-2. If `agent_config` is provided, `load_tools_descriptions` and `describe_targets` build target definitions (`SELF`, `USER`, `STOP`, or specific agents) and replace `{{TOOLS}}`.
-3. `load_system_prompt_agent_output_rules` looks up the format rules file in the `inject` directory via [DirectoryManager](/ai/services/directory_manager.md) and replaces `{{AGENT_OUTPUT_RULES}}`.
-4. System and user messages are built using `BaseModel.create_message`.
-5. `_execute_llm_call` runs the LLM call; if a stream drops mid-response, it catches [LLMAPIError](/ai/core/llms/api_retry.md) and retries up to `PARTIAL_STREAM_RETRIES` times.
-6. The raw response is retrieved from disk and parsed using `self.parser` or a parser fetched via `_parser_for`.
-
-### Executing raw text requests
-1. `send_raw_request` formats payload instructions and context into system and user messages.
-2. `_execute_llm_call` streams the response directly without injecting agent output schema rules or running parsing logic.
-3. Returns stripped text output or an empty string on error.
+### Raw Request Flow (`send_raw_request`)
+1. Messages are constructed using the provided `system_prompt` and payload context/instruction.
+2. `_execute_llm_call` is called to execute the request under the lock.
+3. `_generate` is called, which executes `ask` but the result is returned directly as a string, bypassing structured parsing.
 
 ## Changing it
+### Modifying Tool Injection Logic
+1. Update `load_tools_descriptions` to change how `allowed_tools` or `tool_descriptions` are processed.
+2. Ensure that any changes to the structure of `agent_config` are reflected in the calling code.
 
-### Modifying target routing description format
-1. Edit `describe_targets` in `LLMConnector` to adjust text generated for agent target options (`SELF`, `USER`, `STOP`, or downstream agent names).
-2. Ensure system prompt files retain the `{{TOOLS}}` injection tag where constraints belong.
+### Changing Response Format Handling
+1. Modify `_parser_for` to register a new parser type if a new format string is introduced.
+2. Update `send_request` to handle the new format string in the `response_format` argument.
 
-### Adjusting partial stream retry limits
-1. Update `PARTIAL_STREAM_RETRIES` at the top of the file to change the maximum whole-call retries permitted when a stream drops mid-output.
+### Altering Retry Behavior
+1. Change the `PARTIAL_STREAM_RETRIES` constant.
+2. Adjust the condition inside the `while True` loop in `send_request` to modify when a retry occurs based on `LLMAPIError`.
 
 ## Contracts & pitfalls
-- `_execute_llm_call` temporarily sets `self.llm.intercept_tools = False` to prevent chat tool interception from breaking output parsing, restoring the flag in a `finally` block.
-- Streaming relies on file I/O: `ask` streams response output to `{system_logs_dir}/output/llm_output_active.md`, which `_execute_llm_call` reads back.
-- Non-retryable [LLMAPIError](/ai/core/llms/api_retry.md) exceptions in `send_request` return a dictionary with `{"status": "FAILED", "api_error": True}` rather than raising exceptions directly to callers.
-- If an output rule file is missing in `load_system_prompt_agent_output_rules`, `{{AGENT_OUTPUT_RULES}}` is silently replaced with an empty string.
+- The `llm_call_lock` must be used around any call to `_execute_llm_call` to prevent interleaved state changes on the shared `llm` object.
+- `send_request` assumes that if `response_format` is "xml", the response will be parsable by `ResponseParser`.
+- The `_generate` method relies on `ask` writing the complete output to a file named `llm_output_active.md` within the system logs directory.
+- `stop_generation` only works if `self._in_call` is true and the underlying LLM object has a `stop_generation_event`.
 
 ## Configuration
 No configuration.

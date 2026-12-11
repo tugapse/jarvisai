@@ -1,0 +1,35 @@
+@[label.this_machine]
+this machine
+
+@[label.brain_server_unreachable]
+{notice} is unreachable: answered by the local model '{notice1}' on {where}.
+
+@[label.context_trimmed]
+The oldest {notice} message(s) were left out to fit its context.
+
+@[error.cannot_list_local_model_configs]
+RelayFallback: cannot list local model configs: {e}
+
+@[error.invalid_model_config]
+'{new_model}' is not a local model config. Available: {available}
+
+@[error.must_select_model_first]
+Choose the local model first (RELAY_FALLBACK_MODEL).
+
+@[status.fallback_enabled_state]
+RelayFallback: {new_enabled}.
+
+@[warn.loading_local_model]
+RelayFallback: loading local model '{key}'...
+
+@[warn.brain_server_unreachable_local_answer]
+RelayFallback: Brain Server {relay_url} unreachable ({reason}); answered with local model '{last}'.
+
+@[error.unload_failed]
+RelayFallback: unload of '{key}' failed: {e}
+
+@[status.local_model_unloaded]
+RelayFallback: unloaded local model '{key}'.
+
+@[error.idle_unload_check_failed]
+RelayFallback: idle unload check failed: {e}

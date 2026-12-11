@@ -1,0 +1,212 @@
+{
+ "file": "core/images/image_config.py",
+ "namespace": "core.images.image_config",
+ "sha": "1a9157db84f30f80ea33e9801c18ff2a0c305129c8a6c25438294a58234bbd91",
+ "strings": [
+  {
+   "key": "error.model_not_image",
+   "text": "Model '{key}' is not an image model (model_type must be one of: {IMAGE_MODEL_TYPES}).",
+   "source": "f\"Model '{key or data.get('model_name')}' is not an image model \"\n                                   f\"(model_type must be one of: {', '.join(IMAGE_MODEL_TYPES)}).\"",
+   "placeholders": {
+    "key": "key or data.get('model_name')",
+    "IMAGE_MODEL_TYPES": "', '.join(IMAGE_MODEL_TYPES)"
+   }
+  },
+  {
+   "key": "error.no_model_properties",
+   "text": "Image model '{key}' has no model_properties.files.",
+   "source": "f\"Image model '{key}' has no model_properties.files.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.unknown_file_keys",
+   "text": "Image model '{key}': unknown file keys {unknown}; use {FILE_KEYS}.",
+   "source": "f\"Image model '{key}': unknown file keys {unknown}; use {list(FILE_KEYS)}.\"",
+   "placeholders": {
+    "key": "key",
+    "unknown": "unknown",
+    "FILE_KEYS": "list(FILE_KEYS)"
+   }
+  },
+  {
+   "key": "error.missing_model_path",
+   "text": "Image model '{key}' needs model_path or diffusion_model_path.",
+   "source": "f\"Image model '{key}' needs model_path or diffusion_model_path.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.missing_repo_or_filename",
+   "text": "Image model '{key}': files.{name} needs repo_id and filename.",
+   "source": "f\"Image model '{key}': files.{name} needs repo_id and filename.\"",
+   "placeholders": {
+    "key": "key",
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.invalid_file_spec",
+   "text": "Image model '{key}': files.{name} must be a path or {{repo_id, filename}}.",
+   "source": "f\"Image model '{key}': files.{name} must be a path or {{repo_id, filename}}.\"",
+   "placeholders": {
+    "key": "key",
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.unknown_engine_options",
+   "text": "Image model '{key}': unknown engine_options {unknown}.",
+   "source": "f\"Image model '{key}': unknown engine_options {unknown}.\"",
+   "placeholders": {
+    "key": "key",
+    "unknown": "unknown"
+   }
+  },
+  {
+   "key": "error.loras_not_list",
+   "text": "Image model '{key}': loras must be a list.",
+   "source": "f\"Image model '{key}': loras must be a list.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.invalid_lora_spec",
+   "text": "Image model '{key}': each lora needs path, or repo_id and filename.",
+   "source": "f\"Image model '{key}': each lora needs path, or repo_id and filename.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.lora_strength_not_number",
+   "text": "Image model '{key}': lora strength must be a number.",
+   "source": "f\"Image model '{key}': lora strength must be a number.\"",
+   "placeholders": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "error.template_missing_prompt",
+   "text": "Image model '{key}': {name} needs a {{prompt}} placeholder.",
+   "source": "f\"Image model '{key}': {name} needs a {{prompt}} placeholder.\"",
+   "placeholders": {
+    "key": "key",
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.invalid_size",
+   "text": "Invalid size '{size}': use WIDTHxHEIGHT, e.g. 1024x1024.",
+   "source": "f\"Invalid size '{size}': use WIDTHxHEIGHT, e.g. 1024x1024.\"",
+   "placeholders": {
+    "size": "size"
+   }
+  },
+  {
+   "key": "error.side_not_number",
+   "text": "{name} must be a number.",
+   "source": "f\"{name} must be a number.\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "error.side_out_of_range",
+   "text": "{name} must be between {MIN_SIDE} and {MAX_SIDE}.",
+   "source": "f\"{name} must be between {MIN_SIDE} and {MAX_SIDE}.\"",
+   "placeholders": {
+    "name": "name",
+    "MIN_SIDE": "MIN_SIDE",
+    "MAX_SIDE": "MAX_SIDE"
+   }
+  },
+  {
+   "key": "error.prompt_empty",
+   "text": "The prompt is empty.",
+   "source": "\"The prompt is empty.\""
+  },
+  {
+   "key": "error.prompt_too_long",
+   "text": "The prompt is longer than {MAX_PROMPT_CHARS} characters.",
+   "source": "f\"The prompt is longer than {MAX_PROMPT_CHARS} characters.\"",
+   "placeholders": {
+    "MAX_PROMPT_CHARS": "MAX_PROMPT_CHARS"
+   }
+  },
+  {
+   "key": "error.invalid_request_number",
+   "text": "Invalid number in the request: {e}",
+   "source": "f\"Invalid number in the request: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.n_out_of_range",
+   "text": "n must be between 1 and {MAX_IMAGES}.",
+   "source": "f\"n must be between 1 and {MAX_IMAGES}.\"",
+   "placeholders": {
+    "MAX_IMAGES": "MAX_IMAGES"
+   }
+  },
+  {
+   "key": "error.steps_out_of_range",
+   "text": "steps must be between 1 and {MAX_STEPS}.",
+   "source": "f\"steps must be between 1 and {MAX_STEPS}.\"",
+   "placeholders": {
+    "MAX_STEPS": "MAX_STEPS"
+   }
+  },
+  {
+   "key": "error.invalid_vae_tiling",
+   "text": "vae_tiling must be true, false or \"auto\".",
+   "source": "\"vae_tiling must be true, false or \\\"auto\\\".\""
+  },
+  {
+   "key": "error.ref_images_list_too_long",
+   "text": "ref_images must be a list of at most {MAX_REF_IMAGES} base64 images.",
+   "source": "f\"ref_images must be a list of at most {MAX_REF_IMAGES} base64 images.\"",
+   "placeholders": {
+    "MAX_REF_IMAGES": "MAX_REF_IMAGES"
+   }
+  },
+  {
+   "key": "error.invalid_base64",
+   "text": "ref_images[{index}] is not valid base64.",
+   "source": "f\"ref_images[{index}] is not valid base64.\"",
+   "placeholders": {
+    "index": "index"
+   }
+  },
+  {
+   "key": "error.ref_image_too_large",
+   "text": "ref_images[{index}] is larger than {MAX_REF_IMAGE_BYTES} MB.",
+   "source": "f\"ref_images[{index}] is larger than {MAX_REF_IMAGE_BYTES // (1024 * 1024)} MB.\"",
+   "placeholders": {
+    "index": "index",
+    "MAX_REF_IMAGE_BYTES": "MAX_REF_IMAGE_BYTES // (1024 * 1024)"
+   }
+  },
+  {
+   "key": "error.invalid_image_format",
+   "text": "ref_images[{index}] must be a PNG, JPEG or WebP image.",
+   "source": "f\"ref_images[{index}] must be a PNG, JPEG or WebP image.\"",
+   "placeholders": {
+    "index": "index"
+   }
+  },
+  {
+   "key": "error.model_file_not_found",
+   "text": "Model file not found: {path}",
+   "source": "f\"Model file not found: {path}\"",
+   "placeholders": {
+    "path": "path"
+   }
+  }
+ ],
+ "injected": true
+}

@@ -7,7 +7,7 @@
       "name": "OPEN_TOOLS",
       "parent": "",
       "signature": "OPEN_TOOLS = \"open_tools\"",
-      "description": "A string constant used as a key or identifier related to the 'open_tools' mechanism.",
+      "description": "A string constant used as a key or identifier related to tool unlocking mechanisms.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "OPEN_TOOLS_DOC",
       "parent": "",
       "signature": "OPEN_TOOLS_DOC = \"\"\"- open_tools:\\n  Unlocks one or more tool categories. From your next step, their tools are listed in full under\\n  OPEN TOOLS and you call them by name. Open every category you expect to need in one call.\\n\\n  Args:\\n      category (string): A category name from TOOL CATEGORIES. Repeat the tag to open several:\\n          <category>filesystem</category><category>knowledge</category>\"\"\"",
-      "description": "A multi-line string containing documentation explaining the purpose and usage of the 'open_tools' mechanism for an agent.",
+      "description": "A multi-line string containing documentation explaining the 'open_tools' mechanism, detailing how categories are unlocked and how tools become available by name.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,11 +35,11 @@
       "name": "requested_categories",
       "parent": "",
       "signature": "def requested_categories(params: Dict[str, Any]) -> List[str]:",
-      "description": "Parses category names from a dictionary of parameters, checking keys 'category', 'categories', or 'name'. It handles raw inputs that might be strings, lists, or comma-separated values, returning a unique list of lowercase category names.",
+      "description": "Parses category names from a dictionary of parameters, checking keys 'category', 'categories', or 'name'. It handles inputs that are lists, tuples, or strings, splitting by commas or semicolons, and ensuring names are lowercased and unique.",
       "params": {
-        "params": "The dictionary containing input parameters from the agent's call."
+        "params": "A dictionary containing input parameters from the agent call."
       },
-      "returns": "A list of unique, lowercase category names found in the input parameters.",
+      "returns": "A list of unique, lowercased category names found in the parameters.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -51,7 +51,7 @@
       "name": "ToolCatalog",
       "parent": "",
       "signature": "class ToolCatalog:",
-      "description": "Service that groups an agent's allowed tools by category and generates the descriptive text block for the agent's prompt.",
+      "description": "Service that groups an agent's allowed tools by category and renders the 'AVAILABLE TOOLS' block for the agent.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -65,9 +65,9 @@
       "name": "ToolCatalog.__init__",
       "parent": "ToolCatalog",
       "signature": "def __init__(self, registry: Any):",
-      "description": "Initializes the ToolCatalog by storing a registry object, which is required to look up tool information and categories.",
+      "description": "Initializes the ToolCatalog by storing a registry object, which is responsible for providing tool metadata and category information.",
       "params": {
-        "registry": "The object responsible for providing tool metadata, implementing category_of, get_tool_info, and get_category."
+        "registry": "The registry object containing tool metadata."
       },
       "returns": "",
       "raises": [],
@@ -81,11 +81,11 @@
       "name": "ToolCatalog._category_of",
       "parent": "ToolCatalog",
       "signature": "def _category_of(self, tool_name: str) -> Optional[str]:",
-      "description": "Determines the category of a given tool name by calling the 'category_of' method on the internal registry object.",
+      "description": "Looks up the category associated with a given tool name by calling the 'category_of' method on the stored registry object.",
       "params": {
-        "tool_name": "The name of the tool to check for categorization."
+        "tool_name": "The name of the tool to look up."
       },
-      "returns": "The category name as a string, or None if the registry does not provide one.",
+      "returns": "The category name (string) if found, or None.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -99,11 +99,11 @@
       "name": "ToolCatalog.group",
       "parent": "ToolCatalog",
       "signature": "def group(self, tool_names: Iterable[str]) -> Tuple[Dict[str, List[str]], List[str]]:",
-      "description": "Groups a list of tool names into categories based on the registry's categorization. Tools without an assigned category are placed in a 'loose' list. It returns a tuple containing the dictionary of categories and the list of loose tools.",
+      "description": "Groups a list of tool names into two structures: a dictionary mapping category names to lists of tools belonging to that category, and a list of tools that do not belong to any category (loose tools).",
       "params": {
-        "tool_names": "An iterable collection of tool names to be processed."
+        "tool_names": "An iterable containing the names of the tools to be grouped."
       },
-      "returns": "A tuple containing a dictionary mapping category names to lists of tool names, and a list of tools not belonging to any category.",
+      "returns": "A tuple containing the dictionary of categorized tools and a list of loose tools.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -117,11 +117,11 @@
       "name": "ToolCatalog.category_for",
       "parent": "ToolCatalog",
       "signature": "def category_for(self, tool_name: str) -> Optional[str]:",
-      "description": "Retrieves the category name associated with a specific tool name by utilizing the internal categorization logic.",
+      "description": "Returns the category name for a specified tool name by utilizing the internal category lookup mechanism.",
       "params": {
-        "tool_name": "The name of the tool whose category is being sought."
+        "tool_name": "The name of the tool whose category is sought."
       },
-      "returns": "The category name as a string, or None if no category is found.",
+      "returns": "The category name (string) if the tool belongs to one, otherwise None.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -135,11 +135,11 @@
       "name": "ToolCatalog._info",
       "parent": "ToolCatalog",
       "signature": "def _info(self, name: str) -> str:",
-      "description": "Retrieves the detailed information string for a given tool name by calling the 'get_tool_info' method on the registry.",
+      "description": "Retrieves the detailed information string for a given tool name by calling the get_tool_info method on the registry.",
       "params": {
-        "name": "The name of the tool for which information is required."
+        "name": "The name of the tool for which information is requested."
       },
-      "returns": "The descriptive string associated with the tool.",
+      "returns": "The string containing the tool's information.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -153,12 +153,12 @@
       "name": "ToolCatalog.describe",
       "parent": "ToolCatalog",
       "signature": "def describe(self, tool_names: Iterable[str], open_categories: Iterable[str]) -> str:",
-      "description": "Generates the complete 'AVAILABLE TOOLS' text block for the agent's prompt. It first groups tools, then constructs the output by listing closed categories (with one-line descriptions), followed by the 'OPEN TOOLS' section which includes full descriptions for loose tools and all tools from opened categories.",
+      "description": "Generates the complete 'AVAILABLE TOOLS' text block for the agent. It first groups tools, then determines which categories are open or closed. If no categories exist, it returns only loose tool descriptions. Otherwise, it lists closed categories, appends the OPEN_TOOLS_DOC, lists loose tools, and then iterates over opened categories to append headers and full tool descriptions, including any extra description provided by the category object.",
       "params": {
-        "tool_names": "An iterable of all available tool names.",
+        "tool_names": "An iterable of all tool names known to the system.",
         "open_categories": "An iterable of category names that have been unlocked."
       },
-      "returns": "A single string containing the formatted documentation block for the agent.",
+      "returns": "A single string containing the formatted tool description block.",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -174,15 +174,15 @@
       "name": "ToolCatalog.open",
       "parent": "ToolCatalog",
       "signature": "def open(self, params: Dict[str, Any], tool_names: Iterable[str], open_categories: List[str]) -> Dict[str, Any]:",
-      "description": "Executes the 'open_tools' mechanism by parsing requested categories from parameters. It updates the provided 'open_categories' list in place, recording which categories were successfully opened, already open, or unknown.",
+      "description": "Executes the tool unlocking process based on provided parameters. It first groups tools, then parses requested categories from the parameters. It classifies requested categories as unknown, already open, or newly opened, updating the open_categories list in place if new categories are unlocked. It returns a dictionary summarizing the operation's status and details.",
       "params": {
-        "params": "The input parameters dictionary containing category requests.",
-        "tool_names": "An iterable of all available tool names.",
-        "open_categories": "The list of categories currently considered open (modified in place)."
+        "params": "A dictionary containing input parameters, expected to hold category names.",
+        "tool_names": "An iterable of all tool names known to the system.",
+        "open_categories": "The list of currently open categories, which is modified in place."
       },
-      "returns": "A dictionary summarizing the outcome of the operation, including status, opened categories, and any errors.",
+      "returns": "A dictionary detailing the success status, and lists of opened, already open, or unknown categories.",
       "raises": [],
-      "side_effects": "Mutates the 'open_categories' list passed as an argument.",
+      "side_effects": "Modifies the 'open_categories' list passed to it in place.",
       "calls": [
         "self.group",
         "requested_categories"

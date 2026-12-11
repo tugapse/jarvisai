@@ -1,6 +1,12 @@
 from pathlib import Path
 from typing import List, Dict, Optional, Any, Tuple
 import json
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.services.session_manager.{key}", **kwargs)
+
 
 # Simple, explicit exceptions for session handling
 class SessionError(Exception):
@@ -69,7 +75,7 @@ class SessionManager:
         resolved = path.resolve()
         if not str(resolved).startswith(str(self.root_dir)):
             self._log(f"Invalid path access attempt: {resolved} is outside {self.root_dir}")
-            raise InvalidPathError("Access outside allowed session directory")
+            raise InvalidPathError(_t("error.invalid_path_access"))
         return resolved
 
     def list_sessions(self, session_folder: Optional[str] = None) -> List[Dict]:
@@ -107,13 +113,13 @@ class SessionManager:
                             "owner": session_content.get("owner"),
                         }
                         session_entries.append((file_path, session_metadata))
-                        self._log(f"Loaded session metadata from: {file_path}")
+                        self._log(_t("status.session_metadata_loaded", file_path=file_path))
                     except json.JSONDecodeError:
-                        self._log(f"Skipping corrupted session file due to JSONDecodeError: {file_path}")
+                        self._log(_t("warn.corrupted_session_skipped", file_path=file_path))
                     except Exception as e:
-                        self._log(f"Error processing session file {file_path}: {e}")
+                        self._log(_t("error.session_processing_error", file_path=file_path, e=e))
         except Exception as e:
-            self._log(f"Failed to read sessions: {e}")
+            self._log(_t("error.failed_to_read_sessions", e=e))
 
         # Sort by file modification time, newest first
         session_entries.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
@@ -142,7 +148,7 @@ class SessionManager:
             raise e
 
         if not resolved_file_path.exists() or not resolved_file_path.is_file():
-            raise SessionNotFoundError(f"Session not found: {session_path}")
+            raise SessionNotFoundError(_t("error.session_not_found", session_path=session_path))
 
         try:
             with open(resolved_file_path, "r", encoding="utf-8") as f:
@@ -150,9 +156,9 @@ class SessionManager:
             content["filename"] = str(resolved_file_path.relative_to(self.root_dir).with_suffix(""))
             return content
         except json.JSONDecodeError:
-            raise SessionError(f"Session file corrupted: {session_path}")
+            raise SessionError(_t("error.session_file_corrupted", session_path=session_path))
         except Exception as e:
-            raise SessionAccessError(f"Error reading session {session_path}: {e}")
+            raise SessionAccessError(_t("error.session_read_error", session_path=session_path, e=e))
 
     def save_session(self, session_path: str, data: Dict) -> None:
         """
@@ -172,7 +178,7 @@ class SessionManager:
             with open(resolved_file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=4)
         except Exception as e:
-            raise SessionAccessError(f"Failed to save session {session_path}: {e}")
+            raise SessionAccessError(_t("error.session_save_failed", session_path=session_path, e=e))
 
     def update_session_content(self, session_path: str, content: Dict) -> None:
         """
@@ -188,7 +194,7 @@ class SessionManager:
         """
         resolved_file_path = self._resolve_session_path(session_path)
         if not resolved_file_path.exists() or not resolved_file_path.is_file():
-            raise SessionNotFoundError(f"Session not found: {session_path}")
+            raise SessionNotFoundError(_t("error.session_not_found", session_path=session_path))
 
         if isinstance(content, list):
             # A bare message list replaces only the messages; title and the rest stay.
@@ -200,13 +206,13 @@ class SessionManager:
             content = session
         if not isinstance(content, dict) or not isinstance(content.get("messages"), list):
             raise InvalidPathError(
-                "session_content must be a session object with a 'messages' list, or a list of messages.")
+                _t("error.invalid_session_content"))
 
         try:
             with open(resolved_file_path, "w", encoding="utf-8") as f:
                 json.dump(content, f, indent=4)
         except Exception as e:
-            raise SessionAccessError(f"Failed to update session {session_path}: {e}")
+            raise SessionAccessError(_t("error.session_update_failed", session_path=session_path, e=e))
 
     def update_session_title(self, session_path: str, title: str) -> Dict:
         """
@@ -226,7 +232,7 @@ class SessionManager:
         """
         resolved_file_path = self._resolve_session_path(session_path)
         if not resolved_file_path.exists() or not resolved_file_path.is_file():
-            raise SessionNotFoundError(f"Session not found: {session_path}")
+            raise SessionNotFoundError(_t("error.session_not_found", session_path=session_path))
 
         try:
             with open(resolved_file_path, "r", encoding="utf-8") as f:
@@ -240,9 +246,9 @@ class SessionManager:
 
             return {"status": "success", "session_title": title}
         except json.JSONDecodeError:
-            raise SessionError(f"Session file corrupted during title update: {session_path}")
+            raise SessionError(_t("error.session_title_update_corrupted", session_path=session_path))
         except Exception as e:
-            raise SessionAccessError(f"Failed to update session title for {session_path}: {e}")
+            raise SessionAccessError(_t("error.session_title_update_failed", session_path=session_path, e=e))
 
     def delete_session(self, session_path: str) -> None:
         """
@@ -257,9 +263,9 @@ class SessionManager:
         """
         resolved_file_path = self._resolve_session_path(session_path)
         if not resolved_file_path.exists() or not resolved_file_path.is_file():
-            raise SessionNotFoundError(f"Session not found: {session_path}")
+            raise SessionNotFoundError(_t("error.session_not_found", session_path=session_path))
 
         try:
             resolved_file_path.unlink()
         except Exception as e:
-            raise SessionAccessError(f"Failed to delete session {session_path}: {e}")
+            raise SessionAccessError(_t("error.session_delete_failed", session_path=session_path, e=e))

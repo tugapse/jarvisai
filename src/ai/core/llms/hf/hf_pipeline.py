@@ -1,5 +1,11 @@
 import ai.functions as func
 from ai.core.llms.base_llm import BaseModel
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.llms.hf.hf_pipeline.{key}", **kwargs)
+
 
 class HFPipelineMixin:
     """

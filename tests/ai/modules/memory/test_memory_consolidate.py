@@ -5,7 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-pytest.importorskip("chromadb")
+from optional_deps import require
+
+require("chromadb")
 
 import ai.modules.vector_memory.vector_memory as vm
 from ai.cli import memory as memory_cli

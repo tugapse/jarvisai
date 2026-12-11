@@ -1,0 +1,35 @@
+@[error.model_name_invalid]
+Um nome de modelo só pode usar letras minúsculas, dígitos, '_', '-', '.' e '/' para subpastas (ex: chat/small).
+
+@[error.model_not_found]
+Modelo '{key}' não encontrado.
+
+@[error.model_read_failed]
+Não foi possível ler o modelo '{key}': {e}
+
+@[error.config_not_json]
+A configuração do modelo deve ser um objeto JSON.
+
+@[error.model_type_missing]
+'model_type' é obrigatório (ex: gguf, hf, ollama, jarvis).
+
+@[error.model_name_invalid_type]
+'model_name' deve ser texto.
+
+@[error.model_properties_invalid_type]
+'model_properties' deve ser um objeto.
+
+@[error.property_not_integer]
+'model_properties.{name}' deve ser um número inteiro.
+
+@[error.property_not_number]
+'model_properties.{name}' deve ser um número.
+
+@[warn.jarvis_missing_base_url]
+Uma configuração 'jarvis' necessita de 'model_properties.base_url' (o Brain Server).
+
+@[error.model_already_exists]
+O modelo '{key}' já existe.
+
+@[error.system_model_cannot_be_deleted]
+'{key}' é um modelo incorporado e não pode ser apagado; guarde-o para fazer a sua cópia.

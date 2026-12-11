@@ -2,12 +2,12 @@
   "source_path": "/ai/program.py",
   "symbols": [
     {
-      "id": "/ai/program.py#Program",
+      "id": "src/ai/program.py#Program",
       "label": "Class",
       "name": "Program",
       "parent": "",
       "signature": "class Program:",
-      "description": "Main orchestrator for JARVIS, coordinating services to handle LLM logic, Hardware modules, UI feedback, and Session persistence.",
+      "description": "Main orchestrator for JARVIS, coordinating services for LLM logic, Hardware modules, UI feedback, and Session persistence.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,7 +16,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.__init__",
+      "id": "src/ai/program.py#Program.__init__",
       "label": "Constructor",
       "name": "Program.__init__",
       "parent": "Program",
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.llm",
+      "id": "src/ai/program.py#Program.llm",
       "label": "Property",
       "name": "Program.llm",
       "parent": "Program",
       "signature": "def llm(self) -> Optional[BaseModel]:",
-      "description": "Provides lazy access to the local LLM, ensuring it is loaded before the property is accessed.",
+      "description": "Provides lazy loading for the local LLM, ensuring the LLM is loaded before it is returned.",
       "params": {},
       "returns": "The initialized BaseModel instance or None.",
       "raises": [],
@@ -44,7 +44,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.llm.setter",
+      "id": "src/ai/program.py#Program.llm.setter",
       "label": "Method",
       "name": "Program.llm.setter",
       "parent": "Program",
@@ -60,12 +60,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.model_params",
+      "id": "src/ai/program.py#Program.model_params",
       "label": "Property",
       "name": "Program.model_params",
       "parent": "Program",
       "signature": "def model_params(self) -> dict:",
-      "description": "Retrieves the current configuration parameters intended for the LLM.",
+      "description": "Retrieves the current configuration parameters for the LLM.",
       "params": {},
       "returns": "A dictionary containing model parameters.",
       "raises": [],
@@ -74,34 +74,28 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.load_config",
+      "id": "src/ai/program.py#Program.load_config",
       "label": "Method",
       "name": "Program.load_config",
       "parent": "Program",
       "signature": "def load_config(self, args=None):",
-      "description": "Loads the primary configuration object using ProgramConfig.load, and subsequently initializes the ModelOrchestrator, HistoryManager, ModuleRegistry, and UIOrchestrator.",
+      "description": "Loads the primary configuration object from provided arguments or defaults, initializing ModelOrchestrator, HistoryManager, ModuleRegistry, and UIOrchestrator.",
       "params": {
         "args": "Optional arguments object for configuration loading."
       },
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": [
-        "ProgramConfig.load",
-        "ModelOrchestrator",
-        "HistoryManager",
-        "ModuleRegistry",
-        "UIOrchestrator"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.init_config",
+      "id": "src/ai/program.py#Program.init_config",
       "label": "Method",
       "name": "Program.init_config",
       "parent": "Program",
       "signature": "def init_config(self, args):",
-      "description": "Processes CLI arguments to update the configuration, then iterates over CLI-specified modules to enable them in the configuration.",
+      "description": "Processes CLI arguments to update the configuration, enabling specified modules, and then loads all enabled modules and knowledge sources.",
       "params": {
         "args": "The arguments object containing CLI flags."
       },
@@ -116,14 +110,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._apply_knowledge_args",
+      "id": "src/ai/program.py#Program._apply_knowledge_args",
       "label": "Method",
       "name": "Program._apply_knowledge_args",
       "parent": "Program",
       "signature": "def _apply_knowledge_args(self, paths) -> None:",
-      "description": "Loads specified knowledge sources, resolving relative paths against the current working directory if the knowledge module is active.",
+      "description": "Loads specified knowledge sources, resolving relative paths against the current working directory, but only if the knowledge module is enabled.",
       "params": {
-        "paths": "The list of paths provided via CLI for knowledge sources."
+        "paths": "List of knowledge source paths."
       },
       "returns": "None.",
       "raises": [],
@@ -132,12 +126,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.init_program",
+      "id": "src/ai/program.py#Program.init_program",
       "label": "Method",
       "name": "Program.init_program",
       "parent": "Program",
       "signature": "def init_program(self) -> None:",
-      "description": "Performs high-level program initialization by determining session paths, setting up history persistence, initializing the UI, and loading the dynamic tool registry.",
+      "description": "Performs high-level program initialization by setting up session paths via SessionManager, initializing the UI, and loading the dynamic tool registry.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -151,32 +145,31 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.load_tool_registry",
+      "id": "src/ai/program.py#Program.load_tool_registry",
       "label": "Method",
       "name": "Program.load_tool_registry",
       "parent": "Program",
       "signature": "def load_tool_registry(self):",
-      "description": "Orchestrates the loading of tools by first registering system-defined tools from all enabled module categories, then loading user-defined tools from the filesystem, and finally loading memory-derived tools.",
+      "description": "Orchestrates the loading of tools by registering system-defined tools from module categories, loading user-defined tools from the filesystem, and initializing memory tools.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "self.modules.tool_categories",
         "self.tool_registry.register_category",
         "load_and_register_user_tools",
-        "DirectoryManager.get_user_tools_directory",
+        "DirectoryManager().get_user_tools_directory",
         "self._load_vector_memory"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._load_vector_memory",
+      "id": "src/ai/program.py#Program._load_vector_memory",
       "label": "Method",
       "name": "Program._load_vector_memory",
       "parent": "Program",
       "signature": "def _load_vector_memory(self):",
-      "description": "Checks if the vector memory module is enabled; if so, it initializes it and registers derived tools. It also checks for configured knowledge sources and registers tools derived from the knowledge store.",
+      "description": "Checks if the vector memory module is enabled; if so, it initializes the memory store, registers derived tools, and checks for and registers tools from configured knowledge sources.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -184,7 +177,7 @@
       "calls": [
         "resolve_ltm_scope",
         "LazyModel",
-        "vector_memory.initialize",
+        "self.vector_memory.initialize",
         "self.vector_memory.get_instance",
         "self.tool_registry.register_category",
         "knowledge.get_instance",
@@ -195,12 +188,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.start_chat",
+      "id": "src/ai/program.py#Program.start_chat",
       "label": "Method",
       "name": "Program.start_chat",
       "parent": "Program",
       "signature": "def start_chat(self, user_input: Optional[str]):",
-      "description": "Executes interaction turns with the LLM using an Autonomous Agent Loop. It checks for LLM availability, updates the system state, and manages the loop lifecycle, catching API or general exceptions.",
+      "description": "Executes interaction turns with the LLM using an Autonomous Agent Loop, handling user input, orchestrating the streaming process, and managing the loop lifecycle.",
       "params": {
         "user_input": "The initial text input from the user, if provided."
       },
@@ -212,17 +205,18 @@
       "calls": [
         "ProcessManager.set_state",
         "self._setup_orchestrator",
-        "self._run_agent_loop"
+        "self._run_agent_loop",
+        "self._cleanup_after_turn"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._run_agent_loop",
+      "id": "src/ai/program.py#Program._run_agent_loop",
       "label": "Method",
       "name": "Program._run_agent_loop",
       "parent": "Program",
       "signature": "def _run_agent_loop(self, stream_orchestrator: StreamOrchestrator, options: dict):",
-      "description": "Handles the continuous 'Thought-Action' cycle by iteratively calling the LLM for inference. It processes tool calls if returned, updates history with accumulated text, and breaks upon interruption or completion.",
+      "description": "Handles the continuous 'Thought-Action' cycle by iteratively calling the LLM, processing tool calls if returned, and accumulating text until the loop breaks.",
       "params": {
         "stream_orchestrator": "The orchestrator responsible for handling stream output.",
         "options": "The current model parameters to use during inference."
@@ -237,18 +231,17 @@
         "stream_orchestrator.run",
         "self._process_tool_call",
         "self.history.add_message",
-        "self.vector_memory.add_memory",
-        "self._inject_sentinel_warning"
+        "self.vector_memory.add_memory"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._process_tool_call",
+      "id": "src/ai/program.py#Program._process_tool_call",
       "label": "Method",
       "name": "Program._process_tool_call",
       "parent": "Program",
       "signature": "def _process_tool_call(self, tool_call: dict):",
-      "description": "Handles the execution of a single tool requested by the LLM. It first checks if Human-In-The-Loop (HIL) permissions are required; if so, it prompts the user before executing the tool via the registry.",
+      "description": "Handles the execution of a single tool requested by the LLM, enforcing Human-In-The-Loop (HIL) permissions if required by the LLM configuration or tool registry.",
       "params": {
         "tool_call": "A dictionary containing the tool name and arguments."
       },
@@ -257,36 +250,35 @@
       "side_effects": "",
       "calls": [
         "self._request_human_permission",
-        "self.tool_registry.requires_approval",
         "self.tool_registry.execute_tool",
         "self._record_interaction"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._request_human_permission",
+      "id": "src/ai/program.py#Program._request_human_permission",
       "label": "Method",
       "name": "Program._request_human_permission",
       "parent": "Program",
       "signature": "def _request_human_permission(self, name: str, args: dict) -> bool:",
-      "description": "Prompts the user via console to confirm the execution of a sensitive tool, returning True if confirmed or False otherwise.",
+      "description": "Prompts the user via console to confirm execution of a sensitive tool, returning True if confirmed.",
       "params": {
         "name": "The name of the tool being requested.",
         "args": "The arguments passed to the tool."
       },
       "returns": "True if the user confirms execution, False otherwise.",
       "raises": [],
-      "side_effects": "reads from standard input.",
+      "side_effects": "mutates standard input stream state via input()",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._record_interaction",
+      "id": "src/ai/program.py#Program._record_interaction",
       "label": "Method",
       "name": "Program._record_interaction",
       "parent": "Program",
       "signature": "def _record_interaction(self, name: str, args: dict, result_data: dict):",
-      "description": "Records the tool execution result into the chat history by appending two messages: one indicating the tool call and one containing the structured result data.",
+      "description": "Records the tool execution result into the chat history by appending both an assistant message indicating the call and a subsequent tool message containing the result data.",
       "params": {
         "name": "The name of the tool executed.",
         "args": "The arguments used for the tool.",
@@ -299,7 +291,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._inject_sentinel_warning",
+      "id": "src/ai/program.py#Program._inject_sentinel_warning",
       "label": "Method",
       "name": "Program._inject_sentinel_warning",
       "parent": "Program",
@@ -315,7 +307,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._setup_orchestrator",
+      "id": "src/ai/program.py#Program._setup_orchestrator",
       "label": "Method",
       "name": "Program._setup_orchestrator",
       "parent": "Program",
@@ -331,7 +323,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._cleanup_after_turn",
+      "id": "src/ai/program.py#Program._cleanup_after_turn",
       "label": "Method",
       "name": "Program._cleanup_after_turn",
       "parent": "Program",
@@ -349,12 +341,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._ensure_llm_loaded",
+      "id": "src/ai/program.py#Program._ensure_llm_loaded",
       "label": "Method",
       "name": "Program._ensure_llm_loaded",
       "parent": "Program",
       "signature": "def _ensure_llm_loaded(self) -> None:",
-      "description": "Ensures the LLM is loaded before any operation requiring it. If not loaded, it dynamically loads the LLM, incorporating the system prompt and any active tools into the system prompt context.",
+      "description": "Ensures the LLM is loaded before any operation requiring it; if not loaded, it dynamically loads the LLM, incorporating the system prompt and active tools into the system prompt context.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -362,17 +354,17 @@
       "calls": [
         "PromptLoader.load_system_prompt",
         "self.models.load",
-        "self.models.llm.request_shutdown"
+        "server_mode"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._handle_agent_run_requested",
+      "id": "src/ai/program.py#Program._handle_agent_run_requested",
       "label": "Method",
       "name": "Program._handle_agent_run_requested",
       "parent": "Program",
       "signature": "def _handle_agent_run_requested(self, prompt: str) -> None:",
-      "description": "Handles the event when the system requests an autonomous agent run. It initializes the Agent if necessary and executes its run method with the provided prompt.",
+      "description": "Handles the event when the system requests an autonomous agent run by initializing the Agent if necessary and executing its run method with the provided prompt.",
       "params": {
         "prompt": "The prompt string triggering the agent execution."
       },
@@ -387,15 +379,15 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.run_agent_turn",
+      "id": "src/ai/program.py#Program.run_agent_turn",
       "label": "Method",
       "name": "Program.run_agent_turn",
       "parent": "Program",
       "signature": "def run_agent_turn(self, prompt: str, resume: bool = False) -> str:",
-      "description": "Executes a single agent run, typically for voice interaction. It initializes necessary I/O components, runs the agent's loop, and renders a summary of the turn before returning the run status.",
+      "description": "Executes a single agent run, typically for voice input, by initializing VoiceAgentIO and running the agent loop, returning a reason code indicating how the run stopped.",
       "params": {
-        "prompt": "The prompt string triggering the agent execution.",
-        "resume": "Boolean indicating whether to continue a previous session."
+        "prompt": "The prompt string for the agent.",
+        "resume": "Boolean indicating whether to continue the last run's session."
       },
       "returns": "A string indicating why the run stopped ('done', 'awaiting_user', etc., or 'error').",
       "raises": [],
@@ -404,18 +396,18 @@
         "VoiceAgentIO",
         "build_orchestrator",
         "self._voice_agent.run_loop",
-        "R.render_turn_summary",
-        "self.speak"
+        "io.flush",
+        "R.render_turn_summary"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.speak",
+      "id": "src/ai/program.py#Program.speak",
       "label": "Method",
       "name": "Program.speak",
       "parent": "Program",
       "signature": "def speak(self, text: str) -> None:",
-      "description": "Uses the loaded voice module, if available, to speak the provided text and waits until the speech output is complete.",
+      "description": "Speaks the provided text using the voice module if it is loaded, waiting until the audio has been heard before returning.",
       "params": {
         "text": "The text content to be spoken."
       },
@@ -429,12 +421,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.run",
+      "id": "src/ai/program.py#Program.run",
       "label": "Method",
       "name": "Program.run",
       "parent": "Program",
       "signature": "def run(self) -> None:",
-      "description": "Starts the main operational loop of the JARVIS program. It binds core events, initializes the UI, and enters the main chat loop, handling graceful shutdown upon interruption.",
+      "description": "Starts the main operational loop of the JARVIS program by binding core events, initializing the UI, and entering the main chat loop, handling graceful shutdown upon interruption.",
       "params": {},
       "returns": "",
       "raises": [
@@ -444,7 +436,6 @@
       "calls": [
         "self._bind_chat",
         "alt_screen",
-        "self._print_chat_header",
         "self.chat.loop",
         "self.modules.shutdown",
         "self.shutdown"
@@ -452,14 +443,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.run_voice",
+      "id": "src/ai/program.py#Program.run_voice",
       "label": "Method",
       "name": "Program.run_voice",
       "parent": "Program",
       "signature": "def run_voice(self, voice_loop) -> None:",
-      "description": "Starts the chat interface driven by voice input instead of keyboard input. It executes the provided voice_loop function, which blocks while listening, and handles shutdown.",
+      "description": "Starts the chat interface driven by voice input instead of the keyboard, blocking while listening and sending each utterance through a full turn cycle.",
       "params": {
-        "voice_loop": "A callable that receives the chat object and handles the voice interaction loop."
+        "voice_loop": "A callable that accepts the chat object and handles the voice input loop."
       },
       "returns": "",
       "raises": [
@@ -474,12 +465,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._bind_chat",
+      "id": "src/ai/program.py#Program._bind_chat",
       "label": "Method",
       "name": "Program._bind_chat",
       "parent": "Program",
       "signature": "def _bind_chat(self) -> None:",
-      "description": "Wires the chat events by binding core events (like sending a message) to handler methods, and sets up the chat command interceptor for session management.",
+      "description": "Wires the chat events by binding core events (like sending a message) to methods, and sets up the command interceptor for handling user commands.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -492,7 +483,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.shutdown",
+      "id": "src/ai/program.py#Program.shutdown",
       "label": "Method",
       "name": "Program.shutdown",
       "parent": "Program",
@@ -510,12 +501,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program.route_session",
+      "id": "src/ai/program.py#Program.route_session",
       "label": "Method",
       "name": "Program.route_session",
       "parent": "Program",
       "signature": "def route_session(self, filepath: str) -> None:",
-      "description": "Switches the active chat session to a specified file path by instructing the history manager to load the session from that path.",
+      "description": "Switches the active chat session to a specified file path by instructing the history manager to load history from that file.",
       "params": {
         "filepath": "The path to the session file."
       },
@@ -528,7 +519,7 @@
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._print_chat_header",
+      "id": "src/ai/program.py#Program._print_chat_header",
       "label": "Method",
       "name": "Program._print_chat_header",
       "parent": "Program",
@@ -539,23 +530,25 @@
       "raises": [],
       "side_effects": "",
       "calls": [
+        "self.models.get_chat_name",
         "shutil.get_terminal_size",
         "Header.render"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/ai/program.py#Program._print_chat_recap",
+      "id": "src/ai/program.py#Program._print_chat_recap",
       "label": "Method",
       "name": "Program._print_chat_recap",
       "parent": "Program",
       "signature": "def _print_chat_recap(self) -> None:",
-      "description": "After the alternate screen closes, this method prints the last assistant response to the terminal so it remains visible.",
+      "description": "Prints the last assistant response to the terminal after the alternate screen closes, ensuring the final answer remains visible.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "",
-      "calls": []
+      "calls": [],
+      "docstring_drift": ""
     }
   ]
 }

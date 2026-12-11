@@ -1,0 +1,98 @@
+@[help.models_list]
+List the model configs or generate a new one
+
+@[help.models_generate]
+Model configs live in user/models/ (yours, win) and system/models/ (shipped).
+
+  ai models list                       what's available
+  ai models generate NAME --type gguf  write a starting config to user/models/
+  ai -md agents/lite -m "hi"           use one for a run
+
+On the JARVIS server running on this machine (ai server / ai service):
+  ai models status                     what it has loaded and what it is doing
+  ai models load agents/lite           load a config now (swaps out the loaded one)
+  ai models unload                     free the GPU/RAM
+
+@[help.models_list_desc]
+List the available model configs
+
+@[help.models_generate_desc]
+Write a new model config to user/models/
+
+@[label.generate_config_name]
+File name (.json optional)
+
+@[label.generate_config_type]
+Provider type
+
+@[label.generate_config_force]
+Replace the config if it already exists
+
+@[help.models_status_desc]
+Show what the local JARVIS server has loaded
+
+@[help.models_load_desc]
+Load a model config on the local JARVIS server
+
+@[label.load_model_desc]
+Model config (as in 'ai models list')
+
+@[label.load_force_desc]
+Cancel what the loaded model is doing (a chat or an agent run) and swap now
+
+@[label.load_no_wait_desc]
+Give up if the loaded model is in use (default: wait until it is free)
+
+@[help.models_unload_desc]
+Unload the model from the local JARVIS server
+
+@[help.server_option_desc]
+Which server, when several are running (port or endpoint)
+
+@[error.config_unreadable]
+{RED}unreadable: {e}{RESET}
+
+@[warn.config_hidden]
+{DIM}(hidden by user/models){RESET}
+
+@[status.list_usage_prompt]
+Use one with: ai -md NAME ...   (default: MODEL_CONFIG_NAME in config.json)
+
+@[error.generate_missing_type]
+Generating a model config needs a type: ai models generate NAME --type TYPE
+
+@[error.config_exists]
+Model config already exists: {full_filepath} (use --force to replace it)
+
+@[status.config_saved]
+Configuration saved to: {full_filepath}
+
+@[error.config_generation_failed]
+Config generation failed: {e}
+
+@[status.jarvis_server_info]
+{CYAN}JARVIS server{RESET}  {endpoint}  {DIM}pid {control}{RESET}
+
+@[status.jarvis_relay]
+relay to  {health}
+
+@[status.can_load_configs]
+can load  {available} configs  {DIM}(ai models list){RESET}
+
+@[status.load_waiting_message]
+(waiting for the model in use to be free)
+
+@[status.loading_model_prompt]
+Loading {load_model} on {endpoint}{wait}...
+
+@[status.model_swapped_message]
+(was {previous})
+
+@[status.model_loaded_message]
+{GREEN}{result} is loaded{RESET}{swapped}.
+
+@[status.model_unloaded_message]
+{GREEN}Unloaded {result}{RESET} from {endpoint}.
+
+@[status.no_model_loaded_message]
+No model was loaded on {endpoint}.

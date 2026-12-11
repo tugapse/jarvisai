@@ -7,7 +7,7 @@
       "name": "SessionManager",
       "parent": "",
       "signature": "class SessionManager:",
-      "description": "Service that manages the creation of session-specific paths and timestamps. It is responsible for persisting session IDs across rapid sequential calls by checking the modification time of a tracking file.",
+      "description": "Service that manages the creation of session-specific paths and timestamps. It implements logic to persist session IDs across rapid sequential calls by checking for a 'warm' session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,13 +21,13 @@
       "name": "SessionManager.initialize_session_paths",
       "parent": "SessionManager",
       "signature": "def initialize_session_paths(config: ProgramConfig) -> Dict[str, str]:",
-      "description": "Generates and ensures the existence of session-specific directories and file paths. It first checks if a 'warm' session exists (modified within 5 minutes); if so, it reuses the ID. Otherwise, it generates a new timestamp, writes it to the persistence file, and constructs paths for chat history and thinking logs.",
+      "description": "Generates and ensures the existence of session-specific directories and file paths. It first attempts to resume the most recent session if its pointer file is less than 300 seconds old; otherwise, it generates a new timestamp and writes it to the session ID pointer file. It then constructs paths for chat history and thinking logs, and updates global error/log filenames.",
       "params": {
         "config": "The application configuration object containing settings."
       },
       "returns": "A dictionary containing the generated session paths and identifiers.",
       "raises": [],
-      "side_effects": "Reads and writes to 'last_session.id' file; creates directories for chat and thinking logs; updates global attributes on 'func'.",
+      "side_effects": "Reads and writes to the 'last_session.id' file in the logs directory; creates directories for chat and thinking logs; modifies global module-level variables (ACTIVE_ERROR_FILENAME, SESSION_ERROR_FILENAME, etc.).",
       "calls": [
         "DirectoryManager.get_system_logs_directory",
         "func.debug",
@@ -35,7 +35,9 @@
         "os.path.getmtime",
         "func.log",
         "func.write_to_file",
-        "func.ensure_directory_exists"
+        "func.ensure_directory_exists",
+        "os.path.join",
+        "os.makedirs"
       ],
       "docstring_drift": ""
     }

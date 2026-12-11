@@ -64,6 +64,12 @@ from ai.agents.chat_ui.header import Header, HeaderStatus
 from ai.agents.chat_ui.screen import KeepScreenOutput, alt_screen, capture_output, fullscreen_setting, is_interactive
 from ai.agents.chat_ui.transcript import Transcript, TranscriptControl
 from ai.chat.chat import PrefixCompleter
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"agents.chat_ui.app.{key}", **kwargs)
+
 
 MAX_ATTACHMENT_BYTES = 100_000
 PERMISSION_GRACE_SECONDS = 0.4  # answers typed this soon after the panel opens are ignored
@@ -460,7 +466,7 @@ class AgentChatApp:
     def _status_text(self):
         hint = self._hint if time.monotonic() < self._hint_until else ""
         if not hint and self.state.busy:
-            hint = "esc/ctrl+c interrupt · enter queues a message"
+            hint = _t("status.hint")
         model = getattr(self.orchestrator.llm_connector.llm, "model_name", "") or ""
         return ANSI(R.render_status_bar(str(model), self.session_id, self.pipeline.replace(".json", ""), self.state, hint))
 
@@ -493,19 +499,19 @@ class AgentChatApp:
     def submit(self, text: str) -> None:
         stripped = text.strip()
         if self._loading_model is not None:
-            self.flash(f"loading {self._loading_model}, wait a moment…")
+            self.flash(_t("status.loading_model", _loading_model=self._loading_model))
             return
         if self._compacting:
-            self.flash("consolidating memory, wait a moment…")
+            self.flash(_t("status.consolidating_memory"))
             return
         if stripped.startswith("/"):
             name, _, arg = stripped.partition(" ")
             cmd = self.commands.get(name)
             if cmd is None:
-                self.write(f"{R.RED}Unknown command {name}. Try /help.{R.RESET}")
+                self.write(_t("error.unknown_command", RED=R.RED, name=name, RESET=R.RESET))
                 return
             if self.state.busy and not cmd.allowed_while_busy:
-                self.flash(f"{name} is unavailable while the agent is working (esc to interrupt)")
+                self.flash(_t("warn.agent_busy", name=name))
                 return
             self.write(R.render_user_message(stripped))
             cmd.handler(self, arg)
@@ -525,13 +531,13 @@ class AgentChatApp:
                 self._waiting_message = text
             else:
                 self.state.queued.append(text)
-            self.flash("waiting for the interrupted request to stop…", seconds=60)
+            self.flash(_t("status.waiting_for_interruption"), seconds=60)
             return
         origin = "cli"
         if text in self._web_messages:
             self._web_messages.remove(text)
             origin = "web"
-            self.write(f"{R.GREY}  ↳ from the web UI{R.RESET}")
+            self.write(_t("status.from_web_ui", GREY=R.GREY, RESET=R.RESET))
         self.write(R.render_user_message(text))
         self._mirror({"type": "user", "text": text, "data": {"origin": origin}})
         prompt = expand_mentions(text)
@@ -549,7 +555,7 @@ class AgentChatApp:
             result = self.orchestrator.run_loop(prompt, self.session_id)
         except Exception as e:
             if turn_id == self._active_turn:
-                self.write(f"{R.RED}✗ Orchestrator error: {e}{R.RESET}")
+                self.write(_t("error.orchestrator_error", RED=R.RED, e=e, RESET=R.RESET))
             func.debug(traceback.format_exc())
         finally:
             if self.loop is not None:
@@ -703,7 +709,7 @@ class AgentChatApp:
         self.link = link
         if self.session_id != info["session_id"]:  # switched while connecting
             link.update(session_id=self.session_id)
-        self.write(f"{R.GREY}  shared with the web UI at {link.endpoint} (agent mode){R.RESET}")
+        self.write(_t("status.shared_with_web_ui", GREY=R.GREY, endpoint=link.endpoint, RESET=R.RESET))
 
     def _on_remote_command(self, command: Dict[str, Any]) -> None:
         """A command from the web (link thread): run it on the UI loop."""
@@ -733,7 +739,7 @@ class AgentChatApp:
             return
         if self._loading_model is not None or self._compacting:
             why = f"loading {self._loading_model}" if self._loading_model else "consolidating memory"
-            self._mirror({"type": "error", "agent": None, "text": f"The terminal is {why}; send it again in a moment.",
+            self._mirror({"type": "error", "agent": None, "text": _t("status.terminal_busy_message", why=why),
                           "data": {}})
             self._mirror({"type": "done", "reason": "rejected"})
             return
@@ -757,10 +763,10 @@ class AgentChatApp:
         if name.endswith(".json"):
             name = name[:-len(".json")]
         if not ModelOrchestrator.find_config_file(f"{name}.json"):
-            self.write(f"{R.RED}No model config '{name}'. See: ai models list{R.RESET}")
+            self.write(_t("error.no_model_config", RED=R.RED, name=name, RESET=R.RESET))
             return
         self._loading_model = name
-        self.flash(f"loading {name}…", seconds=600)
+        self.flash(_t("status.loading_model_prompt", name=name), seconds=600)
         threading.Thread(target=self._load_model, args=(name,), daemon=True, name="model-switch").start()
 
     def _load_model(self, name: str) -> None:
@@ -790,12 +796,12 @@ class AgentChatApp:
             self._loading_model = None
             self.flash("", seconds=0)
             if error is not None:
-                self.write(f"{R.RED}Could not load {name}: {error}{R.RESET}")
+                self.write(_t("error.model_load_failed", RED=R.RED, name=name, error=error, RESET=R.RESET))
             else:
                 old_orchestrator, self.orchestrator = self.orchestrator, new_orchestrator
                 threading.Thread(target=old_orchestrator.close, daemon=True).start()
                 model = getattr(new_orchestrator.llm_connector.llm, "model_name", "") or name
-                self.write(f"{R.GREEN}Model: {name}{R.RESET} {R.GREY}({model}){R.RESET}")
+                self.write(_t("status.model_loaded", GREEN=R.GREEN, name=name, RESET=R.RESET, GREY=R.GREY, model=model))
             self.invalidate()
 
         if self.loop is not None:
@@ -811,7 +817,7 @@ class AgentChatApp:
         It makes LLM calls, so it runs in a thread; input is held until it finishes.
         """
         if self._detached is not None and self._detached.is_alive():
-            self.flash("waiting for the interrupted request to stop; try again in a moment")
+            self.flash(_t("status.waiting_for_compact"))
             return
         self._compacting = True
         self.flash("compacting context and memory…", seconds=600)
@@ -830,7 +836,7 @@ class AgentChatApp:
             self._compacting = False
             self.flash("", seconds=0)
             if error is not None:
-                self.write(f"{R.RED}Compact failed: {error}{R.RESET}")
+                self.write(_t("status.compact_failed", RED=R.RED, error=error, RESET=R.RESET))
             else:
                 self.state.context_pressure = None
                 self.write(self._compact_summary(report))
@@ -845,23 +851,21 @@ class AgentChatApp:
     @staticmethod
     def _compact_summary(report: Dict[str, Any]) -> str:
         if not report.get("session"):
-            context = f"{R.GREY}context: nothing saved in this session yet{R.RESET}"
+            context = _t("status.context_nothing_saved", GREY=R.GREY, RESET=R.RESET)
         elif report.get("summarized") or report.get("pruned"):
-            context = (f"{R.GREEN}context compacted:{R.RESET} {report['summarized']} tool result(s) summarized, "
-                       f"{report['pruned']} history entr{'y' if report['pruned'] == 1 else 'ies'} dropped")
+            context = (_t("status.context_compacted", GREEN=R.GREEN, RESET=R.RESET, report=report['summarized'], report1=report['pruned'], report2='y' if report['pruned'] == 1 else 'ies'))
         else:
-            context = f"{R.GREY}context: already lean{R.RESET}"
+            context = _t("status.context_already_lean", GREY=R.GREY, RESET=R.RESET)
         if not report.get("ltm"):
-            memory = f"{R.GREY}memory: long-term memory is disabled{R.RESET}"
+            memory = _t("status.memory_disabled", GREY=R.GREY, RESET=R.RESET)
         elif report.get("reflection_error"):
-            memory = f"{R.RED}memory: reflection failed: {report['reflection_error']}{R.RESET}"
+            memory = _t("status.memory_reflection_failed", RED=R.RED, report=report['reflection_error'], RESET=R.RESET)
         elif report.get("insights"):
-            memory = f"{R.GREEN}memory consolidated:{R.RESET} {report['insights']} insight(s) stored"
+            memory = _t("status.memory_consolidated", GREEN=R.GREEN, RESET=R.RESET, report=report['insights'])
         else:
-            memory = f"{R.GREY}memory: nothing to consolidate yet (needs at least 5 recent memories){R.RESET}"
+            memory = _t("status.memory_needs_consolidation", GREY=R.GREY, RESET=R.RESET)
         if report.get("consolidated"):
-            memory += (f"\n{R.GREEN}memory cleaned up:{R.RESET} {report['consolidated']} group(s) of similar memories "
-                       f"merged, {report.get('superseded', 0)} out of date")
+            memory += (("\n" + _t("status.memory_cleaned_up", GREEN=R.GREEN, RESET=R.RESET, report=report['consolidated'], report1=report.get('superseded', 0))))
         return f"{context}\n{memory}"
 
     def show_history(self, limit: int = 8) -> bool:
@@ -899,20 +903,20 @@ class AgentChatApp:
         with patch_stdout(raw=True):
             self.write(self.banner())
             if self.full_access:
-                self.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+                self.write(_t("status.full_access_warning", RED=R.RED, RESET=R.RESET))
             self.show_history()
             if initial_message:
                 self.loop.call_soon(self.submit, initial_message)
             await self.app.run_async()
         await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
-        print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
+        print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     async def _run_fullscreen(self, initial_message: Optional[str]) -> None:
         """Runs on the alternate screen; afterwards the terminal is as it was, plus a short recap."""
         with alt_screen(self.screen_stream), \
                 capture_output(self._captured_line, native_stderr=self.capture_native_stderr):
             if self.full_access:
-                self.write(f"{R.RED}  full access: tools run without asking for permission{R.RESET}")
+                self.write(_t("status.full_access_warning", RED=R.RED, RESET=R.RESET))
             self.show_history()
             if initial_message:
                 self.loop.call_soon(self.submit, initial_message)
@@ -920,7 +924,7 @@ class AgentChatApp:
         if self.io.last_answer:
             print(R.render_message(self.io.last_answer))
         await asyncio.get_running_loop().run_in_executor(None, self.orchestrator.close)
-        print(f"{R.GREY}Session {self.session_id} saved. Resume with: ai agent --session-id {self.session_id}{R.RESET}")
+        print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     def run(self, initial_message: Optional[str] = None) -> None:
         try:

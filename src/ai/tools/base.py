@@ -148,16 +148,39 @@ def sanitize_output_path(full_path: str) -> str:
         str: The path represented in the @ROOT format, or "EXTERNAL_PATH" if outside the project.
     """
     try:
-        full_path = os.path.abspath(full_path)
-        root = get_project_root()
-        if full_path.startswith(root):
-            relative = os.path.relpath(full_path, root)
-            return (
-                "@ROOT" if relative == "." else f"@ROOT/{relative.replace(os.sep, '/')}"
-            )
-        return "EXTERNAL_PATH"
-    except:
+        relative = project_relative(full_path)
+        if relative is None:
+            return "EXTERNAL_PATH"
+        return "@ROOT" if relative == "." else f"@ROOT/{relative}"
+    except Exception:
         return "@ROOT/unknown"
+
+
+def project_relative(path: str, root: Optional[str] = None) -> Optional[str]:
+    """
+    ``path`` relative to the project root, with '/' ('.' for the root itself), or None when it is
+    outside. Tools work under the root's real path (resolve_path), so the root counts as given and
+    as its real path: a link, or a Windows short name like FABIOA~1. Whole folder names are
+    compared (/ws2 is not inside /ws), without case on Windows.
+    """
+    path = os.path.normpath(os.path.abspath(path))
+    given = os.path.normpath(os.path.abspath(root or get_project_root()))
+    relative = _relative_inside(path, given)
+    if relative is None:
+        real = os.path.realpath(given)
+        if real != given:
+            relative = _relative_inside(path, real)
+    return relative
+
+
+def _relative_inside(path: str, folder: str) -> Optional[str]:
+    """``path`` relative to ``folder`` with '/' ('.' for the folder), or None outside it (both normalized)."""
+    if os.path.normcase(path) == os.path.normcase(folder):
+        return "."
+    prefix = folder.rstrip(os.sep) + os.sep  # 'C:\\' and '/' already end with one
+    if os.path.normcase(path).startswith(os.path.normcase(prefix)):
+        return path[len(prefix):].replace(os.sep, "/")
+    return None
 
 def ensure_list(input_val: Any) -> List[str]:
     """

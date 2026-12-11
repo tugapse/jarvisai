@@ -1,33 +1,54 @@
-## 1. Overview & Purpose
-| Component | Source File |
-| :--- | :--- |
-| ModelOrchestrator | [ai/services/model_orchestrator.py](/ai/services/model_orchestrator.py) |
+# ModelOrchestrator (`src/ai/services/model_orchestrator.py`)
 
-This component is responsible for managing the entire lifecycle of language models within the application. Its primary responsibility is to locate, load, configure, and maintain the state of the active LLM instance, abstracting away the complexities of model discovery and initialization. It ensures that when a new model is requested, the previously active model is gracefully shut down before the replacement is loaded.
+This file manages the lifecycle, configuration loading, and instantiation of language models, acting as the central point for selecting and activating an LLM instance.
 
-The `ModelOrchestrator` acts as a central service layer within the application architecture. It coordinates interactions between configuration management ([ai/config.md]), file system navigation ([ai/services/directory_manager.md]), and the core model loading mechanism ([ai/services/engine_manager.md]). It integrates specialized components like the GPU advisor ([ai/services/gpu_advisor.md]) to handle memory constraints during loading.
+## Look here to
+- How to find the correct model configuration file path, prioritizing user over system settings?
+- What is the flow for loading a model when GPU memory is insufficient (`GpuMemoryError`)?
+- How to force a model to load via a remote JARVIS server instead of locally?
+- How to ensure the currently active model is properly shut down before loading a new one?
+- Where can I find all available model configuration keys and their corresponding file paths?
 
-## 2. Public API & Interfaces
-| Entity | Type | Description |
-| :--- | :--- | :--- |
-| `ModelOrchestrator.config_folders()` | Static Method | Returns a list of directories containing model configuration files, ordered by priority (user models first). |
-| `ModelOrchestrator.find_config_file()` | Static Method | Searches for and returns the absolute path of a specific model configuration file based on a provided name. |
-| `ModelOrchestrator.list_config_files()` | Static Method | Scans all configured model directories and returns a dictionary mapping configuration keys to their absolute file paths. |
-| `ModelOrchestrator.load()` | Method | Loads a specified language model instance, handling configuration resolution, shutdown of previous models, and error fallback mechanisms. |
-| `ModelOrchestrator._load_via_server()` | Static Method | Attempts to route model loading through a running local JARVIS server instance. |
-| `ModelOrchestrator._init_model_params()` | Method | Updates the internal `model_params` dictionary based on the options available in the currently loaded LLM. |
-| `ModelOrchestrator.get_params()` | Method | Retrieves the current set of configuration parameters associated with the active model. |
-| `ModelOrchestrator.get_chat_name()` | Method | Retrieves the designated name used to identify the context of the currently active model. |
+## Not here
+- The specific implementation details of loading a model instance: handled by [ai/services/engine_manager.py](/ai/services/engine_manager.md).
+- The definition of model parameters: defined in [ai/core/llms/base_llm.py](/ai/core/llms/base_llm.md).
+- The logic for GPU memory management: handled by [ai/services/gpu_advisor.py](/ai/services/gpu_advisor.md).
+- The structure of available tools: managed by [ai/tools/tool_registry.py](/ai/tools/tool_registry.md).
 
-## 3. Implementation Details & Side Effects
-- **Core Logic:** The `load` method first attempts to resolve the configuration file path using `find_config_file`. If configuration data is not provided, it loads it via `EngineManager.load_config`. It then checks if the requested model differs from the active one, initiating a shutdown if necessary. Loading proceeds either directly via `EngineManager.load_model_instance` or through a server route via `_load_via_server`. Critical memory errors trigger a fallback mechanism involving `GpuAdvisor` to attempt partial loading or resolution.
-- **Side Effects:** Interacts with the filesystem (reading config files via `os.path` and `os.walk`), potentially interacts with external services (via `LocalServerFinder` in `_load_via_server`), and manages the state of the active LLM instance, which implies resource allocation (GPU/CPU memory).
-- **Error Handling:** Catches `GpuMemoryError` to initiate fallback logic using `GpuAdvisor`. It also catches general exceptions during loading, logging them via `ai.functions.error` and exiting the process if `raise_errors` is False.
+## How it works
+### Loading a model via configuration file
+1. Check if `model_config_data` is provided; if so, use its `model_name` to set `model_config_name`.
+2. If `model_config_data` is missing, attempt to find the config file using `find_config_file` or fall back to a system directory path.
+3. Load configuration data using `EngineManager.load_config` or handle exceptions (exiting if `raise_errors` is False).
+4. If `model_config_name` differs from `self.active_model_name`, call `self.llm.request_shutdown()` if an LLM is active.
+5. If `use_server` is True, call `_load_via_server` to route to a remote server; if successful, set `self.llm` and return.
+6. Otherwise, attempt to load the model using `EngineManager.load_model_instance`.
+7. If `GpuMemoryError` occurs, check `gpu_fallback`: if True, use `GpuAdvisor.load_partial`; otherwise, if `raise_errors` is True, raise; otherwise, use `GpuAdvisor.resolve` and exit if no alternative is found.
+8. If any other exception occurs, set `self.llm` to None and exit if `raise_errors` is False.
+9. Upon successful loading, call `_init_model_params` and return the `BaseModel` instance.
 
-## 4. Dependencies & Configuration
-**Environment & Configuration:**
-- No environment variables or external configurations required.
+### Loading a model via remote server
+1. If `use_server` is True, attempt to find a route using `LocalServerFinder().route`.
+2. If a route is found, configure the client using `client_config`.
+3. Load the model instance using `EngineManager.load_model_instance` with the server configuration.
+4. If any exception occurs during server interaction, log a warning and return None (forcing a local load attempt later).
 
-**Module Dependencies:**
-- **Standard/External:** `os`, `sys`, `typing`
-- **Internal:** [ai/functions.md] (as `func`), [ai/services/directory_manager.md] (as `DirectoryManager`), [ai/services/engine_manager.md] (as `EngineManager`), [ai/core/llms/load_errors.md] (as `GpuMemoryError`), [ai/core/llms/base_llm.md] (as `ModelParams`, `BaseModel`), [ai/config.md] (as `ProgramConfig`, `ProgramSetting`), [ai/tools/tool_registry.md] (as `ToolRegistry`), [ai/services/gpu_advisor.md] (as `GpuAdvisor`), [ai/services/local_server.md] (as `LocalServerFinder`, `client_config`)
+## Changing it
+### Changing configuration search priority
+1. Modify `ModelOrchestrator.config_folders()` to change the order of directories returned by `DirectoryManager`.
+2. Update the logic in `find_config_file` if the path validation rules need adjustment.
+
+### Implementing GPU memory fallback logic
+1. Modify the `except GpuMemoryError` block in `load`.
+2. Adjust the conditions under which `GpuAdvisor` is instantiated or which method (`load_partial` vs `resolve`) is called based on `raise_errors` and `gpu_fallback`.
+3. Ensure the `GpuAdvisor` initialization correctly receives the necessary context from `model_config_data`.
+
+## Contracts & pitfalls
+- `find_config_file` strictly rejects absolute paths or paths containing ".." to prevent directory traversal attacks.
+- User model configurations take precedence over system model configurations when keys conflict (due to `list_config_files` iteration order).
+- If `raise_errors` is False during a critical load failure, the system calls `sys.exit(1)` instead of propagating the exception.
+- The `_init_model_params` method relies on `self.llm` having an `options` attribute that conforms to `ModelParams`.
+- The `list_config_files` output key format must match what `find_config_file` expects (path relative to the models folder, using `/` as separator).
+
+## Configuration
+No configuration.

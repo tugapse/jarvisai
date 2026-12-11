@@ -1,0 +1,2 @@
+@[error.openai_package_missing]
+Instale o requisito: pip install openai

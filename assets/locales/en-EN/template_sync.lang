@@ -1,0 +1,8 @@
+@[error.update_failed]
+Could not update {dst}: {e}
+
+@[error.manifest_write_failed]
+Could not write {manifest_path}: {e}
+
+@[warn.user_edited_files_backed_up]
+Updated {backed_up} file(s) you had edited in {dst_root}: {backed_up1}. Old copies are in {backup_root}. Put your changes in user/ instead (it's looked up first).

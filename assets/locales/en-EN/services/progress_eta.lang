@@ -1,0 +1,8 @@
+@[status.waited]
+(+{time} waiting)
+
+@[status.elapsed]
+elapsed {time}
+
+@[status.left]
+~{time} left

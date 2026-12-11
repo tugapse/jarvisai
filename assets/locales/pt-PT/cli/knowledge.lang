@@ -1,0 +1,153 @@
+@[help.knowledge_description]
+Conhecimento do projeto: um ficheiro JSON e um documento Markdown por ficheiro de origem,
+gerado pelo modelo e carregado automaticamente quando os agentes trabalham nesta pasta.
+
+  ai knowledge build               esta pasta: src/ (ou .), apenas ficheiros novos/alterados
+  ai knowledge build src --ext py,ts --mode all
+  ai knowledge build --mode diff:master
+  ai knowledge build --export      também copia para o projeto: .agents/knowledge (mantido para construções posteriores)
+  ai knowledge build --export kb   ... ou para ./kb;  --no-export para de copiar
+  ai knowledge list                conhecimento desta pasta: definições, cobertura, fontes
+  ai knowledge list all            todos os projetos com conhecimento, uma linha cada
+  ai knowledge forget ID           para de carregar uma fonte
+  ai knowledge sync server-x:9999  trocar o conhecimento desta pasta com outro servidor JARVIS
+  ai knowledge sync server-x --pull --dry-run    apenas traz para cá; mostra o que mudaria
+
+  ai knowledge query               conversar com o agente de conhecimento: conhecimento e memória de todos os seus projetos
+  ai knowledge query "como os agentes guardam sessões?"   uma pergunta, depois sai
+
+@[help.build_description]
+Gerar documentos e conhecimento de componentes com o modelo
+
+@[help.build_load_model_here]
+Carregar o modelo aqui mesmo que um servidor JARVIS nesta máquina possa executá-lo
+
+@[help.build_files]
+Apenas estes ficheiros, separados por vírgula
+
+@[help.build_max_files]
+Parar após N ficheiros
+
+@[help.build_force_regenerate]
+Regerar ficheiros que estão atualizados
+
+@[help.build_no_confirmation]
+Não perguntar: construir sem confirmação (necessário sem terminal)
+
+@[help.build_no_export]
+Parar de copiar o conhecimento para o projeto
+
+@[help.list_folder_knowledge]
+Mostrar o conhecimento desta pasta, ou de todos os projetos com 'all'
+
+@[help.list_all_projects]
+Listar todos os projetos com conhecimento, uma linha cada
+
+@[help.forget_source_description]
+Parar de carregar uma fonte de conhecimento registada para esta pasta
+
+@[help.sync_server_description]
+Trocar o conhecimento desta pasta com outro servidor JARVIS
+
+@[help.sync_operation_description]
+Copia os documentos, conhecimento e símbolos gerados em ambas as direções, ficheiro por ficheiro:
+a versão feita a partir da origem atual vence, caso contrário a mais recente.
+Nada é apagado. Na primeira vez, emparelha com o código que o servidor imprime.
+
+@[help.sync_pull_only]
+Apenas trazer conhecimento para cá
+
+@[help.sync_push_only]
+Apenas enviar conhecimento para lá
+
+@[help.sync_dry_run_only]
+Apenas mostrar o que seria copiado
+
+@[help.query_agent_description]
+Perguntar ao agente de conhecimento sobre todos os seus projetos (conhecimento + memória de longo prazo)
+
+@[help.query_chat_description]
+Abre o chat do agente com um agente que só tem as ferramentas de conhecimento e memória,
+sobre todos os projetos para os quais construiu conhecimento, de qualquer pasta.
+Com uma pergunta responde uma vez e sai.
+
+@[error.knowledge_source_forgotten]
+Fonte de conhecimento '{knowledge_forget}' esquecida para {project}.
+
+@[error.knowledge_source_not_registered]
+Nenhuma fonte de conhecimento '{knowledge_forget}' registada para {project}.
+
+@[error.unknown_list_scope]
+Âmbito de lista desconhecido '{scope}'. Usar: ai knowledge list, ou ai knowledge list all.
+
+@[error.knowledge_module_disabled]
+O módulo de conhecimento está desativado (KNOWLEDGE_ENABLED).
+
+@[status.looking_for_files]
+À procura de ficheiros para construir
+
+@[status.looking_for_files_lower]
+à procura de ficheiros para construir
+
+@[error.knowledge_build_failed]
+A construção do conhecimento falhou: {e}
+
+@[status.waiting_for_confirmation]
+à espera de confirmação (s/n)
+
+@[error.knowledge_cleanup_failed]
+A limpeza do conhecimento falhou: {e}
+
+@[error.knowledge_export_failed]
+A exportação do conhecimento falhou: {e}
+
+@[error.no_model_loaded]
+Nenhum modelo carregado. Não é possível construir conhecimento.
+
+@[warn.no_terminal_to_ask]
+{RED}cancelado: sem terminal para perguntar. Execute com --yes para construir sem perguntar.{RESET}
+
+@[warn.cancelled_action]
+{GREY}Cancelado.{RESET}
+
+@[status.sync_verb]
+seria
+
+@[status.sync_pull_copied]
+De {url}: {report} {verb} copiado aqui.
+
+@[status.sync_push_copied]
+Para {url}: {report} {verb} copiado lá.
+
+@[status.source_removed_here]
+Aqui: {report} de fontes apagadas ou movidas {verb} removido.
+
+@[status.source_removed_there]
+Em {url}: {report} de fontes apagadas ou movidas {verb} removido.
+
+@[help.build_model_config]
+Configuração do modelo para gerar (predefinição: MODEL_CONFIG_NAME)
+
+@[help.build_source_root]
+Raiz da fonte (predefinição: src/ se existir, senão .)
+
+@[help.build_mode]
+faltante | alterado (predefinição) | todos | diff[:branch]
+
+@[help.build_kinds]
+Gerar apenas estes tipos, separados por vírgula: docs, knowledge, symbols (predefinição: todos)
+
+@[help.build_extensions]
+Extensões da fonte, separadas por vírgula, ou 'all' para todos os ficheiros de texto (predefinição: do último build, depois KNOWLEDGE_EXTENSIONS, depois todos)
+
+@[help.build_export_info]
+Após o build, copiar os docs, knowledge e symbols para DIR no projeto (predefinição: {DEFAULT_EXPORT}). Lembre-se: builds posteriores também copiam
+
+@[help.sync_server_address]
+O outro servidor, ex: server-x:9999 (porta 9999 por predefinição)
+
+@[help.sync_remote_project_folder]
+A pasta do projeto no servidor (predefinição: correspondido pelo git remote, depois nome da pasta)
+
+@[help.query_question_prompt]
+Pergunta a responder uma vez (predefinição: abrir o chat)

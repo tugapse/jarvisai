@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/ai/tools/web/__init__.py",
+    "doc_path": "/ai/tools/web/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the registration point for web-related tools, defining the category, description, and execution order for web search and web reading functionalities. It aggregates specific tool implementations imported from `ai.tools.web.tools`. The tools are enabled by default, subject to configuration via `TOOLS_WEB_ENABLED` in `config.json`. It dictates the precedence of these tools within the larger system architecture."
+  },
+  "graph_edges": [
+    {
+      "source": "/ai/tools/web/__init__.py",
+      "target": "/ai/tools/web/tools.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "TOOLS_WEB_ENABLED"
+    ],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

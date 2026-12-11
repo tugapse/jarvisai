@@ -1,0 +1,266 @@
+{
+  "source_path": "/ai/modules/server/services/model_configs.py",
+  "symbols": [
+    {
+      "id": "ai/modules/server/services/model_configs.py#SEGMENT_RE",
+      "label": "Constant",
+      "name": "SEGMENT_RE",
+      "parent": "",
+      "signature": "SEGMENT_RE = re.compile(r\"[a-z0-9][a-z0-9_.-]*\")",
+      "description": "A compiled regular expression used to validate individual segments of a model configuration key. It ensures segments start with an alphanumeric character and contain only lowercase letters, digits, underscores, dots, or hyphens.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#ModelConfigError",
+      "label": "Class",
+      "name": "ModelConfigError",
+      "parent": "",
+      "signature": "class ModelConfigError(Exception):",
+      "description": "Exception class used to signal errors during model configuration operations. It encapsulates an HTTP status code and a detailed message or list of validation messages.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#_folders",
+      "label": "Function",
+      "name": "_folders",
+      "parent": "",
+      "signature": "def _folders() -> List[Tuple[str, str]]:",
+      "description": "Returns a list of tuples defining the search order for model configurations. It retrieves the user and system folder paths from ModelOrchestrator and returns them in the order: user folder first, then system folder.",
+      "params": {},
+      "returns": "A list of tuples, where each tuple contains the source ('user' or 'system') and the corresponding folder path.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ModelOrchestrator.config_folders"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#check_key",
+      "label": "Function",
+      "name": "check_key",
+      "parent": "",
+      "signature": "def check_key(key: str) -> str:",
+      "description": "Sanitizes and validates a model configuration key string. It strips whitespace, replaces backslashes with forward slashes, and removes a trailing '.json' if present. It ensures the key consists only of valid, lowercase path segments, raising an error if path traversal or invalid characters are detected.",
+      "params": {
+        "key": "The raw configuration key string to be validated and sanitized."
+      },
+      "returns": "The sanitized and validated configuration key string.",
+      "raises": [
+        "ModelConfigError: 400 if the key is empty or contains invalid characters/path traversal sequences."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#_path",
+      "label": "Function",
+      "name": "_path",
+      "parent": "",
+      "signature": "def _path(folder: str, key: str) -> str:",
+      "description": "Constructs the full file path for a given model configuration key within a specified folder. It joins the folder path with the key segments and appends the '.json' extension.",
+      "params": {
+        "folder": "The base directory ('user' or 'system') where the configuration resides.",
+        "key": "The sanitized model configuration key."
+      },
+      "returns": "The absolute path to the configuration file.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#locate",
+      "label": "Function",
+      "name": "locate",
+      "parent": "",
+      "signature": "def locate(key: str) -> Optional[Tuple[str, str]]:",
+      "description": "Searches for an existing model configuration file by iterating through the defined folder search order (user then system). It returns a tuple containing the source ('user' or 'system') and the full path if found, otherwise returns None.",
+      "params": {
+        "key": "The model configuration key to locate."
+      },
+      "returns": "A tuple (source, path) if the file exists, or None.",
+      "raises": [],
+      "side_effects": "Reads the file system to check for file existence in both user and system directories.",
+      "calls": [
+        "_folders",
+        "_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#has_default",
+      "label": "Function",
+      "name": "has_default",
+      "parent": "",
+      "signature": "def has_default(key: str) -> bool:",
+      "description": "Checks if a system default configuration file exists for a given key. It constructs the path using the system folder and checks for file existence.",
+      "params": {
+        "key": "The model configuration key."
+      },
+      "returns": "True if the system default file exists, False otherwise.",
+      "raises": [],
+      "side_effects": "Reads the file system to check for the existence of the system default file.",
+      "calls": [
+        "_path",
+        "dict(_folders())"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#source_of",
+      "label": "Function",
+      "name": "source_of",
+      "parent": "",
+      "signature": "def source_of(path: str) -> str:",
+      "description": "Determines whether a given file path belongs to the 'user' or 'system' configuration folder. It compares the real path of the input path against the real path of the user configuration directory.",
+      "params": {
+        "path": "The absolute path of the configuration file."
+      },
+      "returns": "The source string, either 'user' or 'system'.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "dict(_folders())"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#read",
+      "label": "Function",
+      "name": "read",
+      "parent": "",
+      "signature": "def read(key: str) -> dict:",
+      "description": "Reads a model configuration by first locating it. If found, it loads the JSON content from the file. It returns a dictionary containing the key, its source ('user' or 'system'), whether it has a system default, and the loaded content. It raises ModelConfigError if the key is not found (404) or if file reading/JSON parsing fails (500).",
+      "params": {
+        "key": "The model configuration key to read."
+      },
+      "returns": "A dictionary containing the configuration metadata and content.",
+      "raises": [
+        "ModelConfigError: 404 if the key is not found.",
+        "ModelConfigError: 500 if an OSError or ValueError occurs during file reading or JSON loading."
+      ],
+      "side_effects": "Reads the configuration file from disk.",
+      "calls": [
+        "locate",
+        "has_default"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#validate",
+      "label": "Function",
+      "name": "validate",
+      "parent": "",
+      "signature": "def validate(content: Any) -> List[str]:",
+      "description": "Validates the structure and content of a model configuration dictionary. It checks for the presence and correct type of 'model_type', 'model_name', and 'model_properties'. It specifically checks numeric properties like 'n_ctx' and 'temperature' and issues a warning if the model type is 'jarvis' but 'base_url' is missing.",
+      "params": {
+        "content": "The configuration content (expected to be a dictionary)."
+      },
+      "returns": "A list of strings containing non-critical warnings about the configuration.",
+      "raises": [
+        "ModelConfigError: 400 if structural errors are found (e.g., content is not a dict, required fields are missing or have wrong types)."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#_write",
+      "label": "Function",
+      "name": "_write",
+      "parent": "",
+      "signature": "def _write(path: str, content: dict) -> None:",
+      "description": "Atomically writes content to a specified file path. It first creates the necessary directory structure if it doesn't exist. It writes the content to a temporary file and then replaces the target file with the temporary file, ensuring the write operation is atomic.",
+      "params": {
+        "path": "The full path where the configuration should be saved.",
+        "content": "The dictionary content to be written to the file."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Writes to the file system, creating directories if necessary.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#save",
+      "label": "Function",
+      "name": "save",
+      "parent": "",
+      "signature": "def save(key: str, content: Any) -> dict:",
+      "description": "Saves a configuration to the user folder, creating a user override copy of an existing configuration. It first verifies the key exists, validates the provided content, and then writes the content to the user path. It returns metadata including warnings.",
+      "params": {
+        "key": "The model configuration key to save.",
+        "content": "The new content dictionary for the configuration."
+      },
+      "returns": "A dictionary containing the key, source ('user'), whether it has a system default, and any validation warnings.",
+      "raises": [
+        "ModelConfigError: 404 if the model key does not exist."
+      ],
+      "side_effects": "Writes to the file system in the user configuration directory.",
+      "calls": [
+        "locate",
+        "validate",
+        "_write",
+        "has_default"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#create",
+      "label": "Function",
+      "name": "create",
+      "parent": "",
+      "signature": "def create(key: str, content: Any) -> dict:",
+      "description": "Creates a new model configuration file in the user folder. It first checks if a configuration with the same key already exists in either the user or system folder. If it does not exist, it validates the content and writes it to the user path, returning metadata indicating no system default applies.",
+      "params": {
+        "key": "The model configuration key to create.",
+        "content": "The content dictionary for the new configuration."
+      },
+      "returns": "A dictionary containing the key, source ('user'), whether it has a default (False), and any validation warnings.",
+      "raises": [
+        "ModelConfigError: 409 if a configuration with the given key already exists."
+      ],
+      "side_effects": "Writes to the file system in the user configuration directory.",
+      "calls": [
+        "locate",
+        "validate",
+        "_write"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "ai/modules/server/services/model_configs.py#delete",
+      "label": "Function",
+      "name": "delete",
+      "parent": "",
+      "signature": "def delete(key: str) -> dict:",
+      "description": "Deletes the user-specific copy of a model configuration. It first locates the file and checks if it resides in the system folder; if so, it raises an error. If it is a user file, it removes it from the file system and returns metadata indicating if the deletion causes the system default to become active again.",
+      "params": {
+        "key": "The model configuration key to delete."
+      },
+      "returns": "A dictionary containing the key, source ('user'), and a boolean indicating if the system default is reverted.",
+      "raises": [
+        "ModelConfigError: 404 if the model key is not found.",
+        "ModelConfigError: 409 if the configuration exists only in the system folder."
+      ],
+      "side_effects": "Removes a file from the file system if the source is 'user'.",
+      "calls": [
+        "locate",
+        "has_default"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

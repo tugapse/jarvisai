@@ -1,0 +1,61 @@
+{
+ "file": "modules/localize/engine.py",
+ "namespace": "modules.localize.engine",
+ "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
+ "strings": [
+  {
+   "key": "error.no_model_available",
+   "text": "No model available.",
+   "source": "\"No model available.\""
+  },
+  {
+   "key": "error.model_call_failed",
+   "text": "model call failed: {e}",
+   "source": "f\"model call failed: {e}\"",
+   "placeholders": {
+    "e": "e"
+   }
+  },
+  {
+   "key": "status.changed_since_extract",
+   "text": "changed since extract (or never extracted): extract it again",
+   "source": "\"changed since extract (or never extracted): extract it again\""
+  },
+  {
+   "key": "warn.text_too_long",
+   "text": "more than {LONG_TEXT_LINES} lines",
+   "source": "f\"more than {LONG_TEXT_LINES} lines\"",
+   "placeholders": {
+    "LONG_TEXT_LINES": "LONG_TEXT_LINES"
+   }
+  },
+  {
+   "key": "error.extraction_not_found",
+   "text": "{rel} has no extraction",
+   "source": "f\"{rel} has no extraction\"",
+   "placeholders": {
+    "rel": "rel"
+   }
+  },
+  {
+   "key": "warn.looks_like_model_prompt",
+   "text": "looks like a model prompt",
+   "source": "\"looks like a model prompt\""
+  },
+  {
+   "key": "error.answer_not_in_lang_format",
+   "text": "the answer is not in the .lang format",
+   "source": "\"the answer is not in the .lang format\""
+  },
+  {
+   "key": "error.unknown_mode",
+   "text": "unknown mode '{mode}' (use {MODES})",
+   "source": "f\"unknown mode '{mode}' (use {', '.join(MODES)})\"",
+   "placeholders": {
+    "mode": "mode",
+    "MODES": "', '.join(MODES)"
+   }
+  }
+ ],
+ "injected": true
+}

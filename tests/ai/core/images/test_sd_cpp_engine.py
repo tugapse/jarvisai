@@ -3,6 +3,10 @@ SdCppImageEngine with the real worker process; only stable-diffusion-cpp-python 
 (fake_sd/stable_diffusion_cpp.py, put on the child's PYTHONPATH), so no model is loaded.
 """
 
+from optional_deps import require
+
+require("PIL")
+
 import base64
 import io
 import json

@@ -6,7 +6,7 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines custom exception classes specifically for handling errors encountered during the loading of local machine learning models. It provides structured error types, notably GpuMemoryError, which inherits from RuntimeError. These exceptions are designed to capture critical diagnostic information such as the model path, requested GPU layers, and relevant log tails upon failure. The component strictly focuses on error definition and does not contain any model loading logic or engine-specific implementation details."
+    "semantic_summary": "This module defines custom exception classes specifically for handling errors that occur during the loading process of local machine learning models. Its primary role is to encapsulate loading failures, such as GPU memory allocation issues, by providing structured error types. It ensures these error definitions are decoupled from the main engine's core imports for modularity and clean error handling. The primary defined error, GpuMemoryError, captures diagnostic context like model paths and log tails upon instantiation."
   },
   "graph_edges": [
     {

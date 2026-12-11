@@ -1,0 +1,5 @@
+@[error.knowledge_load_failed]
+Knowledge: could not load '{path}': {e}
+
+@[error.search_failed]
+search_knowledge failed: {e}

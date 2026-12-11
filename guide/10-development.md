@@ -115,7 +115,9 @@ task, images) and what it did with the answer (`-o`, `-q`, exit codes). Each run
 `AI_ASSISTANT_DIRECTORY` and free ports, so it never touches `~/Ai` or a running Brain Server.
 Categories: 1 informational flags and listings, 2 parameters sent to the model, 3 errors and exit
 codes, 4 server and relay, 5 agent mode (the stub answers with scripted agent turns from
-`STATE/replies/`, so a test drives tool call, tool result and final answer), 6 commands that write files
+`STATE/replies/`, so a test drives tool call, tool result and final answer; each test runs once per
+response format, with `AGENT_RESPONSE_FORMAT` set in the isolated home: `AGENT_FORMATS="plain xml"` by
+default, `AGENT_FORMATS=xml` for one), 6 commands that write files
 (`models generate`, `tools create`, `config reset`). Known bugs are `known_issue` tests: skipped until fixed
 (`STRICT_KNOWN_ISSUES=1` makes them fail).
 
@@ -139,6 +141,9 @@ There's no CI for tests yet; run them before a release.
 - **Branches**: git-flow. Work happens on `develop`; `master` holds releases.
 - **Docstrings** of `@tool` functions are read by the model: write them for it (see
   [Tools](04-tools.md#writing-your-own-tools)).
+- **User-facing strings** come from the catalogs through the module's `_t` helper. Write new ones
+  in English as literals and run `ai localize extract`, `inject` and `translate` (see
+  [Localization](12-localization.md)); text a model reads stays a plain English literal.
 - Prefer config over hard-coded values: new settings go in `ProgramSetting` (`config.py`) and in
   the settings reference in [Configuration](08-configuration.md#settings-reference).
 

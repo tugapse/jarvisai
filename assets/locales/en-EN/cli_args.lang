@@ -1,0 +1,65 @@
+@[error.relay_self_check]
+Relay URL {relay} is this server ({host}:{port}): it would send requests to itself. Point --relay at the Brain Server machine.
+
+@[status.relay_mode_active]
+{CYAN}[*] Relay mode: agents and tools run here, inference -> {relay}{RESET}
+
+@[warn.api_level_mismatch]
+Brain Server api_level {remote_level} differs from this one ({API_LEVEL}).
+
+@[status.brain_server_online]
+Brain Server online (model: {health}, available: {health1}).
+
+@[warn.server_unreachable]
+Brain Server at {relay} is not reachable yet ({e}); requests will retry it.
+
+@[error.neural_load_failed]
+Neural Load Failed: {e}. Starting in STANDBY.
+
+@[status.neural_hub_standby]
+{CYAN}[*] Neural Hub: Standby Mode. Awaiting Neural Link...{RESET}
+
+@[error.module_loading_failed]
+Server: loading modules failed, agent runs will lack their tools: {e}
+
+@[status.server_manual_override]
+{YELLOW}[ * ] Manual override engaged. Terminating JARVIS server.{RESET}
+
+@[error.task_template_not_found]
+Task template '{task}' not found in {user_tasks_dir}.
+
+@[error.agent_requires_prompt]
+Agent mode requires a prompt. Use --msg, --task, or pipe input.
+
+@[error.agent_run_aborted]
+{e} Aborting.
+
+@[error.orchestrator_error]
+Orchestrator Error: {e}
+
+@[error.session_not_found]
+No agent session matching '{query}' in {os}. Use 'ai sessions list' to see them.
+
+@[status.no_sessions_found]
+No agent sessions found for {os}.
+
+@[error.interactive_terminal_required]
+'ai agent --resume' without an id needs an interactive terminal. Use 'ai sessions list' and 'ai agent --resume <id>'.
+
+@[status.resume_cancelled]
+Resume cancelled.
+
+@[error.agent_chat_error]
+Agent chat error: {e}
+
+@[error.chat_file_not_found]
+Chat file not found: {print_chat}
+
+@[error.image_not_found]
+Error: Image not found > {path}
+
+@[status.session_id_ignored]
+{YELLOW}[ * ] --session-id only applies to 'ai agent'; ignored here.{RESET}
+
+@[error.vision_model_required]
+Model '{model_name}' cannot read images (-i needs a vision model).

@@ -7,7 +7,7 @@
       "name": "HandlerManager",
       "parent": "",
       "signature": "class HandlerManager:",
-      "description": "Manages the pipeline for processing tokens, focusing specifically on distinguishing between user-facing output and internal thinking states.",
+      "description": "Manages the pipeline for processing tokens, strictly focusing on distinguishing between actual user output and internal \"thinking\" states.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,16 +21,16 @@
       "name": "HandlerManager.__init__",
       "parent": "HandlerManager",
       "signature": "def __init__(self, log_manager: ThinkingLogManager, thinking_mode: str = \"progressbar\", enable_thinking_display: bool = True, show_thinking_animation: bool = False):",
-      "description": "Initializes the HandlerManager by setting up the necessary logging and display configurations. It instantiates the ThinkingAnimationHandler using the provided log manager and display settings.",
+      "description": "Initializes the HandlerManager by setting up the necessary logging and display configurations. It instantiates the ThinkingAnimationHandler using the provided configurations.",
       "params": {
         "log_manager": "The manager responsible for logging thinking states.",
-        "thinking_mode": "The mode to use for displaying thinking progress, defaulting to \"progressbar\".",
-        "enable_thinking_display": "A boolean indicating whether to enable the display of thinking states, defaulting to True.",
-        "show_thinking_animation": "A boolean indicating whether to show a visual animation during thinking, defaulting to False."
+        "thinking_mode": "The mode to use for displaying thinking progress (e.g., \"progressbar\").",
+        "enable_thinking_display": "Whether to enable the display of thinking states.",
+        "show_thinking_animation": "Whether to show a visual animation during thinking."
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Initializes an instance of ThinkingAnimationHandler, which relies on ThinkingLogManager.",
+      "side_effects": "Initializes the internal self.thinking_handler instance.",
       "calls": [
         "ThinkingAnimationHandler.__init__"
       ],
@@ -42,11 +42,11 @@
       "name": "HandlerManager.process_token_chain",
       "parent": "HandlerManager",
       "signature": "def process_token_chain(self, initial_token: str) -> Tuple[bool, str, Optional[str]]:",
-      "description": "Processes an initial token to determine if it represents actual user output or an internal thinking state. It delegates the check to the thinking handler; if thinking, it suppresses output by returning (False, \"\", None); otherwise, it returns the content for display.",
+      "description": "Processes an incoming token to determine if it represents actual user output or an internal thinking state. It delegates the core logic to the thinking handler and returns a tuple indicating the output status and content.",
       "params": {
         "initial_token": "The token string to be processed."
       },
-      "returns": "A tuple containing: a boolean indicating if it is real output (True for output, False for thought), the final content string, and None.",
+      "returns": "A tuple containing: a boolean indicating if the output is real (True) or a thought (False), the resulting content string, and None for file content saved.",
       "raises": [],
       "side_effects": "",
       "calls": [

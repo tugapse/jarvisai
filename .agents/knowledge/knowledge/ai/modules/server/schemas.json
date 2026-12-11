@@ -6,7 +6,8 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module defines Pydantic data structures for serializing and validating various components of the AI server, including chat messages, chat completion requests, and prompt management operations. It enforces strict validation rules, such as image size limits and data URL formats, for incoming requests. It serves as the primary contract layer for data exchange between the server API and the core AI logic."
+    "semantic_summary": "This module defines a comprehensive set of Pydantic data models for structuring API requests and responses related to AI chat interactions, model management, and prompt persistence. It enforces strict validation rules, such as image size and count limits for chat messages, and defines request payloads for initiating chat completions or loading new models. It serves as the primary contract layer for data exchange within the server API.",
+    "semantic_summary": "This module defines a comprehensive set of Pydantic data models for structuring API requests and responses related to AI chat interactions, model management, and prompt persistence. It enforces strict validation rules, such as image size and count limits for chat messages, and defines request payloads for initiating chat completions or loading new models. It serves as the primary contract layer for data exchange within the server API."
   },
   "graph_edges": [
     {

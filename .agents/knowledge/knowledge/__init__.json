@@ -6,9 +6,15 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the package initializer for the repository, defining the overall package structure and namespace. Its primary role is to expose core components from submodules, allowing external code to access them directly via the package name. It contains no specific implementation logic but rather defines the entry points and organization of the package contents."
+    "semantic_summary": "This module acts as the package initializer for the repository, defining the top-level namespace and structure of the 'src' package. Its primary role is to expose core components and entry points directly under the package name for easy access by consumers. It contains no implementation logic, focusing solely on defining the package's public interface."
   },
-  "graph_edges": [],
+  "graph_edges": [
+    {
+      "source": "/__init__.py",
+      "target": "/__init__.json",
+      "relation": "imports"
+    }
+  ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [],

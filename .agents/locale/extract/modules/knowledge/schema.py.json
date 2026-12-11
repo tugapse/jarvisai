@@ -1,0 +1,23 @@
+{
+ "file": "modules/knowledge/schema.py",
+ "namespace": "modules.knowledge.schema",
+ "sha": "ea4c5b52b90737fa065f1265b4500c227dad6fe2e3705de66d22e930ffcbff52",
+ "strings": [
+  {
+   "key": "error.component_source_path_required",
+   "text": "component.source_path is required",
+   "source": "\"component.source_path is required\""
+  },
+  {
+   "key": "error.symbol_name_required",
+   "text": "symbol name is required",
+   "source": "\"symbol name is required\""
+  },
+  {
+   "key": "error.source_path_required",
+   "text": "source_path is required",
+   "source": "\"source_path is required\""
+  }
+ ],
+ "injected": true
+}

@@ -31,6 +31,12 @@ Optional:
 import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Union
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"core.images.image_config.{key}", **kwargs)
+
 
 IMAGE_MODEL_TYPES = ("sd_cpp",)
 DEFAULT_IMAGE_MODEL = "images/z-image-turbo"
@@ -83,42 +89,41 @@ class ImageModelConfig:
     @classmethod
     def from_dict(cls, data: dict, key: str = "") -> "ImageModelConfig":
         if not is_image_config(data):
-            raise ImageConfigError(f"Model '{key or data.get('model_name')}' is not an image model "
-                                   f"(model_type must be one of: {', '.join(IMAGE_MODEL_TYPES)}).")
+            raise ImageConfigError(_t("error.model_not_image", key=key or data.get('model_name'), IMAGE_MODEL_TYPES=', '.join(IMAGE_MODEL_TYPES)))
         props = data.get("model_properties") or {}
         files = props.get("files") or {}
         if not isinstance(files, dict) or not files:
-            raise ImageConfigError(f"Image model '{key}' has no model_properties.files.")
+            raise ImageConfigError(_t("error.no_model_properties", key=key))
         unknown = [k for k in files if k not in FILE_KEYS]
         if unknown:
-            raise ImageConfigError(f"Image model '{key}': unknown file keys {unknown}; use {list(FILE_KEYS)}.")
+            raise ImageConfigError(_t("error.unknown_file_keys", key=key, unknown=unknown, FILE_KEYS=list(FILE_KEYS)))
         if "model_path" not in files and "diffusion_model_path" not in files:
-            raise ImageConfigError(f"Image model '{key}' needs model_path or diffusion_model_path.")
+            raise ImageConfigError(_t("error.missing_model_path", key=key))
         for name, spec in files.items():
             if isinstance(spec, dict):
                 if not spec.get("repo_id") or not spec.get("filename"):
-                    raise ImageConfigError(f"Image model '{key}': files.{name} needs repo_id and filename.")
+                    raise ImageConfigError(_t("error.missing_repo_or_filename", key=key, name=name))
             elif not isinstance(spec, str) or not spec.strip():
-                raise ImageConfigError(f"Image model '{key}': files.{name} must be a path or {{repo_id, filename}}.")
+                raise ImageConfigError(_t("error.invalid_file_spec", key=key, name=name))
         options = props.get("engine_options") or {}
         unknown = [k for k in options if k not in ENGINE_OPTION_KEYS]
         if unknown:
-            raise ImageConfigError(f"Image model '{key}': unknown engine_options {unknown}.")
+            raise ImageConfigError(_t("error.unknown_engine_options", key=key, unknown=unknown))
         loras = props.get("loras") or []
         if not isinstance(loras, list):
-            raise ImageConfigError(f"Image model '{key}': loras must be a list.")
+            raise ImageConfigError(_t("error.loras_not_list", key=key))
         for lora in loras:
             if not isinstance(lora, dict) or not (lora.get("path") or (lora.get("repo_id") and lora.get("filename"))):
-                raise ImageConfigError(f"Image model '{key}': each lora needs path, or repo_id and filename.")
+                raise ImageConfigError(_t("error.invalid_lora_spec", key=key))
             try:
                 float(lora.get("strength", 1.0))
             except (TypeError, ValueError):
-                raise ImageConfigError(f"Image model '{key}': lora strength must be a number.")
+                raise ImageConfigError(_t("error.lora_strength_not_number", key=key))
         template = str(props.get("prompt_template") or "")
         ref_template = str(props.get("ref_prompt_template") or "")
         for name, value in (("prompt_template", template), ("ref_prompt_template", ref_template)):
             if value and "{prompt}" not in value:
-                raise ImageConfigError(f"Image model '{key}': {name} needs a {{prompt}} placeholder.")
+                raise ImageConfigError(_t("error.template_missing_prompt", key=key, name=name))
         return cls(name=str(data.get("model_name") or key), files=dict(files),
                    engine_options=dict(options), defaults=dict(props.get("defaults") or {}),
                    loras=list(loras), prompt_template=template, ref_prompt_template=ref_template)
@@ -136,7 +141,7 @@ def parse_size(size: Optional[str]) -> Optional[tuple]:
     try:
         width, height = (int(v) for v in str(size).lower().split("x", 1))
     except ValueError:
-        raise ImageConfigError(f"Invalid size '{size}': use WIDTHxHEIGHT, e.g. 1024x1024.")
+        raise ImageConfigError(_t("error.invalid_size", size=size))
     return width, height
 
 
@@ -144,9 +149,9 @@ def _side(value: Any, name: str) -> int:
     try:
         side = int(value)
     except (TypeError, ValueError):
-        raise ImageConfigError(f"{name} must be a number.")
+        raise ImageConfigError(_t("error.side_not_number", name=name))
     if not MIN_SIDE <= side <= MAX_SIDE:
-        raise ImageConfigError(f"{name} must be between {MIN_SIDE} and {MAX_SIDE}.")
+        raise ImageConfigError(_t("error.side_out_of_range", name=name, MIN_SIDE=MIN_SIDE, MAX_SIDE=MAX_SIDE))
     return side - side % SIDE_STEP  # the models work in 16-pixel blocks
 
 
@@ -160,12 +165,12 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     """
     prompt = str(request.get("prompt") or "").strip()
     if not prompt:
-        raise ImageConfigError("The prompt is empty.")
+        raise ImageConfigError(_t("error.prompt_empty"))
     template = (config.ref_prompt_template if request.get("ref_images") else "") or config.prompt_template
     if template and not request.get("raw_prompt"):
         prompt = template.replace("{prompt}", prompt)
     if len(prompt) > MAX_PROMPT_CHARS:
-        raise ImageConfigError(f"The prompt is longer than {MAX_PROMPT_CHARS} characters.")
+        raise ImageConfigError(_t("error.prompt_too_long", MAX_PROMPT_CHARS=MAX_PROMPT_CHARS))
 
     def pick(name, fallback=None):
         value = request.get(name)
@@ -180,18 +185,18 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
         cfg_scale = float(pick("cfg_scale", 1.0))
         seed = int(request["seed"]) if request.get("seed") is not None else -1
     except (TypeError, ValueError) as e:
-        raise ImageConfigError(f"Invalid number in the request: {e}")
+        raise ImageConfigError(_t("error.invalid_request_number", e=e))
     if not 1 <= n <= MAX_IMAGES:
-        raise ImageConfigError(f"n must be between 1 and {MAX_IMAGES}.")
+        raise ImageConfigError(_t("error.n_out_of_range", MAX_IMAGES=MAX_IMAGES))
     if not 1 <= steps <= MAX_STEPS:
-        raise ImageConfigError(f"steps must be between 1 and {MAX_STEPS}.")
+        raise ImageConfigError(_t("error.steps_out_of_range", MAX_STEPS=MAX_STEPS))
     job = {"prompt": prompt, "negative_prompt": str(pick("negative_prompt", "") or ""),
            "n": n, "width": width, "height": height, "steps": steps, "cfg_scale": cfg_scale, "seed": seed}
     vae_tiling = pick("vae_tiling", "auto")
     if isinstance(vae_tiling, str):
         vae_tiling = {"true": True, "false": False}.get(vae_tiling.strip().lower(), vae_tiling.strip().lower())
     if vae_tiling not in VAE_TILING_VALUES:
-        raise ImageConfigError("vae_tiling must be true, false or \"auto\".")
+        raise ImageConfigError(_t("error.invalid_vae_tiling"))
     job["vae_tiling"] = vae_tiling
     job["vae_tiling_min_free_mb"] = int(config.defaults.get("vae_tiling_min_free_mb", VAE_TILING_MIN_FREE_MB))
     sample_method = pick("sample_method")
@@ -208,7 +213,7 @@ def check_ref_images(refs) -> list:
     import base64
     import binascii
     if not isinstance(refs, list) or len(refs) > MAX_REF_IMAGES:
-        raise ImageConfigError(f"ref_images must be a list of at most {MAX_REF_IMAGES} base64 images.")
+        raise ImageConfigError(_t("error.ref_images_list_too_long", MAX_REF_IMAGES=MAX_REF_IMAGES))
     checked = []
     for index, ref in enumerate(refs, 1):
         data = str(ref or "")
@@ -217,11 +222,11 @@ def check_ref_images(refs) -> list:
         try:
             raw = base64.b64decode(data, validate=True)
         except (binascii.Error, ValueError):
-            raise ImageConfigError(f"ref_images[{index}] is not valid base64.")
+            raise ImageConfigError(_t("error.invalid_base64", index=index))
         if len(raw) > MAX_REF_IMAGE_BYTES:
-            raise ImageConfigError(f"ref_images[{index}] is larger than {MAX_REF_IMAGE_BYTES // (1024 * 1024)} MB.")
+            raise ImageConfigError(_t("error.ref_image_too_large", index=index, MAX_REF_IMAGE_BYTES=MAX_REF_IMAGE_BYTES // (1024 * 1024)))
         if not (raw.startswith(b"\x89PNG") or raw.startswith(b"\xff\xd8") or raw[8:12] == b"WEBP"):
-            raise ImageConfigError(f"ref_images[{index}] must be a PNG, JPEG or WebP image.")
+            raise ImageConfigError(_t("error.invalid_image_format", index=index))
         checked.append(data)
     return checked
 
@@ -231,7 +236,7 @@ def resolve_file(spec: FileSpec, download=None) -> str:
     if isinstance(spec, str):
         path = os.path.expanduser(spec)
         if not os.path.isfile(path):
-            raise ImageConfigError(f"Model file not found: {path}")
+            raise ImageConfigError(_t("error.model_file_not_found", path=path))
         return path
     if download is None:
         from huggingface_hub import hf_hub_download as download
