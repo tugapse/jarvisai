@@ -193,6 +193,8 @@ HTML templates go through their own scanner. It offers:
   structural directives or class/style bindings.
 
 Lookups replace each text where the scanner found it, so nothing else in the template changes.
+A template that declares a variable with the accessor's name (`@for (t of tools; ...)`) is refused:
+rename the variable, extract and inject again.
 A text or attribute the model left out that reads exactly like one it picked gets the same key.
 A template has no helper of its own: injecting it adds the helper to its companion code file
 (`x.component.html` → `x.component.ts`) and `templates.member` to the component class, and the
@@ -215,6 +217,10 @@ In TypeScript, a lookup in a top-level constant (`const LABELS = ['Open', ...]`)
 the module is imported, before the texts are loaded: inject leaves such literals alone and says
 so, to be moved into a function by hand. `check` also lists TS lookups the code compares,
 searches with or uses as a storage key, a selector or a URL.
+
+After the first answer, extract asks once more about the candidates the model left out, in a
+short list: in a long one it skips strings a person reads. A key the model gives to a second text
+(already in the catalog for another one) gets a suffix (`button.save_2`) instead of being rejected.
 
 ## Known limits
 

@@ -49,8 +49,12 @@ def lookup_expression(profile: LocaleProfile, item: Item) -> str:
             expr = (profile.accessor_edges.replace("{lead}", json.dumps(item.lead)[1:-1])
                     .replace("{trail}", json.dumps(item.trail)[1:-1]).replace("{lookup}", expr))
         else:
-            parts = ([json.dumps(item.lead)] if item.lead else []) + [expr] + \
-                    ([json.dumps(item.trail)] if item.trail else [])
+            def quoted(text: str) -> str:
+                if item.source[:1] == "'":          # JS/TS in a template attribute: keep single quotes
+                    return "'" + json.dumps(text)[1:-1].replace('\\"', '"').replace("'", "\\'") + "'"
+                return json.dumps(text)
+            parts = ([quoted(item.lead)] if item.lead else []) + [expr] + \
+                    ([quoted(item.trail)] if item.trail else [])
             expr = "(" + " + ".join(parts) + ")"
     if item.wrap:
         expr = item.wrap.replace("{lookup}", expr)
@@ -202,6 +206,10 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str, rel: str = 
 _LEADING_RE = re.compile(r"^\s*(use |import |using |#include|package |mod |extern crate |#!\[|from \S+ import )")
 
 
+def _bracket_depth(line: str) -> int:
+    return sum(line.count(c) for c in "({[") - sum(line.count(c) for c in ")}]")
+
+
 def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str, rel: str = "") -> str:
     """Languages without a syntax tree here: after the last leading import-like line (``use``,
     ``import``, ``using``...; ``helper.after`` in the profile to choose), before the first other
@@ -210,6 +218,8 @@ def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str, r
     rx = re.compile(profile.helper_after) if profile.helper_after else _LEADING_RE
     insert_at, in_block = 0, False
     for idx, line in enumerate(lines):
+        if idx < insert_at:
+            continue                            # the rest of a statement spanning several lines
         stripped = line.strip()
         if in_block:
             if "*/" in stripped:
@@ -222,8 +232,11 @@ def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str, r
             continue
         if rx.match(line):
             insert_at = idx + 1
-            while insert_at < len(lines) and lines[insert_at - 1].rstrip().endswith((",", "{")) \
-                    and not lines[insert_at - 1].rstrip().endswith(";"):
+            depth = _bracket_depth(line)
+            while insert_at < len(lines) and (depth > 0 or (
+                    lines[insert_at - 1].rstrip().endswith((",", "{"))
+                    and not lines[insert_at - 1].rstrip().endswith(";"))):
+                depth += _bracket_depth(lines[insert_at])
                 insert_at += 1                  # a use/import spanning several lines
             continue
         break
@@ -265,6 +278,16 @@ def add_member(profile: LocaleProfile, code: str) -> str:
     if following.strip().startswith("}"):
         indent += "  "
     return code[:after] + indent + member + "\n" + ("\n" if following.strip() and not following.strip().startswith("}") else "") + rest
+
+
+def template_shadows(profile: LocaleProfile, code: str) -> Optional[str]:
+    """The accessor's name when the template declares a variable with it (``@for (t of ...)``,
+    ``@let t = ...``, ``let t`` in ``*ngFor``, ``as t``): lookups inside would call that variable."""
+    for name in profile.accessor_calls():
+        n = re.escape(name)
+        if re.search(rf"@for\s*\(\s*{n}\s+of\b|@let\s+{n}\s*=|\blet\s+{n}\b|\bas\s+{n}\b|;\s*{n}\s*=\s*\$", code):
+            return name
+    return None
 
 
 # --------------------------------------------------------------------------- module level (TS/JS)

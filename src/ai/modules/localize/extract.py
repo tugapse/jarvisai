@@ -218,10 +218,12 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
         if error is None and any(i.source == item.source for i in accepted.values()):
             continue
         if error is None:
-            if item.key in existing and existing[item.key] != item.text:
-                error = "key already used in the catalog for another text"
-            elif item.key in accepted and accepted[item.key].text != item.text:
-                error = "key used twice for different texts"
+            # a key taken by another text (in the catalog, or earlier in this answer) gets a suffix
+            base, n = item.key, 2
+            while (item.key in existing and existing[item.key] != item.text) or \
+                    (item.key in accepted and accepted[item.key].text != item.text):
+                item.key = f"{base}_{n}"
+                n += 1
         if error:
             rejected.append({"key": str(key), "reason": error,
                              "source": str(raw.get("source", ""))[:120] if isinstance(raw, dict) else ""})

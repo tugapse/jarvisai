@@ -148,11 +148,11 @@ def test_rejections_and_duplicates():
         {"key": "bad key", "id": n},
         {"key": "help.x", "id": 999},
         {"key": "help.y", "text": "A paraphrase of nothing in the file"},
-        {"key": "help.used", "id": _number(cands, "\nDone.")},  # key taken in the catalog
+        {"key": "help.used", "id": _number(cands, "\nDone.")},  # key taken in the catalog: a suffix
     ]
     accepted, rejected = ex.collect(raw, SOURCE, {"help.used": "Other text"}, literals=literals, candidates=cands)
-    assert list(accepted) == ["help.list"]
-    assert {r["key"] for r in rejected} == {"bad key", "help.x", "help.y", "help.used"}
+    assert list(accepted) == ["help.list", "help.used_2"]
+    assert {r["key"] for r in rejected} == {"bad key", "help.x", "help.y"}
 
 
 def test_answer_parser_accepts_keys_without_brackets():

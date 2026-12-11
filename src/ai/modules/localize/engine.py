@@ -418,8 +418,12 @@ class LocalizeEngine:
             catalog_file = self.profile.catalog_path(namespace)
             existing = parse_lang(_read_or_empty(catalog_file))
             system = prompts.system_prompt(self.profile)
+            # a namespace shared with another file (a template and its code): only this file's own
+            # keys, else the model reuses the other file's keys for its texts and loses count
+            elsewhere = self._keys_elsewhere(rel, namespace)
+            shown = {k: v for k, v in existing.items() if k not in elsewhere}
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
-                       f"EXISTING KEYS:\n{format_lang(existing.items()) if existing else '(none)'}")
+                       f"EXISTING KEYS:\n{format_lang(shown.items()) if shown else '(none)'}")
             parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
                      f"Source file {rel}:\n```\n{code}\n```"]
             if candidates:
@@ -442,6 +446,8 @@ class LocalizeEngine:
                     "\n".join(f"- @[{r['key']}]: {r['reason']}" for r in rejected) +
                     "\nAnswer with ONLY these entries again, corrected, in the same .lang format (the others "
                     "are kept). Leave out those that are not user-facing."))
+            if candidates and not error:
+                accepted = self._sweep(rel, code, system, context, existing, accepted, literals, candidates)
             if error and not accepted:
                 entry.update(status="error", error=error)
             else:
@@ -461,6 +467,30 @@ class LocalizeEngine:
         self.state["extract"][rel] = entry
         self.save_state()
         return entry
+
+    def _sweep(self, rel: str, code: str, system: str, context: str, existing: Dict[str, str],
+               accepted: Dict[str, ex.Item], literals, candidates) -> Dict[str, ex.Item]:
+        """
+        A second, shorter question with only the candidates the first answer left out: in a long
+        list the model skips user-facing strings, and it picks them out of a short one.
+        """
+        ex.add_repeats(accepted, candidates)
+        taken = {i.source for i in accepted.values()} | {s for i in accepted.values() for s in i.also}
+        leftovers = [c for c in candidates if c.source not in taken]
+        if not leftovers:
+            return accepted
+        messages = self._messages(
+            system, prompts.task(self.profile, "extract"), context,
+            f"Source file {rel}:\n```\n{code}\n```",
+            "A first pass over this file picked some strings already. CANDIDATES lists only the ones it "
+            "left out: pick those a person using the program reads, nothing for the others.\n\n"
+            "CANDIDATES:\n" + _candidate_list(leftovers))
+        try:
+            raw = ex.parse_answer(self._ask(messages, system, loose=True))
+        except Exception:
+            return accepted
+        accepted, _ = ex.collect(raw, code, existing, accepted, literals, leftovers)
+        return accepted
 
     def _save_extraction(self, rel: str, namespace: str, sha: str, items: Dict[str, ex.Item],
                          injected: bool = False) -> None:
@@ -499,6 +529,12 @@ class LocalizeEngine:
         else:
             items_to_apply = items
 
+        if self.profile.is_template(rel):
+            shadow = inj.template_shadows(self.profile, code)
+            if shadow:
+                entry.update(status="error", error=f"the template declares '{shadow}', which hides the lookup "
+                                                     f"'{shadow}(...)' there: rename it, extract and inject again")
+                return self._finish_inject(rel, entry, dry_run)
         result = inj.deterministic(self.profile, code, items_to_apply, ext=ext)
         new_code, problems, skipped = result.code, [], []
         if result.leftovers:
@@ -561,7 +597,7 @@ class LocalizeEngine:
         import subprocess
         try:
             done = subprocess.run(command, shell=True, cwd=self.profile.project, capture_output=True,
-                                  text=True, timeout=900)
+                                  text=True, timeout=300, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return f"'{command}' took too long"
         if done.returncode == 0:

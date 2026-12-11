@@ -169,3 +169,49 @@ def test_template_and_code_end_to_end(tmp_path):
     assert engine.status("inject", "components/chat/empty-state/empty-state.component.html") == "ok"
     engine.run("extract", mode="all")
     assert catalog.read_text(encoding="utf-8").count("@[") == 3
+
+
+def test_template_variables_that_hide_the_lookup(tmp_path):
+    profile = _profile(tmp_path)
+    assert inj.template_shadows(profile, "@for (t of tools; track t) { {{ t }} }") == "t"
+    assert inj.template_shadows(profile, "@let t = x;") == "t"
+    assert inj.template_shadows(profile, "@for (tool of tools; track tool) { {{ t('a.b') }} }") is None
+
+
+class _FirstOnlyThenAll:
+    """Picks one candidate in the first answer, every candidate in the next (the sweep)."""
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self, messages, system=None, **kwargs):
+        self.calls += 1
+        body = messages[-1]["content"].split("CANDIDATES:", 1)[-1]
+        numbers = re.findall(r"^@\[(\d+)\]", body, re.M)
+        if self.calls == 1:
+            numbers = numbers[:1]
+        return "\n\n".join(f"@[label.c{self.calls}_{n}]\n{n}" for n in numbers)
+
+
+def test_sweep_asks_again_for_left_out_candidates(tmp_path):
+    folder = tmp_path / "src"
+    folder.mkdir()
+    (folder / "page.html").write_text("<p>First text</p><p>Second text</p><p>Third text</p>\n", encoding="utf-8")
+    profile = _profile(tmp_path, templates={})
+    model = _FirstOnlyThenAll()
+    engine = LocalizeEngine(profile, llm_call=model)
+    entry = engine.extract_file("page.html")
+    assert model.calls == 2 and entry["keys"] == 3
+
+
+def test_edges_of_single_quoted_strings_keep_single_quotes(tmp_path):
+    profile = _profile(tmp_path)
+    item = Item(key="label.collapse", text="Collapse", source="'Collapse '", trail=" ")
+    assert inj.lookup_expression(profile, item) == "(t('label.collapse') + ' ')"
+
+
+def test_helper_after_a_multiline_import_without_trailing_comma(tmp_path):
+    profile = _profile(tmp_path)
+    code = "import {\n  A,\n  B\n} from '@angular/core';\nimport { C } from './c';\n\n@Component({})\nexport class X {}\n"
+    out = inj.insert_helper(profile, code, "x", rel="components/x.ts")
+    assert out.index("} from '@angular/core';") < out.index("import { C }") < out.index("import { scoped }") \
+        < out.index("const t = scoped('x');") < out.index("@Component")
