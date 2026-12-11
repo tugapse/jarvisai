@@ -4,7 +4,7 @@
 #   ai ARGS...           any other ai command (pairing, totp-setup, frontend, fallback...)
 #   anything else        run as is (sh, python...)
 set -e
-AI="python3 -X faulthandler /opt/jarvis/src/ai/main.py"
+AI=/usr/local/bin/ai
 
 if [ -z "$HOME" ] || [ "$HOME" = "/" ] || [ ! -w "$HOME" ]; then
     echo "jarvis: HOME ($HOME) is not writable by uid $(id -u): check JARVIS_HOME and JARVIS_UID in docker/.env" >&2

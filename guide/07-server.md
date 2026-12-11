@@ -418,6 +418,10 @@ and a Docker restart. Check it with
 stable-diffusion.cpp, and in the Dockerfile `CUDA_VERSION`, `LLAMA_CPP_INDEX` and `TORCH_INDEX`.
 The CUDA 12.6 image runs with any driver from the 560 series on.
 
+To try the container beside a running host install, give it its own AI folder (`JARVIS_AI_DIR`) and
+port: `config.json` holds absolute paths (`ROOT_DIRECTORY`, `PATHS_LOGS`, `PATHS_WORKSPACES`,
+`VECTOR_DB_PATH`) that still point at the host's folder in a copied file, so set them too.
+
 Before starting the container, stop the host service (`ai service disable`) or move one of them to
 another port: both would want `SERVER_PORT`. Docker installed as a snap cannot read hidden folders
 in your home: keep `docker/.env` in the repo, as above.

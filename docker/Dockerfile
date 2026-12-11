@@ -30,7 +30,7 @@ RUN pip install -r docker/requirements.txt -r docker/requirements-relay.txt
 
 COPY . /opt/jarvis
 RUN echo '{"server_hub": {"installed": true}, "client_link": {"installed": true}, "vector_memory": {"installed": true}, "gemini": {"installed": true}, "gemini_api": {"installed": true}, "gemini_vertex": {"installed": true}}' > installed_engines.json \
-    && chmod -R a+rX /opt/jarvis && chmod +x docker/entrypoint.sh
+    && chmod -R a+rX /opt/jarvis && chmod +x docker/entrypoint.sh docker/ai && ln -s /opt/jarvis/docker/ai /usr/local/bin/ai
 
 ENTRYPOINT ["/opt/jarvis/docker/entrypoint.sh"]
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
@@ -81,7 +81,7 @@ COPY . /opt/jarvis
 RUN ENGINES='"server_hub": {"installed": true}, "client_link": {"installed": true}, "vector_memory": {"installed": true}, "gguf": {"installed": true}, "transformers": {"installed": true}, "gemini": {"installed": true}, "gemini_api": {"installed": true}, "gemini_vertex": {"installed": true}' \
     && if python3 -c "import importlib.metadata as m; m.version('stable_diffusion_cpp_python')" 2>/dev/null; then ENGINES="$ENGINES"', "sd_cpp": {"installed": true}'; fi \
     && echo "{$ENGINES}" > installed_engines.json \
-    && chmod -R a+rX /opt/jarvis && chmod +x docker/entrypoint.sh
+    && chmod -R a+rX /opt/jarvis && chmod +x docker/entrypoint.sh docker/ai && ln -s /opt/jarvis/docker/ai /usr/local/bin/ai
 
 ENTRYPOINT ["/opt/jarvis/docker/entrypoint.sh"]
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \

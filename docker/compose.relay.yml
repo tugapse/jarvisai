@@ -16,6 +16,8 @@ services:
     # token on 127.0.0.1) and SERVER_HOST/SERVER_PORT in config.json apply as they are.
     network_mode: host
     restart: unless-stopped
+    # A tiny init as PID 1 reaps children and keeps the server off PID 1.
+    init: true
     user: "${JARVIS_UID:-1000}:${JARVIS_GID:-1000}"
     environment:
       HOME: ${JARVIS_HOME:?set JARVIS_HOME in docker/.env}
