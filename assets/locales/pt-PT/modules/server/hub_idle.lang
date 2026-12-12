@@ -1,0 +1,11 @@
+@[error.invalid_idle_setting]
+BrainHub: tempo mínimo de descarregamento de inatividade inválido SERVER_IDLE_UNLOAD_MINUTES '{value1}'; usando {IDLE_UNLOAD_DEFAULT_MINUTES}.
+
+@[status.model_unloaded_idle]
+BrainHub: ocioso {idle} min, descarregado {key}.
+
+@[error.idle_unload_check_failed]
+BrainHub: verificação de descarregamento ocioso falhou: {e}
+
+@[status.idle_unloader_started]
+BrainHub: o modelo é descarregado após {limit:g} minutos de inatividade.

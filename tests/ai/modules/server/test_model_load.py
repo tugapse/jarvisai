@@ -37,12 +37,20 @@ class TestLoad:
     def test_loads_a_config(self, local, hub, loads):
         response = load(local, "small")
         assert response.status_code == 200
-        assert response.json() == {"status": "loaded", "model": "small", "previous": None}
+        assert response.json() == {"status": "loaded", "model": "small", "previous": None, "models": ["small"],
+                                   "evicted": []}
         assert hub.current_model_id == "small" and len(loads) == 1
 
-    def test_swaps_out_another_model(self, local, hub, loads):
+    def test_loads_beside_another_model(self, local, hub, loads):
         hub.get_brain("small", "")
-        assert load(local, "big").json() == {"status": "loaded", "model": "big", "previous": "small"}
+        assert load(local, "big").json() == {"status": "loaded", "model": "big", "previous": "small",
+                                             "models": ["big", "small"], "evicted": []}
+        assert loads[0].unloaded == 0 and hub.current_model_id == "big"
+
+    def test_swaps_out_another_model_at_the_limit(self, local, hub, loads, single):
+        hub.get_brain("small", "")
+        assert load(local, "big").json() == {"status": "loaded", "model": "big", "previous": "small",
+                                             "models": ["big"], "evicted": ["small"]}
         assert loads[0].unloaded == 1 and hub.current_model_id == "big"
 
     def test_the_loaded_model_is_left_alone(self, local, hub, loads):
@@ -59,7 +67,7 @@ class TestLoad:
         response = load(local, "small")
         assert response.status_code == 500 and "out of memory" in response.json()["detail"]
 
-    def test_no_wait_while_in_use_is_409(self, local, hub, loads):
+    def test_no_wait_while_in_use_is_409(self, local, hub, loads, single):
         with hub.acquire("small", ""):
             response = load(local, "big", on_busy="fail")
         assert response.status_code == 409 and hub.current_model_id == "small"
@@ -75,7 +83,7 @@ class TestLoad:
 class TestLocalToken:
     def test_unload_with_the_local_token(self, local, hub, loads, tmp_path):
         hub.get_brain("small", "")
-        assert local.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": "small"}
+        assert local.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": "small", "models": []}
         assert f'"device_id": "{LOCAL_DEVICE_ID}"' in (tmp_path / "audit.log").read_text()
 
     def test_refused_from_another_machine(self, app, auth, loads):

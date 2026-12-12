@@ -1,0 +1,8 @@
+@[error.model_not_loaded]
+Model '{model}' is not loaded. Loaded: {loaded}
+
+@[error.model_in_use]
+The model is in use: {usage}.
+
+@[error.agent_run_in_progress]
+An agent run is using the model; cancel it or wait for it to finish.

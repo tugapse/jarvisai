@@ -113,6 +113,10 @@ class ServerControl:
         return self._call("POST", "/api/v1/model/load", {"model": model.strip(), "on_busy": on_busy},
                           timeout=None, protected=True)
 
-    def unload(self) -> dict:
-        """Frees the loaded model; ``model`` in the answer is what was loaded (None: nothing)."""
-        return self._call("POST", "/api/v1/model/unload", timeout=120.0, protected=True)
+    def unload(self, model: Optional[str] = None) -> dict:
+        """
+        Frees ``model``, or every loaded model when it is empty; ``model`` in the answer is what
+        was unloaded (None: nothing) and ``models`` what stays loaded.
+        """
+        body = {"model": model.strip()} if model and model.strip() else None
+        return self._call("POST", "/api/v1/model/unload", body, timeout=120.0, protected=True)

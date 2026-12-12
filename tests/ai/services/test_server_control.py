@@ -68,6 +68,12 @@ class TestServerControl:
         http = Recorder(Response(body={"status": "unloaded", "model": "small"}))
         assert ServerControl(A, token="tok", request=http).unload()["model"] == "small"
         assert http.calls[0]["url"].endswith("/api/v1/model/unload")
+        assert http.calls[0]["json"] is None  # no body: every loaded model
+
+    def test_unload_one_model(self):
+        http = Recorder(Response(body={"status": "unloaded", "model": "small", "models": ["big"]}))
+        assert ServerControl(A, token="tok", request=http).unload(" small ")["models"] == ["big"]
+        assert http.calls[0]["json"] == {"model": "small"}
 
     def test_status_needs_no_token_and_adds_the_activity(self):
         http = Recorder(Response(body={"model": "small", "loaded": True, "available": ["small"]}))

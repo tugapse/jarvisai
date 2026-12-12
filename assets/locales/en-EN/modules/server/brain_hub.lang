@@ -1,6 +1,3 @@
-@[error.corrupted_session_file]
-BrainHub: Corrupted session file at {filepath}. Starting fresh.
-
 @[label.agent_run]
 an agent run
 
@@ -67,50 +64,8 @@ BrainHub: Unloading {model_id}...
 @[error.unload_failed]
 BrainHub: Unload of {model_id} failed: {e}
 
-@[error.image_model_not_found]
-Image model '{key}' not found. Available: {available}
+@[error.invalid_max_models_setting]
+BrainHub: invalid SERVER_MAX_LOADED_MODELS '{value1}'; using {default}.
 
-@[status.unloading_image_model]
-BrainHub: Unloading image model {key}...
-
-@[error.image_model_unload_failed]
-BrainHub: Unload of image model {key} failed: {e}
-
-@[error.relay_image_requests_not_supported]
-A relay server sends image requests to its Brain Server.
-
-@[error.image_engine_not_installed]
-The image engine (stable-diffusion.cpp) is not installed on this server: run 'ai install' and pick 'Image generation'.
-
-@[status.image_model_swapping]
-BrainHub: Swapping {current_model_id} -> {key} (image)
-
-@[status.loading_image_model]
-BrainHub: Loading image model {key}...
-
-@[status.image_model_is_hot]
-BrainHub: image model {key} is now HOT ({load_s:g}s).
-
-@[error.invalid_idle_setting]
-BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value1}'; using {IDLE_UNLOAD_DEFAULT_MINUTES}.
-
-@[status.model_unloaded_idle]
-BrainHub: idle {idle} min, unloaded {key}.
-
-@[error.idle_unload_check_failed]
-BrainHub: idle unload check failed: {e}
-
-@[status.idle_unloader_started]
-BrainHub: the model is unloaded after {limit:g} idle minutes.
-
-@[error.remote_model_list_format_error]
-expected a list, got {data}
-
-@[error.brain_server_model_list_failed]
-BrainHub: Brain Server {relay_url} model list failed: {e}
-
-@[warn.brain_server_model_list_unavailable]
-BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.
-
-@[error.model_not_found_on_brain_server]
-Model '{key}' not found on Brain Server {relay_url}. Available: {value1}
+@[status.gpu_full_unloading]
+BrainHub: {key} does not fit in the free GPU memory; unloading {victim}.

@@ -301,3 +301,17 @@ def test_local_gpus_lists_nvidia_and_amd(amd, monkeypatch):
     assert gpus[0] == rtx
     assert gpus[2] == {"name": "AMD Radeon PRO Graphics", "memory_used_mb": 3900, "memory_total_mb": 4096,
                        "utilization_percent": None, "temperature_c": None}
+
+
+def test_server_with_several_models_offers_the_matching_one(loads, printed):
+    server = dict(SERVER, model="qwen, agents/gemma4-gguf", activity="idle (qwen, agents/gemma4-gguf)")
+    adv, _ = advisor(loads, servers=[server], interactive=False)
+    assert adv.resolve(error()) == "llm:jarvis"
+    assert loads[-1]["model_properties"]["server_model"] == "agents/gemma4-gguf"
+
+
+def test_another_model_choice_uses_the_most_recent_one(loads, printed):
+    server = dict(SERVER, model="qwen, small", activity="idle (qwen, small)")
+    adv, _ = advisor(loads, servers=[server], answers=["1"])
+    adv.resolve(error())
+    assert loads[-1]["model_properties"]["server_model"] == "qwen"

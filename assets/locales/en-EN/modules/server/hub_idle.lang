@@ -1,0 +1,11 @@
+@[error.invalid_idle_setting]
+BrainHub: invalid SERVER_IDLE_UNLOAD_MINUTES '{value1}'; using {IDLE_UNLOAD_DEFAULT_MINUTES}.
+
+@[status.model_unloaded_idle]
+BrainHub: idle {idle} min, unloaded {key}.
+
+@[error.idle_unload_check_failed]
+BrainHub: idle unload check failed: {e}
+
+@[status.idle_unloader_started]
+BrainHub: the model is unloaded after {limit:g} idle minutes.

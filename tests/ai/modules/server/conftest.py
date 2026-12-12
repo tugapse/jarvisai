@@ -78,6 +78,13 @@ def hub(loads):
 
 
 @pytest.fixture
+def single(hub, monkeypatch):
+    """The hub keeps one model loaded at a time (SERVER_MAX_LOADED_MODELS = 1): a new model swaps."""
+    monkeypatch.setattr(hub, "max_loaded_models", lambda: 1)
+    return hub
+
+
+@pytest.fixture
 def write_config():
     """write_config(folder, key, model_type="gguf") -> path of a new config file."""
     return _write_config

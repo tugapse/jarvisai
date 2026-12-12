@@ -375,7 +375,20 @@ class TestBusyAndCancel:
         block.set()
         second.join(5)
 
-    def test_another_model_while_runs_go_is_409(self, client, orchestrators):
+    def test_another_model_loads_beside_the_runs(self, client, orchestrators):
+        block = threading.Event()
+        orchestrators.options = {"block": block}
+        service, hub = client.app.state.agent_service, client.app.state.brain_hub
+        first = service.start("work", model="small")
+        second = service.start("work", model="big")
+        assert (first.model, second.model) == ("small", "big")
+        assert hub.loaded_models() == ["big", "small"] and hub.agent_running_on("small")
+        block.set()
+        first.finished.wait(5), second.finished.wait(5)
+        assert not hub.agent_running
+
+    def test_another_model_that_must_free_the_runs_model_is_409(self, client, orchestrators, monkeypatch):
+        monkeypatch.setattr(client.app.state.brain_hub, "max_loaded_models", lambda: 1)
         block = threading.Event()
         orchestrators.options = {"block": block}
         first = client.app.state.agent_service.start("work", model="small")

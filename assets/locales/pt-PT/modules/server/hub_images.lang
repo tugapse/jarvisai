@@ -1,0 +1,32 @@
+@[label.single_image_request]
+1 pedido de imagem
+
+@[label.multiple_image_requests]
+{_image_jobs} pedidos de imagem
+
+@[error.image_model_not_found]
+Modelo de imagem '{key}' não encontrado. Disponíveis: {available}
+
+@[error.invalid_model_config]
+Configuração de modelo inválida '{path}': {e}
+
+@[status.unloading_image_model]
+BrainHub: Descarregar modelo de imagem {key}...
+
+@[error.image_model_unload_failed]
+BrainHub: Descarregamento do modelo de imagem {key} falhou: {e}
+
+@[error.relay_image_requests_not_supported]
+Um servidor de retransmissão envia pedidos de imagem ao seu Brain Server.
+
+@[error.image_engine_not_installed]
+O motor de imagem (stable-diffusion.cpp) não está instalado neste servidor: executar 'ai install' e selecionar 'Geração de Imagem'.
+
+@[status.image_model_swapping]
+BrainHub: A trocar {current_model_id} -> {key} (imagem)
+
+@[status.loading_image_model]
+BrainHub: Carregar modelo de imagem {key}...
+
+@[status.image_model_is_hot]
+BrainHub: modelo de imagem {key} está agora QUENTE ({load_s:g}s).

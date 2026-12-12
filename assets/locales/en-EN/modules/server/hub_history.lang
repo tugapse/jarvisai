@@ -1,0 +1,2 @@
+@[error.corrupted_session_file]
+BrainHub: Corrupted session file at {filepath}. Starting fresh.

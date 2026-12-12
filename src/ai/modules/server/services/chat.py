@@ -181,19 +181,22 @@ class ChatResponseHandler:
         """
         self.brain_hub = brain_hub
 
-    def _ensure_llm_available(self, context: str):
+    def _llm_for(self, context: str, lease: Optional[ModelLease] = None):
         """
-        Checks if the LLM component within the BrainHub orchestrator is initialized.
+        The engine to generate with: the model ``lease`` holds (several models may be loaded),
+        else the most recently used one.
 
         Args:
             context: A string describing the context (e.g., "streaming", "non-streaming").
 
         Raises:
-            HTTPException: If the LLM is not initialized, returning a 503 Service Unavailable.
+            HTTPException: If no model is loaded, returning a 503 Service Unavailable.
         """
-        if self.brain_hub.orchestrator.llm is None:
+        llm = lease.llm if lease is not None and lease.llm is not None else self.brain_hub.orchestrator.llm
+        if llm is None:
             func.error(_t("error.llm_not_initialized", context=context))
             raise HTTPException(status_code=503, detail=_t("error.llm_not_initialized_generic"))
+        return llm
 
     async def stream_response(
         self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None,
@@ -213,7 +216,7 @@ class ChatResponseHandler:
             A StreamingResponse object configured for text/event-stream.
         """
         func.debug("Initiating streaming response for chat completion.")
-        self._ensure_llm_available("streaming")
+        llm = self._llm_for("streaming", lease)
 
         # Calls answered by the relay's local fallback model: sent to the client as "notice" events.
         notices: List[Dict[str, Any]] = []
@@ -238,7 +241,7 @@ class ChatResponseHandler:
                 # processing can take seconds): they run in a worker thread so the event loop keeps
                 # serving other requests (health, stats, other chats) meanwhile.
                 raw_output = await in_context(
-                    self.brain_hub.orchestrator.llm.chat,
+                    llm.chat,
                     formatted_messages, images=images or None, stream=True, options=options or {}
                 )
                 func.debug("Streaming response generator started.")
@@ -288,7 +291,7 @@ class ChatResponseHandler:
         return StreamingResponse(generator, media_type="text/event-stream")
 
     def non_stream_response(self, formatted_messages: List[Dict[str, str]], options: Optional[Dict[str, Any]] = None,
-                            images: Optional[list] = None):
+                            images: Optional[list] = None, lease: Optional[ModelLease] = None):
         """
         Generates a standard, non-streaming HTTP response by calling the LLM synchronously.
 
@@ -296,16 +299,17 @@ class ChatResponseHandler:
 
         Args:
             formatted_messages: The list of messages to send to the LLM.
+            lease: The model lease of this request: it generates on that model.
 
         Returns:
             A dictionary representing the final chat completion response structure.
         """
         func.debug("Initiating non-streaming response for chat completion.")
-        self._ensure_llm_available("non-streaming")
+        llm = self._llm_for("non-streaming", lease)
 
         notices: List[Dict[str, Any]] = []
         with fallback_notices(notices.append):
-            raw_output = self.brain_hub.orchestrator.llm.chat(
+            raw_output = llm.chat(
                 formatted_messages, images=images or None, stream=False, options=options or {}
             )
             # Engines return text, an action dict (a tool call they caught) or a generator of either.
@@ -384,8 +388,15 @@ class ChatService:
         )
         return system_prompt
 
-    def _ensure_no_agent_run(self):
-        if getattr(self.brain_hub, "agent_running", False):
+    def _agent_running_on(self, model_id: Optional[str]) -> bool:
+        """True while an agent run holds ``model_id``: a chat on another loaded model may go on."""
+        running_on = getattr(self.brain_hub, "agent_running_on", None)
+        if callable(running_on):
+            return bool(running_on(model_id))
+        return bool(getattr(self.brain_hub, "agent_running", False))
+
+    def _ensure_no_agent_run(self, model_id: Optional[str]):
+        if self._agent_running_on(model_id):
             raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
 
     def _resolve_brain(self, request: ChatCompletionRequest):
@@ -428,23 +439,26 @@ class ChatService:
         except ModelLoadError as e:
             func.error(str(e))
             raise HTTPException(status_code=500, detail=str(e))
-        if getattr(self.brain_hub, "agent_running", False):  # started while we waited for a swap
+        if self._agent_running_on(lease.model_id):  # started while we waited for a swap
             lease.release()
             raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
         return lease
 
-    def _decode_images(self, image_urls: List[str]) -> list:
+    def _decode_images(self, image_urls: List[str], lease: Optional[ModelLease] = None) -> list:
         """
-        Data URLs as PIL images (what every engine accepts). Raises 400 when the loaded model
-        cannot read images or an image does not decode.
+        Data URLs as PIL images (what every engine accepts). Raises 400 when the model the
+        request holds (``lease``) cannot read images or an image does not decode.
         """
         import base64
         import io
 
-        llm = self.brain_hub.orchestrator.llm
+        if lease is not None and lease.llm is not None:
+            llm, model_id = lease.llm, lease.model_id
+        else:
+            llm, model_id = self.brain_hub.orchestrator.llm, self.brain_hub.current_model_id
         if not getattr(llm, "supports_vision", False):
             raise HTTPException(status_code=400,
-                                detail=_t("error.model_cannot_read_images", current_model_id=self.brain_hub.current_model_id))
+                                detail=_t("error.model_cannot_read_images", current_model_id=model_id))
         from PIL import Image
 
         images = []
@@ -501,7 +515,7 @@ class ChatService:
             func.error(_t("error.orchestrator_not_initialized"))
             raise HTTPException(status_code=503, detail=_t("error.orchestrator_not_initialized_generic"))
 
-        self._ensure_no_agent_run()
+        self._ensure_no_agent_run(self._requested_model(request))
         _, session_file, target_session_id = self.session_router.build_session_path(
             request
         )
@@ -525,6 +539,14 @@ class ChatService:
             raise
 
     @staticmethod
+    def _requested_model(request) -> str:
+        """The model key the request asks for (a client's full config names it by ``model_name``)."""
+        config = getattr(request, "model_config_data", None)
+        if isinstance(config, dict) and config.get("model_name"):
+            return BrainHub.model_key(config["model_name"])
+        return BrainHub.model_key(getattr(request, "model", None) or "default")
+
+    @staticmethod
     def _session_owner(session_file) -> Optional[str]:
         try:
             with open(session_file, "r", encoding="utf-8") as f:
@@ -535,7 +557,7 @@ class ChatService:
     async def _complete(self, request: ChatCompletionRequest, lease: ModelLease):
         """Runs the chat turn on the model held by ``lease`` (released by the caller on error)."""
         # Remember what this session used, so a client can restore it (saved with the next message).
-        self.brain_hub.history["model"] = self.brain_hub.current_model_id
+        self.brain_hub.history["model"] = lease.model_id or self.brain_hub.current_model_id
         self.brain_hub.history["system_prompt"] = getattr(request, "system_prompt_content", None)
 
         messages = getattr(request, "messages", [])
@@ -544,7 +566,7 @@ class ChatService:
         )
         last = messages[-1] if messages else None
         image_urls = list(getattr(last, "images", None) or []) if getattr(last, "role", "") == "user" else []
-        images = self._decode_images(image_urls) if image_urls else None
+        images = self._decode_images(image_urls, lease) if image_urls else None
 
         func.debug(f"Adding user message to history: '{last_user_message[:100]}...'")
         self.brain_hub.add_history_message("user", last_user_message, images=image_urls or None)
@@ -556,7 +578,7 @@ class ChatService:
             # The worker thread owns the lease: it is released when the generation really ends,
             # even if this request is cancelled while waiting for it.
             with lease:
-                return self.response_handler.non_stream_response(formatted_messages, options, images)
+                return self.response_handler.non_stream_response(formatted_messages, options, images, lease=lease)
 
         try:
             # Off the event loop: generating takes seconds to minutes, and the loop must keep

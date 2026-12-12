@@ -44,7 +44,7 @@ Cancel what the loaded model is doing (a chat or an agent run) and swap now
 Give up if the loaded model is in use (default: wait until it is free)
 
 @[help.models_unload_desc]
-Unload the model from the local JARVIS server
+Unload a model (or every model) from the local JARVIS server
 
 @[help.server_option_desc]
 Which server, when several are running (port or endpoint)
@@ -96,3 +96,18 @@ Loading {load_model} on {endpoint}{wait}...
 
 @[status.no_model_loaded_message]
 No model was loaded on {endpoint}.
+
+@[label.unload_model_desc]
+Loaded model to unload (default: every loaded model)
+
+@[status.no_models_loaded]
+(none loaded)
+
+@[status.models_limit]
+(up to {limit} at once)
+
+@[status.models_no_limit]
+(as many as fit)
+
+@[status.model_evicted_message]
+(unloaded {evicted} to make room)

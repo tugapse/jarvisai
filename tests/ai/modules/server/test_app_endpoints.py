@@ -49,13 +49,41 @@ class TestStats:
 class TestUnload:
     def test_unload_frees_the_model_and_health_shows_it(self, client, hub, loads):
         hub.get_brain("small", "")
-        assert client.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": "small"}
+        assert client.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": "small", "models": []}
         assert loads[0].unloaded == 1
         health = client.get("/api/health").json()
-        assert health["loaded"] is False and health["model"] == "JARVIS"
+        assert health["loaded"] is False and health["model"] == "JARVIS" and health["models"] == []
 
     def test_unload_without_a_model(self, client):
-        assert client.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": None}
+        assert client.post("/api/v1/model/unload").json() == {"status": "unloaded", "model": None, "models": []}
+
+    def test_health_lists_every_loaded_model(self, client, hub, loads):
+        hub.get_brain("small", ""), hub.get_brain("big", "")
+        health = client.get("/api/health").json()
+        assert health["model"] == "big" and health["models"] == ["big", "small"]
+        assert health["max_loaded_models"] == 2 and health["api_level"] >= 12
+
+    def test_unload_one_model(self, client, hub, loads):
+        hub.get_brain("small", ""), hub.get_brain("big", "")
+        response = client.post("/api/v1/model/unload", json={"model": "small"})
+        assert response.json() == {"status": "unloaded", "model": "small", "models": ["big"]}
+        assert loads[0].unloaded == 1 and loads[1].unloaded == 0
+
+    def test_unload_a_model_that_is_not_loaded_is_404(self, client, hub, loads):
+        hub.get_brain("small", "")
+        response = client.post("/api/v1/model/unload", json={"model": "big"})
+        assert response.status_code == 404 and "Loaded: small" in response.json()["detail"]
+
+    def test_unload_one_model_in_use_is_409_and_another_is_freed(self, client, hub, loads):
+        hub.get_brain("big", "")
+        with hub.acquire("small", ""):
+            assert client.post("/api/v1/model/unload", json={"model": "small"}).status_code == 409
+            assert client.post("/api/v1/model/unload", json={"model": "big"}).status_code == 200
+        assert loads[0].unloaded == 1 and loads[1].unloaded == 0  # big went, small stayed
+
+    def test_stats_of_one_model(self, client, hub, loads):
+        hub.get_brain("small", ""), hub.get_brain("big", "")
+        assert client.get("/api/v1/stats", params={"model": "small"}).json()["model"] == "small"
 
     def test_next_chat_loads_the_model_again(self, client, hub, loads):
         hub.get_brain("small", "")
@@ -208,7 +236,7 @@ class TestModelInUse:
         assert "data: [DONE]" in chat(client, stream=True).text
         assert not hub.busy
 
-    def test_swap_with_fail_while_in_use_is_409(self, client, hub, loads):
+    def test_swap_with_fail_while_in_use_is_409(self, client, hub, loads, single):
         with hub.acquire("small", ""):
             response = chat(client, model="big", on_busy="fail")
         assert response.status_code == 409 and "in use" in response.json()["detail"]
