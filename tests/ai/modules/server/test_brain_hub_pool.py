@@ -306,3 +306,16 @@ class TestSetting:
         small = hub.get_brain("small", "")
         hub.get_brain("big", "")
         assert small.unloaded == 1 and hub.loaded_models() == ["big"]
+
+
+def test_activity_prefix_is_never_translated(hub, loads, monkeypatch):
+    """activity_state() reads "idle" / "busy:" from the line, whatever the server's language."""
+    from ai.services.local_server import activity_state
+    from ai.services.locale_service import LocaleService
+    service = LocaleService.get_instance()
+    real = service.get
+    monkeypatch.setattr(service, "get", lambda name, /, **kw: "ocupado: x" if name.endswith("busy_state") else real(name, **kw))
+    ProcessManager._state = {}
+    with hub.acquire("small", ""):
+        assert ProcessManager._state["activity"].startswith("busy: ")
+        assert activity_state(ProcessManager._state["activity"]) == "chats"

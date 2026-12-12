@@ -16,9 +16,6 @@ an agent run
 @[label.activity_for_clients]
 · for {clients}
 
-@[status.busy_state]
-busy: {value1}
-
 @[status.swap_pending]
 , swap to {_swap_target} pending
 

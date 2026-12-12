@@ -16,9 +16,6 @@ uma execução de agente
 @[label.activity_for_clients]
 · para {clients}
 
-@[status.busy_state]
-ocupado: {value1}
-
 @[status.swap_pending]
 , troca para {_swap_target} pendente
 
