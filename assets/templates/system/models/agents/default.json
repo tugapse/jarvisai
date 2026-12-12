@@ -4,7 +4,7 @@
   "model_properties": {
     "gguf_filename": "gemma-4-E4B-it-Q4_K_M.gguf",
     "model_repo_id": "unsloth/gemma-4-E4B-it-GGUF",
-    "n_gpu_layers": -1,
+    "n_gpu_layers": 40,
     "n_ctx": 65536,
     "type_k": 8,
     "type_v": 8,
