@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.41.0] - 2026-12-12
+
+### Features
+- feat(frontend): Bundled jarvis-web v0.10.0: the System page's Brain panel lists every loaded model with what uses it (agent runs, chats, generating and queued, for whom) or how long it has been idle, the server's limit, and an Unload button for each idle model; an older server's one model is shown as before
+
 ## [v3.40.0] - 2026-12-12
 
 ### Features
