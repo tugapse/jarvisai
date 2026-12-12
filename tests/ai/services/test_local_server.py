@@ -195,3 +195,21 @@ def test_orchestrator_falls_back_when_asking_fails():
         def route(self, name, config):
             raise RuntimeError("registry exploded")
     assert ModelOrchestrator._load_via_server("default.json", GGUF, "sys", None, finder=Broken(None)) is None
+
+
+# --- several models loaded (API level 12) ---------------------------------------------------
+
+def test_a_model_loaded_beside_another_is_used():
+    fake = Fake(model="qwen")
+    fake.health["models"] = ["qwen", "default"]
+    route = finder(fake, [server("idle (qwen, default)")]).route("default", GGUF)
+    assert route.server_model == "default" and not route.switch
+
+
+@pytest.mark.parametrize("health, expected", [
+    ({"loaded": True, "model": "qwen", "models": ["qwen", "Default"]}, ["qwen", "default"]),
+    ({"loaded": True, "model": "qwen"}, ["qwen"]),  # an older server
+    ({"loaded": False, "model": "JARVIS", "models": []}, []),
+])
+def test_loaded_models_from_health(health, expected):
+    assert LocalServerFinder.loaded_models(health) == expected

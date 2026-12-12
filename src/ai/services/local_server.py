@@ -224,6 +224,19 @@ class LocalServerFinder:
             return None
         return next((c for c in listing if isinstance(c, dict) and model_key(c.get("key")) == key), None)
 
+    @staticmethod
+    def loaded_models(health: dict) -> List[str]:
+        """
+        The models a server has loaded, from its ``/api/health``: the ``models`` list (API level
+        12, several at once), else the one ``model`` of an older server.
+        """
+        if not health.get("loaded"):
+            return []
+        models = health.get("models")
+        if isinstance(models, list):
+            return [model_key(m) for m in models if m]
+        return [model_key(health["model"])] if health.get("model") else []
+
     def route(self, config_name: Optional[str], model_config: dict) -> Optional[ServerRoute]:
         """
         The first running server that can run ``model_config`` now, or None to load it here.
@@ -244,10 +257,11 @@ class LocalServerFinder:
             if not isinstance(health, dict) or health.get("relay"):
                 continue  # a relay sends inference elsewhere: not this machine's GPU
             state = activity_state(server.get("activity"))
-            current = model_key(health.get("model")) if health.get("loaded") and health.get("model") else ""
             available = {model_key(k) for k in health.get("available") or []}
 
-            if current and same_model(key, model_config, current, self.find_config):
+            current = next((loaded for loaded in self.loaded_models(health)
+                            if same_model(key, model_config, loaded, self.find_config)), "")
+            if current:
                 if state == "busy":
                     continue
                 return ServerRoute(server, current, None, switch=False, entry=self._entry(server, current))

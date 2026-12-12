@@ -11,7 +11,7 @@ the web UI for every other device: another computer's terminal, a phone, a table
 - [The web UI](#the-web-ui)
 - [Agents from the web](#agents-from-the-web)
 - [VS Code](#vs-code)
-- [Sharing one model](#sharing-one-model)
+- [Several models](#several-models)
 - [Keeping it running](#keeping-it-running)
 - [Docker](#docker)
 - [API overview](#api-overview)
@@ -41,9 +41,10 @@ Big models need a big GPU, and loading one takes time and memory. The server loa
 ```
 
 The model it loads first is the usual default (`MODEL_CONFIG_NAME` / `--model`); requests can ask
-for another model config and the server swaps safely (see [Sharing one model](#sharing-one-model)).
+for another model config, which loads beside it (up to `SERVER_MAX_LOADED_MODELS`, default 2) or
+takes the place of the one used least recently (see [Several models](#several-models)).
 Without `--model` it can start empty and load on the first request. After
-`SERVER_IDLE_UNLOAD_MINUTES` (default 10) without use it unloads the model to free the GPU.
+`SERVER_IDLE_UNLOAD_MINUTES` (default 10) without use it unloads each model to free the GPU.
 
 Open `http://<server-ip>:9999` in a browser for the web UI.
 
@@ -220,12 +221,13 @@ server's language only for texts written outside a request.
 The web UI runs the same pipelines, tasks and tools as `ai agent`:
 
 - **Several runs at once** (`SERVER_AGENT_MAX_RUNS`, default 2), each in its own folder, with its
-  own tools, session and memory. They share the loaded model, so their model calls take turns: a
-  run is not faster, but a question never has to wait for a long run to finish. A run that asks
-  for another model while runs are going is refused (409) unless it forces the swap, which cancels
-  them; the same session can't have two runs at once.
+  own tools, session and memory. Runs on the same model share it, so their model calls take turns:
+  a run is not faster, but a question never has to wait for a long run to finish. A run on another
+  model loads it beside the others when there is room; when that would unload a model runs are
+  using, it is refused (409) unless it forces it, which cancels those runs. The same session can't
+  have two runs at once. Chats on a model no run is using go on while runs work.
 - Runs are **detached**: closing the browser doesn't stop a run; reconnecting replays its events.
-  Only a cancel (or a forced model swap) stops it.
+  Only a cancel (or a forced unload of its model) stops it.
 - Runs work in a folder you pick; the default is `SERVER_AGENT_WORKDIR` (or
   `<root>/system/workspace`). File tools stay inside it.
 - Approvals for `HIL_TOOLS` are asked in the browser. If nobody answers within **10 minutes**, the
@@ -279,19 +281,37 @@ agent run instead of waiting for it; a 409 then means `SERVER_AGENT_MAX_RUNS` ar
 model was asked for, or that conversation's run is still going, and the extension shows it instead
 of falling back (the plain chat route is refused too while agent runs go).
 
-## Sharing one model
+## Several models
 
-The server tracks who's using the loaded model. When a request needs a different model config:
+The server keeps up to `SERVER_MAX_LOADED_MODELS` chat models loaded at once (default 2; `1` swaps
+one model for another as older versions did; `0` keeps as many as fit in memory). Every chat
+generation, agent run and knowledge build holds the model it asked for, so a chat on one model
+runs while an agent works on another.
+
+When a request needs a model that is not loaded:
+
+1. While there is room, it loads beside the others. Models already loaded keep answering
+   meanwhile.
+2. At the limit, the model used least recently that nothing is using is unloaded first.
+3. If the new model does not fit in the free GPU memory, idle models are unloaded (least recently
+   used first) and the load tried again. Only when nothing else is loaded does it load partly on
+   the GPU (down to CPU only), so the server is never left without the model.
+
+When the model that must go is in use, the request's `on_busy` decides:
 
 | Policy | What happens |
 |--------|--------------|
-| `wait` | The swap waits until the current work finishes. |
-| `fail` | The swap is refused (busy). |
-| `force` | The current work is cancelled, then the model is swapped — only on an explicit request. |
+| `wait` | The load waits until that model's work finishes. |
+| `fail` | The load is refused (409). |
+| `force` | That model's work is cancelled (its agent runs only), then it is unloaded — only on an explicit request. |
 
-Running work is never swapped out from under itself by default. `POST /api/v1/model/load`
-(`{"model": KEY, "on_busy": "wait"|"fail"|"force"}`) loads a config now, and
-`POST /api/v1/model/unload` frees the GPU. From the terminal: `ai models status|load|unload`.
+Running work is never unloaded from under itself by default. An image model never shares the GPU
+with chat models: it unloads them all first, and the next chat unloads it (see
+[Images](11-images.md)). `POST /api/v1/model/load` (`{"model": KEY, "on_busy": "wait"|"fail"|"force"}`)
+loads a config now and answers which models are loaded and which were `evicted`;
+`POST /api/v1/model/unload` frees one model (`{"model": KEY}`) or all of them (no body). From the
+terminal: `ai models status` (every loaded model and the limit), `ai models load NAME`,
+`ai models unload [NAME]`.
 
 ### The local CLI token
 
@@ -310,7 +330,7 @@ running on the same machine (`ai server` or `ai service`). When the model to loa
 
 | The server | What the CLI does |
 |------------|-------------------|
-| Has this model loaded (same config, or a config for the same model file), idle or answering chats | Uses it. |
+| Has this model loaded, among the models it keeps (same config, or a config for the same model file), idle or answering chats | Uses it. |
 | Has no model, or another model and is idle | Uses it, and the server loads this model (`on_busy: wait`). |
 | Is busy with another model, or running an agent (it refuses chats meanwhile) | Loads the model here as usual. |
 | Doesn't know the config, doesn't answer, or is a relay | Loads the model here as usual. |
@@ -330,7 +350,8 @@ When a model doesn't fit in the GPU, the CLI can also offer the running server (
 
 `ai service` runs the Brain Server in the background: started with your session (or at boot),
 restarted after a crash. It always starts in **standby, with no model loaded**; the first request
-that needs a model loads it, and `SERVER_IDLE_UNLOAD_MINUTES` without use unloads it again.
+that needs a model loads it, and `SERVER_IDLE_UNLOAD_MINUTES` without use unloads it again (each
+model on its own).
 
 ```bash
 ./run.sh service install          # install, turn on autostart, start it now
@@ -432,19 +453,19 @@ All under `http://<server>:9999`. "🔒" = needs a paired device.
 
 | Area | Endpoints |
 |------|-----------|
-| Health | `GET /api/health`, `GET /api/v1/stats` |
+| Health | `GET /api/health` (`model`: the model used last, `models`: every loaded model, most recent first, `max_loaded_models`; API level 12), `GET /api/v1/stats` (`?model=` for one loaded model) |
 | Chat | `POST /api/v1/chat/completions` (OpenAI-style), `POST /api/v1/chat` — with images and per-request sampling |
 | Embeddings | `POST /api/v1/embeddings` (OpenAI-style, `all-MiniLM-L6-v2` only; a relay forwards to its Brain Server) |
 | Images | `POST /api/v1/images/generations` (OpenAI-style, `b64_json`; also `steps`, `cfg_scale`, `seed`, `negative_prompt`, `on_busy`), `GET /api/v1/images/models`. A relay forwards both to its Brain Server. See [Images](11-images.md#http-api). |
-| Model | 🔒 `POST /api/v1/model/load`, 🔒 `POST /api/v1/model/unload`, 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
+| Model | 🔒 `POST /api/v1/model/load` (answers `models` and `evicted`), 🔒 `POST /api/v1/model/unload` (`{"model": KEY}` for one model, no body for all; 404 when it is not loaded), 🔒 `POST /api/v1/shutdown`, `GET /api/v1/model-configs` |
 | Auth | `POST /api/v1/auth/pair/start`, `POST /api/v1/auth/pair/finish`, 🔒 `GET /me`, 🔒 `POST /logout`, 🔒 `GET /devices`, 🔒 `DELETE /devices/{id}` |
 | Sessions | `GET /api/v1/sessions`, `GET /api/v1/sessions/{path}`, 🔒 `PUT .../title`, 🔒 `PUT`, 🔒 `DELETE` |
 | Prompts | `GET /api/v1/prompts`, `GET /api/v1/prompts/{path}`, 🔒 `POST`, 🔒 `PUT`, 🔒 `DELETE` |
 | Agent 🔒 | `/api/v1/agent/`: `pipelines` (CRUD), `tools`, `tasks`, `sessions`, `workspace`, `fs/list`, `fs/mkdir`, `runs` (start; `action: "compact"` compacts `session_id` instead of running a turn; `GET`: runs in progress and recently finished), `runs/{id}/events` (SSE), `runs/current`, `runs/{id}/permission`, `runs/{id}/cancel`, `attached` (terminal sessions: list, `{id}/events` SSE, `{id}/message`, `{id}/permission`, `{id}/cancel`; the CLI side `POST`, `PATCH`, `DELETE`, `{id}/events`, `{id}/inbox` takes only the local token) |
 | Knowledge 🔒 | `/api/v1/knowledge/`: `sources`, `search`, `component`, `status`, `build`, `build/{id}`, `build/{id}/cancel`, `sync/*` (`ai knowledge sync`) |
 | Instances 🔒 | `GET /api/v1/instances`: the JARVIS instances running on the server's machine (what `ai ps` shows), with `uptime`, `activity_text`, `self`, and the server's `slot` (`{generating, queued}`). The web UI's System page. A server's activity says who its generations are for: `busy: 1 generating · for think: agent: thinking` (a `jarvis` client sends `client: {host, activity}` with each request; a browser shows its paired device's name or its address). |
-| Brain | `GET /api/v1/brain` (no pairing): `{relay, brain, error}`, `brain` = the machine that runs inference: `host`, `model`, `activity` (its server's activity line), `slot`, `gpus`, `instances`. |
-| Brain unload 🔒 | `POST /api/v1/brain/unload`: frees the model of the machine that runs inference (a relay sends it to its Brain Server with its pairing token); 409 while the model is in use. The System page's Unload button. |
+| Brain | `GET /api/v1/brain` (no pairing): `{relay, brain, error}`, `brain` = the machine that runs inference: `host`, `model`, `models` (each loaded model: `key`, `busy`, `generations`, `agent_runs`, `slot`, `idle_seconds`, `clients`), `max_loaded_models`, `activity` (its server's activity line), `slot`, `gpus`, `instances`. |
+| Brain unload 🔒 | `POST /api/v1/brain/unload`: frees one model (`{"model": KEY}`) or all models of the machine that runs inference (a relay sends it to its Brain Server with its pairing token); 409 while what it would free is in use. The System page's Unload button. |
 | Relay fallback 🔒 | `GET /api/v1/brain/fallback`: `{relay, enabled, model, models, loaded, calls, last}` (409 when not a relay). `PUT` with `{enabled?, model?}` turns it on/off or picks the local model (400 for a model that is not a local config); saved in `config.json`. Same as `ai server fallback`. |
 
 FastAPI also serves interactive docs at `/docs` (OpenAPI).
@@ -462,7 +483,8 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 | `RELAY_FALLBACK_ENABLED` | `false` | Relay mode: answer with `RELAY_FALLBACK_MODEL` while the Brain Server is down (`ai server fallback`). |
 | `RELAY_FALLBACK_MODEL` | — | Local model config of the relay fallback. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for web agent runs. |
-| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload the model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
+| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Unload each model after this many minutes without a request, freeing the GPU; the next request loads it again. `0` = never. Ignored in relay mode. Written to `config.json` with the default when the server starts and it is missing. |
+| `SERVER_MAX_LOADED_MODELS` | `2` | Chat models kept loaded at once; the one used least recently and idle makes room for a new one. `1` = one at a time (swap); `0` = as many as fit in memory. No limit in relay mode (its models are clients of the Brain Server). Written to `config.json` with the default when missing. |
 | `SERVER_FRONTEND_DIR` / `SERVER_FRONTEND_VERSION` | — / bundled | Which web UI build to serve. |
 | `SERVER_WEB_LOCALES_DIR` | `<frontend>/locales` | Web UI catalogs (development: `jarvis-web/public/locales`). |
 | `USE_LOCAL_SERVER` | `auto` | CLI side: `auto` sends local models to a server running on this machine; `never` always loads them in the CLI (same as `--local`). |
@@ -478,13 +500,15 @@ FastAPI also serves interactive docs at `/docs` (OpenAPI).
 |---------------------------------|------|
 | `server_module.py` | Starts uvicorn with the app. |
 | `app.py` | FastAPI app: chat, health, stats, unload, shutdown, routers, frontend. |
-| `brain_hub.py` | The loaded model: leases, safe swaps, relay mode. |
+| `brain_hub.py` | The loaded models: leases, loading, eviction, safe swaps, relay mode. |
+| `model_pool.py` | Bookkeeping of the loaded models (use order, leases per model) and the `SERVER_MAX_LOADED_MODELS` parser. |
 | `relay.py` | Relay URL helpers. |
 | `routers/` | `agent`, `auth`, `instances`, `knowledge`, `prompts`, `sessions`. |
 | `services/auth.py` | Pairing, devices, trusted networks, rate limits. |
 | `services/totp.py` | Authenticator codes. |
 | `services/agent_runs.py` | Web agent runs (detached, SSE, approvals). |
 | `services/chat.py` | Chat completions. |
+| `services/model_control.py` | Unloading one model or all for `/api/v1/model/unload` and `/api/v1/brain/unload`. |
 | `services/frontend.py` | Which web UI build to serve, version cache. |
 | `services/pipelines.py` | Pipeline validation for the editor. |
 | `services/knowledge_builds.py` | Background knowledge builds. |

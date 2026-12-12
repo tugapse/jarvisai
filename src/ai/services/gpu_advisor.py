@@ -217,6 +217,15 @@ class GpuAdvisor:
         """The server's model is this one: same key, or a config for the same model file."""
         return same_model(self.key, self.model_config, server_key, self.find_config)
 
+    @staticmethod
+    def _server_models(server: dict) -> List[str]:
+        """The models a registered server has loaded, most recently used first ("big, small")."""
+        return [m.strip() for m in str(server.get("model") or "").split(",") if m.strip()]
+
+    def _server_match(self, server: dict) -> Optional[str]:
+        """The server's loaded model that is this one, or None."""
+        return next((m for m in self._server_models(server) if self._same_model(m)), None)
+
     # --- actions ---------------------------------------------------------------------------
 
     def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None):
@@ -375,11 +384,13 @@ class GpuAdvisor:
         choices = []
         free_mb = snapshot.free_mb if snapshot else None
         for s in servers:
-            current = s.get("model", "")
+            loaded = self._server_models(s)
+            current = loaded[0] if loaded else ""
             busy = not str(s.get("activity", "idle")).startswith("idle")
-            if current and self._same_model(current):
-                choices.append(Choice(_t("choice.use_server_same_model", current=current),
-                                      lambda s=s, c=current: self._via_server(s, c)))
+            match = self._server_match(s)
+            if match:
+                choices.append(Choice(_t("choice.use_server_same_model", current=match),
+                                      lambda s=s, c=match: self._via_server(s, c)))
                 continue
             if current:
                 choices.append(Choice(_t("choice.use_server_any_model", current=current),
@@ -410,8 +421,8 @@ class GpuAdvisor:
         choices = self._choices(error, snapshot, servers)
 
         if not self.interactive:
-            same = [s for s in servers if self.auto_server and s.get("model") and self._same_model(s["model"])]
-            labels = {_t("choice.use_server_same_model", current=s["model"]) for s in same}
+            same = [s for s in servers if self.auto_server and self._server_match(s)]
+            labels = {_t("choice.use_server_same_model", current=self._server_match(s)) for s in same}
             pick = next((c for c in choices if c.label in labels), choices[-1]) if same else choices[-1]
             func.out(("      " + _t("status.no_terminal_prompt", pick=pick.label[0].lower() + pick.label[1:])))
             return self._run(pick)

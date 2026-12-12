@@ -41,7 +41,7 @@ Config de modelo (como em 'ai models list')
 Cancelar o que o modelo carregado está a fazer (um chat ou uma execução de agente) e substituir agora
 
 @[help.models_unload_desc]
-Descarregar o modelo do servidor JARVIS local
+Descarregar um modelo (ou todos) do servidor JARVIS local
 
 @[help.server_option_desc]
 Qual servidor, quando vários estão a correr (porta ou endpoint)
@@ -96,3 +96,18 @@ Utilizar com: ai -md NAME ... (predefinição: MODEL_CONFIG_NAME em config.json)
 
 @[status.load_waiting_message]
 (a aguardar que o modelo em uso fique livre)
+
+@[label.unload_model_desc]
+Modelo carregado a descarregar (por omissão: todos os modelos carregados)
+
+@[status.no_models_loaded]
+(nenhum carregado)
+
+@[status.models_limit]
+(até {limit} em simultâneo)
+
+@[status.models_no_limit]
+(tantos quantos couberem)
+
+@[status.model_evicted_message]
+(descarregado {evicted} para dar lugar)
