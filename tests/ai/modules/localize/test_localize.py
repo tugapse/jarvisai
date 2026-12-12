@@ -153,6 +153,12 @@ def test_rejections_and_duplicates():
     accepted, rejected = ex.collect(raw, SOURCE, {"help.used": "Other text"}, literals=literals, candidates=cands)
     assert list(accepted) == ["help.list", "help.used_2"]
     assert {r["key"] for r in rejected} == {"bad key", "help.x", "help.y"}
+    # while retries are left, a taken key goes back to the model to be named again
+    accepted, rejected = ex.collect(raw, SOURCE, {"help.used": "Other text"}, literals=literals, candidates=cands,
+                                    rename_taken=False)
+    assert list(accepted) == ["help.list"]
+    taken = next(r for r in rejected if r["key"] == "help.used")
+    assert "taken by another text ('Other text')" in taken["reason"]
 
 
 def test_answer_parser_accepts_keys_without_brackets():

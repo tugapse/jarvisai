@@ -232,10 +232,12 @@ def parse_answer(entries: Dict[str, str]) -> List[Dict[str, Any]]:
 def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
             accepted: Optional[Dict[str, Item]] = None,
             literals: Optional[List[pl.Literal]] = None,
-            candidates: Optional[List[pl.Literal]] = None) -> Tuple[Dict[str, Item], List[Dict[str, str]]]:
+            candidates: Optional[List[pl.Literal]] = None,
+            rename_taken: bool = True) -> Tuple[Dict[str, Item], List[Dict[str, str]]]:
     """
     Checks raw items against the file and the catalog the file already has. One key per literal:
-    a literal already taken (e.g. sent again in a retry) is skipped.
+    a literal already taken (e.g. sent again in a retry) is skipped. A key another text holds
+    gets a numeric suffix with ``rename_taken``, else it is rejected so the model names it again.
     Returns (accepted items by key, rejected [{key, reason}]); ``accepted`` is extended in place.
     """
     accepted = {} if accepted is None else accepted
@@ -245,6 +247,12 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
         key = raw.get("key") if isinstance(raw, dict) else None
         if error is None and any(i.source == item.source for i in accepted.values()):
             continue
+        if error is None and not rename_taken:
+            holder = existing.get(item.key) if item.key in existing else \
+                (accepted[item.key].text if item.key in accepted else None)
+            if holder is not None and holder != item.text:
+                error = (f"the key is taken by another text ({holder[:60]!r}): give {item.text[:60]!r} "
+                         f"a key of its own that names it")
         if error is None:
             # a key taken by another text (in the catalog, or earlier in this answer) gets a suffix
             base, n = item.key, 2

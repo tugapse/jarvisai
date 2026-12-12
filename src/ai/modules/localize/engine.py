@@ -495,7 +495,9 @@ class LocalizeEngine:
             elsewhere = self._keys_elsewhere(rel, namespace, in_code=False)
             shown = {k: v for k, v in existing.items() if k not in elsewhere}
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
-                       f"EXISTING KEYS:\n{format_lang(shown.items()) if shown else '(none)'}")
+                       f"EXISTING KEYS (already taken in this namespace: reuse one only for exactly the same text; "
+                       f"any other text gets a new key that names what it is, never one of these):\n"
+                       f"{format_lang(shown.items()) if shown else '(none)'}")
             parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
                      f"Source file {rel}:\n```\n{code}\n```"]
             if candidates:
@@ -510,7 +512,9 @@ class LocalizeEngine:
                 except Exception as e:
                     error = _t("error.model_call_failed", e=e)
                     break
-                accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates)
+                # a key another text holds: asked again while retries are left, then suffixed
+                accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates,
+                                                rename_taken=attempt == self.max_retries)
                 if not rejected:
                     break
                 messages = self._followup(messages, (
