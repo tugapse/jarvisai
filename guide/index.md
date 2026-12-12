@@ -56,7 +56,7 @@ it's risky (4) → the result goes back to the model → repeat until it answers
 | 9 | [Installation](09-installation.md) | Linux, Windows, engines, troubleshooting |
 | 10 | [Development](10-development.md) | Code map, tests, releases |
 | 11 | [Images](11-images.md) | Image generation: install, `ai image`, `ai sprite`, API, configs, roadmap |
-| 12 | [Localization](12-localization.md) | Interface language, catalogs, `ai localize` (extract, translate, inject), the profile |
+| 12 | [Localization](12-localization.md) | Interface language, catalogs, `ai localize`: workflow, every command, reading `check`, the profile, other projects and languages, troubleshooting |
 
 ## Other documentation in the repo
 
