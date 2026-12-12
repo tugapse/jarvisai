@@ -911,11 +911,14 @@ class LocalizeEngine:
             for r in entry.get("rejected") or []:
                 rejected.append({"file": rel, **r})
         catalogs = self.source_catalogs()
+        owners = self._key_owners()
         for namespace, entries in sorted(catalogs.items()):
             for key, text in entries.items():
                 reason = _suspicious(text)
                 if reason:
-                    suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:80]})
+                    suspicious.append({"key": f"{namespace}.{key}", "reason": reason, "text": text[:200],
+                                       "file": owners.get((namespace, key)), "local_key": key,
+                                       "action": "ignore"})
         for rel in self.scan():
             ext = os.path.splitext(rel)[1].lstrip(".").lower()
             if ext != "py" and ext not in JS_LIKE and not self.profile.is_template(rel):
@@ -928,8 +931,8 @@ class LocalizeEngine:
                 or self.profile.namespace(rel)
             for key, how in uses:
                 text = catalogs.get(namespace, {}).get(key, "")
-                suspicious.append({"key": f"{namespace}.{key}", "reason": f"{how}: revert it in {rel}",
-                                   "text": text[:80]})
+                suspicious.append({"key": f"{namespace}.{key}", "reason": how, "text": text[:200],
+                                   "file": rel, "local_key": key, "action": "revert"})
         languages = {}
         for lang in self.profile.languages:
             missing = 0
@@ -947,6 +950,16 @@ class LocalizeEngine:
             languages[lang] = {"missing": missing, "orphans": orphans, "mismatched": mismatched}
         return {"failed": failed, "rejected": rejected, "suspicious": suspicious, "languages": languages,
                 "keys": sum(len(v) for v in catalogs.values())}
+
+    def _key_owners(self) -> Dict[Tuple[str, str], str]:
+        """(namespace, key) -> the source file whose extraction holds it."""
+        owners: Dict[Tuple[str, str], str] = {}
+        for rel in sorted(self.state["extract"]):
+            extraction = self.load_extraction(rel) or {}
+            namespace = extraction.get("namespace") or self.profile.namespace(rel)
+            for item in extraction.get("strings") or []:
+                owners.setdefault((namespace, item.get("key")), rel)
+        return owners
 
     def summary(self) -> Dict[str, Any]:
         files = self.scan()
@@ -1023,7 +1036,7 @@ def _as_value(text: str) -> str:
     return "\n".join(lines) or '""'
 
 
-_PROMPT_HINTS = re.compile(r"^(/no_think\s+)?(you|you're)\s|/no_think|\boutput only\b|\b(respond|reply) (only )?(with|in)\b"
+_PROMPT_HINTS = re.compile(r"^(/no_think\s+)?(you are an?|you're an?|you will (be given|receive))\s|/no_think|\boutput only\b|\b(respond|reply) (only )?(with|in)\b"
                            r"|\bjson\b.*\bschema\b", re.IGNORECASE)
 LONG_TEXT_LINES = 20
 

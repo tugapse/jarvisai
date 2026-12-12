@@ -541,7 +541,35 @@ def f(line, state, label, base):
     ("data:", True), ("data: [DONE]", True), ("Bearer", True), ("Authorization", True),
     ("____@tool call:{name}", True), ("{action}-{index}.png", True), ("chat_history_{stamp}.json", True),
     ("Saved to {path}", False), ("Read the file data: it is fine", False),
+    ("You are a helpful assistant.", True), ("You will be given a file.", True),
+    ("You already have a project with this name.", False), ("You can restore them from the Trash.", False),
+    ("You are about to delete it.", False),
 ])
 def test_suspicious_protocol_texts(text, flagged):
     from ai.modules.localize.engine import _suspicious
     assert bool(_suspicious(text)) == flagged
+
+
+def test_render_check_groups_by_file_with_commands():
+    import re
+    from ai.cli.localize_check import render_check
+    report = {
+        "keys": 10, "failed": [],
+        "suspicious": [
+            {"key": "app.a.x", "local_key": "x", "file": "app/a.ts", "text": "You are a bot", "reason": "prompt",
+             "action": "ignore"},
+            {"key": "app.a.y", "local_key": "y", "file": "app/a.ts", "text": "Output only JSON", "reason": "prompt",
+             "action": "ignore"},
+            {"key": "app.b.z", "local_key": "z", "file": "app/b.ts", "text": "ok", "reason": "compares",
+             "action": "revert"},
+        ],
+        "rejected": [{"file": "app/c.ts", "key": "k1", "reason": "not found"},
+                     {"file": "app/c.ts", "key": "k2", "reason": "not found"}],
+        "languages": {"pt-PT": {"missing": 2, "orphans": [], "mismatched": []}},
+    }
+    text = re.sub(r"\x1b\[[0-9;]*m", "", render_check(report, width=120))
+    assert "$ ai localize ignore app/a.ts x y" in text
+    assert "$ ai localize revert app/b.ts z" in text
+    assert "$ ai localize extract --files app/c.ts --force" in text
+    assert "k1, k2" in text and "$ ai localize translate --to pt-PT" in text
+    assert text.index("revert app/b.ts") < text.index("ignore app/a.ts") < text.index("app/c.ts")

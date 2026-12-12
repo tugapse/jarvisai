@@ -86,13 +86,10 @@ Check: {report} keys
 Failed files
 
 @[status.suspicious_title]
-Suspicious (ai localize ignore FILE KEY to drop)
+Suspicious: may not be text for the user
 
 @[status.rejected_title]
 Rejected while extracting
-
-@[status.missing_keys_per_language]
-{lang}: {info} missing
 
 @[status.translations_to_fix_title]
 {lang}: translations to fix
@@ -186,3 +183,51 @@ Not looked up in the file: {result}
 
 @[help.files_help_2]
 Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)
+
+@[status.check_unknown_file]
+(no extraction holds these keys)
+
+@[status.check_count_failed]
+{count} failed
+
+@[status.check_count_revert]
+{count} to revert
+
+@[status.check_count_suspicious]
+{count} suspicious
+
+@[status.check_count_rejected]
+{count} rejected
+
+@[status.check_count_missing]
+{count} missing
+
+@[status.check_count_to_fix]
+{count} to fix
+
+@[status.check_count_orphans]
+{count} with no source
+
+@[status.check_failed_note]
+The extraction of these files failed; extract them again.
+
+@[status.check_revert_title]
+Injected but used as data
+
+@[status.check_revert_note]
+The code compares, searches or stores these texts, so they must stay literals: revert them.
+
+@[status.check_suspicious_note]
+Drop each text that is not for the user (a model prompt, a protocol token) with the command under its file; keep the rest.
+
+@[status.check_rejected_note]
+For information: these strings stay as they are in the code. Extract the file again only to retry them.
+
+@[status.check_mismatched_note]
+Their placeholders or wording no longer match the source; translate them again.
+
+@[status.check_orphans_note]
+The source language no longer has these keys; translate drops them.
+
+@[status.check_missing_title]
+{lang}: keys not translated yet

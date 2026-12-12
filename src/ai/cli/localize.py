@@ -117,6 +117,7 @@ def status_command(prog, args, directory_manager) -> None:
             func.out(render_summary(engine.summary()))
             sys.exit(0)
         if action == "check":
+            from ai.cli.localize_check import render_check
             report = engine.check()
             func.out(render_check(report))
             problems = report["failed"] or report["suspicious"] or any(
@@ -166,30 +167,6 @@ def render_export(result) -> str:
         if info["orphans"]:
             line += _t("status.export_orphans_left_out", count=info["orphans"])
         lines.append(line)
-    return "\n".join(lines)
-
-
-def render_check(report) -> str:
-    lines = [_t("status.check_header", report=report['keys'])]
-
-    def section(title, items, fmt, limit=40):
-        if not items:
-            return
-        lines.append(f"\n{title} ({len(items)}):")
-        lines.extend("  " + fmt(item) for item in items[:limit])
-        if len(items) > limit:
-            lines.append(("  " + _t("status.more_items_indicator", limit=len(items) - limit)))
-
-    section(_t("status.failed_files_title"), report["failed"], lambda i: f"{i['file']}: {i['error']}")
-    section(_t("status.suspicious_title"), report["suspicious"],
-            lambda i: f"{i['key']}: {i['reason']}: {i['text']!r}")
-    section(_t("status.rejected_title"), report["rejected"], lambda i: f"{i['file']} @[{i['key']}]: {i['reason']}")
-    for lang, info in report["languages"].items():
-        lines.append(("\n" + _t("status.missing_keys_per_language", lang=lang, info=info['missing'])))
-        section(_t("status.translations_to_fix_title", lang=lang), info["mismatched"], lambda i: f"{i['key']}: {i['reason']}")
-        section(_t("status.keys_with_no_source_title", lang=lang), info["orphans"], str)
-    if len(lines) == 1:
-        lines.append(_t("status.nothing_to_review"))
     return "\n".join(lines)
 
 
