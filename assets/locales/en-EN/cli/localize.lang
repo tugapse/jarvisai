@@ -86,13 +86,10 @@ Check: {report} keys
 Failed files
 
 @[status.suspicious_title]
-Suspicious (ai localize ignore FILE KEY to drop)
+Suspicious: may not be text for the user
 
 @[status.rejected_title]
 Rejected while extracting
-
-@[status.missing_keys_per_language]
-{lang}: {info} missing
 
 @[status.translations_to_fix_title]
 {lang}: translations to fix
@@ -141,3 +138,96 @@ Nothing to do.
 
 @[help.files_help]
 Forgotten (no longer in the profile): {report}
+
+@[help.export_command]
+Write the catalogs as JSON, one file per language or one with them all
+
+@[help.export_out_description]
+Folder for the files, or a .json file with --single (default .agents/locale/export)
+
+@[help.export_languages_description]
+Only these languages, comma separated (default: every language with catalogs)
+
+@[help.export_single_description]
+One file with every language: {"en-EN": {...}, "pt-PT": {...}}
+
+@[help.export_nested_description]
+Keys nested by their dots ({"cli": {"memory": {...}}}) instead of flat full keys
+
+@[help.export_fallback_description]
+Fill keys missing in a language with the source text
+
+@[status.export_written]
+Written: {files}
+
+@[status.export_language]
+{lang}: {keys} keys
+
+@[status.export_missing_filled]
+, {count} missing filled with the source text
+
+@[status.export_missing_left_out]
+, {count} missing left out (--fallback fills them)
+
+@[status.export_orphans_left_out]
+, {count} with no source text left out
+
+@[help.revert_command_description]
+Put literals back for keys that must not be localized (protocol tokens, text a model reads, values the code compares), then ignore them
+
+@[status.revert_success_message]
+{loc_revert_file}: literals back for {result}
+
+@[status.revert_unknown_message]
+Not looked up in the file: {result}
+
+@[help.files_help_2]
+Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)
+
+@[status.check_unknown_file]
+(no extraction holds these keys)
+
+@[status.check_count_failed]
+{count} failed
+
+@[status.check_count_revert]
+{count} to revert
+
+@[status.check_count_suspicious]
+{count} suspicious
+
+@[status.check_count_rejected]
+{count} rejected
+
+@[status.check_count_missing]
+{count} missing
+
+@[status.check_count_to_fix]
+{count} to fix
+
+@[status.check_count_orphans]
+{count} with no source
+
+@[status.check_failed_note]
+The extraction of these files failed; extract them again.
+
+@[status.check_revert_title]
+Injected but used as data
+
+@[status.check_revert_note]
+The code compares, searches or stores these texts, so they must stay literals: revert them.
+
+@[status.check_suspicious_note]
+Drop each text that is not for the user (a model prompt, a protocol token) with the command under its file; keep the rest.
+
+@[status.check_rejected_note]
+For information: these strings stay as they are in the code. Extract the file again only to retry them.
+
+@[status.check_mismatched_note]
+Their placeholders or wording no longer match the source; translate them again.
+
+@[status.check_orphans_note]
+The source language no longer has these keys; translate drops them.
+
+@[status.check_missing_title]
+{lang}: keys not translated yet

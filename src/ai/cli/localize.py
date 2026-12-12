@@ -16,6 +16,7 @@ DESCRIPTION = (_t("help.localization_steps") + "\n")
 DEFAULTS = {
     "localize_action": None, "localize_status": False, "loc_ignore_file": None, "loc_ignore_keys": [], "loc_revert_file": None, "loc_revert_keys": [], "loc_files": None, "loc_max": 0, "loc_mode": "changed",
     "loc_force": False, "loc_reset": False, "loc_dry_run": False, "loc_to": None, "loc_show_diff": False,
+    "loc_out": None, "loc_single": False, "loc_nested": False, "loc_fallback": False,
 }
 
 LEGACY = {}
@@ -40,14 +41,22 @@ def register(subparsers, parent):
     ignore.add_argument("loc_ignore_keys", nargs="+", metavar="KEY")
     ignore.set_defaults(localize_status=True)
 
-    revert = add_command(actions, "revert", "Put literals back for keys that must not be localized "
-                         "(protocol tokens, text a model reads, values the code compares), then ignore them",
+    revert = add_command(actions, "revert", _t("help.revert_command_description"),
                          usage="%(prog)s FILE KEY...")
     revert.add_argument("loc_revert_file", metavar="FILE", help=_t("help.ignore_file_description"))
     revert.add_argument("loc_revert_keys", nargs="+", metavar="KEY")
     revert.set_defaults(localize_status=True)
 
-    def common(command, files_help="Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)"):
+    export = add_command(actions, "export", _t("help.export_command"), usage="%(prog)s [OPTIONS]")
+    export.add_argument("--out", dest="loc_out", metavar="PATH", help=_t("help.export_out_description"))
+    export.add_argument("--to", dest="loc_to", metavar="LANGS", help=_t("help.export_languages_description"))
+    export.add_argument("--single", dest="loc_single", action="store_true", help=_t("help.export_single_description"))
+    export.add_argument("--nested", dest="loc_nested", action="store_true", help=_t("help.export_nested_description"))
+    export.add_argument("--fallback", dest="loc_fallback", action="store_true",
+                        help=_t("help.export_fallback_description"))
+    export.set_defaults(localize_status=True)
+
+    def common(command, files_help=_t("help.files_help_2")):
         command.add_argument("--model", "-md", type=str, help=_t("help.model_config_description"))
         command.add_argument("--local", action="store_true",
                              help=_t("help.load_model_description"))
@@ -95,12 +104,12 @@ def _engine(llm=None, on_progress=None):
 
 
 def status_command(prog, args, directory_manager) -> None:
-    """``status``, ``check``, ``ignore`` and ``revert``: no model needed."""
+    """``status``, ``check``, ``ignore``, ``revert`` and ``export``: no model needed."""
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
     action = getattr(args, "localize_action", None)
-    if action not in ("status", "ignore", "check", "revert"):
+    if action not in ("status", "ignore", "check", "revert", "export"):
         return
     try:
         engine = _engine()
@@ -108,17 +117,24 @@ def status_command(prog, args, directory_manager) -> None:
             func.out(render_summary(engine.summary()))
             sys.exit(0)
         if action == "check":
+            from ai.cli.localize_check import render_check
             report = engine.check()
             func.out(render_check(report))
             problems = report["failed"] or report["suspicious"] or any(
                 info["mismatched"] or info["orphans"] for info in report["languages"].values())
             sys.exit(2 if problems else 0)
+        if action == "export":
+            languages = [x.strip() for x in (args.loc_to or "").split(",") if x.strip()] or None
+            result = engine.export(args.loc_out, languages, single=args.loc_single, nested=args.loc_nested,
+                                   fallback=args.loc_fallback)
+            func.out(render_export(result))
+            sys.exit(0)
         if action == "revert":
             result = engine.revert(args.loc_revert_file, args.loc_revert_keys)
             if result["reverted"]:
-                func.out(f"{args.loc_revert_file}: literals back for {', '.join(result['reverted'])}")
+                func.out(_t("status.revert_success_message", loc_revert_file=args.loc_revert_file, result=', '.join(result['reverted'])))
             if result["unknown"]:
-                func.out(f"Not looked up in the file: {', '.join(result['unknown'])}")
+                func.out(_t("status.revert_unknown_message", result=', '.join(result['unknown'])))
             sys.exit(0 if result["reverted"] and not result["unknown"] else 1)
         result = engine.ignore(args.loc_ignore_file, args.loc_ignore_keys)
     except (ProfileError, ValueError) as e:
@@ -141,27 +157,16 @@ def render_summary(summary) -> str:
     return "\n".join(lines)
 
 
-def render_check(report) -> str:
-    lines = [_t("status.check_header", report=report['keys'])]
-
-    def section(title, items, fmt, limit=40):
-        if not items:
-            return
-        lines.append(f"\n{title} ({len(items)}):")
-        lines.extend("  " + fmt(item) for item in items[:limit])
-        if len(items) > limit:
-            lines.append(("  " + _t("status.more_items_indicator", limit=len(items) - limit)))
-
-    section(_t("status.failed_files_title"), report["failed"], lambda i: f"{i['file']}: {i['error']}")
-    section(_t("status.suspicious_title"), report["suspicious"],
-            lambda i: f"{i['key']}: {i['reason']}: {i['text']!r}")
-    section(_t("status.rejected_title"), report["rejected"], lambda i: f"{i['file']} @[{i['key']}]: {i['reason']}")
-    for lang, info in report["languages"].items():
-        lines.append(("\n" + _t("status.missing_keys_per_language", lang=lang, info=info['missing'])))
-        section(_t("status.translations_to_fix_title", lang=lang), info["mismatched"], lambda i: f"{i['key']}: {i['reason']}")
-        section(_t("status.keys_with_no_source_title", lang=lang), info["orphans"], str)
-    if len(lines) == 1:
-        lines.append(_t("status.nothing_to_review"))
+def render_export(result) -> str:
+    lines = [_t("status.export_written", files=", ".join(result["files"]))]
+    for lang, info in result["languages"].items():
+        line = "  " + _t("status.export_language", lang=lang, keys=info["keys"])
+        if info["missing"]:
+            key = "status.export_missing_filled" if result["fallback"] else "status.export_missing_left_out"
+            line += _t(key, count=info["missing"])
+        if info["orphans"]:
+            line += _t("status.export_orphans_left_out", count=info["orphans"])
+        lines.append(line)
     return "\n".join(lines)
 
 

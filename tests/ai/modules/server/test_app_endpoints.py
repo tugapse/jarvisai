@@ -347,3 +347,16 @@ class TestClientGoneStopsTheGeneration:
         lease.release()
         assert hub.stop_generation_for(lease) is False
         assert not hub.orchestrator.llm.stop_generation_event.is_set()
+
+
+class TestRequestLanguage:
+    """F5: the real app answers each request in the language its Accept-Language asks for."""
+
+    def test_errors_in_the_asked_language(self, app, monkeypatch):
+        from ai.services.locale_service import LocaleService
+        monkeypatch.setattr(LocaleService.get_instance(), "current_locale", "en-EN")
+        stranger = TestClient(app, client=("127.0.0.1", 50001))
+        english = stranger.post("/api/v1/model/unload").json()["detail"]
+        portuguese = stranger.post("/api/v1/model/unload", headers={"Accept-Language": "pt-PT"}).json()["detail"]
+        assert english != portuguese
+        assert stranger.post("/api/v1/model/unload").json()["detail"] == english      # nothing leaks

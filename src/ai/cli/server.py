@@ -8,7 +8,7 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 
 NAME = "server"
-HELP = "Run the Brain Server, relay mode, web UI versions, authenticator setup"
+HELP = _t("help.server_summary")
 DESCRIPTION = (_t("help.description") + "\n")
 
 DEFAULTS = {"server": False, "relay": None, "modules": [], "frontend": None, "server_totp_setup": False,
@@ -27,7 +27,7 @@ def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s [--relay URL] [--modules ...]  |  %(prog)s ACTION")
     parser.add_argument("--relay", type=str, metavar="URL",
                         help=_t("help.relay_mode"))
-    parser.add_argument("--modules", nargs="+", metavar="MODULE", help="Load specific server sub-modules")
+    parser.add_argument("--modules", nargs="+", metavar="MODULE", help=_t("help.modules_description"))
     parser.set_defaults(server=True)
 
     actions = add_actions(parser, "server_command", required=False)
@@ -78,7 +78,7 @@ def totp_setup(prog, args, directory_manager) -> None:
     if guard.enabled:
         answer = input((_t("error.totp_already_exists") + " "))
         if answer.strip().lower() not in ("y", "yes"):
-            func.out("Kept the existing secret.")
+            func.out(_t("status.kept_secret"))
             sys.exit(0)
     secret = guard.setup()
     func.out(_t("status.totp_enabled", GREEN=Color.GREEN, RESET=Color.RESET))
@@ -165,10 +165,11 @@ def _fallback_request(prog, method: str, body=None):
     """Asks the server running on this machine; None when no server answers there."""
     import httpx
     from ai.config import ProgramSetting
+    from ai.services.locale_service import language_headers
     port = prog.config.get(ProgramSetting.SERVER_PORT, 9999)
     try:
         response = httpx.request(method, f"http://127.0.0.1:{port}/api/v1/brain/fallback", json=body,
-                                 headers={"X-Jarvis-Client": "ai-cli"}, timeout=httpx.Timeout(30.0, connect=2.0))
+                                 headers={"X-Jarvis-Client": "ai-cli", **language_headers()}, timeout=httpx.Timeout(30.0, connect=2.0))
     except (httpx.ConnectError, httpx.ConnectTimeout):
         return None
     try:

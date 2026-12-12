@@ -77,13 +77,10 @@ Verificar: {report} chaves
 Ficheiros com falhas
 
 @[status.suspicious_title]
-Suspeito (ai localize ignore FILE KEY para eliminar)
+Suspeito: talvez não seja texto para o utilizador
 
 @[status.rejected_title]
 Rejeitado durante a extração
-
-@[status.missing_keys_per_language]
-{lang}: {info} em falta
 
 @[status.translations_to_fix_title]
 {lang}: traduções a corrigir
@@ -141,3 +138,96 @@ faltante | alterado (predefinição) | todos
 
 @[help.translate_languages_description]
 Idiomas de destino, separados por vírgula (predefinição: os idiomas do perfil)
+
+@[help.export_command]
+Escrever os catálogos em JSON, um ficheiro por idioma ou um com todos
+
+@[help.export_out_description]
+Pasta para os ficheiros, ou um ficheiro .json com --single (por omissão .agents/locale/export)
+
+@[help.export_languages_description]
+Só estes idiomas, separados por vírgulas (por omissão: todos os idiomas com catálogos)
+
+@[help.export_single_description]
+Um ficheiro com todos os idiomas: {"en-EN": {...}, "pt-PT": {...}}
+
+@[help.export_nested_description]
+Chaves aninhadas pelos pontos ({"cli": {"memory": {...}}}) em vez de chaves completas planas
+
+@[help.export_fallback_description]
+Preencher as chaves em falta num idioma com o texto original
+
+@[status.export_written]
+Escrito: {files}
+
+@[status.export_language]
+{lang}: {keys} chaves
+
+@[status.export_missing_filled]
+, {count} em falta preenchidas com o texto original
+
+@[status.export_missing_left_out]
+, {count} em falta deixadas de fora (--fallback preenche-as)
+
+@[status.export_orphans_left_out]
+, {count} sem texto original deixadas de fora
+
+@[help.revert_command_description]
+Restaurar literais para chaves que não devem ser localizadas (tokens de protocolo, texto que um modelo lê, valores que o código compara), depois ignorá-las
+
+@[status.revert_success_message]
+{loc_revert_file}: literais restaurados para {result}
+
+@[status.revert_unknown_message]
+Não encontrado no ficheiro: {result}
+
+@[help.files_help_2]
+Apenas estes ficheiros, separados por vírgula, relativos ao src do perfil; padrões permitidos (cli/*)
+
+@[status.check_unknown_file]
+(nenhuma extração tem estas chaves)
+
+@[status.check_count_failed]
+{count} com falhas
+
+@[status.check_count_revert]
+{count} a reverter
+
+@[status.check_count_suspicious]
+{count} suspeitas
+
+@[status.check_count_rejected]
+{count} rejeitadas
+
+@[status.check_count_missing]
+{count} em falta
+
+@[status.check_count_to_fix]
+{count} a corrigir
+
+@[status.check_count_orphans]
+{count} sem fonte
+
+@[status.check_failed_note]
+A extração destes ficheiros falhou; extraia-os de novo.
+
+@[status.check_revert_title]
+Injetado mas usado como dados
+
+@[status.check_revert_note]
+O código compara, procura ou guarda estes textos, por isso têm de ficar literais: reverta-os.
+
+@[status.check_suspicious_note]
+Elimine cada texto que não seja para o utilizador (um prompt de modelo, um token de protocolo) com o comando por baixo do seu ficheiro; mantenha o resto.
+
+@[status.check_rejected_note]
+Só para informação: estas strings ficam como estão no código. Extraia o ficheiro de novo só para as tentar outra vez.
+
+@[status.check_mismatched_note]
+Os placeholders ou a redação já não batem com a fonte; traduza-as de novo.
+
+@[status.check_orphans_note]
+A língua de origem já não tem estas chaves; o translate remove-as.
+
+@[status.check_missing_title]
+{lang}: chaves ainda por traduzir

@@ -1,0 +1,2 @@
+@[error.placeholders_differ]
+placeholders differ: {src_fields} -> {tr_fields}

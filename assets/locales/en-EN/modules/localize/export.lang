@@ -1,0 +1,5 @@
+@[error.nesting_clash]
+and {clashes} more
+
+@[error.nesting_clash_2]
+keys that are also the start of other keys can't be nested (use flat keys): {clashes}{clashes1}

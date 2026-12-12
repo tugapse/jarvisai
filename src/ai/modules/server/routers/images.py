@@ -68,8 +68,9 @@ def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] =
         # A relay pointing at another relay (or at itself) would forward forever.
         raise HTTPException(status_code=508, detail=_t("error.request_relayed_twice"))
     try:
+        from ai.services.locale_service import language_headers
         response = httpx.request(method, f"{hub.relay_url}{path}", json=body, timeout=RELAY_TIMEOUT,
-                                 headers={RELAYED_HEADER: "1"})
+                                 headers={RELAYED_HEADER: "1", **language_headers()})
     except httpx.HTTPError as e:
         raise HTTPException(status_code=502, detail=_t("error.brain_server_timeout", relay_url=hub.relay_url, e=e))
     if response.status_code >= 400:

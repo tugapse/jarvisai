@@ -570,16 +570,16 @@ def data_uses(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
         if isinstance(parent, ast.Compare):
             sides = [parent.left] + list(parent.comparators)
             if not all(key_of(side) is not None for side in sides):
-                how = "the code compares it"
+                how = _t("data_uses.the_code_compares_it")
         elif isinstance(parent, ast.Call) and child is not parent.func:
             func = parent.func
             name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
             if name in _STR_METHODS:
-                how = f"the code searches text with it ({name})"
+                how = _t("data_uses.the_code_searches_text_with_it", name=name)
             elif name in _PATH_CALLS:
-                how = f"part of a file path ({name})"
+                how = _t("data_uses.the_code_part_of_a_file_path", name=name)
         elif isinstance(parent, ast.Attribute) and parent.attr in _STR_METHODS:
-            how = f"the code searches text with it ({parent.attr})"
+            how = _t("data_uses.the_code_searches_text_with_it_attr", attr=parent.attr)
         if how and (key, how) not in found:
             found.append((key, how))
     return found
@@ -601,12 +601,12 @@ def data_uses_clike(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
         bare = call.replace("([A-Za-z0-9_.]+)", "[A-Za-z0-9_.]+")
         text = re.sub(r"(?<![\w.])" + bare + r"\s*(?:===|!==|==|!=)\s*" + bare, "", code)   # lookup vs lookup
         checks = [
-            (r"(?:===|!==|==|!=)\s*(?<![\w.])" + call, "the code compares it"),
-            (r"(?<![\w.])" + call + r"\s*(?:===|!==|==|!=)", "the code compares it"),
-            (r"\." + _TS_SEARCH + r"\(\s*(?<![\w.])" + call, "the code searches text with it"),
-            (r"(?<![\w.])" + call + r"\s*\.\s*" + _TS_SEARCH + r"\(", "the code searches text with it"),
-            (r"\b" + _TS_STORE + r"\(\s*(?<![\w.])" + call, "used as a key, a selector or a URL"),
-            (r"\bcase\s+(?<![\w.])" + call, "the code compares it"),
+            (r"(?:===|!==|==|!=)\s*(?<![\w.])" + call, _t("data_uses.the_code_compares_it")),
+            (r"(?<![\w.])" + call + r"\s*(?:===|!==|==|!=)", _t("data_uses.the_code_compares_it")),
+            (r"\." + _TS_SEARCH + r"\(\s*(?<![\w.])" + call, _t("data_uses_clike.the_code_searches_text_with_it_pattern")),
+            (r"(?<![\w.])" + call + r"\s*\.\s*" + _TS_SEARCH + r"\(", _t("data_uses_clike.the_code_searches_text_with_it_pattern")),
+            (r"\b" + _TS_STORE + r"\(\s*(?<![\w.])" + call, _t("data_uses_clike.used_as_a_key_a_selector_or_a_url")),
+            (r"\bcase\s+(?<![\w.])" + call, _t("data_uses.the_code_compares_it")),
         ]
         for pattern, how in checks:
             for match in re.finditer(pattern, text):

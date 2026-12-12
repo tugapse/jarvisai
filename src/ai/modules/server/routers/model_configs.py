@@ -15,6 +15,12 @@ from pydantic import BaseModel
 from ai.modules.server.routers.auth import require_device
 from ai.modules.server.services import model_configs
 from ai.modules.server.services.model_configs import ModelConfigError
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.server.routers.model_configs.{key}", **kwargs)
+
 
 router = APIRouter(prefix="/api/v1/model-configs", dependencies=[Depends(require_device)])
 RELAY_TIMEOUT = 30.0
@@ -54,16 +60,16 @@ def _relay(relay_url: str, method: str, path: str, prefix: str = "/api/v1/model-
 
     url = normalize_url(relay_url)
     token = TokenStore().get(url)
-    not_paired = (f"This server isn't paired with the Brain Server {url}, so it can't change its models. "
-                  f"Pair it once from a terminal on this machine: ai knowledge sync {url.split('://', 1)[-1]}")
-    headers = {"X-Jarvis-Client": "cli"}
+    not_paired = (_t("error.not_paired", url=url, url1=url.split('://', 1)[-1]))
+    from ai.services.locale_service import language_headers
+    headers = {"X-Jarvis-Client": "cli", **language_headers()}   # its errors in the user's language
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
         response = httpx.request(method, f"{url}{prefix}{path}", headers=headers,
                                  timeout=RELAY_TIMEOUT, **kwargs)
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"The Brain Server {url} is not answering: {e}")
+        raise HTTPException(status_code=502, detail=_t("error.brain_server_not_answering", url=url, e=e))
     if response.status_code == 401:
         raise HTTPException(status_code=409, detail=not_paired)
     try:

@@ -132,6 +132,15 @@ def test_answer_by_candidate_number_with_rename():
     assert item.source == '"Not found: " + ", ".join(items)'
 
 
+def test_text_already_injected_is_skipped_not_rejected():
+    literals, cands = _candidates()
+    raw = [{"key": "status.saved", "text": "Pattern saved"}, {"key": "help.y", "text": "Not in the file"}]
+    accepted, rejected = ex.collect(raw, SOURCE, {"status.saved": "Pattern saved"}, literals=literals,
+                                    candidates=cands)
+    assert not accepted
+    assert [r["key"] for r in rejected] == ["help.y"]
+
+
 def test_edge_whitespace_stays_out_of_the_catalog():
     literals, cands = _candidates()
     raw = [{"key": "status.done", "id": _number(cands, "\nDone.")}]
@@ -153,6 +162,12 @@ def test_rejections_and_duplicates():
     accepted, rejected = ex.collect(raw, SOURCE, {"help.used": "Other text"}, literals=literals, candidates=cands)
     assert list(accepted) == ["help.list", "help.used_2"]
     assert {r["key"] for r in rejected} == {"bad key", "help.x", "help.y"}
+    # while retries are left, a taken key goes back to the model to be named again
+    accepted, rejected = ex.collect(raw, SOURCE, {"help.used": "Other text"}, literals=literals, candidates=cands,
+                                    rename_taken=False)
+    assert list(accepted) == ["help.list"]
+    taken = next(r for r in rejected if r["key"] == "help.used")
+    assert "taken by another text ('Other text')" in taken["reason"]
 
 
 def test_answer_parser_accepts_keys_without_brackets():
@@ -448,6 +463,34 @@ def test_translate_redoes_translations_the_checks_reject(tmp_path):
     assert engine.translate_plan("pt-PT") == {}
 
 
+def test_translate_splits_a_batch_the_model_fails_whole(tmp_path):
+    """A model that can't take a big catalog echoes the example: the batch is translated in halves."""
+    sizes = []
+
+    def small_only(messages, system):
+        catalog = parse_lang(messages[-1]["content"].split("CATALOG:\n", 1)[1])
+        sizes.append(len(catalog))
+        if len(catalog) > 10:
+            return "@[cli.memory.help.list]\nListar as memórias"
+        return format_lang((k, "PT " + v) for k, v in catalog.items())
+
+    engine = LocalizeEngine(_project(tmp_path), llm_call=small_only, max_retries=0)
+    batch = {f"cli.things.label.item{i}": f"Item {i}" for i in range(24)}
+    result = engine.translate_batch("pt-PT", batch, ["cli.things"])
+    assert result["translated"] == 24 and not result["rejected"] and result["error"] is None
+    assert sizes == [24, 12, 6, 6, 12, 6, 6]
+    pt = parse_lang((tmp_path / "locales" / "pt-PT" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert pt["label.item23"] == "PT Item 23" and len(pt) == 24
+
+
+def test_translate_does_not_split_below_the_minimum(tmp_path):
+    calls = []
+    engine = LocalizeEngine(_project(tmp_path), llm_call=lambda m, s: calls.append(1) or "", max_retries=0)
+    batch = {f"cli.things.label.item{i}": f"Item {i}" for i in range(7)}
+    result = engine.translate_batch("pt-PT", batch, ["cli.things"])
+    assert result["translated"] == 0 and len(result["rejected"]) == 7 and len(calls) == 1
+
+
 # --------------------------------------------------------------------------- revert
 
 def test_revert_puts_the_original_literal_back_and_ignores_it(tmp_path):
@@ -507,7 +550,35 @@ def f(line, state, label, base):
     ("data:", True), ("data: [DONE]", True), ("Bearer", True), ("Authorization", True),
     ("____@tool call:{name}", True), ("{action}-{index}.png", True), ("chat_history_{stamp}.json", True),
     ("Saved to {path}", False), ("Read the file data: it is fine", False),
+    ("You are a helpful assistant.", True), ("You will be given a file.", True),
+    ("You already have a project with this name.", False), ("You can restore them from the Trash.", False),
+    ("You are about to delete it.", False),
 ])
 def test_suspicious_protocol_texts(text, flagged):
     from ai.modules.localize.engine import _suspicious
     assert bool(_suspicious(text)) == flagged
+
+
+def test_render_check_groups_by_file_with_commands():
+    import re
+    from ai.cli.localize_check import render_check
+    report = {
+        "keys": 10, "failed": [],
+        "suspicious": [
+            {"key": "app.a.x", "local_key": "x", "file": "app/a.ts", "text": "You are a bot", "reason": "prompt",
+             "action": "ignore"},
+            {"key": "app.a.y", "local_key": "y", "file": "app/a.ts", "text": "Output only JSON", "reason": "prompt",
+             "action": "ignore"},
+            {"key": "app.b.z", "local_key": "z", "file": "app/b.ts", "text": "ok", "reason": "compares",
+             "action": "revert"},
+        ],
+        "rejected": [{"file": "app/c.ts", "key": "k1", "reason": "not found"},
+                     {"file": "app/c.ts", "key": "k2", "reason": "not found"}],
+        "languages": {"pt-PT": {"missing": 2, "orphans": [], "mismatched": []}},
+    }
+    text = re.sub(r"\x1b\[[0-9;]*m", "", render_check(report, width=120))
+    assert "$ ai localize ignore app/a.ts x y" in text
+    assert "$ ai localize revert app/b.ts z" in text
+    assert "$ ai localize extract --files app/c.ts --force" in text
+    assert "k1, k2" in text and "$ ai localize translate --to pt-PT" in text
+    assert text.index("revert app/b.ts") < text.index("ignore app/a.ts") < text.index("app/c.ts")

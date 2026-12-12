@@ -66,11 +66,11 @@
     "LTM"
   ],
   "language_notes": {
-    "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'pasta' not 'diretório' (for folder), 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar', 'predefinição'/'predefinido' not 'padrão' (default), 'a carregar' not 'carregando' (no gerund). Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
+    "pt-PT": "European Portuguese (Portugal), never Brazilian: 'ficheiro' not 'arquivo', 'pasta' not 'diretório' (for folder), 'ecrã' not 'tela', 'utilizador' not 'usuário', 'guardar' not 'salvar', 'apagar' not 'deletar', 'predefinição'/'predefinido' not 'padrão' (default; 'padrões' for glob or search patterns is fine), 'a carregar' not 'carregando' (no gerund). Address the user without 'você': use the imperative or impersonal forms of Portuguese software interfaces."
   },
   "avoid": {
     "pt-PT": {
-      "padrão|padrões": "'predefinição'/'predefinido' (or rephrase)",
+      "padrão": "'predefinição'/'predefinido' (or rephrase)",
       "diretório|diretórios": "'pasta'",
       "arquivo|arquivos": "'ficheiro'",
       "tela": "'ecrã'",

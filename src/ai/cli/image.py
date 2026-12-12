@@ -80,9 +80,10 @@ def build_request(args) -> dict:
 
 def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 30.0):
     import httpx
+    from ai.services.locale_service import language_headers
     from ai.services.server_control import ServerControlError
     try:
-        response: Response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli"})
+        response: Response = httpx.request(method, url, json=body, timeout=timeout, headers={"X-Jarvis-Client": "cli", **language_headers()})
     except httpx.HTTPError as e:
         raise ServerControlError(_t("error.network_timeout", url=url, e=e)) from e
     if response.status_code >= 400:

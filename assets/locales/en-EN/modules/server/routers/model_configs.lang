@@ -1,0 +1,5 @@
+@[error.brain_server_not_answering]
+The Brain Server {url} is not answering: {e}
+
+@[error.not_paired]
+This server isn't paired with the Brain Server {url}, so it can't change its models. Pair it once from a terminal on this machine: ai knowledge sync {url1}

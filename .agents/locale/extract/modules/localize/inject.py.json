@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/inject.py",
  "namespace": "modules.localize.inject",
- "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
+ "sha": "b970266a3c68eff8784c7cda18a475e5a897a81bcce15b6a5fe26ece839a4ff6",
  "strings": [
   {
    "key": "error.edit_missing_old_new",
@@ -33,6 +33,45 @@
    "placeholders": {
     "unknown": "', '.join(unknown[:5])"
    }
+  },
+  {
+   "key": "data_uses.the_code_compares_it",
+   "text": "the code compares it",
+   "source": "\"the code compares it\""
+  },
+  {
+   "key": "data_uses.the_code_searches_text_with_it",
+   "text": "the code searches text with it ({name})",
+   "source": "f\"the code searches text with it ({name})\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "data_uses.the_code_part_of_a_file_path",
+   "text": "part of a file path ({name})",
+   "source": "f\"part of a file path ({name})\"",
+   "placeholders": {
+    "name": "name"
+   }
+  },
+  {
+   "key": "data_uses.the_code_searches_text_with_it_attr",
+   "text": "the code searches text with it ({attr})",
+   "source": "f\"the code searches text with it ({parent.attr})\"",
+   "placeholders": {
+    "attr": "parent.attr"
+   }
+  },
+  {
+   "key": "data_uses_clike.the_code_searches_text_with_it_pattern",
+   "text": "the code searches text with it",
+   "source": "\"the code searches text with it\""
+  },
+  {
+   "key": "data_uses_clike.used_as_a_key_a_selector_or_a_url",
+   "text": "used as a key, a selector or a URL",
+   "source": "\"used as a key, a selector or a URL\""
   }
  ],
  "injected": true

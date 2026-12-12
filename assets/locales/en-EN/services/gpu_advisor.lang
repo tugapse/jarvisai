@@ -46,9 +46,6 @@ Force the server to switch to {key} now (CANCELS its current work)
 @[choice.load_partial_gpu]
 Load it here, partly on the GPU (slower)
 
-@[choice.auto_server_already_has_model]
-Use the running server: it already has
-
 @[status.no_terminal_prompt]
 No terminal to ask: {pick}.
 

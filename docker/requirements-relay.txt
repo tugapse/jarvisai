@@ -1,0 +1,15 @@
+# Server (Neural Hub), client link and long-term memory without a local embedding model, plus the
+# light dependencies of pyproject.toml. The heavy engines are in requirements-gpu.txt.
+ansicolors
+dotenv
+huggingface-hub
+ollama
+tqdm
+anyio<4.15.0
+fastapi
+uvicorn
+pydantic
+python-multipart
+chromadb
+google-genai
+pillow

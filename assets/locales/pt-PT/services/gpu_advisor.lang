@@ -46,9 +46,6 @@ Forçar o servidor a mudar para {key} agora (CANCELAR o seu trabalho atual)
 @[choice.load_partial_gpu]
 Carregar aqui, parcialmente na GPU (mais lento)
 
-@[choice.auto_server_already_has_model]
-Usar o servidor em execução: já tem
-
 @[status.no_terminal_prompt]
 Nenhum terminal para perguntar: {pick}.
 

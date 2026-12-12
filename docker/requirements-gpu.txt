@@ -1,0 +1,5 @@
+# The Brain Server's local engines (torch comes first, from the CUDA wheel index; llama-cpp-python
+# from its prebuilt CUDA wheels; stable-diffusion-cpp-python from the sd-cpp build stage).
+transformers
+accelerate
+sentence-transformers

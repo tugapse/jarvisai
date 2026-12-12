@@ -1,0 +1,31 @@
+# The Brain Server as a relay in a container: web UI, agents and tools here, inference and
+# embeddings on the Brain Server at JARVIS_RELAY_URL. Replaces `ai server --relay` + `ai service`.
+#
+#   cp docker/env.example docker/.env      # then set JARVIS_UID, JARVIS_HOME, JARVIS_RELAY_URL
+#   docker compose -f docker/compose.relay.yml up -d --build
+name: jarvis
+services:
+  jarvis:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: relay
+    image: jarvis-server:relay
+    container_name: jarvis
+    # The host's network: clients keep their own IP (trusted networks, pairing, the local CLI
+    # token on 127.0.0.1) and SERVER_HOST/SERVER_PORT in config.json apply as they are.
+    network_mode: host
+    restart: unless-stopped
+    # A tiny init as PID 1 reaps children and keeps the server off PID 1.
+    init: true
+    user: "${JARVIS_UID:-1000}:${JARVIS_GID:-1000}"
+    environment:
+      HOME: ${JARVIS_HOME:?set JARVIS_HOME in docker/.env}
+      AI_ASSISTANT_DIRECTORY: ${JARVIS_AI_DIR:-}
+      JARVIS_RELAY_URL: ${JARVIS_RELAY_URL:?set JARVIS_RELAY_URL in docker/.env}
+      JARVIS_LOCALE: ${JARVIS_LOCALE:-}
+    # The home folder at the same path: the AI folder (~/Ai), the files agents work on and every
+    # path in config.json and the model configs stay what they are on the host.
+    volumes:
+      - ${JARVIS_HOME}:${JARVIS_HOME}
+    working_dir: ${JARVIS_HOME}

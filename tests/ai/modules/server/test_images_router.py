@@ -86,7 +86,8 @@ def test_relay_forwards_to_the_brain(monkeypatch):
     assert response.status_code == 200 and not hub.calls
     method, url, body, headers = sent[0]
     assert url == "http://brain:9999/api/v1/images/generations" and body["prompt"] == "a fox"
-    assert body["client"] and headers == {"x-jarvis-relayed": "1"}
+    assert body["client"] and headers["x-jarvis-relayed"] == "1"
+    assert headers["Accept-Language"]          # the Brain Server answers in the user's language
 
 
 def test_relay_error_is_passed_on(monkeypatch):

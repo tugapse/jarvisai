@@ -1,6 +1,8 @@
 import json
 import os
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Protocol
@@ -13,6 +15,34 @@ DEFAULT_LOCALES_DIR = Path(__file__).resolve().parents[3] / "assets" / "locales"
 DEFAULT_LOCALE = "en-EN"
 LOCALE_ENV = "JARVIS_LOCALE"        # overrides everything: JARVIS_LOCALE=pt-PT ai ...
 LOCALE_SETTING = "LOCALE"           # config.json setting (ProgramSetting.LOCALE)
+
+# The language of the request being served (the server sets it from Accept-Language): get()
+# answers in it instead of the process's own language. Unset outside a request.
+_request_locale: ContextVar["str | None"] = ContextVar("jarvis_request_locale", default=None)
+
+
+def request_locale() -> "str | None":
+    """The language of the request being served, or None."""
+    return _request_locale.get()
+
+
+@contextmanager
+def use_locale(locale: "str | None"):
+    """Lookups inside the block answer in ``locale`` (None: the process's own language)."""
+    token = _request_locale.set(locale)
+    try:
+        yield
+    finally:
+        _request_locale.reset(token)
+
+
+def language_headers() -> dict[str, str]:
+    """
+    The Accept-Language header for a request to a Jarvis server, so its errors come in the user's
+    language: the language of the request being served (a relay), else the process's own.
+    """
+    locale = _request_locale.get() or LocaleService.get_instance().current_locale
+    return {"Accept-Language": locale}
 
 
 @dataclass(frozen=True)
@@ -179,7 +209,7 @@ class LocaleService(LocaleServiceProtocol):
         func.debug(f"[LocaleService] Loaded locales: {summary}")
 
     def get(self, key: str, locale: str | None = None, /, **kwargs: object) -> str:
-        target_locale = locale or self.current_locale
+        target_locale = locale or _request_locale.get() or self.current_locale
 
         value = self._translations.get(target_locale, {}).get(key)
 

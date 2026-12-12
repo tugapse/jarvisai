@@ -1,0 +1,18 @@
+# Build context of docker/Dockerfile: only what the server needs.
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+*.log
+logs
+installed_engines.json
+_docs
+_knowledge
+docs
+tests
+dist
+build
+.agents
+.claude

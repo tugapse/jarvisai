@@ -1,7 +1,17 @@
 {
  "file": "modules/localize/translate.py",
  "namespace": "modules.localize.translate",
- "sha": "3f8e298aa3d039ddbd68701676df9f1a6f8e6e4664d194eb0fd4257f1045113c",
- "strings": [],
+ "sha": "5b1bdcd277c2555be9f6d9398854bf8c7497393a3f2bc694801f303c24bf39a9",
+ "strings": [
+  {
+   "key": "error.placeholders_differ",
+   "text": "placeholders differ: {src_fields} -> {tr_fields}",
+   "source": "f\"placeholders differ: {src_fields} -> {tr_fields}\"",
+   "placeholders": {
+    "src_fields": "src_fields",
+    "tr_fields": "tr_fields"
+   }
+  }
+ ],
  "injected": true
 }

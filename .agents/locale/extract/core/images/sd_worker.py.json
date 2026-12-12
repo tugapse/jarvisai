@@ -1,7 +1,7 @@
 {
  "file": "core/images/sd_worker.py",
  "namespace": "core.images.sd_worker",
- "sha": "442bfce3d8e7e278bf2aa985fc2289be40943fa864a2c618de3351c34aafb5ad",
+ "sha": "4f0a2377a8851913f98fc1f08f1fe42ec1900813fa671578c09b3643fcf4ed48",
  "strings": [
   {
    "key": "error.no_model_loaded",

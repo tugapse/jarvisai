@@ -75,7 +75,8 @@ class ServerControl:
 
     def _call(self, method: str, path: str, body: Optional[dict] = None, timeout: Optional[float] = 10.0,
               protected: bool = False):
-        headers = {"X-Jarvis-Client": "cli"}
+        from ai.services.locale_service import language_headers
+        headers = {"X-Jarvis-Client": "cli", **language_headers()}
         if protected:
             if not self.token:
                 raise ServerControlError(

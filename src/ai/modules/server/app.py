@@ -18,7 +18,7 @@ from ai.modules.server.schemas import (
     PromptCreateRequest,
     PromptUpdateRequest,
 )
-from ai.modules.server.middleware import MIMETypeFixerMiddleware
+from ai.modules.server.middleware import MIMETypeFixerMiddleware, RequestLocaleMiddleware
 from ai.modules.server.services.session_manager import (
     InvalidPathError as SessionInvalidPathError,
     SessionManager,
@@ -283,6 +283,8 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Content-Type", "Authorization", CLIENT_HEADER],
     )
+    # Added last, so it runs first: the network and pairing errors are in the request's language too.
+    app.add_middleware(RequestLocaleMiddleware)
     return app
 
 

@@ -22,7 +22,11 @@ import random
 import subprocess
 import sys
 import time
+from typing import Optional
 from ai.services.locale_service import LocaleService
+
+# Set by the server when it starts this worker: its own pid, to tell when it has died.
+PARENT_PID_ENV = "JARVIS_SD_PARENT_PID"
 
 
 def _t(key: str, /, **kwargs: object) -> str:
@@ -153,10 +157,24 @@ def die_with_parent() -> None:
         import signal
         PR_SET_PDEATHSIG = 1
         ctypes.CDLL("libc.so.6", use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
-        if os.getppid() == 1:  # the parent was already gone before prctl took effect
+        if parent_gone(os.getppid(), os.environ.get(PARENT_PID_ENV)):
             os._exit(0)
     except Exception:
         pass
+
+
+def parent_gone(ppid: int, expected: Optional[str]) -> bool:
+    """
+    True when the server died before prctl took effect, so this worker was re-parented. It compares
+    with the pid the server recorded at spawn time, not with 1: in a container the server itself
+    can be PID 1.
+    """
+    if not expected:
+        return False
+    try:
+        return ppid != int(expected)
+    except ValueError:
+        return False
 
 
 def main() -> None:

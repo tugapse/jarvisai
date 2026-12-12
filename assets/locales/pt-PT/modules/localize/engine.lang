@@ -24,3 +24,15 @@ mais de {LONG_TEXT_LINES} linhas
 
 @[error.keys_in_code]
 {rel} já usa estas chaves no seu código: {keys}
+
+@[warn.protocol_token]
+parece um token de protocolo, um cabeçalho ou um nome de ficheiro
+
+@[status.changed_since_extract_2]
+as suas pesquisas resolvem em '{resolves}', a extração usou '{namespace}': extrair novamente
+
+@[error.extraction_not_found_2]
+nenhum catálogo para {unknown} em {catalog_dir}/
+
+@[warn.looks_like_model_prompt_2]
+começa com ':' (uma linha de protocolo, por exemplo, um comentário SSE)

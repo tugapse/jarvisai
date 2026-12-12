@@ -1,6 +1,26 @@
 {
  "file": "modules/server/routers/model_configs.py",
  "namespace": "modules.server.routers.model_configs",
- "sha": "34a8eb780a0e93844f4de0bcd11fd9625976a2f851e3ba292f86c780de91ce04",
- "strings": []
+ "sha": "edf2f41c8a293a75e507e4043e2677f318276700819e9dc971e852a4b910701e",
+ "strings": [
+  {
+   "key": "error.brain_server_not_answering",
+   "text": "The Brain Server {url} is not answering: {e}",
+   "source": "f\"The Brain Server {url} is not answering: {e}\"",
+   "placeholders": {
+    "url": "url",
+    "e": "e"
+   }
+  },
+  {
+   "key": "error.not_paired",
+   "text": "This server isn't paired with the Brain Server {url}, so it can't change its models. Pair it once from a terminal on this machine: ai knowledge sync {url1}",
+   "source": "f\"This server isn't paired with the Brain Server {url}, so it can't change its models. \"\n                  f\"Pair it once from a terminal on this machine: ai knowledge sync {url.split('://', 1)[-1]}\"",
+   "placeholders": {
+    "url": "url",
+    "url1": "url.split('://', 1)[-1]"
+   }
+  }
+ ],
+ "injected": true
 }
