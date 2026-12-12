@@ -5,6 +5,7 @@
 ### Features
 - feat(server): The Brain Server keeps several chat models loaded at once (`SERVER_MAX_LOADED_MODELS`, default 2; `1` swaps as before; `0` keeps as many as fit). A new model loads beside the others, or takes the place of the one used least recently that nothing is using; a model that does not fit in the free GPU memory unloads idle models first. Chats, agent runs and knowledge builds each hold their own model, so a chat runs on one model while an agent works on another, and loading a model no longer holds up the models already loaded. Idle unload works per model
 - feat(server): API level 12: `/api/health` and `/api/v1/brain` list every loaded model and the limit, `/api/v1/stats?model=` reads one model, `/api/v1/model/load` says which models were unloaded to make room, and both unload routes free one model (`{"model": KEY}`) or all
+- fix(gguf): Each GGUF model has its own engine lock and generation slot, so two loaded models generate at the same time instead of one after the other, and a load no longer waits for another model's generation (loads still run one at a time)
 - feat(cli): `ai models status` lists every model the server has loaded and its limit, `ai models unload [NAME]` frees one model or all, and the CLI uses a running server that has the model among several it keeps loaded
 
 ### Docs
