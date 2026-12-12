@@ -1,6 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [v3.40.0] - 2026-12-12
+
+### Features
+- feat(server): The Brain Server keeps several chat models loaded at once (`SERVER_MAX_LOADED_MODELS`, default 2; `1` swaps as before; `0` keeps as many as fit). A new model loads beside the others, or takes the place of the one used least recently that nothing is using; a model that does not fit in the free GPU memory unloads idle models first. Chats, agent runs and knowledge builds each hold their own model, so a chat runs on one model while an agent works on another, and loading a model no longer holds up the models already loaded. Idle unload works per model
+- feat(server): API level 12: `/api/health` and `/api/v1/brain` list every loaded model and the limit, `/api/v1/stats?model=` reads one model, `/api/v1/model/load` says which models were unloaded to make room, and both unload routes free one model (`{"model": KEY}`) or all
+- feat(models): `agents/default` keeps 40 of its 43 layers on the GPU (was all): it fits beside `chat/default` on an 8 GB GPU (7.3 GB together, 64k context), and runs on GPUs with less VRAM; alone it generates ~28% slower (43.9 vs 60.7 tok/s on an RTX 4060 Laptop). Set `n_gpu_layers` to `-1` in `user/models/agents/default.json` for full speed on a larger GPU
+- feat(cli): `ai models status` lists every model the server has loaded and its limit, `ai models unload [NAME]` frees one model or all, and the CLI uses a running server that has the model among several it keeps loaded
+
+### Fixes
+- fix(gguf): Each GGUF model has its own engine lock and generation slot, so two loaded models generate at the same time instead of one after the other, and a load no longer waits for another model's generation (loads still run one at a time)
+- fix(server): The activity line always opens with `idle` / `busy:` in English: on a server in Portuguese it said `ocupado:`, and `ai ps` and the CLI's server finder took a busy model for an agent run
+
+### Docs
+- docs(readme): The README brought up to date: several models on the Brain Server, `ai service` and the Docker images, the interface in English and Portuguese and `ai localize`, the web and VS Code clients, the current commands, and the Images and Localization guide pages
+- docs(guide): Several loaded models in the Models, Interfaces and Server pages (`ai models status`, `ai models unload [NAME]`, the VS Code extension's health fields), and how to keep two models on a small GPU with `n_gpu_layers`
+- docs(guide): The [Localization](guide/12-localization.md) page rewritten as a full guide: quick start, concepts (catalogs, namespaces, helper, state and statuses), the day-to-day, release and first-run workflows, every command and option, how to read the `check` report, every profile field, other projects and languages, troubleshooting and a code map
 
 ## [v3.39.0] - 2026-12-12
 

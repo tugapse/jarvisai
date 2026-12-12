@@ -1,8 +1,9 @@
 """
 Background knowledge builds for the server API (one at a time).
 
-A build uses the loaded model, so it claims it like an agent run does (brain_hub.agent_running)
-and refuses to start while an agent run is active; agent runs refuse to start while a build runs.
+A build uses the most recently used loaded model, so it holds a lease on it like an agent run
+does (BrainHub.acquire_agent), and refuses to start while an agent run is active; agent runs
+refuse to start while a build runs.
 """
 
 import threading
@@ -68,21 +69,32 @@ class KnowledgeBuildService:
                 raise AgentApiError(409, _t("error.build_already_running"))
             if self.agent_service is not None and self.agent_service.busy:
                 raise AgentApiError(409, _t("error.agent_run_in_progress"))
-            with self.brain_hub._lock:
-                if self.brain_hub.orchestrator.llm is None:
-                    raise AgentApiError(409, _t("error.no_model_loaded"))
-                self.brain_hub.agent_running = True
-                self.brain_hub.knowledge_building = True
+            lease = self._claim_model()
+            self.brain_hub.knowledge_building = True
             job = KnowledgeBuildJob(project, {k: v for k, v in params.items() if v is not None})
             self.current = job
             self.jobs[job.job_id] = job
-        threading.Thread(target=self._run, args=(job, params), daemon=True, name=f"kb-build-{job.job_id}").start()
+        threading.Thread(target=self._run, args=(job, params, lease), daemon=True,
+                         name=f"kb-build-{job.job_id}").start()
         return job
 
-    def _run(self, job: KnowledgeBuildJob, params: Dict[str, Any]) -> None:
+    def _claim_model(self):
+        """A lease on the model used last; never loads or frees one (409 when none is loaded)."""
+        from ai.modules.server.services.agent_runs import AgentApiError
+        from ai.modules.server.brain_hub import ON_BUSY_FAIL
+        from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
+        model = getattr(self.brain_hub, "current_model_id", None)
+        if not model:
+            raise AgentApiError(409, _t("error.no_model_loaded"))
+        try:
+            return self.brain_hub.acquire_agent(model, on_busy=ON_BUSY_FAIL, client="knowledge build")
+        except (ModelBusyError, ModelLoadError, ModelNotFoundError) as e:
+            raise AgentApiError(409, str(e))
+
+    def _run(self, job: KnowledgeBuildJob, params: Dict[str, Any], lease) -> None:
         try:
             service = self.module.get_instance().service
-            job.report = service.build(job.project, llm=self.brain_hub.orchestrator.llm,
+            job.report = service.build(job.project, llm=lease.llm,
                                        on_progress=job.progress, cancel_event=job.cancel_event, **params)
             job.state = "cancelled" if job.report.get("cancelled") else "done"
         except Exception as e:
@@ -90,7 +102,7 @@ class KnowledgeBuildService:
             job.state, job.error = "failed", str(e)
         finally:
             job.finished_at = time.time()
-            self.brain_hub.agent_running = False
+            lease.release()
             self.brain_hub.knowledge_building = False
 
     def get(self, job_id: str) -> KnowledgeBuildJob:

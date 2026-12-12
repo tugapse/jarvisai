@@ -1,0 +1,11 @@
+@[error.remote_model_list_format_error]
+esperado uma lista, recebido {data}
+
+@[error.brain_server_model_list_failed]
+BrainHub: Falha na lista de modelos do Brain Server {relay_url}: {e}
+
+@[warn.brain_server_model_list_unavailable]
+BrainHub: Lista de modelos do Brain Server indisponível; retransmissão de '{key}' não verificada.
+
+@[error.model_not_found_on_brain_server]
+Modelo '{key}' não encontrado no Brain Server {relay_url}. Disponíveis: {value1}

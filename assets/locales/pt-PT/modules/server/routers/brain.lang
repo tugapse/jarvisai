@@ -9,6 +9,3 @@ O Brain Server não enviou estado.
 
 @[error.no_model_hub]
 Nenhum *model hub* neste servidor.
-
-@[error.model_in_use]
-O modelo está em uso: {hub}.

@@ -13,7 +13,7 @@ HELP = _t("help.models_list")
 DESCRIPTION = (_t("help.models_generate") + "\n")
 
 DEFAULTS = {"list_models": False, "generate_config": None, "model_type": None, "force": False,
-            "load_model": None, "unload_model": False, "model_status": False,
+            "load_model": None, "unload_model": False, "unload_target": None, "model_status": False,
             "server_target": None, "on_busy": "wait"}
 
 LEGACY = {
@@ -51,7 +51,9 @@ def register(subparsers, parent):
     _add_server_option(load)
 
     unload = add_command(actions, "unload", _t("help.models_unload_desc"),
-                         usage="%(prog)s [--server PORT]")
+                         usage="%(prog)s [NAME] [--server PORT]")
+    unload.add_argument("unload_target", metavar="NAME", nargs="?", default=None,
+                        help=_t("label.unload_model_desc"))
     unload.set_defaults(unload_model=True)
     _add_server_option(unload)
 
@@ -177,10 +179,17 @@ def _print_status(control, out) -> None:
     from ai.color import Color
     health = control.status()
     loaded = health.get("model") if health.get("loaded") else None
+    # Servers before API level 12 keep one model and send no "models" list.
+    models = health.get("models") if isinstance(health.get("models"), list) else ([loaded] if loaded else [])
     out(_t("status.jarvis_server_info", CYAN=Color.CYAN, RESET=Color.RESET, endpoint=control.endpoint, DIM=Color.DIM, control=control.server.get('pid', '?')))
     if health.get("relay"):
         out(("  " + _t("status.jarvis_relay", health=health['relay'])))
-    out(f"  model     {Color.GREEN + loaded + Color.RESET if loaded else '(none loaded)'}")
+    names = ", ".join(Color.GREEN + m + Color.RESET for m in models) if models else _t("status.no_models_loaded")
+    limit = health.get("max_loaded_models")
+    if isinstance(limit, int) and not isinstance(limit, bool):
+        names += "  " + Color.DIM + (_t("status.models_limit", limit=limit) if limit else
+                                     _t("status.models_no_limit")) + Color.RESET
+    out(f"  models    {names}")
     out(f"  activity  {health.get('activity') or '?'}")
     available = health.get("available") or []
     out(("  " + _t("status.can_load_configs", available=len(available), DIM=Color.DIM, RESET=Color.RESET)))
@@ -204,10 +213,14 @@ def server_command(prog, args, directory_manager) -> None:
             func.out(_t("status.loading_model_prompt", load_model=args.load_model, endpoint=control.endpoint, wait=wait))
             result = control.load(args.load_model, args.on_busy or "wait")
             previous = result.get("previous")
-            swapped = (" " + _t("status.model_swapped_message", previous=previous)) if previous and previous != result.get("model") else ""
+            if isinstance(result.get("evicted"), list):  # API level 12: other models may stay loaded
+                evicted = result["evicted"]
+                swapped = (" " + _t("status.model_evicted_message", evicted=", ".join(evicted))) if evicted else ""
+            else:
+                swapped = (" " + _t("status.model_swapped_message", previous=previous)) if previous and previous != result.get("model") else ""
             func.out(_t("status.model_loaded_message", GREEN=Color.GREEN, result=result.get('model'), RESET=Color.RESET, swapped=swapped))
         else:
-            result = control.unload()
+            result = control.unload(args.unload_target)
             if result.get("model"):
                 func.out(_t("status.model_unloaded_message", GREEN=Color.GREEN, result=result['model'], RESET=Color.RESET, endpoint=control.endpoint))
             else:

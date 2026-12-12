@@ -87,12 +87,15 @@ unless you add `--force`.
 (`ai server` or `ai service`), you can choose what it holds in the GPU from the terminal:
 
 ```bash
-./run.sh models status                  # what it has loaded and what it is doing
-./run.sh models load agents/gemma4-gguf # load now; another loaded model is swapped out
-./run.sh models unload                  # free the GPU/RAM
+./run.sh models status                  # every model it has loaded, what each is doing, the limit
+./run.sh models load agents/gemma4-gguf # load now, beside the others or in place of the least used
+./run.sh models unload chat/default     # free one model
+./run.sh models unload                  # free them all
 ```
 
-If the loaded model is busy (a chat or an agent run), `load` waits until it's free. `--no-wait`
+The server keeps up to `SERVER_MAX_LOADED_MODELS` models loaded (default 2, see
+[Several models](07-server.md#several-models)). If the model that must make room is busy (a chat or
+an agent run), `load` waits until it's free. `--no-wait`
 gives up instead, and `--force` cancels that work and swaps. When several servers are running,
 pick one with `--server PORT`. No pairing is needed (see
 [the local CLI token](07-server.md#the-local-cli-token)). The server's idle unload
@@ -128,7 +131,8 @@ Notes from real use. Each model is better at some things; this table grows over 
 
 | Model | Config | Good at | Weak at | Context / VRAM notes |
 |-------|--------|---------|---------|----------------------|
-| Gemma 4 E4B (GGUF Q4_K_M) | `default`, `agents/gemma4-gguf` | *to fill in* | | |
+| Gemma 4 E4B (GGUF Q4_K_M) | `agents/default`, `agents/gemma4-gguf` | *to fill in* | | `agents/default`: 64k context (8-bit KV), 40 of 43 layers on the GPU, ~5.2 GB; fits beside `chat/default` on 8 GB. All 43 layers: ~5.7 GB, ~28% faster |
+| Gemma 4 E2B (GGUF Q4_K_M) | `chat/default` | | | 8k context, ~2.1 GB |
 | Gemma 4 26B (GGUF) | `agents/gemma4-26b-gguf` | | | |
 | Qwen 3.6 35B (GGUF) | `agents/qwen36-35b-gguf` | | | |
 | Gemini flash | `agents/flash` | | | |
@@ -244,6 +248,12 @@ or on Windows the GPU performance counters for an AMD GPU) and offers choices, f
 - load the model here, partly on the GPU (slower).
 
 It never stops another program by itself.
+
+On the Brain Server the choice is automatic: a model that doesn't fit unloads the idle models first
+and loads partly on the GPU only when nothing else is left to unload. To keep two models loaded on a
+small GPU, lower `n_gpu_layers` of one of them (the rest of its layers run on the CPU, slower):
+`agents/default` ships with 40 of its 43 layers for that reason. Set it to `-1` in
+`user/models/agents/default.json` on a larger GPU.
 
 ## Adding a provider
 

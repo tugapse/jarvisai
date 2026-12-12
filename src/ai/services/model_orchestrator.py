@@ -187,6 +187,60 @@ class ModelOrchestrator:
             sys.exit(1)
 
     @staticmethod
+    def load_instance(model_config_name: str, system_prompt: str, model_config_data: dict,
+                      gpu_fallback: bool = False) -> BaseModel:
+        """
+        Creates an engine instance for a config without touching the active model, so several
+        models can stay loaded side by side (the Brain Server's pool). Always raises on failure.
+
+        Args:
+            model_config_name: The config key ("small", "agents/lite"), for the GPU advisor.
+            system_prompt: The system prompt the instance starts with.
+            model_config_data: The loaded config dict.
+            gpu_fallback: A model that does not fit in the free GPU memory is loaded partly on the
+                          GPU (down to CPU only) instead of raising GpuMemoryError.
+
+        Raises:
+            GpuMemoryError: The model does not fit and ``gpu_fallback`` is off.
+        """
+        try:
+            llm = EngineManager.load_model_instance(model_config=model_config_data,
+                                                    system_prompt=system_prompt, tool_registry=None)
+        except GpuMemoryError as e:
+            if not gpu_fallback:
+                raise
+            return ModelOrchestrator.load_partial(model_config_name, system_prompt, model_config_data, e)
+        if not llm:
+            raise ValueError("ModelManager returned None.")
+        return llm
+
+    @staticmethod
+    def load_partial(model_config_name: str, system_prompt: str, model_config_data: dict,
+                     error: GpuMemoryError) -> BaseModel:
+        """
+        Loads a model that did not fit (``error``) partly on the GPU, down to CPU only, without
+        asking anyone (the server). Raises when nothing fits.
+        """
+        from ai.services.gpu_advisor import GpuAdvisor
+        advisor = GpuAdvisor(model_config_name, model_config_data, system_prompt, None,
+                             interactive=False, auto_server=False)
+        return advisor.load_partial(error)
+
+    def adopt(self, model_config_name: str, llm: Optional[BaseModel]) -> None:
+        """
+        Makes ``llm`` the active model (what ``llm``, the params and the chat name report) without
+        loading or shutting anything down. ``None`` clears it.
+        """
+        self.llm = llm
+        if llm is None:
+            self.active_model_name = ""
+            return
+        name = str(model_config_name or "default")
+        self.active_model_name = name if name.endswith(".json") else f"{name}.json"
+        self.model_chat_name = getattr(llm, "model_name", None) or name
+        self._init_model_params()
+
+    @staticmethod
     def _load_via_server(model_config_name: str, model_config_data: dict, system_prompt: str,
                          tool_registry: Optional[ToolRegistry], finder=None) -> Optional[BaseModel]:
         """

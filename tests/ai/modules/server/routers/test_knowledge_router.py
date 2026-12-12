@@ -64,13 +64,19 @@ def test_disabled_module(tmp_path):
 
 
 class FakeHub:
+    """One loaded model; a build holds it through an agent lease."""
+
     def __init__(self):
-        import threading
-        from types import SimpleNamespace
-        self._lock = threading.RLock()
-        self.orchestrator = SimpleNamespace(llm=object())
+        self.current_model_id = "default"
+        self.llm = object()
         self.agent_running = False
         self.knowledge_building = False
+
+    def acquire_agent(self, model_id, on_busy="wait", client=""):
+        from types import SimpleNamespace
+        self.agent_running = True
+        return SimpleNamespace(model_id=model_id, llm=self.llm,
+                               release=lambda: setattr(self, "agent_running", False))
 
 
 def test_build_job_runs_in_background(tmp_path, monkeypatch):

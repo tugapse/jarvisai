@@ -297,7 +297,8 @@ that is already there keeps its value.
 | `RELAY_FALLBACK_MODEL` | — | Local model config (e.g. `agents/gemma4-gguf`) the relay fallback loads; unloaded after `SERVER_IDLE_UNLOAD_MINUTES` idle. |
 | `SERVER_AGENT_WORKDIR` | `<root>/system/workspace` | Default folder for agents started from the web. |
 | `SERVER_AGENT_MAX_RUNS` | `2` | Agent runs (web, editor) that may go at the same time; they share the model and take turns on it. |
-| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads its model (`0` = never; not in relay mode). |
+| `SERVER_IDLE_UNLOAD_MINUTES` | `10` | Minutes without use before the Brain Server unloads a model (each model on its own; `0` = never; not in relay mode). |
+| `SERVER_MAX_LOADED_MODELS` | `2` | Chat models the Brain Server keeps loaded at once (`1` = one at a time; `0` = as many as fit; no limit in relay mode). See [Several models](07-server.md#several-models). |
 | `SERVER_FRONTEND_DIR` | — | Folder with a jarvis-web build; wins over the bundled one. |
 | `SERVER_WEB_LOCALES_DIR` | `<frontend>/locales` | The web UI's catalogs, served by `/api/v1/locale`; point it at `jarvis-web/public/locales` while developing the web UI. |
 | `USE_LOCAL_SERVER` | `auto` | The chat, agents and knowledge commands run local models (`gguf`, `causal_lm`, `seq2seq_lm`) on a Brain Server already running on this machine; `never` always loads them in the CLI (same as `--local`). See [Server](07-server.md#the-cli-uses-a-running-server-automatically). |

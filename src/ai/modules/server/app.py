@@ -14,6 +14,7 @@ import ai.functions as func  # reuse your logging utilities
 from ai.modules.server.schemas import (
     ChatCompletionRequest,
     LoadModelRequest,
+    UnloadModelRequest,
     UpdateSessionRequest,
     PromptCreateRequest,
     PromptUpdateRequest,
@@ -149,15 +150,19 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         Provides a health check endpoint for the server.
 
         Returns:
-            The server status, the loaded model key ("JARVIS" when none is loaded),
-            whether a model is loaded, and the model keys a request may ask for
-            (loadable configs only; ``/api/v1/model-configs`` lists every config).
+            The server status, the most recently used loaded model key ("JARVIS" when none is
+            loaded), whether a model is loaded, every loaded model (``models``, most recently used
+            first) and how many may stay loaded (``max_loaded_models``, 0 = as many as fit), and
+            the model keys a request may ask for (loadable configs only; ``/api/v1/model-configs``
+            lists every config).
         """
         loaded = bool(brain_hub and brain_hub.orchestrator.llm is not None)
         return {
             "status": "online",
             "model": (brain_hub.current_model_id if loaded else None) or "JARVIS",
             "loaded": loaded,
+            "models": brain_hub.loaded_models() if brain_hub else [],
+            "max_loaded_models": brain_hub.max_loaded_models() if brain_hub else 0,
             "available": brain_hub.list_available_models() if brain_hub else [],
             # Relay mode: the Brain Server that runs inference (models above are its models).
             "relay": getattr(brain_hub, "relay_url", None),
@@ -166,29 +171,34 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
         }
 
     @app.get("/api/v1/stats")
-    async def stats():
+    async def stats(model: Optional[str] = None):
         """
-        Token counts of the loaded model: ``{"active": false}`` when none is loaded, else
-        ``model``, ``prompt_tokens``, ``total_tokens``, ``output_tokens``, ``window``, ``usage_percent``.
+        Token counts of a loaded model (``?model=``; default the most recently used one):
+        ``{"active": false}`` when it is not loaded, else ``model``, ``prompt_tokens``,
+        ``total_tokens``, ``output_tokens``, ``window``, ``usage_percent``.
         """
-        return brain_hub.get_stats()
+        return brain_hub.get_stats(model)
 
     @app.post("/api/v1/model/load")
     async def load_model(payload: LoadModelRequest, device: dict = Depends(require_device)):
         """
         Loads a model config now, so the next chat does not wait for it (``ai models load``).
-        A different loaded model is swapped out; ``on_busy`` says what happens while it is in use
-        by a chat or an agent run: ``wait`` (default), ``fail`` (409) or ``force`` (cancel the work,
-        then swap). The model already loaded is left as it is.
+        It loads beside the models already loaded while there is room (SERVER_MAX_LOADED_MODELS);
+        otherwise the least recently used one is unloaded, and ``on_busy`` says what happens when
+        that one is in use by a chat or an agent run: ``wait`` (default), ``fail`` (409) or
+        ``force`` (cancel the work, then unload it). A model already loaded is left as it is.
 
         Returns:
-            ``{"status": "loaded", "model": <key>, "previous": <key that was loaded, or null>}``.
+            ``{"status": "loaded", "model": <key>, "previous": <most recently used key before, or
+            null>, "models": <loaded now>, "evicted": <keys unloaded to make room>}``.
         """
         from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
         previous = brain_hub.current_model_id if brain_hub.orchestrator.llm is not None else None
-        if previous and previous == brain_hub.model_key(payload.model):
+        before = brain_hub.loaded_models()
+        key = brain_hub.model_key(payload.model)
+        if key in before:
             # Already loaded: leave it (and the system prompt of whatever is using it) alone.
-            return {"status": "loaded", "model": previous, "previous": previous}
+            return {"status": "loaded", "model": key, "previous": previous, "models": before, "evicted": []}
         try:
             # Off the event loop: a load (or a swap waiting for the model to be free) takes a while.
             await asyncio.to_thread(brain_hub.get_brain, payload.model.strip(), "", None, payload.on_busy)
@@ -198,27 +208,29 @@ def create_app(brain_hub: BrainHub, config: Dict[str, Any], modules: Any = None,
             raise HTTPException(status_code=409, detail=str(e))
         except ModelLoadError as e:
             raise HTTPException(status_code=500, detail=str(e))
-        auth.audit("load", device_id=device["device_id"], model=brain_hub.current_model_id, previous=previous)
-        return {"status": "loaded", "model": brain_hub.current_model_id, "previous": previous}
+        models = brain_hub.loaded_models()
+        evicted = [k for k in before if k not in models]
+        auth.audit("load", device_id=device["device_id"], model=key, previous=previous, evicted=evicted)
+        return {"status": "loaded", "model": key, "previous": previous, "models": models, "evicted": evicted}
 
     @app.post("/api/v1/model/unload")
-    async def unload_model(request: Request, device: dict = Depends(require_device)):
+    async def unload_model(request: Request, payload: Optional[UnloadModelRequest] = None,
+                           device: dict = Depends(require_device)):
         """
-        Frees the loaded model (RAM/VRAM). The next chat request loads the model it names.
-        In relay mode only the local client is dropped: the Brain Server keeps its model loaded
-        (other clients may be using it).
+        Frees one loaded model (``{"model": key}``) or all of them (no body) from RAM/VRAM; 409
+        while what would be freed is in use, 404 for a model that is not loaded. The next chat
+        request loads the model it names. In relay mode only the local clients are dropped: the
+        Brain Server keeps its models loaded (other clients may be using them).
 
         Returns:
-            ``{"status": "unloaded", "model": <key that was loaded, or null>}``.
+            ``{"status": "unloaded", "model": <what was unloaded, or null>, "models": <still loaded>}``.
         """
-        if agent_service.busy:
-            raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
-        if brain_hub.busy:
-            raise HTTPException(status_code=409, detail=_t("error.model_in_use"))
+        from ai.modules.server.services import model_control
         # Off the event loop: unloading joins the generation thread and frees memory.
-        model = await asyncio.to_thread(brain_hub.unload_brain)
-        auth.audit("unload", device_id=device["device_id"], model=model)
-        return {"status": "unloaded", "model": model}
+        result = await asyncio.to_thread(model_control.unload, brain_hub, agent_service,
+                                         payload.model if payload else None)
+        auth.audit("unload", device_id=device["device_id"], model=result["model"])
+        return result
 
     @app.post("/api/v1/shutdown")
     async def shutdown(background_tasks: BackgroundTasks, device: dict = Depends(require_device)):

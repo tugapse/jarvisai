@@ -103,6 +103,7 @@ class ProgramSetting(Enum):
     SERVER_AGENT_WORKDIR = "SERVER_AGENT_WORKDIR"  # Folder web agent runs work in (default ~/Ai/workspace)
     SERVER_AGENT_MAX_RUNS = "SERVER_AGENT_MAX_RUNS"  # Agent runs at the same time (default 2; they share the model)
     SERVER_IDLE_UNLOAD_MINUTES = "SERVER_IDLE_UNLOAD_MINUTES"  # Unload the model after this many idle minutes (0 = never)
+    SERVER_MAX_LOADED_MODELS = "SERVER_MAX_LOADED_MODELS"  # Chat models the server keeps loaded at once (default 2; 1 = one at a time; 0 = as many as fit)
     AGENT_SHARE_SESSION = "AGENT_SHARE_SESSION"  # true (default): an `ai agent` chat is shared with the JARVIS server running here, so the web UI can watch and drive it
     USE_LOCAL_SERVER = "USE_LOCAL_SERVER"  # auto (default): local models run on a JARVIS server already running here; never: always load here
     TUI_FULLSCREEN = "TUI_FULLSCREEN"  # true (default): chat and agent use the whole terminal (alternate screen, restored on exit); false: inline

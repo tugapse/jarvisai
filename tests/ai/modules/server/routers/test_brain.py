@@ -122,13 +122,26 @@ class UnloadHub(Hub):
         super().__init__()
         self.busy = busy
         self.relay_url = relay
-        self.unloaded = 0
+        self.unloaded = []
+        self.models = ["agents/default", "small"]
 
-    def unload_brain(self):
-        self.unloaded += 1
-        return "agents/default"
+    @staticmethod
+    def model_key(name):
+        return name.lower()
 
-    def _describe_usage(self):
+    def loaded_models(self):
+        return list(self.models)
+
+    def model_busy(self, key):
+        return self.busy
+
+    def unload_brain(self, model_id=None):
+        gone = [model_id] if model_id else list(self.models)
+        self.unloaded += gone
+        self.models = [m for m in self.models if m not in gone]
+        return ", ".join(gone)
+
+    def describe_usage(self, model_id=None):
         return "1 generating"
 
 
@@ -143,23 +156,33 @@ def unload_client(hub):
 def test_unload_frees_this_servers_model():
     hub = UnloadHub()
     body = unload_client(hub).post("/api/v1/brain/unload").json()
-    assert body["model"] == "agents/default" and hub.unloaded == 1
+    assert body["model"] == "agents/default, small" and body["models"] == [] and len(hub.unloaded) == 2
+
+
+def test_unload_one_model():
+    hub = UnloadHub()
+    body = unload_client(hub).post("/api/v1/brain/unload", json={"model": "small"}).json()
+    assert body["model"] == "small" and body["models"] == ["agents/default"]
 
 
 def test_unload_refused_while_in_use():
     hub = UnloadHub(busy=True)
     response = unload_client(hub).post("/api/v1/brain/unload")
-    assert response.status_code == 409 and "1 generating" in response.json()["detail"] and hub.unloaded == 0
+    assert response.status_code == 409 and "1 generating" in response.json()["detail"] and not hub.unloaded
 
 
 def test_relay_unloads_the_brain_servers_model(monkeypatch):
     calls = []
 
     def relay(url, method, path, prefix="", **kwargs):
-        calls.append((url, method, prefix + path))
-        return {"status": "unloaded", "model": "big"}
+        calls.append((url, method, prefix + path, kwargs.get("json")))
+        return {"status": "unloaded", "model": "big", "models": ["small"]}
     monkeypatch.setattr("ai.modules.server.routers.model_configs._relay", relay)
     hub = UnloadHub(relay="http://brain:9999")
-    body = unload_client(hub).post("/api/v1/brain/unload").json()
-    assert calls == [("http://brain:9999", "POST", "/api/v1/model/unload")]
-    assert body == {"status": "unloaded", "model": "big", "host": "http://brain:9999"} and hub.unloaded == 0
+    client = unload_client(hub)
+    body = client.post("/api/v1/brain/unload").json()
+    assert calls == [("http://brain:9999", "POST", "/api/v1/model/unload", None)]
+    assert body == {"status": "unloaded", "model": "big", "models": ["small"], "host": "http://brain:9999"}
+    assert not hub.unloaded
+    client.post("/api/v1/brain/unload", json={"model": "big"})
+    assert calls[-1][3] == {"model": "big"}

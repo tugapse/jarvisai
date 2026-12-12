@@ -349,3 +349,21 @@ def test_keys_named_as_data_count_as_used(tmp_path):
     assert engine._used_or_named("a.ts", ts) == {"button.sculpt", "title.a"}
     # a template expression is not a key named as data
     assert engine._used_or_named("a.html", '<input [value]="track.name">') == set()
+
+
+def test_keys_read_through_data_files_and_prefixes_are_not_stale(tmp_path):
+    """``tr(r.labelKey)`` with the keys in a helper-less data file next to it, and
+    ``tr('label.' + axis)``: extracting the component again must not prune those keys."""
+    (tmp_path / "src" / "i18n").mkdir(parents=True)
+    (tmp_path / "src" / "i18n" / "i18n.ts").write_text("export function scoped() {}\n", encoding="utf-8")
+    folder = tmp_path / "src" / "components" / "transform"
+    _component(folder, "transform", imports="import { scoped } from '../../i18n/i18n';\n"
+               "const t = scoped('transform');\n", body="  protected readonly t = t;\n",
+               html="<span>{{ t(r.labelKey) }}</span><i>{{ t('label.' + axis) }}</i>\n")
+    (folder / "transform.utils.ts").write_text(
+        "export const ROWS = [{ row: 0, labelKey: 'title.position' }];\n", encoding="utf-8")
+    engine = LocalizeEngine(_profile(tmp_path, exclude=["i18n/*"]))
+    html = "components/transform/transform.component.html"
+    code = engine.read(html)
+    old = {"title.position", "label.x", "label.y", "title.gone"}
+    assert engine._stale(html, code, "transform", old) == {"title.gone"}
