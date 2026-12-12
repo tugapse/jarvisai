@@ -2,12 +2,18 @@
 
 ## [Unreleased]
 
+## [v3.39.0] - 2026-12-12
+
 ### Features
 - feat(localize): `ai localize export` writes the catalogs as JSON for a project that reads its texts some other way: one file per language or one with them all (`--single`), flat full keys or nested by their dots (`--nested`, the shape i18next and ngx-translate read), missing keys filled with the source text on request (`--fallback`), placeholders kept as `{name}`
 - feat(server): Each request is answered in the language its `Accept-Language` asks for (error details and every other text written while it is served), else in the server's language. The CLI sends its own language and relays pass it on to the Brain Server, so a client in Portuguese gets Portuguese errors from a server set to English
 - feat(docker): The Brain Server in a container, an alternative to `run.sh install` and `ai service`: a `relay` image for machines without a GPU and a `gpu` image (llama.cpp and stable-diffusion.cpp with CUDA, embeddings), with compose files that run it as the user, with the home folder at the same path and the host's network (see the Server guide)
+- feat(localize): `ai localize check` is easier to act on: one line of totals, then what to fix grouped by file, each group ending with the `ignore`/`revert`/`extract`/`translate` command that fixes it, texts cut to the terminal, and the extraction rejections last as information
 
 ### Fixes
+- fix(localize): Texts already injected are no longer rejected when a file is extracted again, so `check` stops listing them
+- fix(localize): Only texts that open like a model prompt ("You are a…", "You will be given…") are flagged as suspicious, not every UI text that starts with "You"
+- fix(localize): A component split into several files keeps the keys its parts still use and extracts into the namespace its lookups resolve in; a key another text holds is asked for again before it gets a suffix; a translate batch the model fails whole is split and retried
 - fix(images): The image worker no longer quits at start when the server is PID 1, as it is in a container: it checks the pid the server recorded instead of PID 1
 
 ## [v3.38.0] - 2026-12-11
