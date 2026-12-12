@@ -49,8 +49,13 @@ framework, and it changes a lot. It's open source in case it's useful or fun for
 - **Images**: `ai image` draws with Z-Image-Turbo or FLUX.2 klein on the Brain Server's GPU, and
   `ai sprite` makes pixel-art sprites: walk sheets and side-view tables (idle, run, attack, jump),
   with transparent backgrounds and Aseprite JSON.
-- **Brain Server**: run the models on one machine and use them from the terminal on another, or from
-  the web UI on your phone or tablet.
+- **Brain Server**: run the models on one machine and use them from the terminal on another, from
+  the web UI on your phone or tablet, or from VS Code. It keeps several models loaded at once (an
+  agent on one, a chat on another), runs as a background service (`ai service`) or in Docker, and a
+  machine without a GPU can relay to it.
+- **Speaks your language**: the CLI, agents and web UI in English or Portuguese (`JARVIS_LOCALE`),
+  and `ai localize` keeps the texts of your own projects in per-language catalogs: a model picks the
+  user-facing strings, translates them and swaps them for lookups in the code.
 - **Extend** it with your own Python tools and MCP servers (`ai mcp`).
 
 ## Status
@@ -75,6 +80,10 @@ cd ai
 ```
 
 `ai install` is interactive. GPU builds and troubleshooting: [Installation](guide/09-installation.md).
+
+To keep the Brain Server running in the background: `ai service install`. Or skip
+the install and run it in Docker: a `gpu` image for the machine with the GPU and a `relay` image for
+the others ([Docker](guide/07-server.md#docker)).
 
 ### Install (Windows)
 
@@ -137,19 +146,33 @@ knowledge and memory tools, over every project you documented.
 **Brain Server.** `ai server` serves the models, agents and a web UI from the machine with the GPU.
 Phones, tablets and other PCs on your network pair with it once; another machine's CLI can use it
 as a model (`"model_type": "jarvis"`), or run its own agents and send only inference there
-(`ai server --relay URL`). → [Server](guide/07-server.md)
+(`ai server --relay URL`). It keeps up to `SERVER_MAX_LOADED_MODELS` models loaded (default 2): chats
+and agent runs on different models go side by side, a new model takes the place of the one used
+least recently, and idle models unload on their own. `ai models status` shows what is loaded and
+who is using it, `ai models unload NAME` frees one. Clients: the web UI
+([jarvis-web](https://github.com/tugapse/jarvis-web), bundled) and a VS Code extension
+([jarvis-vscode](https://github.com/tugapse/jarvis-vscode)). → [Server](guide/07-server.md)
+
+**Languages.** Every text you read comes from `.lang` catalogs (`assets/locales/en-EN`, `pt-PT`):
+the CLI follows `JARVIS_LOCALE` or your system language, the web UI has a language picker, and the
+server answers each request in the language it asks for. `ai localize` does the same for any project
+with a `.agents/locale.json` profile: `extract`, `translate`, `inject`, then `check` for what is left
+to review. → [Localization](guide/12-localization.md)
 
 **Images.** `ai install` → "Image generation" builds stable-diffusion.cpp (CUDA on NVIDIA). The Brain
-Server then runs image models next to the chat models, never both on the GPU at once: `ai image
+Server then runs image models next to the chat models: `ai image
 "a red fox in the snow"`, `ai sprite "a warrior with a sword" --table --mirror`, or
-`POST /api/v1/images/generations` (OpenAI-style). → [Images](guide/11-images.md)
+`POST /api/v1/images/generations` (OpenAI-style). An image request unloads the chat models first.
+→ [Images](guide/11-images.md)
 
 **Commands.** `ai --help` lists them, `ai COMMAND --help` explains one:
 
 ```
-ai agent · ai sessions list|running · ai ps · ai knowledge build|list|forget|query · ai memory list|search|forget|consolidate · ai models list|generate|status|load|unload
-ai image · ai sprite [--single|--table] · ai tools create · ai mcp list|enable|disable · ai server [totp-setup|frontend]
-ai install · ai config reset
+ai agent · ai voice · ai sessions list|running · ai ps
+ai knowledge build|list|forget|query|sync · ai memory list|search|forget|consolidate
+ai models list|generate|status|load|unload [NAME] · ai image · ai sprite [--single|--table]
+ai tools create · ai mcp list|enable|disable · ai localize extract|translate|inject|check|status|export
+ai server [totp-setup|frontend] · ai service install|status|start|stop|restart|logs|uninstall · ai install · ai config reset
 ```
 
 Every command and option: [Command-line reference](guide/01-interfaces.md#command-line-reference).
@@ -159,12 +182,12 @@ Every command and option: [Command-line reference](guide/01-interfaces.md#comman
 ## How it's organised
 
 ```
- Interfaces     CLI · chat · agent chat · web UI · VS Code · voice
+ Interfaces     CLI · chat · agent chat · web UI · VS Code · voice (English, Portuguese)
  Program        startup, services, events, modules
  Agents         pipelines, agent loop, context management
  Tools          categories, built-in tools, MCP, your tools   │  Knowledge & memory
  Models         Ollama · GGUF · HF · OpenAI · Gemini · JARVIS
- Server         Brain Server · relay · API · auth · web UI
+ Server         Brain Server · several models · relay · API · auth · web UI · Docker
 ```
 
 Each layer has a page in the [guide](guide/index.md):
@@ -177,7 +200,9 @@ Each layer has a page in the [guide](guide/index.md):
 [Server](guide/07-server.md) ·
 [Configuration](guide/08-configuration.md) ·
 [Installation](guide/09-installation.md) ·
-[Development](guide/10-development.md).
+[Development](guide/10-development.md) ·
+[Images](guide/11-images.md) ·
+[Localization](guide/12-localization.md).
 
 Per-file docs generated by the model live in `_docs/`, and `docs/` holds a viewer for the knowledge.
 For a nicer look, there's [Knowledge Graph](https://github.com/tugapse/knowledge-graph): a 3D viewer

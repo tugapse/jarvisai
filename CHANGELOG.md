@@ -10,6 +10,8 @@
 - feat(cli): `ai models status` lists every model the server has loaded and its limit, `ai models unload [NAME]` frees one model or all, and the CLI uses a running server that has the model among several it keeps loaded
 
 ### Docs
+- docs(readme): The README brought up to date: several models on the Brain Server, `ai service` and the Docker images, the interface in English and Portuguese and `ai localize`, the web and VS Code clients, the current commands, and the Images and Localization guide pages
+- docs(guide): Several loaded models in the Models, Interfaces and Server pages (`ai models status`, `ai models unload [NAME]`, the VS Code extension's health fields), and how to keep two models on a small GPU with `n_gpu_layers`
 - docs(guide): The [Localization](guide/12-localization.md) page rewritten as a full guide: quick start, concepts (catalogs, namespaces, helper, state and statuses), the day-to-day, release and first-run workflows, every command and option, how to read the `check` report, every profile field, other projects and languages, troubleshooting and a code map
 
 ## [v3.39.0] - 2026-12-12

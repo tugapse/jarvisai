@@ -267,7 +267,7 @@ own read-only tools.
 
 | Extension feature | Server side |
 |---|---|
-| Status bar, model list | `GET /api/health` (`api_level`, `relay`), `GET /api/v1/model-configs?folder=agents` (only the agent models); on a relay it asks the Brain which model is loaded |
+| Status bar, model list | `GET /api/health` (`api_level`, `relay`, `models` and `max_loaded_models` from API level 12), `GET /api/v1/model-configs?folder=agents` (only the agent models); on a relay it asks the Brain which models are loaded |
 | Pairing | `pair/start` → code printed by the server → `pair/finish` with `return_token: true`; then `Authorization: Bearer` |
 | Chat mode (local server, paired) | `POST /api/v1/agent/runs` with `pipeline: "chat"`, `cwd` = the workspace, `system_prompt` = the persona, `session_id` to continue; the answer comes from `answer_token` events, tool results become steps |
 | Chat mode (otherwise) | `POST /api/v1/chat/completions` (stream), the persona as `system_prompt_content`; sessions in `vscode/` |
