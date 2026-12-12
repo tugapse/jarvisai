@@ -114,3 +114,9 @@ BrainHub: Carregar modelo de imagem {key}...
 
 @[error.invalid_idle_setting]
 BrainHub: tempo mínimo de descarregamento de inatividade inválido SERVER_IDLE_UNLOAD_MINUTES '{value1}'; usando {IDLE_UNLOAD_DEFAULT_MINUTES}.
+
+@[error.invalid_max_models_setting]
+BrainHub: SERVER_MAX_LOADED_MODELS inválido '{value1}'; a usar {default}.
+
+@[status.gpu_full_unloading]
+BrainHub: {key} não cabe na memória livre da GPU; a descarregar {victim}.

@@ -87,6 +87,11 @@ class LoadModelRequest(BaseModel):
     on_busy: Literal["wait", "fail", "force"] = "wait"
 
 
+class UnloadModelRequest(BaseModel):
+    """``POST /api/v1/model/unload`` and ``/api/v1/brain/unload``: one loaded model, or all when omitted."""
+    model: Optional[str] = None
+
+
 class UpdateSessionRequest(BaseModel):
     """
     Defines the structure for updating an existing chat session.

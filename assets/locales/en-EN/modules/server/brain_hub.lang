@@ -114,3 +114,9 @@ BrainHub: Brain Server model list unavailable; relaying '{key}' unchecked.
 
 @[error.model_not_found_on_brain_server]
 Model '{key}' not found on Brain Server {relay_url}. Available: {value1}
+
+@[error.invalid_max_models_setting]
+BrainHub: invalid SERVER_MAX_LOADED_MODELS '{value1}'; using {default}.
+
+@[status.gpu_full_unloading]
+BrainHub: {key} does not fit in the free GPU memory; unloading {victim}.

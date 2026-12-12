@@ -39,7 +39,7 @@ class TestSwap:
         hub.get_brain(" Small.json ", "")
         assert len(loads) == 1
 
-    def test_different_model_unloads_the_old_one_first(self, hub, loads):
+    def test_different_model_unloads_the_old_one_first(self, hub, loads, single):
         small = hub.get_brain("small", "")
         big = hub.get_brain("big", "")
         assert small.unloaded == 1 and big is loads[1]
@@ -60,7 +60,7 @@ class TestFailures:
             hub.get_brain("nope", "")
         assert small.unloaded == 0 and hub.orchestrator.llm is small and hub.current_model_id == "small"
 
-    def test_failed_load_leaves_the_hub_empty_and_recoverable(self, hub, loads):
+    def test_failed_load_leaves_the_hub_empty_and_recoverable(self, hub, loads, single):
         small = hub.get_brain("small", "")
         loads.fail = RuntimeError("out of VRAM")
         with pytest.raises(ModelLoadError, match="out of VRAM"):
@@ -162,6 +162,10 @@ class TestChatServiceErrors:
 class TestSwapWhileBusy:
     """A swap never interrupts work in progress unless the request explicitly forces it."""
 
+    @pytest.fixture(autouse=True)
+    def one_model(self, single):
+        return single
+
     def test_lease_marks_the_hub_busy_until_released(self, hub, loads):
         lease = hub.acquire("small", "")
         assert hub.busy
@@ -212,7 +216,7 @@ class TestSwapWhileBusy:
         hub.agent_running = True
         cancelled = []
 
-        def cancel():  # what AgentRunService.cancel_current does, as the run thread would end
+        def cancel(models):  # what AgentRunService.cancel_all does, as the run thread would end
             cancelled.append(True)
             threading.Timer(0.05, lambda: setattr(hub, "agent_running", False)).start()
 
@@ -280,6 +284,10 @@ class TestSwapWhileBusy:
 
 
 class TestChatServiceBusy:
+    @pytest.fixture(autouse=True)
+    def one_model(self, single):
+        return single
+
     def request(self, model, on_busy=None):
         return MagicMock(model=model, system_prompt_content="", model_config_data=None, on_busy=on_busy)
 

@@ -117,6 +117,7 @@ class AgentRun:
         self._cond = threading.Condition()
         self.pending: Dict[str, dict] = {}
         self.orchestrator = None
+        self.lease = None  # the BrainHub lease on the model this run uses, released when it ends
         self.finished = threading.Event()
         self.finished_at: Optional[float] = None
         self.reason: Optional[str] = None
@@ -194,7 +195,7 @@ class AgentRunService:
         self.attached = None  # AttachedSessionHub: sessions the CLI runs; a run must not take them
         self._lock = threading.Lock()
         if hasattr(brain_hub, "add_cancel_hook"):
-            brain_hub.add_cancel_hook(self.cancel_all)  # a forced model swap stops every run
+            brain_hub.add_cancel_hook(self.cancel_all)  # a forced swap stops the runs on the freed models
 
     def active(self) -> List[AgentRun]:
         """Runs still going, oldest first."""
@@ -489,7 +490,7 @@ class AgentRunService:
         with a ``message`` event that says what was done and ``done`` with reason ``compacted``.
 
         ``system_prompt`` is appended to every agent's system prompt (a client's persona).
-        ``on_busy`` applies when ``model`` differs from the loaded one while chats still use it:
+        ``on_busy`` applies when loading ``model`` must first free a loaded model in use:
         ``wait`` (default), ``fail`` or ``force`` (see BrainHub.get_brain).
 
         Raises:
@@ -523,29 +524,30 @@ class AgentRunService:
                 raise AgentApiError(409, _t("error.max_runs_exceeded", active=len(active), value1=self.max_runs()))
             if getattr(self.brain_hub, "knowledge_building", False):
                 raise AgentApiError(409, _t("error.knowledge_build_in_progress"))
-            # Load and claim the model in one step under the hub lock, so no chat swaps it in between.
-            with self.brain_hub._lock:
-                if model:
-                    # Runs in progress use the loaded model: another model is refused (a wait could
-                    # take as long as those runs), unless the client forces the swap (cancels them).
-                    policy = on_busy or ON_BUSY_WAIT
-                    if active and policy != ON_BUSY_FORCE:
-                        policy = ON_BUSY_FAIL
-                    try:
-                        self.brain_hub.get_brain(model, "", on_busy=policy)
-                    except ModelNotFoundError as e:
-                        raise AgentApiError(404, str(e))
-                    except ModelBusyError as e:
-                        raise AgentApiError(409, str(e))
-                    except ModelLoadError as e:
-                        raise AgentApiError(500, str(e))
-                if self.brain_hub.orchestrator.llm is None:
-                    raise AgentApiError(409, _t("error.no_model_loaded"))
-                self.brain_hub.agent_running = True
+            # Without a model the run uses the model used last.
+            target = model or getattr(self.brain_hub, "current_model_id", None)
+            if not target:
+                raise AgentApiError(409, _t("error.no_model_loaded"))
+            # Runs in progress hold their models: freeing one of them is refused (a wait could take
+            # as long as those runs), unless the client forces it (cancels them). A model that loads
+            # beside them frees nothing, so it is never refused for this.
+            policy = on_busy or ON_BUSY_WAIT
+            if active and policy != ON_BUSY_FORCE:
+                policy = ON_BUSY_FAIL
+            # Load and claim the model in one step, so nothing unloads it in between.
             try:
-                run = self._build_run(build_orchestrator, session_id, pipeline, workdir, prompt, system_prompt)
+                lease = self.brain_hub.acquire_agent(target, on_busy=policy)
+            except ModelNotFoundError as e:
+                raise AgentApiError(404, str(e))
+            except ModelBusyError as e:
+                raise AgentApiError(409, str(e))
+            except ModelLoadError as e:
+                raise AgentApiError(500, str(e))
+            try:
+                run = self._build_run(build_orchestrator, session_id, pipeline, workdir, prompt, system_prompt,
+                                      lease=lease)
             except BaseException:
-                self.brain_hub.agent_running = False
+                lease.release()
                 raise
             self.runs[run.run_id] = run
 
@@ -554,11 +556,14 @@ class AgentRunService:
         return run
 
     def _build_run(self, build_orchestrator, session_id, pipeline, workdir, prompt,
-                   system_prompt: Optional[str] = None) -> AgentRun:
-        """Creates the run and its orchestrator on the loaded model."""
+                   system_prompt: Optional[str] = None, lease=None) -> AgentRun:
+        """Creates the run and its orchestrator on the model ``lease`` holds."""
+        model_id = lease.model_id if lease is not None else self.brain_hub.current_model_id
+        llm = lease.llm if lease is not None else self.brain_hub.orchestrator.llm
         run = AgentRun(session_id or str(uuid.uuid4()), totp_tools=self.totp_tools(), pipeline=pipeline,
-                       cwd=workdir, model=self.brain_hub.current_model_id, prompt=prompt or "")
-        prog = SimpleNamespace(llm=self.brain_hub.orchestrator.llm, modules=self.modules)
+                       cwd=workdir, model=model_id, prompt=prompt or "")
+        run.lease = lease
+        prog = SimpleNamespace(llm=llm, modules=self.modules)
         try:
             run.orchestrator = build_orchestrator(prog, f"{pipeline}.json", io=WebAgentIO(run), isolated_tools=True)
         except ValueError as e:
@@ -591,7 +596,7 @@ class AgentRunService:
                 run.orchestrator.close()
             except Exception as e:
                 func.debug(f"Agent API: close failed: {e}")
-            self.brain_hub.agent_running = False
+            self._release_model(run)
             run.finished_at = time.time()
             run.finished.set()
             run.put(None)
@@ -616,10 +621,17 @@ class AgentRunService:
                 run.orchestrator.close()
             except Exception as e:
                 func.debug(f"Agent API: close failed: {e}")
-            self.brain_hub.agent_running = False
+            self._release_model(run)
             run.finished_at = time.time()
             run.finished.set()
             run.put(None)
+
+    def _release_model(self, run: AgentRun) -> None:
+        """The run no longer uses its model: other work may unload it."""
+        if run.lease is not None:
+            run.lease.release()
+        else:
+            self.brain_hub.agent_running = False
 
     def get(self, run_id: str) -> AgentRun:
         run = self.runs.get(run_id)
@@ -703,9 +715,11 @@ class AgentRunService:
     def cancel(self, run_id: str) -> None:
         self.get(run_id).cancel()
 
-    def cancel_all(self) -> None:
+    def cancel_all(self, models: Optional[List[str]] = None) -> None:
+        """Cancels the runs in progress: all of them, or those on ``models`` (config keys)."""
         for run in self.active():
-            run.cancel()
+            if models is None or run.model in models:
+                run.cancel()
 
     cancel_current = cancel_all  # older name: a forced swap or unload stops every run
 
