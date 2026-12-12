@@ -7,6 +7,7 @@ from ai.modules.localize import python_literals as pl
 from ai.modules.localize.engine import LocalizeEngine
 from ai.modules.localize.extract import Item
 from ai.modules.localize.profile import LocaleProfile
+from ai.services.lang_format import parse_lang
 
 TEMPLATE = """<!-- A comment with Text that is not shown -->
 <div class="status" [class.busy]="busy">
@@ -273,3 +274,78 @@ def test_module_level_constants_with_functions_inside():
     items = [Item(key=f"a.k{n}", text=t, source=f"'{t}'") for n, t in enumerate(
         ["Cube shape", "Inside arrow", "Method text", "Function text", "Lazy text here", "Block text"])]
     assert [i.text for i in inj.module_level_items(code, items)] == ["Cube shape"]
+
+
+def _component(folder, name, imports="", body="", html=""):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.component.ts").write_text(
+        f"import {{ Component }} from '@angular/core';\n{imports}\n@Component({{\n  selector: 'app-{name}',\n"
+        f"  templateUrl: './{name}.component.html',\n}})\nexport class {name.title()}Component {{\n{body}}}\n",
+        encoding="utf-8")
+    (folder / f"{name}.component.html").write_text(html, encoding="utf-8")
+
+
+def test_split_component_keeps_its_namespace_and_keys(tmp_path):
+    """A localized component split in smaller ones: the parts keep looking keys up in the old
+    namespace (an imported accessor, or their own helper for it), so extracting again keeps those
+    keys in every language, adds the parts' new strings there, and inject adds no second helper."""
+    (tmp_path / "src" / "i18n").mkdir(parents=True)
+    (tmp_path / "src" / "i18n" / "i18n.ts").write_text("export function scoped() {}\n", encoding="utf-8")
+    terrain = tmp_path / "src" / "components" / "terrain"
+    _component(terrain, "terrain", html="<p>Sculpt the ground</p>\n<p>Paint the layers</p>\n")
+    profile = _profile(tmp_path, exclude=["i18n/*"])
+    engine = LocalizeEngine(profile, llm_call=_PickAll())
+    engine.run("extract")
+    engine.run("inject")
+    en = tmp_path / "public" / "locales" / "en-EN" / "terrain.lang"
+    pt = tmp_path / "public" / "locales" / "pt-PT" / "terrain.lang"
+    pt.parent.mkdir(parents=True)
+    pt.write_text(en.read_text(encoding="utf-8").replace("Sculpt", "PT Sculpt"), encoding="utf-8")
+    keys = re.findall(r"t\('([\w.]+)'\)", (terrain / "terrain.component.html").read_text(encoding="utf-8"))
+    assert len(keys) == 2
+
+    # the split: the helper moves to a utils module, the texts to two parts
+    (terrain / "terrain.utils.ts").write_text(
+        "import { scoped } from '../../i18n/i18n';\n\nexport const t = scoped('terrain');\n", encoding="utf-8")
+    _component(terrain, "terrain", imports="import { t } from './terrain.utils';\n",
+               body="  protected readonly t = t;\n", html="<app-brush></app-brush>\n<app-bar></app-bar>\n")
+    _component(terrain / "brush", "brush", imports="import { t } from '../terrain.utils';\n",
+               body="  protected readonly t = t;\n",
+               html=f"<p>{{{{ t('{keys[0]}') }}}}</p>\n<b>Brush size</b>\n")
+    _component(terrain / "bar", "bar", imports="import { scoped } from '../../../i18n/i18n';\n"
+               "const t = scoped('terrain');\n", body="  protected readonly t = t;\n",
+               html=f"<p>{{{{ t('{keys[1]}') }}}}</p>\n<i>Undo last stroke</i>\n")
+    assert engine.lookup_namespace("components/terrain/brush/brush.component.html") == "terrain"
+    assert engine.lookup_namespace("components/terrain/bar/bar.component.html") == "terrain"
+
+    engine.run("extract")
+    catalog = parse_lang(en.read_text(encoding="utf-8"))
+    assert set(keys) <= set(catalog)                                   # still used by the parts
+    assert set(keys) <= set(parse_lang(pt.read_text(encoding="utf-8")))
+    assert {"Brush size", "Undo last stroke"} <= set(catalog.values())
+    assert not (en.parent / "terrain").exists()                        # no terrain/brush.lang
+
+    engine.run("inject")
+    brush_ts = (terrain / "brush" / "brush.component.ts").read_text(encoding="utf-8")
+    bar_ts = (terrain / "bar" / "bar.component.ts").read_text(encoding="utf-8")
+    assert "scoped(" not in brush_ts and brush_ts.count("protected readonly t = t;") == 1
+    assert bar_ts.count("scoped('terrain')") == 1
+    brush_html = (terrain / "brush" / "brush.component.html").read_text(encoding="utf-8")
+    size_key = next(k for k, v in catalog.items() if v == "Brush size")
+    assert f"t('{size_key}')" in brush_html
+    assert engine.status("inject", "components/terrain/brush/brush.component.html") == "ok"
+
+
+def test_helper_namespace_tolerates_spacing_and_quotes(tmp_path):
+    engine = LocalizeEngine(_profile(tmp_path))
+    assert engine._helper_namespace('export const t = scoped("a.b");') == "a.b"
+    assert engine._helper_namespace("const t=scoped( 'x_y' );") == "x_y"
+    assert engine._helper_namespace("foo('not.this');\nconst t = scoped('ns');") == "ns"
+
+
+def test_keys_named_as_data_count_as_used(tmp_path):
+    engine = LocalizeEngine(_profile(tmp_path))
+    ts = "tabs = [{ id: 'sculpt', labelKey: 'button.sculpt' }];\nlabel = t(tab.labelKey);\nx = t('title.a');\n"
+    assert engine._used_or_named("a.ts", ts) == {"button.sculpt", "title.a"}
+    # a template expression is not a key named as data
+    assert engine._used_or_named("a.html", '<input [value]="track.name">') == set()
