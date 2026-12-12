@@ -319,11 +319,55 @@ class LocalizeEngine:
         if not template:
             return None
         before, after = template.strip().split("{namespace}", 1)
-        match = re.search(re.escape(before.split("(")[-1]) + r"([\w.\-]+)" + re.escape(after[:3]), code)
+        # 'const tr = scoped(\'' -> const\s*tr\s*=\s*scoped\s*\(\s*['"] (spacing and quotes may differ)
+        tokens = [r"[\"']" if tok in "\"'" else re.escape(tok) for tok in re.findall(r"\w+|[^\w\s]", before)]
+        closing = after.strip()[:1]
+        pattern = r"\s*".join(tokens) + r"([\w.\-]+)" + (r"[\"']" if closing in "\"'" and closing else re.escape(closing))
+        match = re.search(pattern, code)
         return match.group(1) if match else None
 
-    def _keys_elsewhere(self, rel: str, namespace: str) -> set:
-        """Keys other files' extractions keep in ``namespace`` (a template and its code share one)."""
+    def _imported_accessor(self, rel: str, code: str) -> Optional[str]:
+        """The source file (relative to the source root) the accessor is imported from, when ``rel``
+        takes it from another module of the project (``import { tr } from './x.utils'``), or None."""
+        if os.path.splitext(rel)[1].lstrip(".").lower() not in JS_LIKE:
+            return None
+        names = set(self.profile.accessor_calls())
+        for match in _ES_IMPORT.finditer(code):
+            imported = {part.strip().split(" as ")[-1].strip() for part in match.group(1).split(",")}
+            if not names & imported:
+                continue
+            base = os.path.normpath(os.path.join(os.path.dirname(rel), match.group(2))).replace(os.sep, "/")
+            for candidate in [base] + [f"{base}.{ext}" for ext in sorted(JS_LIKE)] + \
+                    [f"{base}/index.{ext}" for ext in sorted(JS_LIKE)]:
+                if os.path.isfile(os.path.join(self.profile.source_root, candidate)):
+                    return candidate
+        return None
+
+    def lookup_namespace(self, rel: str, code: Optional[str] = None, _depth: int = 0) -> Optional[str]:
+        """
+        The namespace the lookups of ``rel`` already resolve in, or None when it has none: its own
+        helper, its companion's (a template), or the helper of the module it imports the accessor
+        from (a component split out of a bigger one keeps the namespace it was localized in).
+        """
+        if _depth > 4:
+            return None
+        if code is None:
+            try:
+                code = self.read(rel)
+            except OSError:
+                return None
+        namespace = self._helper_namespace(code) if self.profile.has_helper(code) else None
+        if namespace:
+            return namespace
+        if self.profile.is_template(rel):
+            return self.lookup_namespace(self.profile.companion(rel), _depth=_depth + 1)
+        source = self._imported_accessor(rel, code)
+        return self.lookup_namespace(source, _depth=_depth + 1) if source else None
+
+    def _keys_elsewhere(self, rel: str, namespace: str, in_code: bool = True) -> set:
+        """Keys other files keep in ``namespace``: those their extractions hold (a template and its
+        code share one) and, with ``in_code``, those their code looks up (a component split out of
+        the file keeps using the keys it moved with)."""
         keys = set()
         for other in self.state["extract"]:
             if other == rel:
@@ -331,6 +375,30 @@ class LocalizeEngine:
             data = self.load_extraction(other)
             if data and data.get("namespace") == namespace:
                 keys |= {s["key"] for s in data.get("strings", [])}
+        return keys | self._keys_in_use(namespace, skip=rel) if in_code else keys
+
+    def _keys_in_use(self, namespace: str, skip: str = "") -> set:
+        """Keys the code of every file but ``skip`` looks up in ``namespace`` (see ``_used_or_named``)."""
+        keys = set()
+        for other in self.scan():
+            if other == skip:
+                continue
+            try:
+                code = self.read(other)
+            except OSError:
+                continue
+            used = self._used_or_named(other, code)
+            if used and self.lookup_namespace(other, code) == namespace:
+                keys |= used
+        return keys
+
+    def _used_or_named(self, rel: str, code: str) -> set:
+        """The keys the code looks up, and in code files the strings shaped like a key
+        (``{ labelKey: 'button.sculpt' }`` read later by ``tr(tab.labelKey)``): those keep a key
+        from being pruned, never add one."""
+        keys = set(inj.used_keys(self.profile, code))
+        if os.path.splitext(rel)[1].lstrip(".").lower() in JS_LIKE | {"py"}:
+            keys |= set(_KEY_LITERAL.findall(code))
         return keys
 
     def _companion_injected(self, rel: str) -> bool:
@@ -384,11 +452,14 @@ class LocalizeEngine:
             self.reset_file(rel)
         code = self.read(rel)
         sha = _sha_text(code)
-        namespace = self.profile.namespace(rel)
+        # a file whose lookups already resolve somewhere (its helper, its companion's, an imported
+        # accessor) adds its new strings there; else the namespace its path gives
+        namespace = self.lookup_namespace(rel, code) or self.profile.namespace(rel)
         ext = os.path.splitext(rel)[1].lstrip(".").lower()
         entry: Dict[str, Any] = {"sha": sha, "at": time.time(), "namespace": namespace}
 
         previous = self.load_extraction(rel) or {}
+        previous_namespace = previous.get("namespace") or namespace
         # injected by this tool before: keep the keys the code uses, look for new strings only
         injected = bool(previous.get("injected")) or self.state["inject"].get(rel, {}).get("status") == "ok"
         used = set(inj.used_keys(self.profile, code)) if injected else set()
@@ -407,9 +478,10 @@ class LocalizeEngine:
         if self.profile.has_helper(code) and not injected and not force and not self._companion_injected(rel):
             entry.update(status="adopted")          # localized by hand
         elif no_candidates and injected:
-            stale = {d["key"] for d in previous.get("strings", [])} - used - self._keys_elsewhere(rel, namespace)
+            stale = {d["key"] for d in previous.get("strings", [])} - used - self._used_or_named(rel, code)
+            stale -= self._keys_elsewhere(rel, previous_namespace) if stale else set()
             if stale:
-                self._remove_keys(namespace, stale)
+                self._remove_keys(previous_namespace, stale)
             self._save_extraction(rel, namespace, sha, kept, injected=True)
             entry.update(status="ok", keys=len(kept), added=0, removed=len(stale), rejected=[])
         elif no_candidates:
@@ -420,10 +492,12 @@ class LocalizeEngine:
             system = prompts.system_prompt(self.profile)
             # a namespace shared with another file (a template and its code): only this file's own
             # keys, else the model reuses the other file's keys for its texts and loses count
-            elsewhere = self._keys_elsewhere(rel, namespace)
+            elsewhere = self._keys_elsewhere(rel, namespace, in_code=False)
             shown = {k: v for k, v in existing.items() if k not in elsewhere}
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
-                       f"EXISTING KEYS:\n{format_lang(shown.items()) if shown else '(none)'}")
+                       f"EXISTING KEYS (already taken in this namespace: reuse one only for exactly the same text; "
+                       f"any other text gets a new key that names what it is, never one of these):\n"
+                       f"{format_lang(shown.items()) if shown else '(none)'}")
             parts = [prompts.task(self.profile, "extract" if candidates else "extract-text"), context,
                      f"Source file {rel}:\n```\n{code}\n```"]
             if candidates:
@@ -438,7 +512,9 @@ class LocalizeEngine:
                 except Exception as e:
                     error = _t("error.model_call_failed", e=e)
                     break
-                accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates)
+                # a key another text holds: asked again while retries are left, then suffixed
+                accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates,
+                                                rename_taken=attempt == self.max_retries)
                 if not rejected:
                     break
                 messages = self._followup(messages, (
@@ -454,9 +530,10 @@ class LocalizeEngine:
                 accepted = {**kept, **accepted}
                 ex.add_repeats(accepted, candidates)
                 stale = {s["key"] for s in previous.get("strings", [])} - set(accepted) \
-                    - self._keys_elsewhere(rel, namespace)
+                    - self._used_or_named(rel, code)
+                stale -= self._keys_elsewhere(rel, previous_namespace) if stale else set()
                 if stale:      # strings gone from the code since the last extraction
-                    self._remove_keys(namespace, stale)
+                    self._remove_keys(previous_namespace, stale)
                     existing = parse_lang(_read_or_empty(catalog_file))
                 new = [(k, i.text) for k, i in accepted.items() if k not in existing]
                 if new:
@@ -519,6 +596,10 @@ class LocalizeEngine:
         if not items:
             entry.update(status="ok", applied=0, sha=_sha_text(code))
             return self._finish_inject(rel, entry, dry_run)
+        resolves = self.lookup_namespace(rel, code)
+        if resolves and resolves != namespace:
+            entry.update(status="error", error=_t("status.changed_since_extract_2", resolves=resolves, namespace=namespace))
+            return self._finish_inject(rel, entry, dry_run)
         keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
         ext = os.path.splitext(rel)[1].lstrip(".").lower()
         early: List[str] = []
@@ -550,10 +631,12 @@ class LocalizeEngine:
             except OSError:
                 entry.update(status="error", error=f"no {companion} for the template's helper")
                 return self._finish_inject(rel, entry, dry_run)
-            new_companion = inj.add_member(self.profile, inj.insert_helper(
-                self.profile, companion_code, self.profile.namespace(companion), rel=companion))
+            # a companion whose lookups resolve already (its helper, or an imported accessor) keeps them
+            new_companion = inj.add_member(self.profile, companion_code if resolves else inj.insert_helper(
+                self.profile, companion_code, namespace, rel=companion))
         elif new_code != code:
-            new_code = inj.insert_helper(self.profile, new_code, namespace, rel=rel)
+            if not resolves:            # an imported accessor needs no helper of its own
+                new_code = inj.insert_helper(self.profile, new_code, namespace, rel=rel)
             if any(inj.used_keys(self.profile, new_code[a:b]) for a, b in ex.inline_templates(new_code)):
                 new_code = inj.add_member(self.profile, new_code)    # its inline template calls the helper
         error = inj.check_code(self.profile, new_code, rel, keys, original=code)
@@ -874,7 +957,7 @@ class LocalizeEngine:
             chosen = list(dict.fromkeys(languages))
             unknown = [lang for lang in chosen if lang != source and not os.path.isdir(os.path.join(root, lang))]
             if unknown:
-                raise ValueError(f"no catalogs for {', '.join(unknown)} in {self.profile.catalog_dir}/")
+                raise ValueError(_t("error.extraction_not_found_2", unknown=', '.join(unknown), catalog_dir=self.profile.catalog_dir))
         else:
             chosen = list(dict.fromkeys([source] + list(self.profile.languages) + xp.languages_on_disk(root)))
         result = xp.build(root, source, chosen, fallback=fallback)
@@ -886,6 +969,12 @@ class LocalizeEngine:
                 "languages": {lang: {"keys": len(info["texts"]), "missing": len(info["missing"]),
                                      "orphans": len(info["orphans"])} for lang, info in result.items()},
                 "fallback": fallback}
+
+
+# a string literal shaped like a key: 'group.name'
+_KEY_LITERAL = re.compile(r"""['"`]([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)['"`]""")
+# import { a, tr } from './x' (also "import type {...}"); group 1: the names, group 2: a relative path
+_ES_IMPORT = re.compile(r"import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['\"](\.{1,2}/[^'\"]+)['\"]")
 
 
 def _candidate_list(candidates) -> str:
@@ -923,9 +1012,9 @@ def _suspicious(text: str) -> Optional[str]:
     if _PROMPT_HINTS.search(text):
         return _t("warn.looks_like_model_prompt")
     if text.startswith(":"):
-        return "starts with ':' (a protocol line, e.g. an SSE comment)"
+        return _t("warn.looks_like_model_prompt_2")
     if _PROTOCOL.search(text):
-        return "looks like a protocol token, a header or a file name"
+        return _t("warn.protocol_token")
     if text.count("\n") + 1 > LONG_TEXT_LINES:
         return _t("warn.text_too_long", LONG_TEXT_LINES=LONG_TEXT_LINES)
     return None

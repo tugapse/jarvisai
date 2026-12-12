@@ -1,0 +1,5 @@
+@[error.nesting_clash]
+e mais {clashes}
+
+@[error.nesting_clash_2]
+chaves que são também o início de outras chaves não podem ser aninhadas (usar chaves planas): {clashes}{clashes1}

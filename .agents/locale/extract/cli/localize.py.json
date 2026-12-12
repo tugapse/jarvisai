@@ -1,7 +1,7 @@
 {
  "file": "cli/localize.py",
  "namespace": "cli.localize",
- "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
+ "sha": "b6e1b89abd6dd10d56f707b0da54652ca9aeaedfdc7056cffff1427e9fe10760",
  "strings": [
   {
    "key": "help.localize",
@@ -299,6 +299,33 @@
    "placeholders": {
     "report": "', '.join(report['pruned'])"
    }
+  },
+  {
+   "key": "help.revert_command_description",
+   "text": "Put literals back for keys that must not be localized (protocol tokens, text a model reads, values the code compares), then ignore them",
+   "source": "\"Put literals back for keys that must not be localized \"\n                         \"(protocol tokens, text a model reads, values the code compares), then ignore them\""
+  },
+  {
+   "key": "status.revert_success_message",
+   "text": "{loc_revert_file}: literals back for {result}",
+   "source": "f\"{args.loc_revert_file}: literals back for {', '.join(result['reverted'])}\"",
+   "placeholders": {
+    "loc_revert_file": "args.loc_revert_file",
+    "result": "', '.join(result['reverted'])"
+   }
+  },
+  {
+   "key": "status.revert_unknown_message",
+   "text": "Not looked up in the file: {result}",
+   "source": "f\"Not looked up in the file: {', '.join(result['unknown'])}\"",
+   "placeholders": {
+    "result": "', '.join(result['unknown'])"
+   }
+  },
+  {
+   "key": "help.files_help_2",
+   "text": "Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)",
+   "source": "\"Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)\""
   }
  ],
  "injected": true

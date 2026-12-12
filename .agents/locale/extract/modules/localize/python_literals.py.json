@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/python_literals.py",
  "namespace": "modules.localize.python_literals",
- "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
+ "sha": "3699d8ba66d950428df550a6e267047694ec1021d2f4718500d596e4b15c2ed4",
  "strings": [
   {
    "key": "error.unreadable_expression",

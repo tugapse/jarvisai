@@ -174,3 +174,15 @@ Written: {files}
 
 @[status.export_orphans_left_out]
 , {count} with no source text left out
+
+@[help.revert_command_description]
+Put literals back for keys that must not be localized (protocol tokens, text a model reads, values the code compares), then ignore them
+
+@[status.revert_success_message]
+{loc_revert_file}: literals back for {result}
+
+@[status.revert_unknown_message]
+Not looked up in the file: {result}
+
+@[help.files_help_2]
+Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)

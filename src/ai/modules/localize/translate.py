@@ -45,7 +45,7 @@ def check_translation(key: str, source: str, translation: Any,
         # a named field may appear twice in a language that needs it so (plural endings); `{}` and
         # `{0}` are filled by position, so their count must stay
         if (set(src_fields) != set(tr_fields)) if named else (Counter(src_fields) != Counter(tr_fields)):
-            return f"placeholders differ: {src_fields} -> {tr_fields}"
+            return _t("error.placeholders_differ", src_fields=src_fields, tr_fields=tr_fields)
     if Counter(_TOKENS_RE.findall(source)) != Counter(_TOKENS_RE.findall(translation)):
         return "formatting tokens differ"
     problem = avoided(translation, avoid)

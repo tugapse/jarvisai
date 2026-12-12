@@ -1,7 +1,7 @@
 {
  "file": "modules/server/services/frontend.py",
  "namespace": "modules.server.services.frontend",
- "sha": "1bd2c19979d7a0e79eb18bbdbce0171b2b50bdc872fce89cfb3118d8ee4e3e76",
+ "sha": "ad9a707495795bd58b2a07e913e583e51533f7740e3daddae535add53719589b",
  "strings": [
   {
    "key": "error.unsafe_path_in_archive",

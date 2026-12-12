@@ -1,7 +1,7 @@
 {
  "file": "cli/image.py",
  "namespace": "cli.image",
- "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
+ "sha": "255f2b5f5fc854cc66fcf81e9a95c51fc91632dc3b82de7a3ed367ae01a2a2d4",
  "strings": [
   {
    "key": "help.image_generate",

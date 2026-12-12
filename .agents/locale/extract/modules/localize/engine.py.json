@@ -1,7 +1,7 @@
 {
  "file": "modules/localize/engine.py",
  "namespace": "modules.localize.engine",
- "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
+ "sha": "ce6cebfadd1a7705c95179a5c3731b1d006bf9804d5a4c152342f86df730f4ea",
  "strings": [
   {
    "key": "error.no_model_available",
@@ -55,6 +55,34 @@
     "mode": "mode",
     "MODES": "', '.join(MODES)"
    }
+  },
+  {
+   "key": "warn.protocol_token",
+   "text": "looks like a protocol token, a header or a file name",
+   "source": "\"looks like a protocol token, a header or a file name\""
+  },
+  {
+   "key": "status.changed_since_extract_2",
+   "text": "its lookups resolve in '{resolves}', the extraction used '{namespace}': extract it again",
+   "source": "f\"its lookups resolve in '{resolves}', the extraction used \"\n                                                 f\"'{namespace}': extract it again\"",
+   "placeholders": {
+    "resolves": "resolves",
+    "namespace": "namespace"
+   }
+  },
+  {
+   "key": "error.extraction_not_found_2",
+   "text": "no catalogs for {unknown} in {catalog_dir}/",
+   "source": "f\"no catalogs for {', '.join(unknown)} in {self.profile.catalog_dir}/\"",
+   "placeholders": {
+    "unknown": "', '.join(unknown)",
+    "catalog_dir": "self.profile.catalog_dir"
+   }
+  },
+  {
+   "key": "warn.looks_like_model_prompt_2",
+   "text": "starts with ':' (a protocol line, e.g. an SSE comment)",
+   "source": "\"starts with ':' (a protocol line, e.g. an SSE comment)\""
   }
  ],
  "injected": true
