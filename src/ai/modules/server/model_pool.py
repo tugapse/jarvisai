@@ -12,6 +12,11 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Optional
 
+ON_BUSY_WAIT = "wait"    # queue the swap until the current work finishes
+ON_BUSY_FAIL = "fail"    # refuse the swap (ModelBusyError)
+ON_BUSY_FORCE = "force"  # cancel the current work, then swap: only on an explicit user request
+ON_BUSY_POLICIES = (ON_BUSY_WAIT, ON_BUSY_FAIL, ON_BUSY_FORCE)
+
 LEASE_CHAT = "chat"    # one chat generation
 LEASE_AGENT = "agent"  # one agent run or knowledge build: holds the model for its whole run
 

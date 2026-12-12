@@ -1,0 +1,2 @@
+@[error.corrupted_session_file]
+BrainHub: Ficheiro de sessão corrompido em {filepath}. Iniciar do zero.
