@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Docs
+- docs(guide): The [Localization](guide/12-localization.md) page rewritten as a full guide: quick start, concepts (catalogs, namespaces, helper, state and statuses), the day-to-day, release and first-run workflows, every command and option, how to read the `check` report, every profile field, other projects and languages, troubleshooting and a code map
+
 ## [v3.39.0] - 2026-12-12
 
 ### Features
