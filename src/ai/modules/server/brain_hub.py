@@ -338,7 +338,8 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         if self.agent_running:
             return
         if self.busy:
-            text = _t("status.busy_state", value1=self._describe_usage())
+            # "idle" / "busy:" open the line in every language: activity_state() reads them.
+            text = f"busy: {self._describe_usage()}"
         else:
             loaded = ", ".join(self._pool.keys()) or (self.image_engine.key if self.image_engine is not None else None)
             text = f"idle ({loaded})" if loaded else "idle (no model)"
