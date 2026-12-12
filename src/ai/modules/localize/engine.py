@@ -365,6 +365,23 @@ class LocalizeEngine:
         source = self._imported_accessor(rel, code)
         return self.lookup_namespace(source, _depth=_depth + 1) if source else None
 
+    def _stale(self, rel: str, code: str, namespace: str, candidates: set) -> set:
+        """
+        The keys of ``candidates`` no code reads any more, to take out of the catalogs. A key is
+        kept when this file or another one of the namespace looks it up or holds it as a string
+        (``labelKey: 'title.position'``, even in a helper-less data file next to it), or when a
+        lookup builds it from a prefix (``tr('label.' + axis)`` keeps every ``label.*``).
+        """
+        if not candidates:
+            return set()
+        keep = self._used_or_named(rel, code)
+        stale = candidates - keep
+        if stale:
+            keep = keep | self._keys_elsewhere(rel, namespace)
+            prefixes = tuple(k for k in keep if k.endswith("."))
+            stale = {k for k in stale - keep if not (prefixes and k.startswith(prefixes))}
+        return stale
+
     def _keys_elsewhere(self, rel: str, namespace: str, in_code: bool = True) -> set:
         """Keys other files keep in ``namespace``: those their extractions hold (a template and its
         code share one) and, with ``in_code``, those their code looks up (a component split out of
@@ -389,7 +406,9 @@ class LocalizeEngine:
             except OSError:
                 continue
             used = self._used_or_named(other, code)
-            if used and self.lookup_namespace(other, code) == namespace:
+            # a file with no lookups of its own (a data file: tab and row tables) may hold keys
+            # that another file of any namespace reads, so they count everywhere
+            if used and self.lookup_namespace(other, code) in (namespace, None):
                 keys |= used
         return keys
 
@@ -479,8 +498,7 @@ class LocalizeEngine:
         if self.profile.has_helper(code) and not injected and not force and not self._companion_injected(rel):
             entry.update(status="adopted")          # localized by hand
         elif no_candidates and injected:
-            stale = {d["key"] for d in previous.get("strings", [])} - used - self._used_or_named(rel, code)
-            stale -= self._keys_elsewhere(rel, previous_namespace) if stale else set()
+            stale = self._stale(rel, code, previous_namespace, {d["key"] for d in previous.get("strings", [])} - used)
             if stale:
                 self._remove_keys(previous_namespace, stale)
             self._save_extraction(rel, namespace, sha, kept, injected=True)
@@ -530,9 +548,8 @@ class LocalizeEngine:
             else:
                 accepted = {**kept, **accepted}
                 ex.add_repeats(accepted, candidates)
-                stale = {s["key"] for s in previous.get("strings", [])} - set(accepted) \
-                    - self._used_or_named(rel, code)
-                stale -= self._keys_elsewhere(rel, previous_namespace) if stale else set()
+                stale = self._stale(rel, code, previous_namespace,
+                                    {s["key"] for s in previous.get("strings", [])} - set(accepted))
                 if stale:      # strings gone from the code since the last extraction
                     self._remove_keys(previous_namespace, stale)
                     existing = parse_lang(_read_or_empty(catalog_file))
