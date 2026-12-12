@@ -132,6 +132,15 @@ def test_answer_by_candidate_number_with_rename():
     assert item.source == '"Not found: " + ", ".join(items)'
 
 
+def test_text_already_injected_is_skipped_not_rejected():
+    literals, cands = _candidates()
+    raw = [{"key": "status.saved", "text": "Pattern saved"}, {"key": "help.y", "text": "Not in the file"}]
+    accepted, rejected = ex.collect(raw, SOURCE, {"status.saved": "Pattern saved"}, literals=literals,
+                                    candidates=cands)
+    assert not accepted
+    assert [r["key"] for r in rejected] == ["help.y"]
+
+
 def test_edge_whitespace_stays_out_of_the_catalog():
     literals, cands = _candidates()
     raw = [{"key": "status.done", "id": _number(cands, "\nDone.")}]
