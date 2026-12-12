@@ -40,6 +40,7 @@ STEPS = ("extract", "inject", "translate")
 MODES = ("missing", "changed", "all")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 TRANSLATE_BATCH_KEYS = 40
+TRANSLATE_SPLIT_MIN_KEYS = 4      # a batch the model fails whole is split in halves down to this size
 DONE = ("ok", "adopted", "empty")
 
 
@@ -792,6 +793,38 @@ class LocalizeEngine:
         return out
 
     def translate_batch(self, lang: str, batch: Dict[str, str], namespaces: Iterable[str]) -> Dict[str, Any]:
+        accepted, rejected, error = self._translate_or_split(lang, batch)
+        by_namespace: Dict[str, List[Tuple[str, str]]] = {}
+        known = sorted(namespaces, key=len, reverse=True)
+        for full_key, text in accepted.items():
+            namespace = next(n for n in known if full_key.startswith(n + "."))
+            by_namespace.setdefault(namespace, []).append((full_key[len(namespace) + 1:], text))
+        for namespace, entries in by_namespace.items():
+            _merge_catalog(self.profile.catalog_path(namespace, lang), entries)
+            self.state["translate"].setdefault(lang, {})[namespace] = {"at": time.time(), "status": "ok"}
+        self.save_state()
+        return {"translated": len(accepted), "rejected": rejected, "error": error}
+
+    def _translate_or_split(self, lang: str, batch: Dict[str, str]
+                            ) -> Tuple[Dict[str, str], List[Dict[str, str]], Optional[str]]:
+        """Translate a batch; when the model answers none of it (a batch too big for it, or an
+        answer that echoes the task's example), translate each half on its own."""
+        accepted, rejected, error = self._translate_keys(lang, batch)
+        if accepted or error or len(batch) < 2 * TRANSLATE_SPLIT_MIN_KEYS or self.cancel_event.is_set():
+            return accepted, rejected, error
+        keys = list(batch)
+        half = len(keys) // 2
+        accepted, rejected = {}, []
+        for part in (keys[:half], keys[half:]):
+            ok, bad, error = self._translate_or_split(lang, {k: batch[k] for k in part})
+            accepted.update(ok)
+            rejected.extend(bad)
+            if error:
+                break
+        return accepted, rejected, error
+
+    def _translate_keys(self, lang: str, batch: Dict[str, str]
+                        ) -> Tuple[Dict[str, str], List[Dict[str, str]], Optional[str]]:
         system = prompts.system_prompt(self.profile)
         messages = self._messages(system, prompts.task(self.profile, "translate", lang),
                                   "CATALOG:\n" + format_lang(batch.items()))
@@ -815,16 +848,7 @@ class LocalizeEngine:
                                       "\n\nTranslate them again, whole (every line of each value):\n" +
                                       "\n\n".join(f"@[{k}]\n// {v.count(chr(10)) + 1} lines\n{_as_value(v)}"
                                                    for k, v in pending.items()))
-        by_namespace: Dict[str, List[Tuple[str, str]]] = {}
-        known = sorted(namespaces, key=len, reverse=True)
-        for full_key, text in accepted.items():
-            namespace = next(n for n in known if full_key.startswith(n + "."))
-            by_namespace.setdefault(namespace, []).append((full_key[len(namespace) + 1:], text))
-        for namespace, entries in by_namespace.items():
-            _merge_catalog(self.profile.catalog_path(namespace, lang), entries)
-            self.state["translate"].setdefault(lang, {})[namespace] = {"at": time.time(), "status": "ok"}
-        self.save_state()
-        return {"translated": len(accepted), "rejected": rejected, "error": error}
+        return accepted, rejected, error
 
     # ------------------------------------------------------------------ runs
     def run(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,

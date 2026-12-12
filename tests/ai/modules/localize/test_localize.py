@@ -454,6 +454,34 @@ def test_translate_redoes_translations_the_checks_reject(tmp_path):
     assert engine.translate_plan("pt-PT") == {}
 
 
+def test_translate_splits_a_batch_the_model_fails_whole(tmp_path):
+    """A model that can't take a big catalog echoes the example: the batch is translated in halves."""
+    sizes = []
+
+    def small_only(messages, system):
+        catalog = parse_lang(messages[-1]["content"].split("CATALOG:\n", 1)[1])
+        sizes.append(len(catalog))
+        if len(catalog) > 10:
+            return "@[cli.memory.help.list]\nListar as memórias"
+        return format_lang((k, "PT " + v) for k, v in catalog.items())
+
+    engine = LocalizeEngine(_project(tmp_path), llm_call=small_only, max_retries=0)
+    batch = {f"cli.things.label.item{i}": f"Item {i}" for i in range(24)}
+    result = engine.translate_batch("pt-PT", batch, ["cli.things"])
+    assert result["translated"] == 24 and not result["rejected"] and result["error"] is None
+    assert sizes == [24, 12, 6, 6, 12, 6, 6]
+    pt = parse_lang((tmp_path / "locales" / "pt-PT" / "cli" / "things.lang").read_text(encoding="utf-8"))
+    assert pt["label.item23"] == "PT Item 23" and len(pt) == 24
+
+
+def test_translate_does_not_split_below_the_minimum(tmp_path):
+    calls = []
+    engine = LocalizeEngine(_project(tmp_path), llm_call=lambda m, s: calls.append(1) or "", max_retries=0)
+    batch = {f"cli.things.label.item{i}": f"Item {i}" for i in range(7)}
+    result = engine.translate_batch("pt-PT", batch, ["cli.things"])
+    assert result["translated"] == 0 and len(result["rejected"]) == 7 and len(calls) == 1
+
+
 # --------------------------------------------------------------------------- revert
 
 def test_revert_puts_the_original_literal_back_and_ignores_it(tmp_path):
