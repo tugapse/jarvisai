@@ -1,7 +1,7 @@
 {
  "file": "modules/server/app.py",
  "namespace": "modules.server.app",
- "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
+ "sha": "e92b62ebb871664f2905175ca116920838463f01b4372c2b5b17ccd12c9b5cce",
  "strings": [
   {
    "key": "help.app_title",

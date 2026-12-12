@@ -1,0 +1,26 @@
+{
+ "file": "modules/localize/export.py",
+ "namespace": "modules.localize.export",
+ "sha": "a613c3e89f6cf67f1f59bc5891606307f989d7c5da2b80fa0b52afecf1a1879b",
+ "strings": [
+  {
+   "key": "error.nesting_clash",
+   "text": "and {clashes} more",
+   "source": "f\" and {len(clashes) - 10} more\"",
+   "placeholders": {
+    "clashes": "len(clashes) - 10"
+   },
+   "lead": " "
+  },
+  {
+   "key": "error.nesting_clash_2",
+   "text": "keys that are also the start of other keys can't be nested (use flat keys): {clashes}{clashes1}",
+   "source": "\"keys that are also the start of other keys can't be nested (use flat keys): \"\n                         + \", \".join(clashes[:10]) + (f\" and {len(clashes) - 10} more\" if len(clashes) > 10 else \"\")",
+   "placeholders": {
+    "clashes": "\", \".join(clashes[:10])",
+    "clashes1": "f\" and {len(clashes) - 10} more\" if len(clashes) > 10 else \"\""
+   }
+  }
+ ],
+ "injected": true
+}

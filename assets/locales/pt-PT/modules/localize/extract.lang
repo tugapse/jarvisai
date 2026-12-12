@@ -1,0 +1,8 @@
+@[error.key_taken_by_another]
+a chave é tomada por outro texto ({holder!r}): dê a {item!r} uma chave própria que o nomeie
+
+@[error.not_an_entry]
+não é uma entrada
+
+@[error.candidate_numbers_only_with_candidates]
+os números candidatos são válidos apenas com CANDIDATES

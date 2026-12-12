@@ -24,3 +24,15 @@ more than {LONG_TEXT_LINES} lines
 
 @[error.keys_in_code]
 {rel} already uses these keys in its code: {keys}
+
+@[warn.protocol_token]
+looks like a protocol token, a header or a file name
+
+@[status.changed_since_extract_2]
+its lookups resolve in '{resolves}', the extraction used '{namespace}': extract it again
+
+@[error.extraction_not_found_2]
+no catalogs for {unknown} in {catalog_dir}/
+
+@[warn.looks_like_model_prompt_2]
+starts with ':' (a protocol line, e.g. an SSE comment)

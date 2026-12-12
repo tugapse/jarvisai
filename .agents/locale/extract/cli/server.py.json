@@ -1,7 +1,7 @@
 {
  "file": "cli/server.py",
  "namespace": "cli.server",
- "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
+ "sha": "149108dbbe1fbaa6bb5999663eaa024a8130830ba2e01c0ed3a00dea6868236a",
  "strings": [
   {
    "key": "help.description",
@@ -196,6 +196,21 @@
    "text": "The server running here is not in relay mode: the fallback applies only with a relay.",
    "source": "\"  The server running here is not in relay mode: the fallback applies only with a relay.\"",
    "lead": "  "
+  },
+  {
+   "key": "help.server_summary",
+   "text": "Run the Brain Server, relay mode, web UI versions, authenticator setup",
+   "source": "\"Run the Brain Server, relay mode, web UI versions, authenticator setup\""
+  },
+  {
+   "key": "help.modules_description",
+   "text": "Load specific server sub-modules",
+   "source": "\"Load specific server sub-modules\""
+  },
+  {
+   "key": "status.kept_secret",
+   "text": "Kept the existing secret.",
+   "source": "\"Kept the existing secret.\""
   }
  ],
  "injected": true

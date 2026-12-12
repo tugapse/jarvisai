@@ -1,7 +1,7 @@
 {
  "file": "services/remote_server.py",
  "namespace": "services.remote_server",
- "sha": "6a456caedbde6fccbffadb96a82459949e690b34b453364b4ba54554bc43896f",
+ "sha": "3af0cf6d09453ed5f6fd20bbf8daa7c5df8b038ffda7fbe703ba3430662e3172",
  "strings": [
   {
    "key": "error.no_server_given",

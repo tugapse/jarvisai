@@ -88,3 +88,12 @@ Usage: ai server fallback [status | on [MODEL] | off | model MODEL]
 
 @[error.fallback_not_in_relay_mode]
 The server running here is not in relay mode: the fallback applies only with a relay.
+
+@[help.server_summary]
+Run the Brain Server, relay mode, web UI versions, authenticator setup
+
+@[help.modules_description]
+Load specific server sub-modules
+
+@[status.kept_secret]
+Kept the existing secret.

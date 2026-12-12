@@ -1,6 +1,7 @@
 {
  "file": "modules/localize/clike_literals.py",
  "namespace": "modules.localize.clike_literals",
- "sha": "4b9e9411ad12c330974c4899e4dd875c3c43c7ffcd0d075f2bd1d352b8f50d1c",
- "strings": []
+ "sha": "b3ea5e596544c881f97d0194b49f6cf40049456abbb6749a00b9576ccf47b032",
+ "strings": [],
+ "injected": true
 }

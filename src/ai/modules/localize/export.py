@@ -11,6 +11,12 @@ import os
 from typing import Dict, Iterable, List, Optional
 
 from ai.services.lang_format import parse_lang
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.export.{key}", **kwargs)
+
 
 Texts = Dict[str, str]
 
@@ -62,8 +68,7 @@ def nest(texts: Texts) -> Dict[str, object]:
             else:
                 node[parts[-1]] = texts[full]
     if clashes:
-        raise ValueError("keys that are also the start of other keys can't be nested (use flat keys): "
-                         + ", ".join(clashes[:10]) + (f" and {len(clashes) - 10} more" if len(clashes) > 10 else ""))
+        raise ValueError(_t("error.nesting_clash_2", clashes=", ".join(clashes[:10]), clashes1=(" " + _t("error.nesting_clash", clashes=len(clashes) - 10)) if len(clashes) > 10 else ""))
     return tree
 
 

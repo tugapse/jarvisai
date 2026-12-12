@@ -14,6 +14,12 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from ai.modules.localize import python_literals as pl
 from ai.services.lang_format import KEY_RE, lang_problem
+from ai.services.locale_service import LocaleService
+
+
+def _t(key: str, /, **kwargs: object) -> str:
+    return LocaleService.get_instance().get(f"modules.localize.extract.{key}", **kwargs)
+
 
 _WORDS_RE = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 
@@ -148,14 +154,14 @@ def check_item(raw: Any, code: str, literals: Optional[List[pl.Literal]] = None,
     placeholders.
     """
     if not isinstance(raw, dict):
-        return None, "not an entry"
+        return None, _t("error.not_an_entry")
     key = raw.get("key")
     if not isinstance(key, str) or not KEY_RE.match(key) or "." not in key:
         return None, f"invalid key {key!r} (use group.name)"
     rename = raw.get("rename") or {}
     if raw.get("id") is not None:
         if candidates is None:
-            return None, "candidate numbers are only valid with CANDIDATES"
+            return None, _t("error.candidate_numbers_only_with_candidates")
         try:
             index = int(raw["id"]) - 1
             if index < 0:
@@ -251,8 +257,7 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
             holder = existing.get(item.key) if item.key in existing else \
                 (accepted[item.key].text if item.key in accepted else None)
             if holder is not None and holder != item.text:
-                error = (f"the key is taken by another text ({holder[:60]!r}): give {item.text[:60]!r} "
-                         f"a key of its own that names it")
+                error = (_t("error.key_taken_by_another", holder=holder[:60], item=item.text[:60]))
         if error is None:
             # a key taken by another text (in the catalog, or earlier in this answer) gets a suffix
             base, n = item.key, 2

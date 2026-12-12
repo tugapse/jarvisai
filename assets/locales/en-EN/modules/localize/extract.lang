@@ -1,0 +1,8 @@
+@[error.key_taken_by_another]
+the key is taken by another text ({holder!r}): give {item!r} a key of its own that names it
+
+@[error.not_an_entry]
+not an entry
+
+@[error.candidate_numbers_only_with_candidates]
+candidate numbers are only valid with CANDIDATES

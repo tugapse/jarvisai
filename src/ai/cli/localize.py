@@ -41,8 +41,7 @@ def register(subparsers, parent):
     ignore.add_argument("loc_ignore_keys", nargs="+", metavar="KEY")
     ignore.set_defaults(localize_status=True)
 
-    revert = add_command(actions, "revert", "Put literals back for keys that must not be localized "
-                         "(protocol tokens, text a model reads, values the code compares), then ignore them",
+    revert = add_command(actions, "revert", _t("help.revert_command_description"),
                          usage="%(prog)s FILE KEY...")
     revert.add_argument("loc_revert_file", metavar="FILE", help=_t("help.ignore_file_description"))
     revert.add_argument("loc_revert_keys", nargs="+", metavar="KEY")
@@ -57,7 +56,7 @@ def register(subparsers, parent):
                         help=_t("help.export_fallback_description"))
     export.set_defaults(localize_status=True)
 
-    def common(command, files_help="Only these files, comma separated, relative to the profile's src; patterns allowed (cli/*)"):
+    def common(command, files_help=_t("help.files_help_2")):
         command.add_argument("--model", "-md", type=str, help=_t("help.model_config_description"))
         command.add_argument("--local", action="store_true",
                              help=_t("help.load_model_description"))
@@ -132,9 +131,9 @@ def status_command(prog, args, directory_manager) -> None:
         if action == "revert":
             result = engine.revert(args.loc_revert_file, args.loc_revert_keys)
             if result["reverted"]:
-                func.out(f"{args.loc_revert_file}: literals back for {', '.join(result['reverted'])}")
+                func.out(_t("status.revert_success_message", loc_revert_file=args.loc_revert_file, result=', '.join(result['reverted'])))
             if result["unknown"]:
-                func.out(f"Not looked up in the file: {', '.join(result['unknown'])}")
+                func.out(_t("status.revert_unknown_message", result=', '.join(result['unknown'])))
             sys.exit(0 if result["reverted"] and not result["unknown"] else 1)
         result = engine.ignore(args.loc_ignore_file, args.loc_ignore_keys)
     except (ProfileError, ValueError) as e:

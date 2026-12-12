@@ -1,6 +1,27 @@
 {
  "file": "modules/localize/extract.py",
  "namespace": "modules.localize.extract",
- "sha": "91d17374b36a60fc0b46822b45efb2f248f6468f58fba11f8c8b267be3bd41e9",
- "strings": []
+ "sha": "179f6c57a02fee09441d4b1fd665341298337e952f8c781ba7cdd3b9320a876e",
+ "strings": [
+  {
+   "key": "error.key_taken_by_another",
+   "text": "the key is taken by another text ({holder!r}): give {item!r} a key of its own that names it",
+   "source": "f\"the key is taken by another text ({holder[:60]!r}): give {item.text[:60]!r} \"\n                         f\"a key of its own that names it\"",
+   "placeholders": {
+    "holder": "holder[:60]",
+    "item": "item.text[:60]"
+   }
+  },
+  {
+   "key": "error.not_an_entry",
+   "text": "not an entry",
+   "source": "\"not an entry\""
+  },
+  {
+   "key": "error.candidate_numbers_only_with_candidates",
+   "text": "candidate numbers are only valid with CANDIDATES",
+   "source": "\"candidate numbers are only valid with CANDIDATES\""
+  }
+ ],
+ "injected": true
 }

@@ -19,9 +19,9 @@
    "status": "ok"
   },
   "agents/agent_orchestrator.py": {
-   "at": 1796924784.7785125,
+   "at": 1797074932.939814,
    "namespace": "orchestrator",
-   "sha": "9c2e9cc36c2ae82a5723a5566e67cf28481f396d5c56ad9aff0c012dd9252eea",
+   "sha": "b5b03170926b786ee468ce9dce53e7253df35e19ba2598d16be966c7c4694e2a",
    "status": "adopted"
   },
   "agents/approval_scope.py": {
@@ -93,12 +93,13 @@
    "status": "ok"
   },
   "agents/chat_ui/renderer.py": {
-   "added": 28,
-   "at": 1796921246.5807185,
+   "added": 0,
+   "at": 1797074933.4812038,
    "keys": 27,
    "namespace": "agents.chat_ui.renderer",
    "rejected": [],
-   "sha": "2a5ad8db5ac59778048cf651cc68d4995727bec6577c8fdb0c1c34461ce0d3e8",
+   "removed": 0,
+   "sha": "4de3694dad3f53236ecf8057bc50794ae5c60e1bcc1dbb37f010fe6194435700",
    "status": "ok"
   },
   "agents/chat_ui/screen.py": {
@@ -215,18 +216,19 @@
    "status": "adopted"
   },
   "cli/base.py": {
-   "at": 1796924785.346223,
+   "at": 1797074933.7205482,
    "namespace": "cli.base",
-   "sha": "84987f2638164e17d033c2e536813acfd0cdab80e0be2f24fd29dec1f5317ba8",
+   "sha": "f1e1bb73930f12d801bd43fbbc466ddbc4d358660e98e9f4ee2b1d6900f87f85",
    "status": "adopted"
   },
   "cli/image.py": {
-   "added": 24,
-   "at": 1796921313.1988292,
+   "added": 0,
+   "at": 1797074933.734169,
    "keys": 23,
    "namespace": "cli.image",
    "rejected": [],
-   "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
+   "removed": 0,
+   "sha": "255f2b5f5fc854cc66fcf81e9a95c51fc91632dc3b82de7a3ed367ae01a2a2d4",
    "status": "ok"
   },
   "cli/knowledge.py": {
@@ -247,22 +249,43 @@
   },
   "cli/knowledge_view.py": {
    "added": 0,
-   "at": 1796927049.131437,
+   "at": 1797074933.7602825,
    "keys": 35,
    "namespace": "cli.knowledge_view",
    "rejected": [],
-   "removed": 3,
-   "sha": "3b3b7d7dce44142830c2cc3d8149cc5a2bea091340b05bce4343b227afe6d441",
+   "removed": 0,
+   "sha": "e425a6f311d618064299645065b1b1e93c44c1e85a844828369008bafeb66cf5",
    "status": "ok"
   },
   "cli/localize.py": {
-   "added": 1,
-   "at": 1796927049.3193414,
-   "keys": 45,
+   "added": 4,
+   "at": 1797074933.939106,
+   "keys": 49,
    "namespace": "cli.localize",
-   "rejected": [],
+   "rejected": [
+    {
+     "key": "help.revert_command_description",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "help.ignore_file_description",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "status.revert_success_message",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    },
+    {
+     "key": "status.revert_unknown_message",
+     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
+     "source": ""
+    }
+   ],
    "removed": 0,
-   "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
+   "sha": "b6e1b89abd6dd10d56f707b0da54652ca9aeaedfdc7056cffff1427e9fe10760",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -302,12 +325,13 @@
    "status": "ok"
   },
   "cli/server.py": {
-   "added": 28,
-   "at": 1796921028.19355,
-   "keys": 27,
+   "added": 3,
+   "at": 1797074946.454016,
+   "keys": 30,
    "namespace": "cli.server",
    "rejected": [],
-   "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
+   "removed": 0,
+   "sha": "149108dbbe1fbaa6bb5999663eaa024a8130830ba2e01c0ed3a00dea6868236a",
    "status": "ok"
   },
   "cli/service.py": {
@@ -406,21 +430,23 @@
    "status": "ok"
   },
   "core/images/sd_cpp_engine.py": {
-   "added": 6,
-   "at": 1796921401.9636912,
+   "added": 0,
+   "at": 1797074948.970008,
    "keys": 6,
    "namespace": "core.images.sd_cpp_engine",
    "rejected": [],
-   "sha": "2a1f99d7149c59fd287bb5f1029e0e06112ce1857e2c65f4fab50df24b99f712",
+   "removed": 0,
+   "sha": "a1e9a3733ea195cec7e50b5282b1eeab9b346732d70403e50f55e4b375a13724",
    "status": "ok"
   },
   "core/images/sd_worker.py": {
-   "added": 2,
-   "at": 1796921404.2556605,
+   "added": 1,
+   "at": 1797074948.995975,
    "keys": 2,
    "namespace": "core.images.sd_worker",
    "rejected": [],
-   "sha": "442bfce3d8e7e278bf2aa985fc2289be40943fa864a2c618de3351c34aafb5ad",
+   "removed": 0,
+   "sha": "4f0a2377a8851913f98fc1f08f1fe42ec1900813fa671578c09b3643fcf4ed48",
    "status": "ok"
   },
   "core/images/sprites.py": {
@@ -847,84 +873,139 @@
    "status": "empty"
   },
   "modules/localize/clike_literals.py": {
-   "added": 2,
-   "at": 1796927051.9574225,
+   "added": 0,
+   "at": 1797074950.550247,
    "keys": 0,
    "namespace": "modules.localize.clike_literals",
    "rejected": [],
    "removed": 0,
-   "sha": "4b9e9411ad12c330974c4899e4dd875c3c43c7ffcd0d075f2bd1d352b8f50d1c",
+   "sha": "b3ea5e596544c881f97d0194b49f6cf40049456abbb6749a00b9576ccf47b032",
    "status": "ok"
   },
   "modules/localize/engine.py": {
-   "added": 0,
-   "at": 1796927597.2540157,
-   "keys": 8,
+   "added": 6,
+   "at": 1797074950.699237,
+   "keys": 12,
    "namespace": "modules.localize.engine",
    "rejected": [
     {
-     "key": "error.model_call_failed",
-     "reason": "key already used in the catalog for another text",
+     "key": "3",
+     "reason": "invalid key '3' (use group.name)",
      "source": ""
     },
     {
-     "key": "error.unknown_mode",
-     "reason": "key already used in the catalog for another text",
+     "key": "4",
+     "reason": "invalid key '4' (use group.name)",
      "source": ""
     },
     {
-     "key": "warn.looks_like_model_prompt",
-     "reason": "a line starts with '//'",
+     "key": "5",
+     "reason": "invalid key '5' (use group.name)",
      "source": ""
     },
     {
-     "key": "warn.text_too_long",
-     "reason": "a line looks like a key",
+     "key": "6",
+     "reason": "invalid key '6' (use group.name)",
      "source": ""
     },
     {
-     "key": "help.candidate_line",
-     "reason": "a line starts with '//'",
+     "key": "7",
+     "reason": "invalid key '7' (use group.name)",
      "source": ""
     },
     {
-     "key": "help.candidate_usage",
-     "reason": "a line starts with '//'",
+     "key": "8",
+     "reason": "invalid key '8' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "9",
+     "reason": "invalid key '9' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "12",
+     "reason": "invalid key '12' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "13",
+     "reason": "invalid key '13' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "14",
+     "reason": "invalid key '14' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "15",
+     "reason": "invalid key '15' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "16",
+     "reason": "invalid key '16' (use group.name)",
+     "source": ""
+    },
+    {
+     "key": "17",
+     "reason": "invalid key '17' (use group.name)",
      "source": ""
     }
    ],
    "removed": 0,
-   "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
+   "sha": "ce6cebfadd1a7705c95179a5c3731b1d006bf9804d5a4c152342f86df730f4ea",
+   "status": "ok"
+  },
+  "modules/localize/export.py": {
+   "added": 2,
+   "at": 1797074983.2856548,
+   "keys": 2,
+   "namespace": "modules.localize.export",
+   "rejected": [],
+   "removed": 0,
+   "sha": "a613c3e89f6cf67f1f59bc5891606307f989d7c5da2b80fa0b52afecf1a1879b",
    "status": "ok"
   },
   "modules/localize/extract.py": {
-   "added": 8,
-   "at": 1796927068.2154088,
-   "keys": 0,
+   "added": 4,
+   "at": 1797074985.688803,
+   "keys": 3,
    "namespace": "modules.localize.extract",
    "rejected": [],
    "removed": 0,
-   "sha": "91d17374b36a60fc0b46822b45efb2f248f6468f58fba11f8c8b267be3bd41e9",
+   "sha": "179f6c57a02fee09441d4b1fd665341298337e952f8c781ba7cdd3b9320a876e",
+   "status": "ok"
+  },
+  "modules/localize/html_literals.py": {
+   "added": 2,
+   "at": 1797074990.2111454,
+   "keys": 0,
+   "namespace": "modules.localize.html_literals",
+   "rejected": [],
+   "removed": 0,
+   "sha": "c585fdf8ce9dc2f89c0def3e30358d0e769f0dee7af20eaa964f788d889ac2eb",
    "status": "ok"
   },
   "modules/localize/inject.py": {
-   "added": 0,
-   "at": 1796927140.0491266,
-   "keys": 4,
+   "added": 7,
+   "at": 1797074992.3923528,
+   "keys": 10,
    "namespace": "modules.localize.inject",
    "rejected": [],
-   "removed": 1,
-   "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
+   "removed": 0,
+   "sha": "b970266a3c68eff8784c7cda18a475e5a897a81bcce15b6a5fe26ece839a4ff6",
    "status": "ok"
   },
   "modules/localize/profile.py": {
    "added": 0,
-   "at": 1796927610.8394644,
+   "at": 1797075004.5021152,
    "keys": 2,
    "namespace": "modules.localize.profile",
    "rejected": [],
    "removed": 0,
-   "sha": "ff00532852a84d37df6266a36b168464a06e64d8ed36e2306988c6385f6adce7",
+   "sha": "0cf8882f74605996bba6b412fdaf408a2cde22dfa321b863e8467e8010e398ae",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
@@ -944,32 +1025,33 @@
    "status": "ok"
   },
   "modules/localize/python_literals.py": {
-   "added": 0,
-   "at": 1796927612.972839,
+   "added": 6,
+   "at": 1797075004.5521588,
    "keys": 4,
    "namespace": "modules.localize.python_literals",
    "rejected": [],
    "removed": 0,
-   "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
+   "sha": "3699d8ba66d950428df550a6e267047694ec1021d2f4718500d596e4b15c2ed4",
    "status": "ok"
   },
   "modules/localize/translate.py": {
-   "added": 0,
-   "at": 1796927630.6774986,
-   "keys": 0,
+   "added": 1,
+   "at": 1797075010.5138357,
+   "keys": 1,
    "namespace": "modules.localize.translate",
    "rejected": [],
    "removed": 0,
-   "sha": "3f8e298aa3d039ddbd68701676df9f1a6f8e6e4664d194eb0fd4257f1045113c",
+   "sha": "5b1bdcd277c2555be9f6d9398854bf8c7497393a3f2bc694801f303c24bf39a9",
    "status": "ok"
   },
   "modules/server/app.py": {
-   "added": 8,
-   "at": 1796921562.9068608,
+   "added": 0,
+   "at": 1797075011.5060012,
    "keys": 7,
    "namespace": "modules.server.app",
    "rejected": [],
-   "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
+   "removed": 0,
+   "sha": "e92b62ebb871664f2905175ca116920838463f01b4372c2b5b17ccd12c9b5cce",
    "status": "ok"
   },
   "modules/server/brain_hub.py": {
@@ -989,10 +1071,10 @@
    "status": "empty"
   },
   "modules/server/middleware.py": {
-   "at": 1796921585.3160164,
+   "at": 1797075011.5506847,
    "keys": 0,
    "namespace": "modules.server.middleware",
-   "sha": "9ab458a570a0a842fa583a6303b5abdf1a44120a67180b375262347251b780d5",
+   "sha": "adcbc81fa8389ee4dfd40c7703b50c3b76358a81f004fbab6631629c6a3eb7fd",
    "status": "empty"
   },
   "modules/server/relay.py": {
@@ -1048,12 +1130,13 @@
    "status": "ok"
   },
   "modules/server/routers/images.py": {
-   "added": 8,
-   "at": 1796921599.487246,
+   "added": 0,
+   "at": 1797075011.561862,
    "keys": 8,
    "namespace": "modules.server.routers.images",
    "rejected": [],
-   "sha": "fe24659cff5ef4e984bba3edc3e948afbec250b167935567048a87f6fc605e09",
+   "removed": 0,
+   "sha": "410eb494d00447f0aa8251b5a2f05ceae5016ec3f2293ea784a7e9311af02c5b",
    "status": "ok"
   },
   "modules/server/routers/instances.py": {
@@ -1072,24 +1155,21 @@
    "sha": "ea202710dd18e4d30fd887bda53fdbf8ef5f0d73e54c8cbfafd1607192d42567",
    "status": "ok"
   },
-  "modules/server/routers/model_configs.py": {
-   "added": 0,
-   "at": 1796921605.804636,
+  "modules/server/routers/locale.py": {
+   "at": 1797075011.580523,
    "keys": 0,
+   "namespace": "modules.server.routers.locale",
+   "sha": "558113bf00781c5ba210bfa0de5b10a046b1bf114039914d518b5f5b78989916",
+   "status": "empty"
+  },
+  "modules/server/routers/model_configs.py": {
+   "added": 4,
+   "at": 1797075011.5893366,
+   "keys": 2,
    "namespace": "modules.server.routers.model_configs",
-   "rejected": [
-    {
-     "key": "error.relay_not_paired",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
-     "source": ""
-    },
-    {
-     "key": "error.brain_server_unresponsive",
-     "reason": "no string literal in the file has this text: copy the text exactly, as the user reads it",
-     "source": ""
-    }
-   ],
-   "sha": "34a8eb780a0e93844f4de0bcd11fd9625976a2f851e3ba292f86c780de91ce04",
+   "rejected": [],
+   "removed": 0,
+   "sha": "edf2f41c8a293a75e507e4043e2677f318276700819e9dc971e852a4b910701e",
    "status": "ok"
   },
   "modules/server/routers/prompts.py": {
@@ -1180,12 +1260,13 @@
    "status": "ok"
   },
   "modules/server/services/frontend.py": {
-   "added": 12,
-   "at": 1796921660.927128,
+   "added": 0,
+   "at": 1797075014.754936,
    "keys": 12,
    "namespace": "modules.server.services.frontend",
    "rejected": [],
-   "sha": "1bd2c19979d7a0e79eb18bbdbce0171b2b50bdc872fce89cfb3118d8ee4e3e76",
+   "removed": 0,
+   "sha": "ad9a707495795bd58b2a07e913e583e51533f7740e3daddae535add53719589b",
    "status": "ok"
   },
   "modules/server/services/knowledge_builds.py": {
@@ -1399,12 +1480,13 @@
    "status": "empty"
   },
   "services/gpu_advisor.py": {
-   "added": 25,
-   "at": 1796921750.4869232,
-   "keys": 25,
+   "added": 0,
+   "at": 1797075014.7956526,
+   "keys": 24,
    "namespace": "services.gpu_advisor",
    "rejected": [],
-   "sha": "c42e0108f6b7cd3ebda05a75616efb377d00be69dd4a042548ac75fe1ce2e2eb",
+   "removed": 1,
+   "sha": "13997022a10cf446c35d0a2bf292c613b54e123b25881d4f9e5658670e24b985",
    "status": "ok"
   },
   "services/history_manager.py": {
@@ -1514,21 +1596,23 @@
    "status": "ok"
   },
   "services/remote_server.py": {
-   "added": 11,
-   "at": 1796921782.651931,
+   "added": 2,
+   "at": 1797075014.9674935,
    "keys": 11,
    "namespace": "services.remote_server",
    "rejected": [],
-   "sha": "6a456caedbde6fccbffadb96a82459949e690b34b453364b4ba54554bc43896f",
+   "removed": 0,
+   "sha": "3af0cf6d09453ed5f6fd20bbf8daa7c5df8b038ffda7fbe703ba3430662e3172",
    "status": "ok"
   },
   "services/server_control.py": {
-   "added": 8,
-   "at": 1796921786.1166325,
+   "added": 2,
+   "at": 1797075019.3112144,
    "keys": 8,
    "namespace": "services.server_control",
    "rejected": [],
-   "sha": "5f1602ba4cefd44c0ad53d271ef9f0de1ad5e7738c8a12fc617fb31783b47975",
+   "removed": 0,
+   "sha": "29096f447f644b37260041dffa9c9bee18466b802929c8444770ee5aeaf7691f",
    "status": "ok"
   },
   "services/session_manager.py": {
@@ -1658,6 +1742,9 @@
    "\"pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle \"\n                     \"facing right, game asset, plain flat white background\"",
    "\"pixel art sprite, the same character from the image, same outfit, same colours, same weapon, \"\n                      \"same proportions, {pose}, side view facing right, full body, game asset, plain flat white background\""
   ],
+  "core/images/sd_worker.py": [
+   "f\"<lora:{resolve_file(spec)}:{float(lora.get('strength', 1.0)):g}>\""
+  ],
   "core/images/sprites.py": [
    "\"standing relaxed, breathing in, chest slightly raised\"",
    "\"standing relaxed, neutral pose\"",
@@ -1760,7 +1847,9 @@
    "\"These translations were rejected:\\n\" +\n                                      \"\\n\".join(f\"- @[{r['key']}]: {r['reason']}\" for r in rejected) +\n                                      \"\\n\\nTranslate them again, whole (every line of each value):\\n\" +\n                                      \"\\n\\n\".join(f\"@[{k}]\\n// {v.count(chr(10)) + 1} lines\\n{_as_value(v)}\"\n                                                   for k, v in pending.items())",
    "f\", in {literal.function}()\"",
    "\"not needed\"",
-   "f\"Source file {rel}:\\n```\\n{code}\\n```\""
+   "f\"Source file {rel}:\\n```\\n{code}\\n```\"",
+   "f\"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**6}.txt\"",
+   "f\"CURRENT SOURCE: {rel}\\nNAMESPACE: {namespace}\\n\\n\"\n                       f\"EXISTING KEYS (already taken in this namespace: reuse one only for exactly the same text; \"\n                       f\"any other text gets a new key that names what it is, never one of these):\\n\"\n                       f\"{format_lang(shown.items()) if shown else '(none)'}\""
   ],
   "modules/localize/extract.py": [
    "f\"invalid key {key!r} (use group.name)\"",
@@ -1770,7 +1859,15 @@
    "\"placeholders are only supported for Python sources\"",
    "\"text not found quoted in the file: copy it exactly\"",
    "\"key already used in the catalog for another text\"",
-   "\"key used twice for different texts\""
+   "\"key used twice for different texts\"",
+   "\"Item\""
+  ],
+  "modules/localize/html_literals.py": [
+   "\"{{ {lookup} }}\"",
+   "f'[{_binding(name)}]=\"{{lookup}}\"'"
+  ],
+  "modules/localize/inject.py": [
+   "\"Path\""
   ],
   "modules/localize/profile.py": [
    "f\"- No placeholders: `{self.accessor('group.key')}`\\n\"\n                f\"- With placeholders: `{self.accessor('group.key', {'name': 'expression'})}`\"",
@@ -1779,7 +1876,13 @@
   ],
   "modules/localize/python_literals.py": [
    "\"return ...\"",
-   "\"raise ...\""
+   "\"raise ...\"",
+   "\"Date\"",
+   "\"Math\"",
+   "\"String\"",
+   "\"Number\"",
+   "\"Object\"",
+   "\"Array\""
   ],
   "modules/localize/translate.py": [
    "f\"placeholders differ: {sorted(set(src_fields))} -> {sorted(set(tr_fields or []))}\"",
@@ -1801,6 +1904,10 @@
   ],
   "modules/server/routers/brain.py": [
    "\"Not a relay server: the fallback only applies in relay mode.\""
+  ],
+  "modules/server/routers/model_configs.py": [
+   "\"Authorization\"",
+   "f\"Bearer {token}\""
   ],
   "modules/server/services/agent_runs.py": [
    "f\"llm_output_run-{run.run_id}.md\""
@@ -1834,6 +1941,14 @@
   ],
   "services/amd_gpu.py": [
    "f\"luid_0x{luid.HighPart & 0xFFFFFFFF:08X}_0x{luid.LowPart:08X}\""
+  ],
+  "services/remote_server.py": [
+   "\"Authorization\"",
+   "f\"Bearer {token}\""
+  ],
+  "services/server_control.py": [
+   "\"Authorization\"",
+   "f\"Bearer {self.token}\""
   ],
   "services/session_manager.py": [
    "f\"chat_history_{session_timestamp}.json\"",
@@ -1932,7 +2047,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "2a5ad8db5ac59778048cf651cc68d4995727bec6577c8fdb0c1c34461ce0d3e8",
+   "sha": "4de3694dad3f53236ecf8057bc50794ae5c60e1bcc1dbb37f010fe6194435700",
    "status": "ok"
   },
   "agents/chat_ui/server_link.py": {
@@ -2024,7 +2139,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "e7c38270d74d3884dabd7f61e57314274ae967e8ec3f9d5df648fb33f4f8292f",
+   "sha": "255f2b5f5fc854cc66fcf81e9a95c51fc91632dc3b82de7a3ed367ae01a2a2d4",
    "status": "ok"
   },
   "cli/knowledge.py": {
@@ -2044,17 +2159,17 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "3b3b7d7dce44142830c2cc3d8149cc5a2bea091340b05bce4343b227afe6d441",
+   "sha": "e425a6f311d618064299645065b1b1e93c44c1e85a844828369008bafeb66cf5",
    "status": "ok"
   },
   "cli/localize.py": {
-   "applied": 45,
-   "at": 1796927149.5244465,
-   "deterministic": 45,
+   "applied": 49,
+   "at": 1797075100.465329,
+   "deterministic": 49,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "73b39cbe64a3cee2be07dacc232689e8ad304b874a9d75ef4819cdd7a8be826e",
+   "sha": "b6e1b89abd6dd10d56f707b0da54652ca9aeaedfdc7056cffff1427e9fe10760",
    "status": "ok"
   },
   "cli/mcp.py": {
@@ -2098,13 +2213,13 @@
    "status": "ok"
   },
   "cli/server.py": {
-   "applied": 28,
-   "at": 1796923344.4641938,
-   "deterministic": 28,
+   "applied": 30,
+   "at": 1797075100.4804342,
+   "deterministic": 30,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "a7d9190e1de0aa51c9863414fa53fd30e55493d204a378c4bee16c83cfa7b80d",
+   "sha": "149108dbbe1fbaa6bb5999663eaa024a8130830ba2e01c0ed3a00dea6868236a",
    "status": "ok"
   },
   "cli/service.py": {
@@ -2204,17 +2319,17 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "2a1f99d7149c59fd287bb5f1029e0e06112ce1857e2c65f4fab50df24b99f712",
+   "sha": "a1e9a3733ea195cec7e50b5282b1eeab9b346732d70403e50f55e4b375a13724",
    "status": "ok"
   },
   "core/images/sd_worker.py": {
    "applied": 2,
-   "at": 1796924168.670741,
+   "at": 1797075100.4978185,
    "deterministic": 2,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "442bfce3d8e7e278bf2aa985fc2289be40943fa864a2c618de3351c34aafb5ad",
+   "sha": "4f0a2377a8851913f98fc1f08f1fe42ec1900813fa671578c09b3643fcf4ed48",
    "status": "ok"
   },
   "core/images/sprites.py": {
@@ -2512,33 +2627,53 @@
   "modules/localize/clike_literals.py": {
    "applied": 0,
    "at": 1796927149.5348966,
-   "sha": "4b9e9411ad12c330974c4899e4dd875c3c43c7ffcd0d075f2bd1d352b8f50d1c",
+   "sha": "b3ea5e596544c881f97d0194b49f6cf40049456abbb6749a00b9576ccf47b032",
    "status": "ok"
   },
   "modules/localize/engine.py": {
+   "applied": 12,
+   "at": 1797075100.511782,
+   "deterministic": 12,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "ce6cebfadd1a7705c95179a5c3731b1d006bf9804d5a4c152342f86df730f4ea",
+   "status": "ok"
+  },
+  "modules/localize/export.py": {
+   "applied": 2,
+   "at": 1797075100.553878,
+   "deterministic": 2,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "a613c3e89f6cf67f1f59bc5891606307f989d7c5da2b80fa0b52afecf1a1879b",
+   "status": "ok"
+  },
+  "modules/localize/extract.py": {
+   "applied": 3,
+   "at": 1797075100.564811,
+   "deterministic": 3,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "179f6c57a02fee09441d4b1fd665341298337e952f8c781ba7cdd3b9320a876e",
+   "status": "ok"
+  },
+  "modules/localize/html_literals.py": {
+   "applied": 0,
+   "at": 1797075100.5844388,
+   "sha": "c585fdf8ce9dc2f89c0def3e30358d0e769f0dee7af20eaa964f788d889ac2eb",
+   "status": "ok"
+  },
+  "modules/localize/inject.py": {
    "applied": 10,
-   "at": 1796925128.2777882,
+   "at": 1797075100.5894387,
    "deterministic": 10,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "d1b8b812e5de0eabd16b43b9fa8dbfe9d85a051da6c58e0bbcc48066c4a7786f",
-   "status": "ok"
-  },
-  "modules/localize/extract.py": {
-   "applied": 0,
-   "at": 1796927149.5400372,
-   "sha": "91d17374b36a60fc0b46822b45efb2f248f6468f58fba11f8c8b267be3bd41e9",
-   "status": "ok"
-  },
-  "modules/localize/inject.py": {
-   "applied": 4,
-   "at": 1796924820.837703,
-   "deterministic": 4,
-   "missing": [],
-   "model": 0,
-   "problems": [],
-   "sha": "48e56a16a3b4598a005ea705b141b173713010ee0f574c139978f236e32c4c15",
+   "sha": "b970266a3c68eff8784c7cda18a475e5a897a81bcce15b6a5fe26ece839a4ff6",
    "status": "ok"
   },
   "modules/localize/profile.py": {
@@ -2548,7 +2683,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "ff00532852a84d37df6266a36b168464a06e64d8ed36e2306988c6385f6adce7",
+   "sha": "0cf8882f74605996bba6b412fdaf408a2cde22dfa321b863e8467e8010e398ae",
    "status": "ok"
   },
   "modules/localize/prompts.py": {
@@ -2562,23 +2697,23 @@
    "status": "ok"
   },
   "modules/localize/python_literals.py": {
-   "applied": 6,
-   "at": 1796924390.767868,
-   "deterministic": 6,
+   "applied": 4,
+   "at": 1797075100.9854727,
+   "deterministic": 4,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "827860eceec583c87ed1ecaf2add1a5964e21d6d137ab2b737134b55fc059720",
+   "sha": "3699d8ba66d950428df550a6e267047694ec1021d2f4718500d596e4b15c2ed4",
    "status": "ok"
   },
   "modules/localize/translate.py": {
    "applied": 1,
-   "at": 1796927616.0762439,
+   "at": 1797075100.99632,
    "deterministic": 1,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "3f8e298aa3d039ddbd68701676df9f1a6f8e6e4664d194eb0fd4257f1045113c",
+   "sha": "5b1bdcd277c2555be9f6d9398854bf8c7497393a3f2bc694801f303c24bf39a9",
    "status": "ok"
   },
   "modules/server/app.py": {
@@ -2588,7 +2723,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "6f267b12615eb7222f3e5aa6e28b29c1679776e4ca7c46f0ecd871132fae99f5",
+   "sha": "e92b62ebb871664f2905175ca116920838463f01b4372c2b5b17ccd12c9b5cce",
    "status": "ok"
   },
   "modules/server/brain_hub.py": {
@@ -2658,7 +2793,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "fe24659cff5ef4e984bba3edc3e948afbec250b167935567048a87f6fc605e09",
+   "sha": "410eb494d00447f0aa8251b5a2f05ceae5016ec3f2293ea784a7e9311af02c5b",
    "status": "ok"
   },
   "modules/server/routers/knowledge.py": {
@@ -2672,9 +2807,13 @@
    "status": "ok"
   },
   "modules/server/routers/model_configs.py": {
-   "applied": 0,
-   "at": 1796924267.0104368,
-   "sha": "34a8eb780a0e93844f4de0bcd11fd9625976a2f851e3ba292f86c780de91ce04",
+   "applied": 2,
+   "at": 1797075101.0029824,
+   "deterministic": 2,
+   "missing": [],
+   "model": 0,
+   "problems": [],
+   "sha": "edf2f41c8a293a75e507e4043e2677f318276700819e9dc971e852a4b910701e",
    "status": "ok"
   },
   "modules/server/routers/prompts.py": {
@@ -2770,7 +2909,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "1bd2c19979d7a0e79eb18bbdbce0171b2b50bdc872fce89cfb3118d8ee4e3e76",
+   "sha": "ad9a707495795bd58b2a07e913e583e51533f7740e3daddae535add53719589b",
    "status": "ok"
   },
   "modules/server/services/knowledge_builds.py": {
@@ -2926,7 +3065,7 @@
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "c42e0108f6b7cd3ebda05a75616efb377d00be69dd4a042548ac75fe1ce2e2eb",
+   "sha": "13997022a10cf446c35d0a2bf292c613b54e123b25881d4f9e5658670e24b985",
    "status": "ok"
   },
   "services/local_server.py": {
@@ -2969,22 +3108,22 @@
   },
   "services/remote_server.py": {
    "applied": 11,
-   "at": 1796923582.121449,
+   "at": 1797075101.0123181,
    "deterministic": 11,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "6a456caedbde6fccbffadb96a82459949e690b34b453364b4ba54554bc43896f",
+   "sha": "3af0cf6d09453ed5f6fd20bbf8daa7c5df8b038ffda7fbe703ba3430662e3172",
    "status": "ok"
   },
   "services/server_control.py": {
    "applied": 8,
-   "at": 1796923582.1295605,
+   "at": 1797075101.0204496,
    "deterministic": 8,
    "missing": [],
    "model": 0,
    "problems": [],
-   "sha": "5f1602ba4cefd44c0ad53d271ef9f0de1ad5e7738c8a12fc617fb31783b47975",
+   "sha": "29096f447f644b37260041dffa9c9bee18466b802929c8444770ee5aeaf7691f",
    "status": "ok"
   },
   "services/session_manager.py": {
@@ -3147,7 +3286,7 @@
     "status": "ok"
    },
    "cli.localize": {
-    "at": 1796927533.22111,
+    "at": 1797075463.1007133,
     "status": "ok"
    },
    "cli.mcp": {
@@ -3167,7 +3306,7 @@
     "status": "ok"
    },
    "cli.server": {
-    "at": 1796927417.7101507,
+    "at": 1797075431.2133677,
     "status": "ok"
    },
    "cli.service": {
@@ -3331,15 +3470,19 @@
     "status": "ok"
    },
    "modules.localize.engine": {
-    "at": 1796927034.2790601,
+    "at": 1797075431.2135417,
+    "status": "ok"
+   },
+   "modules.localize.export": {
+    "at": 1797075431.2136407,
     "status": "ok"
    },
    "modules.localize.extract": {
-    "at": 1796927088.381799,
+    "at": 1797075431.2137184,
     "status": "ok"
    },
    "modules.localize.inject": {
-    "at": 1796927088.3826272,
+    "at": 1797075431.2138696,
     "status": "ok"
    },
    "modules.localize.profile": {
@@ -3355,7 +3498,7 @@
     "status": "ok"
    },
    "modules.localize.translate": {
-    "at": 1796927034.2824686,
+    "at": 1797075431.2139533,
     "status": "ok"
    },
    "modules.server.app": {
@@ -3392,6 +3535,10 @@
    },
    "modules.server.routers.knowledge": {
     "at": 1796926646.4074888,
+    "status": "ok"
+   },
+   "modules.server.routers.model_configs": {
+    "at": 1797075431.2140377,
     "status": "ok"
    },
    "modules.server.routers.prompts": {

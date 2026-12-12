@@ -598,8 +598,7 @@ class LocalizeEngine:
             return self._finish_inject(rel, entry, dry_run)
         resolves = self.lookup_namespace(rel, code)
         if resolves and resolves != namespace:
-            entry.update(status="error", error=f"its lookups resolve in '{resolves}', the extraction used "
-                                                 f"'{namespace}': extract it again")
+            entry.update(status="error", error=_t("status.changed_since_extract_2", resolves=resolves, namespace=namespace))
             return self._finish_inject(rel, entry, dry_run)
         keys = parse_lang(_read_or_empty(self.profile.catalog_path(namespace))).keys()
         ext = os.path.splitext(rel)[1].lstrip(".").lower()
@@ -958,7 +957,7 @@ class LocalizeEngine:
             chosen = list(dict.fromkeys(languages))
             unknown = [lang for lang in chosen if lang != source and not os.path.isdir(os.path.join(root, lang))]
             if unknown:
-                raise ValueError(f"no catalogs for {', '.join(unknown)} in {self.profile.catalog_dir}/")
+                raise ValueError(_t("error.extraction_not_found_2", unknown=', '.join(unknown), catalog_dir=self.profile.catalog_dir))
         else:
             chosen = list(dict.fromkeys([source] + list(self.profile.languages) + xp.languages_on_disk(root)))
         result = xp.build(root, source, chosen, fallback=fallback)
@@ -1013,9 +1012,9 @@ def _suspicious(text: str) -> Optional[str]:
     if _PROMPT_HINTS.search(text):
         return _t("warn.looks_like_model_prompt")
     if text.startswith(":"):
-        return "starts with ':' (a protocol line, e.g. an SSE comment)"
+        return _t("warn.looks_like_model_prompt_2")
     if _PROTOCOL.search(text):
-        return "looks like a protocol token, a header or a file name"
+        return _t("warn.protocol_token")
     if text.count("\n") + 1 > LONG_TEXT_LINES:
         return _t("warn.text_too_long", LONG_TEXT_LINES=LONG_TEXT_LINES)
     return None

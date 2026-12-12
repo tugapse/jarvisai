@@ -1,7 +1,7 @@
 {
  "file": "services/gpu_advisor.py",
  "namespace": "services.gpu_advisor",
- "sha": "c42e0108f6b7cd3ebda05a75616efb377d00be69dd4a042548ac75fe1ce2e2eb",
+ "sha": "13997022a10cf446c35d0a2bf292c613b54e123b25881d4f9e5658670e24b985",
  "strings": [
   {
    "key": "error.gpu_load_failed",
@@ -133,11 +133,6 @@
    "key": "choice.load_partial_gpu",
    "text": "Load it here, partly on the GPU (slower)",
    "source": "\"Load it here, partly on the GPU (slower)\""
-  },
-  {
-   "key": "choice.auto_server_already_has_model",
-   "text": "Use the running server: it already has",
-   "source": "\"Use the running server: it already has\""
   },
   {
    "key": "status.no_terminal_prompt",

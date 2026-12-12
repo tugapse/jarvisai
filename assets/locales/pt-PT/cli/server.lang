@@ -88,3 +88,12 @@ O servidor em execução aqui não está em modo de relay: o fallback aplica-se 
 
 @[help.fallback_action]
 'status' (predefinição), 'on [MODEL]', 'off' ou 'model MODEL'
+
+@[help.server_summary]
+Executar o Brain Server, modo de retransmissão, versões da UI web, configuração do autenticador
+
+@[help.modules_description]
+Carregar sub-módulos específicos do servidor
+
+@[status.kept_secret]
+Mantido o segredo existente.

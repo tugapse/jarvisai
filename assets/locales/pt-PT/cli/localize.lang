@@ -174,3 +174,15 @@ Escrito: {files}
 
 @[status.export_orphans_left_out]
 , {count} sem texto original deixadas de fora
+
+@[help.revert_command_description]
+Restaurar literais para chaves que não devem ser localizadas (tokens de protocolo, texto que um modelo lê, valores que o código compara), depois ignorá-las
+
+@[status.revert_success_message]
+{loc_revert_file}: literais restaurados para {result}
+
+@[status.revert_unknown_message]
+Não encontrado no ficheiro: {result}
+
+@[help.files_help_2]
+Apenas estes ficheiros, separados por vírgula, relativos ao src do perfil; padrões permitidos (cli/*)
