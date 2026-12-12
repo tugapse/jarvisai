@@ -176,7 +176,7 @@ def check_item(raw: Any, code: str, literals: Optional[List[pl.Literal]] = None,
     if literals is not None:
         literal = pl.locate(literals, text, raw.get("source") or "")
         if literal is None:
-            return None, "no string literal in the file has this text: copy the text exactly, as the user reads it"
+            return None, NO_LITERAL
         return _render_literal(key, literal, rename)
     return _quoted(key, text, code)
 
@@ -235,6 +235,15 @@ def parse_answer(entries: Dict[str, str]) -> List[Dict[str, Any]]:
     return items
 
 
+NO_LITERAL = "no string literal in the file has this text: copy the text exactly, as the user reads it"
+
+
+def _already_localized(raw: Any, existing: Dict[str, str]) -> bool:
+    """A text the catalog already holds and the file no longer has as a literal: injected before."""
+    text = raw.get("text") if isinstance(raw, dict) else None
+    return isinstance(text, str) and text.strip() in {v.strip() for v in existing.values()}
+
+
 def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
             accepted: Optional[Dict[str, Item]] = None,
             literals: Optional[List[pl.Literal]] = None,
@@ -252,6 +261,8 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
         item, error = check_item(raw, code, literals, candidates)
         key = raw.get("key") if isinstance(raw, dict) else None
         if error is None and any(i.source == item.source for i in accepted.values()):
+            continue
+        if error == NO_LITERAL and _already_localized(raw, existing):
             continue
         if error is None and not rename_taken:
             holder = existing.get(item.key) if item.key in existing else \
