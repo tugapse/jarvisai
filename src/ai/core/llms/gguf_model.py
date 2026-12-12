@@ -54,9 +54,31 @@ class GGUFImageLLM(BaseModel):
     This class implements the LLM interface using the llama-cpp bindings for GGUF models.
     It handles model loading, tokenization, streaming inference, and resource management.
     """
-    _shared_mem_lock = threading.Lock()
-    # The generations waiting for _shared_mem_lock and the one holding it (shown by the Brain Server).
-    generation_slot = GenerationSlot()
+    # One load at a time in this process: _probe_gpu_fit reads the free GPU memory for this load.
+    # Generations do not take it, so a model loads while another one generates.
+    _load_lock = threading.Lock()
+    _instance_guard = threading.Lock()  # creates each instance's lock and slot once
+
+    @property
+    def _mem_lock(self) -> threading.Lock:
+        """
+        Guards this instance's llama context (generation, tokenize, unload). One per model: the
+        Brain Server keeps several models loaded and each generates on its own.
+        """
+        lock = self.__dict__.get("_mem_lock_instance")
+        if lock is None:
+            with GGUFImageLLM._instance_guard:
+                lock = self.__dict__.setdefault("_mem_lock_instance", threading.Lock())
+        return lock
+
+    @property
+    def generation_slot(self) -> GenerationSlot:
+        """The generations waiting for this model's lock and the one holding it (shown by the Brain Server)."""
+        slot = self.__dict__.get("_generation_slot_instance")
+        if slot is None:
+            with GGUFImageLLM._instance_guard:
+                slot = self.__dict__.setdefault("_generation_slot_instance", GenerationSlot())
+        return slot
     # Free GPU memory a load must leave: llama.cpp still allocates scratch memory while it generates
     # (it grows with the prompt), and a failed allocation then aborts the process. Measured: a 47k
     # token prompt on gemma4 E4B needed ~170 MB more with flash attention. Model property: gpu_headroom_mb.
@@ -179,7 +201,7 @@ class GGUFImageLLM(BaseModel):
             func.debug(f"[GGUF Engine] Loading model into memory...")
             _engine_log.clear()
             
-            with GGUFImageLLM._shared_mem_lock:
+            with GGUFImageLLM._load_lock, self._mem_lock:
                 self._probe_gpu_fit(model_path, kwargs, headroom_mb)
                 self.llama_model = Llama(
                     model_path=model_path,
@@ -323,7 +345,7 @@ class GGUFImageLLM(BaseModel):
         
         try:
             self.token_info_count.max_output_tokens = gen_options.get("max_new_tokens", 1024)
-            with GGUFImageLLM.generation_slot.hold(GGUFImageLLM._shared_mem_lock):
+            with self.generation_slot.hold(self._mem_lock):
                 stream_iter = self.llama_model.create_chat_completion(
                     messages=messages,
                     stream=True,
@@ -395,7 +417,7 @@ class GGUFImageLLM(BaseModel):
             for msg in messages:
                 full_content += f"{msg['role']}\n{msg['content']}\n"
             
-            with GGUFImageLLM._shared_mem_lock:
+            with self._mem_lock:
                 tokens = self.llama_model.tokenize(full_content.encode('utf-8'))
             return len(tokens)
         except Exception as e:
@@ -446,7 +468,7 @@ class GGUFImageLLM(BaseModel):
         (text, or a parsed tool action). Not a generator itself, so the non-streaming
         result is returned directly instead of being hidden in StopIteration.
         """
-        with GGUFImageLLM._shared_mem_lock:
+        with self._mem_lock:
             if not self.llama_model:
                 func.error("[GGUF Engine] Attempted to chat but model is not loaded.")
                 return iter([_t("error.llm_chat_not_loaded")]) if stream else _t("error.llm_chat_not_loaded")
@@ -472,7 +494,7 @@ class GGUFImageLLM(BaseModel):
         raw_text_for_counting = "\n".join(
             m["content"] if isinstance(m.get("content"), str) else "" for m in safe_messages)
         try:
-            with GGUFImageLLM._shared_mem_lock:
+            with self._mem_lock:
                 est_prompt_tokens = len(self.llama_model.tokenize(raw_text_for_counting.encode("utf-8")))
         except Exception:
             est_prompt_tokens = "Unknown"
@@ -511,7 +533,7 @@ class GGUFImageLLM(BaseModel):
     def _sync_chat(self, safe_messages: list, current_options: dict, applied_max_new_tokens: int):
         """Runs a blocking completion and returns the text, or a parsed tool action."""
         func.debug("[GGUF Engine] Executing synchronous generation...")
-        with GGUFImageLLM.generation_slot.hold(GGUFImageLLM._shared_mem_lock):
+        with self.generation_slot.hold(self._mem_lock):
             output = self.llama_model.create_chat_completion(
                 messages=safe_messages,
                 stream=False,
@@ -565,7 +587,7 @@ class GGUFImageLLM(BaseModel):
             if thread.is_alive():
                 func.error(_t("error.thread_timeout"))
 
-        with GGUFImageLLM._shared_mem_lock:
+        with self._mem_lock:
             model_to_unload = self.llama_model
             self.llama_model = None
             self._generation_thread = None
