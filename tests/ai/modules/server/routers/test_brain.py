@@ -174,10 +174,10 @@ def test_unload_refused_while_in_use():
 def test_relay_unloads_the_brain_servers_model(monkeypatch):
     calls = []
 
-    def relay(url, method, path, prefix="", **kwargs):
-        calls.append((url, method, prefix + path, kwargs.get("json")))
+    def relay(url, method, path, **kwargs):
+        calls.append((url, method, path, kwargs.get("json")))
         return {"status": "unloaded", "model": "big", "models": ["small"]}
-    monkeypatch.setattr("ai.modules.server.routers.model_configs._relay", relay)
+    monkeypatch.setattr("ai.modules.server.services.brain_relay.forward", relay)
     hub = UnloadHub(relay="http://brain:9999")
     client = unload_client(hub)
     body = client.post("/api/v1/brain/unload").json()

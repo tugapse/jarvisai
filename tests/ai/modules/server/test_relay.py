@@ -66,9 +66,11 @@ def relay_hub(loads, remote):
 
 
 class TestListing:
-    def test_lists_the_brain_server_models_not_the_local_ones(self, relay_hub):
-        keys = [c["key"] for c in relay_hub.list_model_configs()]
-        assert keys == ["agents/gemma4-gguf", "small", "jarvis-remote"]
+    def test_lists_the_brain_server_models_then_the_local_ones(self, relay_hub):
+        listing = [(c["key"], c["origin"], c["loadable"]) for c in relay_hub.list_model_configs()]
+        assert listing[:3] == [("agents/gemma4-gguf", "brain", True), ("small", "brain", True),
+                               ("jarvis-remote", "brain", False)]
+        assert [(k, o, l) for k, o, l in listing[3:]] == [("big", "local", False), ("small", "local", False)]
         assert relay_hub.list_available_models() == ["agents/gemma4-gguf", "small"]
 
     def test_vision_and_window_come_from_the_brain_server(self, relay_hub):
@@ -84,9 +86,9 @@ class TestListing:
         relay_hub.list_model_configs()
         assert remote.calls.count("/api/v1/model-configs") == 1
 
-    def test_unreachable_brain_server_gives_an_empty_list(self, relay_hub, remote):
+    def test_unreachable_brain_server_lists_only_local_files(self, relay_hub, remote):
         remote.fail = ConnectionError("refused")
-        assert relay_hub.list_model_configs() == []
+        assert all(c["origin"] == "local" for c in relay_hub.list_model_configs())
         assert relay_hub.list_available_models() == []
 
     def test_local_listing_reports_the_window(self, hub, folders):

@@ -48,24 +48,35 @@ class HubConfigsMixin:
                     listed. Keys stay full paths ("chat/small"), so they can be sent as ``model``.
 
         Returns:
-            Dicts sorted by key: ``key`` (what a request sends as ``model``), ``source`` and
-            ``has_default`` (see services/model_configs.py), ``model_name``
-            (display name), ``model_type``, ``vision`` (reads images) and ``loadable`` (False for ``jarvis`` client configs
-            and for files that are not valid JSON, which also carry ``error``).
+            Dicts: ``key`` (what a request sends as ``model``), ``origin``, ``source`` and
+            ``has_default`` (see services/model_configs.py), ``model_name`` (display name),
+            ``model_type``, ``vision`` (reads images) and ``loadable`` (False for ``jarvis`` client
+            configs and for files that are not valid JSON, which also carry ``error``).
+            ``origin`` is ``local`` for this machine's files, ``brain`` for the Brain Server's. A
+            relay lists the Brain Server's models first (the ones it serves), then its own files,
+            all ``loadable: false`` (it sends every request to the Brain Server); the same key may
+            be in both.
         """
         prefix = ""
         if folder:
             prefix = folder.strip().replace("\\", "/").strip("/").lower()
             prefix = f"{prefix}/" if prefix else ""
-        if self.relay_url:
-            return [dict(c) for c in self._remote_model_configs() if not prefix or c["key"].startswith(prefix)]
+        local = self._local_model_configs(prefix)
+        if not self.relay_url:
+            return local
+        remote = [dict(c, origin="brain") for c in self._remote_model_configs()
+                  if not prefix or c["key"].startswith(prefix)]
+        return remote + [dict(c, loadable=False) for c in local]
+
+    def _local_model_configs(self, prefix: str = "") -> list:
+        """This machine's config files (user and system folders) under ``prefix``, sorted by key."""
         from ai.modules.server.services import model_configs
         configs = []
         for key, path in self.orchestrator.list_config_files().items():
             if prefix and not key.lower().startswith(prefix):
                 continue
-            entry = {"key": key.lower(), "model_name": key, "model_type": "", "loadable": False, "vision": False,
-                     "n_ctx": None, "max_new_tokens": None}
+            entry = {"key": key.lower(), "origin": "local", "model_name": key, "model_type": "", "loadable": False,
+                     "vision": False, "n_ctx": None, "max_new_tokens": None}
             # user: the user's own file (editable, deletable); has_default: deleting it brings a system one back
             entry["source"] = model_configs.source_of(path)
             try:
@@ -81,6 +92,8 @@ class HubConfigsMixin:
                 properties = data.get("model_properties") or {}
                 entry["n_ctx"] = properties.get("n_ctx")
                 entry["max_new_tokens"] = properties.get("max_new_tokens")
+                if entry["model_type"].lower() == "jarvis" and properties.get("server_model"):
+                    entry["server_model"] = str(properties["server_model"])
             except Exception as e:
                 entry["error"] = str(e)
             configs.append(entry)

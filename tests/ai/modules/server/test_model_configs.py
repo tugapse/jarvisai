@@ -87,30 +87,54 @@ def test_needs_a_paired_device(hub, auth, tmp_path, monkeypatch):
     assert remote.put("/api/v1/model-configs/small", json={"content": config()}).status_code == 401
 
 
-def test_relay_forwards_to_the_brain_server(client, hub, monkeypatch, tmp_path):
+def jarvis_config(server_model="agents/lite"):
+    return {"model_name": "Laptop", "model_type": "jarvis",
+            "model_properties": {"base_url": "http://brain:9999", "server_model": server_model}}
+
+
+def test_a_brain_server_refuses_jarvis_client_configs(client, folders):
+    r = client.post("/api/v1/model-configs", json={"key": "default", "content": jarvis_config()})
+    assert r.status_code == 400 and any("client" in m for m in r.json()["detail"])
+    r = client.put("/api/v1/model-configs/small", json={"content": jarvis_config()})
+    assert r.status_code == 400
+    assert not (folders[0] / "default.json").exists() and not (folders[0] / "small.json").exists()
+
+
+def test_relay_changes_only_this_machines_files(client, hub, folders, monkeypatch):
     import httpx
-    from ai.services.remote_server import TokenStore
     hub.relay_url = "http://brain:9999"
     hub._relay_cache = ("cached",)
-    monkeypatch.setattr(TokenStore, "get", lambda self, url: "tok" if url == "http://brain:9999" else None)
-    calls = []
-
-    def request(method, url, headers=None, timeout=None, **kwargs):
-        calls.append((method, url, headers.get("Authorization"), kwargs.get("json")))
-        return httpx.Response(200, json={"key": "small", "source": "user"})
-
-    monkeypatch.setattr(httpx, "request", request)
-    r = client.put("/api/v1/model-configs/small", json={"content": config()})
-    assert r.status_code == 200 and r.json()["source"] == "user"
-    assert calls == [("PUT", "http://brain:9999/api/v1/model-configs/small", "Bearer tok", {"content": config()})]
-    assert hub._relay_cache is None  # the next listing asks the Brain Server again
+    monkeypatch.setattr(httpx, "request", lambda *a, **k: pytest.fail("a relay must not change the Brain Server"))
+    r = client.post("/api/v1/model-configs", json={"key": "laptop", "content": jarvis_config()})
+    assert r.status_code == 201 and r.json()["warnings"] == []
+    assert json.loads((folders[0] / "laptop.json").read_text())["model_type"] == "jarvis"
+    assert hub._relay_cache is None  # the next listing reads again
+    assert client.get("/api/v1/model-configs/laptop").json()["content"] == jarvis_config()
+    r = client.put("/api/v1/model-configs/small", json={"content": jarvis_config("big")})
+    assert r.status_code == 200 and (folders[0] / "small.json").is_file()
+    assert client.delete("/api/v1/model-configs/laptop").status_code == 200
+    assert not (folders[0] / "laptop.json").exists()
 
 
-def test_relay_without_pairing_says_how_to_pair(client, hub, monkeypatch):
-    import httpx
-    from ai.services.remote_server import TokenStore
+def test_relay_warns_about_a_jarvis_config_without_base_url(client, hub, folders):
     hub.relay_url = "http://brain:9999"
-    monkeypatch.setattr(TokenStore, "get", lambda self, url: None)
-    monkeypatch.setattr(httpx, "request", lambda *a, **k: httpx.Response(401, json={"detail": "no"}))
-    r = client.delete("/api/v1/model-configs/small")
-    assert r.status_code == 409 and "ai knowledge sync brain:9999" in r.json()["detail"]
+    content = {"model_type": "jarvis", "model_properties": {"server_model": "small"}}
+    r = client.post("/api/v1/model-configs", json={"key": "laptop", "content": content})
+    assert r.status_code == 201 and any("base_url" in w for w in r.json()["warnings"])
+
+
+def test_relay_lists_the_brain_servers_models_then_its_own(hub, folders, monkeypatch):
+    (folders[0] / "laptop.json").write_text(json.dumps(jarvis_config("small")))
+    hub.relay_url = "http://brain:9999"
+    monkeypatch.setattr(hub, "_relay_get", lambda path, params=None: [
+        {"key": "small", "model_type": "gguf", "loadable": True}])
+    listing = hub.list_model_configs()
+    assert [(c["key"], c["origin"], c["loadable"]) for c in listing] == [
+        ("small", "brain", True), ("big", "local", False), ("laptop", "local", False), ("small", "local", False)]
+    laptop = next(c for c in listing if c["key"] == "laptop")
+    assert laptop["source"] == "user" and laptop["server_model"] == "small"
+    assert hub.list_available_models() == ["small"]  # chats still go to the Brain Server's models
+
+
+def test_a_brain_server_lists_its_own_files(hub):
+    assert {(c["key"], c["origin"]) for c in hub.list_model_configs()} == {("small", "local"), ("big", "local")}
