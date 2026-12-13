@@ -10,6 +10,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key using the LocaleService instance.
+
+    Args:
+        key (str): The localization key to look up.
+        **kwargs: Additional keyword arguments to pass to the translation function.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"model_config_manager.{key}", **kwargs)
 
 
@@ -33,6 +43,9 @@ class ModelConfigManager:
 
         Returns:
             dict: A dictionary representing the default model configuration.
+
+        Raises:
+            ValueError: If no configuration template exists for the given model_type.
         """
         generators = {
             ModelType.OLLAMA: ModelConfigManager._generate_ollama_config,
@@ -149,6 +162,9 @@ class ModelConfigManager:
         Args:
             config (dict): The model configuration dictionary to save.
             filepath (str): The path where the JSON file will be saved.
+
+        Raises:
+            Exception: If an error occurs during file writing.
         """
         try:
             with open(filepath, 'w') as f:

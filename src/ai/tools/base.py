@@ -23,22 +23,57 @@ _RUN_ROOT: ContextVar[Optional[str]] = ContextVar("ai_run_root", default=None)
 
 
 def get_project_root() -> str:
+    """
+    Retrieves the current project root directory.
+
+    This checks the thread-specific run root first, falling back to the globally
+    defined PROJECT_ROOT if no specific run context is set.
+
+    Returns:
+        str: The absolute path to the project root.
+    """
     return _RUN_ROOT.get() or PROJECT_ROOT
 
 
 def run_root() -> Optional[str]:
-    """The folder of the agent run on this thread, or None outside a server run."""
+    """
+    Returns the folder of the agent run on this thread, or None if not running
+    within a specific agent execution context.
+
+    Returns:
+        Optional[str]: The thread-specific run root path, or None.
+    """
     return _RUN_ROOT.get()
 
 
 def working_directory() -> str:
-    """Where relative paths and per-folder state belong: the run's folder, else the process cwd."""
+    """
+    Determines the current working directory for the agent's context.
+
+    This prioritizes the thread-specific run root; otherwise, it returns the
+    process's current working directory.
+
+    Returns:
+        str: The effective working directory.
+    """
     return _RUN_ROOT.get() or os.getcwd()
 
 
 @contextmanager
 def project_root(path: str):
-    """Runs the block with ``path`` as @ROOT and working directory, for this thread only."""
+    """
+    Context manager that temporarily sets the project root and working directory
+    for the current thread.
+
+    This ensures that any path resolution or tool execution within the 'with' block
+    uses the specified 'path' as the effective project root.
+
+    Args:
+        path: The path to be used as the project root for the duration of the context.
+
+    Yields:
+        None
+    """
     token = _RUN_ROOT.set(os.path.realpath(path))
     try:
         yield
@@ -48,10 +83,16 @@ def project_root(path: str):
 
 def tool(func: Optional[Callable] = None, *, hil: bool = False):
     """
-    Decorator to mark a function as an agent tool, so the system discovers and registers it.
+    Decorator to mark a function as an agent tool, enabling system discovery and registration.
 
-    ``@tool`` or ``@tool(hil=True)``: with ``hil`` the tool always asks the user before it runs
-    (human in the loop), as if it were in HIL_TOOLS. Use it for tools that delete or change data.
+    If ``hil`` is True, the tool is marked as requiring human intervention (Human In The Loop).
+
+    Args:
+        func: The callable function to be decorated. If None, the decorator acts as a marker factory.
+        hil: If True, the tool always requires user approval before execution.
+
+    Returns:
+        Callable: The decorated function or the marker function.
     """
     def mark(fn: Callable) -> Callable:
         fn._is_tool = True
@@ -63,8 +104,17 @@ def tool(func: Optional[Callable] = None, *, hil: bool = False):
 
 def tool_requires_approval(fn: Callable, category=None) -> bool:
     """
-    True when a tool declares in code that it needs the user's approval: ``@tool(hil=True)``,
-    or its category sets ``hil = True`` (every tool) or lists it in ``hil_tools``.
+    Checks if a tool requires explicit user approval before execution.
+
+    Approval is required if the tool itself is marked as HIL, or if its associated
+    category mandates approval (either globally or by listing specific tools).
+
+    Args:
+        fn: The tool function to check.
+        category: An optional object representing the tool's category metadata.
+
+    Returns:
+        bool: True if the tool requires user approval, False otherwise.
     """
     if getattr(fn, "_hil", False):
         return True
@@ -77,10 +127,16 @@ def tool_requires_approval(fn: Callable, category=None) -> bool:
 
 def collect_tools(*sources: Any) -> Dict[str, Callable]:
     """
-    Collects @tool functions from modules, iterables of functions, or functions.
+    Discovers and aggregates all functions decorated with ``@tool`` from specified sources.
+
+    It iterates through modules, callables, or iterables provided, collecting any
+    function marked as a tool.
+
+    Args:
+        *sources: A variable list of sources, which can be ModuleType, callable, or iterable.
 
     Returns:
-        {tool_name: function}, in discovery order.
+        Dict[str, Callable]: A dictionary mapping the tool's name (string) to the function object.
     """
     found: Dict[str, Callable] = {}
     for source in sources:
@@ -99,10 +155,14 @@ def collect_tools(*sources: Any) -> Dict[str, Callable]:
 # --- PATH HELPERS ---
 def resolve_path(params: Dict[str, Any]) -> str:
     """
-    Resolves a path with strict type-safety to prevent 'normalize' crashes.
+    Resolves a path provided by an LLM into an absolute, normalized path strictly
+    contained within the project boundaries.
+
+    This function enforces security by ensuring the resolved path does not escape
+    the project root, even when dealing with symbolic links.
 
     Args:
-        params: A dictionary containing path keys ('path', 'filepath', or 'location').
+        params: A dictionary expected to contain path keys ('path', 'filepath', or 'location').
 
     Returns:
         str: The absolute, normalized path within the project root.
@@ -139,13 +199,17 @@ def resolve_path(params: Dict[str, Any]) -> str:
 
 def sanitize_output_path(full_path: str) -> str:
     """
-    Converts absolute system paths back into the @ROOT format for LLM consumption.
+    Converts an absolute system path obtained from the filesystem back into the
+    project-relative '@ROOT' format suitable for LLM consumption.
+
+    If the path is outside the project, it is marked as "EXTERNAL_PATH".
 
     Args:
         full_path: The absolute path obtained from the filesystem.
 
     Returns:
-        str: The path represented in the @ROOT format, or "EXTERNAL_PATH" if outside the project.
+        str: The path represented in the @ROOT format (e.g., "@ROOT/file.txt"),
+             or "EXTERNAL_PATH" if outside the project.
     """
     try:
         relative = project_relative(full_path)
@@ -158,10 +222,18 @@ def sanitize_output_path(full_path: str) -> str:
 
 def project_relative(path: str, root: Optional[str] = None) -> Optional[str]:
     """
-    ``path`` relative to the project root, with '/' ('.' for the root itself), or None when it is
-    outside. Tools work under the root's real path (resolve_path), so the root counts as given and
-    as its real path: a link, or a Windows short name like FABIOA~1. Whole folder names are
-    compared (/ws2 is not inside /ws), without case on Windows.
+    Calculates the path relative to the project root, formatted for LLM consumption.
+
+    The result uses '/' as a separator, and '.' represents the root directory itself.
+    Returns None if the path is determined to be outside the project boundaries.
+
+    Args:
+        path: The absolute path to make relative.
+        root: An optional absolute path to use as the reference root. If None,
+              it defaults to the current project root.
+
+    Returns:
+        Optional[str]: The relative path string, or None if outside the root.
     """
     path = os.path.normpath(os.path.abspath(path))
     given = os.path.normpath(os.path.abspath(root or get_project_root()))
@@ -174,7 +246,18 @@ def project_relative(path: str, root: Optional[str] = None) -> Optional[str]:
 
 
 def _relative_inside(path: str, folder: str) -> Optional[str]:
-    """``path`` relative to ``folder`` with '/' ('.' for the folder), or None outside it (both normalized)."""
+    """
+    Internal helper to determine if 'path' is inside 'folder' and return the relative path.
+
+    Handles case-insensitivity for Windows compatibility.
+
+    Args:
+        path: The path being checked.
+        folder: The reference folder.
+
+    Returns:
+        Optional[str]: The relative path string using '/', or None if outside.
+    """
     if os.path.normcase(path) == os.path.normcase(folder):
         return "."
     prefix = folder.rstrip(os.sep) + os.sep  # 'C:\\' and '/' already end with one
@@ -184,7 +267,13 @@ def _relative_inside(path: str, folder: str) -> Optional[str]:
 
 def ensure_list(input_val: Any) -> List[str]:
     """
-    Helper to ensure input is a list of strings, handling various input formats (str, list, JSON string).
+    Ensures that the input value is returned as a list of strings.
+
+    It intelligently handles various input types:
+    - If it's already a list, it is returned as is.
+    - If it's a string, it attempts to parse it as a JSON list if it looks like one;
+      otherwise, it treats the string as a single element.
+    - If it's any other type, it returns an empty list.
 
     Args:
         input_val: The value to check and convert.

@@ -14,14 +14,36 @@ from ai.services.process_manager import ProcessManager
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string based on a key.
+
+    Args:
+        key: The localization key.
+        **kwargs: Additional keyword arguments to format the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get("modules.server.hub_images." + key, **kwargs)
 
 
 class HubImagesMixin:
-    """Loads the image model (sd_cpp) on demand and runs image requests on it."""
+    """
+    Loads the image model (sd_cpp) on demand and runs image requests on it.
+
+    This mixin manages the lifecycle of the image generation engine, ensuring
+    GPU resources are managed correctly when swapping between different models
+    or handling concurrent requests.
+    """
 
     def _wait_for_images(self, key: str, on_busy: str) -> None:
-        """``_wait_until_free`` for the image model's requests."""
+        """
+        Waits until the image model is free to process requests.
+
+        Args:
+            key: The key identifying the image model.
+            on_busy: The string to use when reporting the model is busy.
+        """
         engine = self.image_engine
         self._wait_until_free([engine.key], key, on_busy,
                               in_use=lambda: self._image_jobs > 0,
@@ -29,11 +51,30 @@ class HubImagesMixin:
                               usage=self._describe_image_usage)
 
     def _describe_image_usage(self) -> str:
+        """
+        Describes the current usage count of image requests for localization.
+
+        Returns:
+            A localized string indicating single or multiple image requests.
+        """
         if self._image_jobs == 1:
             return _t("label.single_image_request")
         return _t("label.multiple_image_requests", _image_jobs=self._image_jobs)
 
     def _image_config(self, key: str):
+        """
+        Loads and validates the configuration for a specific image model.
+
+        Args:
+            key: The key of the image model to configure.
+
+        Returns:
+            An ImageModelConfig object.
+
+        Raises:
+            ModelNotFoundError: If no configuration file is found for the key.
+            ModelLoadError: If the configuration file is invalid or loading fails.
+        """
         from ai.core.images.image_config import ImageConfigError, ImageModelConfig
         path = self.orchestrator.find_config_file(key)
         if path is None:
@@ -47,12 +88,22 @@ class HubImagesMixin:
             raise ModelLoadError(_t("error.invalid_model_config", path=path, e=e)) from e
 
     def list_image_models(self) -> list:
-        """The image model configs (``model_type`` sd_cpp), as list_model_configs lists them."""
+        """
+        Returns a list of all configured image models that use the sd_cpp type.
+
+        Returns:
+            A list of model configuration dictionaries.
+        """
         from ai.core.images.image_config import IMAGE_MODEL_TYPES
         return [c for c in self.list_model_configs() if str(c.get("model_type", "")).lower() in IMAGE_MODEL_TYPES]
 
     def _unload_image(self) -> Optional[str]:
-        """Stops the image model's worker (freeing its GPU memory). Returns its key, or None."""
+        """
+        Stops the image model's worker, freeing its GPU memory.
+
+        Returns:
+            The key of the unloaded engine, or None if no engine was running.
+        """
         with self._lock:
             engine, self.image_engine = self.image_engine, None
             if engine is None:
@@ -68,7 +119,7 @@ class HubImagesMixin:
     def generate_image(self, model_id: Optional[str], request: dict, on_busy: str = ON_BUSY_WAIT,
                        client: str = "", on_progress: Optional[Callable[[dict], None]] = None) -> dict:
         """
-        Generates images with image model ``model_id`` (default DEFAULT_IMAGE_MODEL).
+        Generates images using the specified image model.
 
         The image model and the LLM never share the GPU: a loaded LLM is unloaded first (waiting,
         refusing or cancelling its work per ``on_busy``, as a model swap does), and the next chat
@@ -76,16 +127,21 @@ class HubImagesMixin:
         while they run the hub is busy, so no swap can pull the model away.
 
         Args:
-            request: prompt, negative_prompt, n, size or width/height, steps, cfg_scale, seed,
-                     sample_method (see image_config.build_job).
-            on_progress: called with the worker's ``loading`` / ``progress`` events.
+            model_id: Optional identifier for the image model to use (defaults to DEFAULT_IMAGE_MODEL).
+            request: Dictionary containing generation parameters (prompt, negative_prompt, n, size, etc.).
+            on_busy: The string to use when reporting the model is busy.
+            client: Identifier for the client making the request.
+            on_progress: A callable function to receive loading/progress events from the worker.
 
         Returns:
-            ``{model, images: [{png_b64, seed}], width, height, steps, load_s, generate_s}``.
+            A dictionary containing generation results, including model key, images, dimensions, and timing.
 
         Raises:
-            ModelNotFoundError, ModelLoadError, ModelBusyError, ImageConfigError (bad request),
-            ImageEngineError (the worker failed).
+            ModelNotFoundError: If the requested image model configuration is missing.
+            ModelLoadError: If there is an issue loading or configuring the model.
+            ModelBusyError: If the model is unavailable according to the busy strategy.
+            ImageConfigError: If the input request parameters are invalid.
+            ImageEngineError: If the underlying image worker fails during generation.
         """
         from ai.core.images.image_config import DEFAULT_IMAGE_MODEL, build_job
         from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine

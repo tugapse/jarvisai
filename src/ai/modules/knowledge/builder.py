@@ -1,5 +1,4 @@
-"""
-KnowledgeBuilder: generates a project's knowledge with the loaded LLM, one call per source file.
+"""KnowledgeBuilder: generates a project's knowledge with the loaded LLM, one call per source file.
 
 Python port of the `ai-create-code-documentation` / `ai-extract-knowledge` shell engine:
 - docs: Markdown per source file (task `code/create-code-documentation`);
@@ -35,6 +34,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a locale key.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments for formatting.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.knowledge.builder.{key}", **kwargs)
 
 
@@ -46,6 +52,10 @@ def parse_kinds(value: Any) -> Optional[List[str]]:
     """
     The kinds to build from 'docs,knowledge', ['docs', 'symbols'] or None (None: all of them).
     Raises ValueError on an unknown kind, so a typo doesn't quietly build everything.
+
+    :param value: The input specifying the kinds (string, list, or None).
+    :return: A list of valid kinds, or None if all kinds should be built.
+    :raises ValueError: If an unknown kind is provided.
     """
     if value is None:
         return None
@@ -94,6 +104,9 @@ LLMCall = Callable[[List[Dict[str, str]], str], str]  # (messages, system_prompt
 
 @dataclass
 class BuildConfig:
+    """
+    Holds the configuration settings for a single project build.
+    """
     project: str
     source_root: str                 # absolute
     extensions: List[str]            # empty: every text file
@@ -108,31 +121,47 @@ class BuildConfig:
 
     @property
     def all_files(self) -> bool:
+        """Checks if the configuration is set to process all text files."""
         return not self.extensions
 
     @property
     def extensions_label(self) -> str:
+        """Returns a user-friendly label for the configured extensions."""
         return ", ".join(self.extensions) if self.extensions else _t("help.all_text_files")
 
     def kind_dir(self, kind: str) -> str:
+        """Returns the directory path for a specific kind's output."""
         return os.path.join(self.output_dir, kind)
 
     def target_rel(self, kind: str, rel: str) -> str:
+        """
+        Determines the relative target path for a given source file and kind.
+        Handles name clashes by using the full filename if necessary.
+        """
         base = rel if rel in self.full_name_targets else os.path.splitext(rel)[0]
         return base + TASKS[kind][1]
 
     def target_path(self, kind: str, rel: str) -> str:
+        """Returns the absolute path where the output for a given source file and kind should be written."""
         return os.path.join(self.kind_dir(kind), self.target_rel(kind, rel))
 
     @property
     def name(self) -> str:
+        """Returns the base name of the project."""
         return os.path.basename(self.project.rstrip(os.sep)) or "project"
 
     def source_specs(self) -> List[SourceSpec]:
+        """Generates SourceSpec objects for all output kinds."""
         return [SourceSpec(id=f"{self.name}-{kind}", path=self.kind_dir(kind), kind=kind) for kind in KINDS]
 
 
 def _norm_exts(exts: Iterable[str]) -> List[str]:
+    """
+    Normalizes a collection of extension strings into a unique, lowercased list.
+
+    :param exts: Iterable of extension strings.
+    :return: A list of normalized extensions.
+    """
     out = []
     for e in exts or []:
         for part in str(e).split(","):
@@ -143,7 +172,12 @@ def _norm_exts(exts: Iterable[str]) -> List[str]:
 
 
 def _resolve_exts(value: Any) -> Optional[List[str]]:
-    """Extension list from a setting; [] = all files ('all' or '*'), None = not set."""
+    """
+    Resolves an extension list from a configuration setting.
+
+    :param value: The raw value from configuration.
+    :return: A list of extensions, or None if not explicitly set.
+    """
     if value is None:
         return None
     exts = _norm_exts([value] if isinstance(value, str) else value)
@@ -160,11 +194,22 @@ def resolve_build_config(project: str, registry: Optional[KnowledgeRegistry] = N
     Extensions 'all' or '*' (or an empty list) mean every text file.
     export_dir: folder (relative to the project) the output is copied to after each build; ''
     turns a saved one off. None keeps the saved value.
+
+    :param project: The project identifier.
+    :param registry: The knowledge registry instance.
+    :param config: Project-specific configuration overrides.
+    :param source_root: Explicit source root directory.
+    :param extensions: Explicit file extensions to process.
+    :param output_dir: Explicit output directory.
+    :param kinds: Explicit kinds of knowledge to build.
+    :param export_dir: Explicit export directory.
+    :return: A fully resolved BuildConfig object.
     """
     project = project_key(project)
     saved = registry.build_config(project) if registry else {}
 
     def cfg(key, default=None):
+        """Helper to safely retrieve configuration values."""
         try:
             value = config.get(key, default) if config is not None else default
         except Exception:
@@ -206,6 +251,10 @@ def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:
     Mirrors every generated kind folder (<output>/docs, knowledge, symbols) into <export_dir>/<kind>:
     new and changed files are copied, files no longer in the output are removed. Build state files
     stay out. Returns {"path", "copied", "removed"} (empty dict without an export_dir).
+
+    :param cfg: The build configuration.
+    :return: A dictionary summarizing the export operation.
+    :raises ValueError: If the export directory is the same as the output directory.
     """
     if not cfg.export_dir:
         return {}
@@ -246,6 +295,11 @@ def export_outputs(cfg: BuildConfig) -> Dict[str, Any]:
 
 
 def _root_dir() -> str:
+    """
+    Determines the root directory for the AI system, falling back to a default user directory.
+
+    :return: The determined root directory path.
+    """
     try:
         return func.get_root_directory()
     except Exception:
@@ -259,9 +313,11 @@ _LEADING_THINK_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.S)
 
 def default_llm_call(llm: Any) -> LLMCall:
     """
-    The model's whole reply, read straight from llm.chat. Not through ai.direct.ask: its display
-    chain takes a '<think>' quoted from the source for the model's own thinking and drops the rest.
-    Only a thinking block at the very start is removed.
+    Creates a wrapper function that calls the LLM, stripping the initial thinking block
+    from the model's response.
+
+    :param llm: The LLM instance.
+    :return: A callable function matching LLMCall signature.
     """
     def call(messages: List[Dict[str, str]], system_prompt: str) -> str:
         from ai.tools.tool_registry import ToolRegistry
@@ -290,9 +346,11 @@ def default_llm_call(llm: Any) -> LLMCall:
 
 def _context_limit(llm: Any) -> Optional[int]:
     """
-    Prompt tokens the model can take, or None when unknown. Some backends (gguf) only fill
-    token_info_count once the model is loaded and report 2048 before that, so the configured
-    context size (n_ctx) is taken into account too.
+    Estimates the maximum number of tokens the model can handle for the prompt,
+    accounting for the output token limit.
+
+    :param llm: The LLM instance.
+    :return: The effective context window size for the prompt, or None if unknown.
     """
     if llm is None:
         return None
@@ -327,6 +385,13 @@ _FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n(.*?)\n?```\s*$", re.S)
 
 
 def clean_output(kind: str, text: str) -> str:
+    """
+    Cleans the raw LLM output by stripping markdown fences and repairing JSON if necessary.
+
+    :param kind: The type of output ('docs', 'knowledge', 'symbols').
+    :param text: The raw text output from the LLM.
+    :return: The cleaned and validated text.
+    """
     text = (text or "").strip()
     m = _FENCE_RE.match(text)
     if m:
@@ -343,9 +408,13 @@ def clean_output(kind: str, text: str) -> str:
 
 def _repair_json(text: str, untrimmed: str) -> str:
     """
-    JSON that doesn't parse goes through json_repair: the repaired text when it parses, else the
-    text as it was (validation then rejects it). The untrimmed variant (from the first '{' to the
-    end) covers output cut off before its last '}'.
+    Attempts to parse the text as JSON. If it fails, it uses json_repair to attempt
+    a fix. If the repair succeeds, it returns the repaired text; otherwise, it returns
+    the original text.
+
+    :param text: The potentially incomplete or malformed JSON string.
+    :param untrimmed: The untrimmed portion of the JSON, used for context during repair.
+    :return: The validated or repaired JSON string.
     """
     try:
         json.loads(text)
@@ -360,7 +429,15 @@ def _repair_json(text: str, untrimmed: str) -> str:
 
 
 def pin_source_path(kind: str, text: str, rel: str) -> str:
-    """Valid symbols JSON gets source_path set to the file it was built from: models sometimes add 'src/'."""
+    """
+    For 'symbols' kind, ensures the generated JSON includes the correct source_path,
+    as LLMs sometimes prepend 'src/'.
+
+    :param kind: The kind of output.
+    :param text: The generated text content.
+    :param rel: The relative path of the source file.
+    :return: The text with the source_path pinned if it was a symbol file.
+    """
     if kind != "symbols":
         return text
     data = json.loads(text)
@@ -372,7 +449,13 @@ def pin_source_path(kind: str, text: str, rel: str) -> str:
 
 
 def _schema_error(e: Exception) -> str:
-    """'symbols.3.name: Value error, symbol name is required' rather than pydantic's '1 validation error for ...'."""
+    """
+    Converts a Pydantic validation error into a more human-readable format,
+    e.g., 'symbols.3.name: Value error, symbol name is required'.
+
+    :param e: The exception object, expected to contain validation errors.
+    :return: A formatted error string.
+    """
     errors = getattr(e, "errors", None)
     if callable(errors):
         try:
@@ -385,7 +468,13 @@ def _schema_error(e: Exception) -> str:
 
 
 def validate_output(kind: str, text: str) -> Optional[str]:
-    """None when valid, else the reason."""
+    """
+    Validates the generated output based on its kind.
+
+    :param kind: The kind of output ('docs', 'knowledge', 'symbols').
+    :param text: The generated text content.
+    :return: None if valid, or a string describing the validation failure.
+    """
     if not text or not text.strip():
         return "empty output"
     if kind == "knowledge":
@@ -418,6 +507,12 @@ def validate_output(kind: str, text: str) -> Optional[str]:
 # --------------------------------------------------------------------------- builder
 
 def _sha(path: str) -> str:
+    """
+    Calculates the SHA1 hash of a given file.
+
+    :param path: The absolute path to the file.
+    :return: The hexadecimal SHA1 hash string.
+    """
     h = hashlib.sha1()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(65536), b""):
@@ -426,9 +521,15 @@ def _sha(path: str) -> str:
 
 
 class _IgnoredPaths(set):
-    """Paths from git's ignore list; a path is ignored when it or one of its folders is listed."""
+    """
+    A set implementation that checks if a path or any of its parent directories
+    are listed in the git ignore file.
+    """
 
     def __contains__(self, rel: object) -> bool:
+        """
+        Checks if the relative path is ignored by checking the path itself or any of its prefixes.
+        """
         rel = str(rel)
         if set.__contains__(self, rel):
             return True
@@ -437,11 +538,24 @@ class _IgnoredPaths(set):
 
 
 class KnowledgeBuilder:
-    """Generates docs and component knowledge for a project's source files."""
+    """
+    Generates documentation and knowledge components for a project by calling an LLM
+    for each source file based on the configured build mode.
+    """
 
     def __init__(self, config: BuildConfig, llm: Any = None, llm_call: Optional[LLMCall] = None,
                  on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
                  cancel_event: Optional[threading.Event] = None, max_retries: int = 1):
+        """
+        Initializes the KnowledgeBuilder.
+
+        :param config: The resolved BuildConfig for the project.
+        :param llm: The LLM instance to use.
+        :param llm_call: An optional pre-configured LLM calling function.
+        :param on_progress: A callback function to report build progress.
+        :param cancel_event: A threading.Event used to signal cancellation.
+        :param max_retries: The maximum number of times to retry a failed LLM call.
+        """
         self.config = config
         self.llm = llm
         self.llm_call = llm_call or (default_llm_call(llm) if llm is not None else None)
@@ -453,9 +567,11 @@ class KnowledgeBuilder:
     # ------------------------------------------------------------------ files
     def scan(self) -> List[str]:
         """
-        Source files (paths relative to the source root), sorted. With no extensions: every text
-        file that git doesn't ignore, skipping hidden files, binaries, lockfiles and files over
-        MAX_FILE_BYTES.
+        Scans the source root directory to find all relevant source files.
+
+        Files are filtered based on configuration (extensions, size, binary type, git ignore).
+
+        :return: A sorted list of relative paths to the source files.
         """
         root = self.config.source_root
         output = self.config.output_dir + os.sep
@@ -475,6 +591,12 @@ class KnowledgeBuilder:
         return out
 
     def _wanted(self, path: str) -> bool:
+        """
+        Determines if a specific file should be considered for processing based on configuration.
+
+        :param path: The absolute path of the file.
+        :return: True if the file meets all criteria, False otherwise.
+        """
         name = os.path.basename(path)
         ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
         if not self.config.all_files:
@@ -492,7 +614,13 @@ class KnowledgeBuilder:
 
     @staticmethod
     def _git_ignored(root: str) -> set:
-        """Root-relative paths git ignores (empty when root isn't in a git repo)."""
+        """
+        Executes git commands to retrieve all files ignored by the repository configuration
+        within the specified root directory.
+
+        :param root: The root directory of the repository.
+        :return: A set of root-relative paths that are ignored.
+        """
         try:
             out = subprocess.run(["git", "-C", root, "ls-files", "--others", "--ignored", "--exclude-standard",
                                   "--directory", "--no-empty-directory"],
@@ -507,14 +635,26 @@ class KnowledgeBuilder:
         return _IgnoredPaths(ignored)
 
     def _mark_name_clashes(self, files: List[str]) -> None:
-        """Sources sharing a name without extension (foo.ts, foo.html) keep their full name in the output."""
+        """
+        Identifies source files that share the same name stem (e.g., 'foo') but have different
+        extensions (e.g., 'foo.ts', 'foo.html'). These files will retain their full name
+        in the output targets.
+
+        :param files: The list of all scanned relative file paths.
+        """
         by_stem: Dict[str, List[str]] = {}
         for rel in files:
             by_stem.setdefault(os.path.splitext(rel)[0], []).append(rel)
         self.config.full_name_targets = {rel for group in by_stem.values() if len(group) > 1 for rel in group}
 
     def to_rel(self, path: str) -> Optional[str]:
-        """Source-root-relative path for a user/agent path (absolute, @ROOT/..., project- or source-relative)."""
+        """
+        Converts an absolute or user-relative path into a source-root-relative path,
+        only if the file is relevant according to the scan criteria.
+
+        :param path: The path to resolve (can be absolute or project/agent relative).
+        :return: The relative path string, or None if not found or not wanted.
+        """
         p = str(path).strip().replace("\\", "/")
         if p.startswith("@ROOT"):
             p = os.path.join(self.config.project, p[len("@ROOT"):].lstrip("/"))
@@ -529,6 +669,12 @@ class KnowledgeBuilder:
 
     # ------------------------------------------------------------------ state
     def _state(self, kind: str) -> Dict[str, Any]:
+        """
+        Loads or initializes the state file for a specific knowledge kind.
+
+        :param kind: The kind of knowledge ('docs', 'knowledge', 'symbols').
+        :return: The state dictionary for that kind.
+        """
         if kind not in self._states:
             path = os.path.join(self.config.kind_dir(kind), STATE_FILE)
             try:
@@ -541,6 +687,12 @@ class KnowledgeBuilder:
         return self._states[kind]
 
     def _save_state(self, kind: str) -> None:
+        """
+        Saves the current state dictionary for a specific knowledge kind to disk.
+        Uses a temporary file for atomic writing.
+
+        :param kind: The kind of knowledge to save.
+        """
         state = self._state(kind)
         path = os.path.join(self.config.kind_dir(kind), STATE_FILE)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -550,7 +702,13 @@ class KnowledgeBuilder:
         os.replace(tmp, path)
 
     def file_status(self, kind: str, rel: str) -> str:
-        """ok | missing | outdated | error"""
+        """
+        Checks the status of a specific output file against its source file.
+
+        :param kind: The kind of output.
+        :param rel: The relative path of the source file.
+        :return: One of "ok", "missing", "outdated", or "error".
+        """
         target = self.config.target_path(kind, rel)
         entry = self._state(kind)["files"].get(rel) or {}
         if entry.get("status") == "error":
@@ -567,10 +725,9 @@ class KnowledgeBuilder:
     # ------------------------------------------------------------------ stale outputs
     def orphans(self) -> List[Tuple[str, str]]:
         """
-        Outputs whose source file is gone (deleted, moved or renamed), as (kind, target_rel) pairs.
-        A target 'a/b.md' still has its source while a file 'a/b' or 'a/b.<ext>' exists under the
-        source root. Nothing is reported when the source root itself is missing, so a wrong or
-        unmounted path never wipes the knowledge.
+        Identifies outputs that no longer have a corresponding source file (orphans).
+
+        :return: A list of (kind, target_rel) tuples for orphaned outputs.
         """
         root = self.config.source_root
         if not os.path.isdir(root):
@@ -578,6 +735,7 @@ class KnowledgeBuilder:
         listings: Dict[str, set] = {}
 
         def stems_in(folder: str) -> set:
+            """Helper to collect all stems (file names and base names) present in a folder."""
             if folder not in listings:
                 try:
                     names = os.listdir(os.path.join(root, folder))
@@ -609,9 +767,10 @@ class KnowledgeBuilder:
 
     def prune(self) -> Dict[str, Any]:
         """
-        Removes the outputs of every kind whose source file no longer exists (see orphans), the
-        state entries of missing sources and the folders left empty. Returns
-        {"removed": [{"kind", "file"}], "count": n}.
+        Removes outputs corresponding to deleted source files, updates the state,
+        and cleans up empty output directories.
+
+        :return: A dictionary detailing the pruning operation.
         """
         root = self.config.source_root
         if not os.path.isdir(root):
@@ -642,6 +801,13 @@ class KnowledgeBuilder:
 
     # ------------------------------------------------------------------ planning
     def git_changed(self, target: str = "master") -> List[str]:
+        """
+        Uses git to find all files that have been deleted since a specified target branch/commit.
+
+        :param target: The reference point for the diff (e.g., "master").
+        :return: A list of relative paths of deleted files.
+        :raises RuntimeError: If git commands fail.
+        """
         try:
             top = subprocess.run(["git", "-C", self.config.source_root, "rev-parse", "--show-toplevel"],
                                  capture_output=True, text=True, check=True).stdout.strip()
@@ -657,7 +823,15 @@ class KnowledgeBuilder:
         return out
 
     def plan(self, mode: str = "changed", files: Optional[Iterable[str]] = None, diff_target: str = "master") -> List[str]:
-        """Source files to process for a mode (the kinds are decided per file in run())."""
+        """
+        Determines the set of source files that need processing based on the specified mode.
+
+        :param mode: The build mode ("missing", "changed", "all", "diff[:branch]", "files").
+        :param files: An explicit list of files to process.
+        :param diff_target: The target branch/commit for diff modes.
+        :return: A list of relative paths of files to process, sorted.
+        :raises ValueError: If an unknown build mode is provided.
+        """
         mode = (mode or "changed").lower()
         if mode.startswith("diff"):
             if ":" in mode:
@@ -680,7 +854,12 @@ class KnowledgeBuilder:
         return [rel for rel in all_files if any(self.file_status(k, rel) in wanted for k in self.config.kinds)]
 
     def status(self, limit: int = 20) -> Dict[str, Any]:
-        """Coverage of the project's knowledge."""
+        """
+        Provides a summary report on the current state of the project's knowledge generation.
+
+        :param limit: The maximum number of files to list in the 'missing', 'outdated', and 'error' buckets.
+        :return: A dictionary containing status counts and file lists per kind.
+        """
         files = self.scan()
         out: Dict[str, Any] = {"project": self.config.project, "source_root": self.config.source_root,
                                "extensions": self.config.extensions or ["all"], "output": self.config.output_dir,
@@ -697,11 +876,25 @@ class KnowledgeBuilder:
 
     # ------------------------------------------------------------------ prompt
     def manifest(self, kind: str, files: List[str]) -> List[str]:
+        """
+        Generates a manifest listing the target paths for files referenced by the source.
+
+        :param kind: The kind of output.
+        :param files: The list of files referenced by the source.
+        :return: A list of manifest strings in the format "[source -> target]".
+        """
         return [f"[{rel} -> {self.config.target_rel(kind, rel)}]" for rel in files]
 
     @staticmethod
     def related_files(rel: str, source: str, files: List[str]) -> List[str]:
-        """Files this source refers to (imports / paths), plus itself."""
+        """
+        Analyzes the source code content to determine which other files it imports or references.
+
+        :param rel: The relative path of the current source file.
+        :param source: The full text content of the current source file.
+        :param files: The list of all scanned source files.
+        :return: A list of relative paths of files referenced by the source, including itself.
+        """
         out = [rel]
         for other in files:
             if other == rel:
@@ -717,10 +910,25 @@ class KnowledgeBuilder:
         return out
 
     def _read_text(self, path: str) -> str:
+        """
+        Reads the content of a file, handling encoding errors gracefully.
+
+        :param path: The path to the file.
+        :return: The file content as a string.
+        """
         with open(path, "r", encoding="utf-8", errors="replace") as f:
             return f.read()
 
     def _template(self, name: str) -> str:
+        """
+        Locates and reads a template file for a specific task name.
+
+        Searches user-specific directories first, then a hardcoded project assets directory.
+
+        :param name: The name of the template task (e.g., "code/create-code-documentation").
+        :return: The content of the found template.
+        :raises FileNotFoundError: If no template is found.
+        """
         from ai.services.directory_manager import DirectoryManager
         dm = DirectoryManager()
         candidates = [os.path.join(dm.get_user_directory(), "task", name + ".md")]
@@ -732,6 +940,13 @@ class KnowledgeBuilder:
         raise FileNotFoundError(_t("help.task_template_not_found", name=name))
 
     def _system_prompt(self) -> str:
+        """
+        Locates and reads the global system prompt template.
+
+        Searches user-specific system directories first, then a hardcoded project assets directory.
+
+        :return: The content of the system prompt.
+        """
         from ai.services.directory_manager import DirectoryManager
         candidates = [os.path.join(DirectoryManager().get_system_dir(), "system-prompt", "task.md"),
                       os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..",
@@ -742,6 +957,15 @@ class KnowledgeBuilder:
         return "You are a headless code documentation engine. Output only the requested document."
 
     def build_messages(self, kind: str, rel: str, files: List[str]) -> Tuple[List[Dict[str, str]], str]:
+        """
+        Constructs the full set of messages and the system prompt required for an LLM call
+        to generate documentation for a single source file.
+
+        :param kind: The kind of output being generated.
+        :param rel: The relative path of the source file.
+        :param files: The list of all files referenced by the source.
+        :return: A tuple containing the list of chat messages and the system prompt string.
+        """
         from ai.chat.chat import ChatRoles
         from ai.core.llms.base_llm import BaseModel
 
@@ -770,7 +994,14 @@ class KnowledgeBuilder:
 
     # ------------------------------------------------------------------ run
     def build_file(self, kind: str, rel: str, files: Optional[List[str]] = None) -> Optional[str]:
-        """Generates one output. Returns None on success, else the error (also recorded in the state)."""
+        """
+        Generates a single output file (docs, knowledge, or symbols) for a given source file.
+
+        :param kind: The kind of output to generate.
+        :param rel: The relative path of the source file.
+        :param files: Optional list of all files to use for context. If None, scans all files.
+        :return: The error message string if generation failed, otherwise None.
+        """
         if self.llm_call is None:
             raise RuntimeError(_t("error.no_llm_available"))
         files = files if files is not None else self.scan()
@@ -815,10 +1046,25 @@ class KnowledgeBuilder:
 
     @staticmethod
     def _limit(queue: List[str], max_files: Optional[int]) -> int:
+        """
+        Limits the number of files processed based on the provided maximum.
+
+        :param queue: The list of files to process.
+        :param max_files: The maximum number of files to process.
+        :return: The effective limit.
+        """
         return len(queue) if not max_files or max_files <= 0 else min(max_files, len(queue))
 
     def _kinds_for(self, rel: str, mode: str, explicit: bool, force: bool) -> List[str]:
-        """The kinds (docs, knowledge) a planned file gets: all of them, or only those not up to date."""
+        """
+        Determines which knowledge kinds should be built for a specific file based on the current mode.
+
+        :param rel: The relative path of the source file.
+        :param mode: The build mode.
+        :param explicit: Whether the file was explicitly requested.
+        :param force: Whether to force regeneration of all kinds.
+        :return: A list of kinds to process for this file.
+        """
         mode = (mode or "changed").lower()
         if force or explicit or mode == "all" or mode.startswith("diff"):
             return list(self.config.kinds)
@@ -828,12 +1074,14 @@ class KnowledgeBuilder:
     def preview(self, mode: str = "changed", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,
                 diff_target: str = "master", force: bool = False) -> Dict[str, Any]:
         """
-        What ``run`` with the same arguments would do, without calling the model.
+        Simulates a build run without calling the LLM.
 
-        Returns:
-            {"files": [{"file", "kinds", "status": {kind: ok|missing|outdated|error}}],
-             "planned": files in the plan, "remaining": planned files beyond max_files,
-             "calls": model calls (one per file and kind), "source_root", "output", "extensions"}
+        :param mode: The build mode to simulate.
+        :param files: Explicit files to preview.
+        :param max_files: Maximum number of source files to process.
+        :param diff_target: The target branch/commit for diff modes.
+        :param force: Whether to force regeneration of all kinds.
+        :return: A dictionary summarizing the planned build steps and current state.
         """
         explicit = bool(files)
         queue = self.plan("files" if explicit else (mode or "changed"), files, diff_target)
@@ -851,18 +1099,17 @@ class KnowledgeBuilder:
     def run(self, mode: str = "changed", files: Optional[Iterable[str]] = None, max_files: Optional[int] = None,
             diff_target: str = "master", force: bool = False) -> Dict[str, Any]:
         """
-        Removes the outputs of sources that no longer exist (see prune), then processes the
-        planned files (docs before knowledge for each file).
+        Executes the full knowledge building process.
 
-        Args:
-            mode: missing | changed | all | diff[:branch] (ignored when files are given).
-            files: Explicit files to (re)generate.
-            max_files: Stop after this many source files (the rest is reported as remaining).
-            force: Regenerate every kind of a planned file, even when it is up to date.
+        This involves pruning stale outputs, planning files, and iteratively calling the LLM
+        for each required kind of each planned file.
 
-        Returns:
-            {"done": [...], "failed": [{"file", "kind", "error"}], "remaining": n, "seconds": s, "output": dir,
-             "pruned": [{"kind", "file"}]}
+        :param mode: The build mode ("missing", "changed", "all", "diff[:branch]").
+        :param files: Explicit files to process.
+        :param max_files: Stop after this many source files.
+        :param diff_target: The target branch/commit for diff modes.
+        :param force: Forces regeneration even if files are up to date.
+        :return: A dictionary summarizing the build results (done, failed, remaining, time taken).
         """
         started = time.time()
         pruned = self.prune()["removed"]
@@ -905,21 +1152,54 @@ class KnowledgeService:
     """
 
     def __init__(self, store: Any = None, registry: Optional[KnowledgeRegistry] = None, config: Any = None):
+        """
+        Initializes the KnowledgeService.
+
+        :param store: The knowledge store instance.
+        :param registry: The knowledge registry instance.
+        :param config: Global configuration object.
+        """
         self.store = store
         self.registry = registry or KnowledgeRegistry()
         self.config = config
         self._lock = threading.Lock()   # one build at a time per process
 
     def build_config(self, project: str, **overrides) -> BuildConfig:
+        """
+        Resolves the complete build configuration for a given project, merging defaults,
+        registry state, and provided overrides.
+
+        :param project: The project identifier.
+        :param overrides: Additional configuration parameters.
+        :return: The resolved BuildConfig object.
+        """
         return resolve_build_config(project, self.registry, self.config, **overrides)
 
     def status(self, project: str, **overrides) -> Dict[str, Any]:
+        """
+        Checks the current status of knowledge generation for a project.
+
+        :param project: The project identifier.
+        :param overrides: Additional configuration parameters.
+        :return: The status report from KnowledgeBuilder.status().
+        """
         return KnowledgeBuilder(self.build_config(project, **overrides)).status()
 
     def preview(self, project: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
                 max_files: Optional[int] = None, force: bool = False, diff_target: str = "master",
                 **overrides) -> Dict[str, Any]:
-        """What ``build`` with the same arguments would do (see KnowledgeBuilder.preview); no model needed."""
+        """
+        Simulates a build run to show what would happen without executing LLM calls.
+
+        :param project: The project identifier.
+        :param mode: The build mode to simulate.
+        :param files: Explicit files to preview.
+        :param max_files: Maximum number of source files to process.
+        :param force: Whether to force regeneration.
+        :param diff_target: The target branch/commit for diff modes.
+        :param overrides: Additional configuration parameters.
+        :return: The preview report from KnowledgeBuilder.preview().
+        """
         builder = KnowledgeBuilder(self.build_config(project, **overrides))
         return builder.preview(mode=mode, files=files, max_files=max_files, diff_target=diff_target, force=force)
 
@@ -928,6 +1208,25 @@ class KnowledgeService:
               on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
               cancel_event: Optional[threading.Event] = None, force: bool = False,
               diff_target: str = "master", **overrides) -> Dict[str, Any]:
+        """
+        Executes the full knowledge building process for a project.
+
+        This method handles configuration resolution, pruning, execution, and final registration.
+
+        :param project: The project identifier.
+        :param llm: The LLM instance.
+        :param llm_call: An optional pre-configured LLM calling function.
+        :param mode: The build mode.
+        :param files: Explicit files to process.
+        :param max_files: Maximum number of source files to process.
+        :param on_progress: Progress reporting callback.
+        :param cancel_event: Cancellation event.
+        :param force: Force regeneration.
+        :param diff_target: The target branch/commit for diff modes.
+        :param overrides: Additional configuration parameters.
+        :return: The build report dictionary.
+        :raises RuntimeError: If another build is already running.
+        """
         cfg = self.build_config(project, **overrides)
         if not self._lock.acquire(blocking=False):
             raise RuntimeError(_t("error.build_already_running"))
@@ -949,8 +1248,12 @@ class KnowledgeService:
 
     def prune(self, project: str, **overrides) -> Dict[str, Any]:
         """
-        Removes the outputs of sources that no longer exist without building (see
-        KnowledgeBuilder.prune), then reloads the outputs in the store and refreshes the export.
+        Removes outputs for sources that no longer exist and updates the store and export.
+
+        :param project: The project identifier.
+        :param overrides: Additional configuration parameters.
+        :return: The pruning report.
+        :raises RuntimeError: If another build is already running.
         """
         cfg = self.build_config(project, **overrides)
         if not self._lock.acquire(blocking=False):
@@ -965,7 +1268,11 @@ class KnowledgeService:
         return result
 
     def save_export(self, cfg: BuildConfig) -> None:
-        """Remembers the export folder (relative to the project when inside it), or that there is none."""
+        """
+        Persists the export directory setting in the registry configuration.
+
+        :param cfg: The build configuration.
+        """
         value = ""
         if cfg.export_dir:
             rel = os.path.relpath(cfg.export_dir, cfg.project)
@@ -973,13 +1280,22 @@ class KnowledgeService:
         self.registry.set_build_config(cfg.project, export=value)
 
     def export(self, project: str, **overrides) -> Dict[str, Any]:
-        """Copies the project's current output to its export folder now, without building."""
+        """
+        Copies the current generated knowledge outputs to the configured export folder without rebuilding.
+
+        :param project: The project identifier.
+        :param overrides: Additional configuration parameters.
+        :return: The export summary dictionary.
+        """
         cfg = self.build_config(project, **overrides)
         self.save_export(cfg)
         return export_outputs(cfg)
 
     @staticmethod
     def _export(cfg: BuildConfig) -> Dict[str, Any]:
+        """
+        Internal helper to execute the export logic.
+        """
         if not cfg.export_dir:
             return {}
         try:
@@ -989,7 +1305,11 @@ class KnowledgeService:
             return {"path": cfg.export_dir, "error": str(e)}
 
     def register_outputs(self, cfg: BuildConfig) -> None:
-        """Registers the generated folders as the project's sources and (re)loads them in the store."""
+        """
+        Registers the output directories as sources in the registry and reloads them into the store.
+
+        :param cfg: The build configuration.
+        """
         specs = [s for s in cfg.source_specs() if os.path.isdir(s.path)]
         self.registry.add_sources(cfg.project, specs)
         if self.store is None:

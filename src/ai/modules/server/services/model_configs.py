@@ -1,5 +1,4 @@
-"""
-Model config files for the web editor: read, validate, save, create and delete.
+"""Model config files for the web editor: read, validate, save, create and delete.
 
 A model config is ``<key>.json`` under the user or the system models folder (``agents/lite`` is
 ``agents/lite.json``); the user one wins, as when a model is loaded. Every write goes to the user
@@ -19,6 +18,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key.
+
+    Args:
+        key: The localization key.
+        **kwargs: Additional arguments for string formatting.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.model_configs.{key}", **kwargs)
 
 
@@ -26,7 +35,13 @@ SEGMENT_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 
 
 class ModelConfigError(Exception):
-    """``status`` is the HTTP code; ``detail`` a message or a list of validation messages."""
+    """
+    Custom exception raised for errors during model configuration operations.
+
+    Attributes:
+        status (int): The corresponding HTTP status code.
+        detail (Any): A message or a list of validation messages.
+    """
 
     def __init__(self, status: int, detail: Any):
         super().__init__(str(detail))
@@ -34,7 +49,13 @@ class ModelConfigError(Exception):
 
 
 def _folders() -> List[Tuple[str, str]]:
-    """``(source, folder)``: the same folders, in the same order, a model load looks in."""
+    """
+    Determines the search order for model configuration files.
+
+    Returns:
+        A list of tuples, where each tuple contains the source ('user' or 'system')
+        and the corresponding folder path. The order reflects precedence (user first).
+    """
     from ai.services.model_orchestrator import ModelOrchestrator
     user, system = ModelOrchestrator.config_folders()
     return [("user", user), ("system", system)]
@@ -42,10 +63,18 @@ def _folders() -> List[Tuple[str, str]]:
 
 def check_key(key: str) -> str:
     """
-    A config key: lowercase path segments under the models folder, without ``.json``.
+    Validates and normalizes a configuration key.
+
+    A config key must be a lowercase path segment under the models folder, without the .json extension.
+
+    Args:
+        key: The raw configuration key string.
+
+    Returns:
+        The validated and normalized key string.
 
     Raises:
-        ModelConfigError: 400 for anything else (including '..' and absolute paths).
+        ModelConfigError: If the key is invalid (e.g., contains '..' or absolute paths).
     """
     key = (key or "").strip().replace("\\", "/")
     if key.endswith(".json"):
@@ -57,11 +86,32 @@ def check_key(key: str) -> str:
 
 
 def _path(folder: str, key: str) -> str:
+    """
+    Constructs the full file path for a given folder and configuration key.
+
+    Args:
+        folder: The base directory ('user' or 'system').
+        key: The validated configuration key.
+
+    Returns:
+        The full path to the JSON file.
+    """
     return os.path.join(folder, *key.split("/")) + ".json"
 
 
 def locate(key: str) -> Optional[Tuple[str, str]]:
-    """``(source, path)`` of an existing config, user folder first, or None."""
+    """
+    Locates an existing configuration file.
+
+    It searches the user folder first, then the system folder.
+
+    Args:
+        key: The configuration key to locate.
+
+    Returns:
+        A tuple (source, path) if found, where source is 'user' or 'system'.
+        Returns None if the file does not exist in either location.
+    """
     key = check_key(key)
     for source, folder in _folders():
         path = _path(folder, key)
@@ -71,17 +121,47 @@ def locate(key: str) -> Optional[Tuple[str, str]]:
 
 
 def has_default(key: str) -> bool:
+    """
+    Checks if a default configuration file exists in the system folder for the given key.
+
+    Args:
+        key: The configuration key.
+
+    Returns:
+        True if the system default file exists, False otherwise.
+    """
     return os.path.isfile(_path(dict(_folders())["system"], check_key(key)))
 
 
 def source_of(path: str) -> str:
-    """"user" or "system": which folder a config file (from the model orchestrator) is in."""
+    """
+    Determines whether a given configuration file resides in the user or system folder.
+
+    Args:
+        path: The full path to the configuration file.
+
+    Returns:
+        The source string: "user" or "system".
+    """
     user = os.path.realpath(dict(_folders())["user"])
     return "user" if os.path.realpath(path).startswith(user + os.sep) else "system"
 
 
 def read(key: str) -> dict:
-    """``{key, source, has_default, content}``."""
+    """
+    Reads and returns the content of a configuration file.
+
+    The returned dictionary includes metadata about the configuration.
+
+    Args:
+        key: The configuration key.
+
+    Returns:
+        A dictionary containing 'key', 'source', 'has_default', and 'content'.
+
+    Raises:
+        ModelConfigError: If the model is not found (404), or if reading/parsing fails (500).
+    """
     key = check_key(key)
     found = locate(key)
     if found is None:
@@ -98,17 +178,17 @@ def read(key: str) -> dict:
 
 def validate(content: Any, client_configs: bool = False) -> List[str]:
     """
-    Problems that would stop the config from loading.
+    Validates the structure and values within a configuration dictionary.
 
     Args:
-        client_configs: This machine may keep ``jarvis`` client configs (a relay). A Brain Server
-            refuses them: it cannot load one, and one named like a server model hides that model.
-
-    Raises:
-        ModelConfigError: 400 with the list of problems.
+        content: The configuration content (expected to be a dictionary).
+        client_configs: Flag indicating if the configuration belongs to a client (used for specific checks).
 
     Returns:
-        Warnings (e.g. a model type no installed engine handles).
+        A list of warning messages if validation passes but non-critical issues exist.
+
+    Raises:
+        ModelConfigError: If critical validation errors are found (400).
     """
     if not isinstance(content, dict):
         raise ModelConfigError(400, [_t("error.config_not_json")])
@@ -142,6 +222,13 @@ def validate(content: Any, client_configs: bool = False) -> List[str]:
 
 
 def _write(path: str, content: dict) -> None:
+    """
+    Writes content to a specified path safely using a temporary file swap.
+
+    Args:
+        path: The target file path.
+        content: The dictionary content to write.
+    """
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -152,8 +239,21 @@ def _write(path: str, content: dict) -> None:
 
 def save(key: str, content: Any, client_configs: bool = False) -> dict:
     """
-    Saves an existing config to the user folder (a system one gets a user copy that overrides it).
-    ``client_configs``: see ``validate``.
+    Saves an existing configuration to the user folder, creating an override copy.
+
+    If the key already exists, this saves the provided content into the user's copy,
+    which takes precedence over the system default.
+
+    Args:
+        key: The configuration key.
+        content: The content dictionary to save.
+        client_configs: Flag indicating if the configuration belongs to a client.
+
+    Returns:
+        A dictionary containing metadata about the saved configuration.
+
+    Raises:
+        ModelConfigError: If the model key does not exist in either system or user folders (404).
     """
     key = check_key(key)
     if locate(key) is None:
@@ -165,8 +265,18 @@ def save(key: str, content: Any, client_configs: bool = False) -> dict:
 
 def create(key: str, content: Any, client_configs: bool = False) -> dict:
     """
-    Creates a config in the user folder; 409 when one with that key exists in either folder.
-    ``client_configs``: see ``validate``.
+    Creates a new configuration file exclusively in the user folder.
+
+    Args:
+        key: The configuration key to create.
+        content: The content dictionary for the new configuration.
+        client_configs: Flag indicating if the configuration belongs to a client.
+
+    Returns:
+        A dictionary containing metadata about the newly created configuration.
+
+    Raises:
+        ModelConfigError: If a configuration with the same key already exists in either folder (409).
     """
     key = check_key(key)
     if locate(key) is not None:
@@ -178,8 +288,18 @@ def create(key: str, content: Any, client_configs: bool = False) -> dict:
 
 def delete(key: str) -> dict:
     """
-    Deletes the user copy of a config: ``{key, source, reverted}``, reverted when a system default
-    applies again. 409 for a config only in the system folder (it would come back on the next start).
+    Deletes the user-specific copy of a configuration file.
+
+    If the deleted file was the only copy, the system default will reappear on the next startup.
+
+    Args:
+        key: The configuration key to delete.
+
+    Returns:
+        A dictionary containing metadata about the deletion, including whether the default was reverted.
+
+    Raises:
+        ModelConfigError: If the model is not found (404), or if the model only exists in the system folder (409).
     """
     key = check_key(key)
     found = locate(key)

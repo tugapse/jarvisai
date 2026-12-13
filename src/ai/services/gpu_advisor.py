@@ -1,5 +1,4 @@
-"""
-What to do when a local model does not fit in the free GPU memory.
+"""What to do when a local model does not fit in the free GPU memory.
 
 When a load fails with GpuMemoryError, GpuAdvisor tells the user who holds the GPU (other JARVIS
 instances from the process registry, other programs from nvidia-smi, or on Windows the GPU
@@ -25,12 +24,30 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localization key using the LocaleService.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Keyword arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"services.gpu_advisor.{key}", **kwargs)
 
 
 @dataclass
 class GpuHolder:
-    """A process using GPU memory; ``instance`` is its registry entry when it is a JARVIS instance."""
+    """
+    Represents a process currently using GPU memory.
+
+    Attributes:
+        pid: The Process ID of the holder.
+        name: The name of the process.
+        used_mb: The amount of GPU memory used by the process in megabytes.
+        instance: The registry entry of the process if it is a JARVIS instance, otherwise None.
+    """
     pid: int
     name: str
     used_mb: int
@@ -39,6 +56,14 @@ class GpuHolder:
 
 @dataclass
 class GpuSnapshot:
+    """
+    A snapshot of the current GPU memory state.
+
+    Attributes:
+        free_mb: The amount of free GPU memory in megabytes.
+        total_mb: The total GPU memory in megabytes.
+        holders: A list of GpuHolder objects currently using memory.
+    """
     free_mb: int
     total_mb: int
     holders: List[GpuHolder] = field(default_factory=list)
@@ -46,13 +71,29 @@ class GpuSnapshot:
 
 @dataclass
 class Choice:
+    """
+    Represents a selectable option for the user.
+
+    Attributes:
+        label: The display label for the choice.
+        run: A callable function that executes the action associated with this choice.
+    """
     label: str
     run: Callable[[], object]
 
 
 def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]:
-    """Free/total memory of the first NVIDIA GPU and the processes using it; None without nvidia-smi."""
+    """
+    Queries the first NVIDIA GPU for its free/total memory and the processes using it.
+
+    Args:
+        timeout: The timeout in seconds for the nvidia-smi command.
+
+    Returns:
+        A GpuSnapshot object if successful, or None if nvidia-smi is unavailable or fails.
+    """
     def query(args):
+        """Helper function to execute nvidia-smi queries."""
         out = subprocess.run(["nvidia-smi", *args, "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         if out.returncode != 0:
@@ -74,8 +115,15 @@ def nvidia_snapshot(timeout: float = 5.0) -> Optional[GpuSnapshot]:
 
 def nvidia_gpus(timeout: float = 3.0) -> List[dict]:
     """
-    Every NVIDIA GPU as ``{name, memory_used_mb, memory_total_mb, utilization_percent, temperature_c}``
-    (a value the driver does not report is None). Empty without nvidia-smi.
+    Retrieves detailed information for every NVIDIA GPU.
+
+    Args:
+        timeout: The timeout in seconds for the nvidia-smi command.
+
+    Returns:
+        A list of dictionaries, where each dictionary contains GPU metrics:
+        {name, memory_used_mb, memory_total_mb, utilization_percent, temperature_c}.
+        Returns an empty list if nvidia-smi is unavailable or fails.
     """
     fields = "name,memory.used,memory.total,utilization.gpu,temperature.gpu"
     try:
@@ -87,6 +135,7 @@ def nvidia_gpus(timeout: float = 3.0) -> List[dict]:
         return []
 
     def number(value: str) -> Optional[int]:
+        """Safely converts a string value (potentially containing N/A) to an integer."""
         try:
             return int(float(value.strip()))
         except ValueError:
@@ -109,9 +158,12 @@ def nvidia_gpus(timeout: float = 3.0) -> List[dict]:
 
 def amd_snapshot() -> Optional[GpuSnapshot]:
     """
-    Free/total dedicated memory of the biggest AMD GPU and the processes using it; None without one.
-    Windows only: on Linux an integrated GPU can also use GTT memory, so its VRAM alone would make
-    the load checks refuse layers that fit.
+    Queries the largest AMD GPU for its free/total memory and the processes using it.
+
+    Note: This function is Windows-only. On Linux, it only checks VRAM, ignoring GTT memory.
+
+    Returns:
+        A GpuSnapshot object for the largest AMD GPU, or None if not on Windows or no AMD GPUs are found.
     """
     if sys.platform != "win32":
         return None
@@ -125,12 +177,24 @@ def amd_snapshot() -> Optional[GpuSnapshot]:
 
 
 def gpu_snapshot() -> Optional[GpuSnapshot]:
-    """The memory of the first NVIDIA GPU (nvidia-smi), else of the AMD GPU; None when neither is read."""
+    """
+    Determines the appropriate GPU snapshot to use.
+
+    It first attempts to use the NVIDIA snapshot; if that fails, it attempts the AMD snapshot.
+
+    Returns:
+        The GpuSnapshot from the first successful query, or None if both fail.
+    """
     return nvidia_snapshot() or amd_snapshot()
 
 
 def amd_gpus() -> List[dict]:
-    """Every AMD GPU, as ``nvidia_gpus`` gives them. Empty without one."""
+    """
+    Retrieves detailed information for every AMD GPU.
+
+    Returns:
+        A list of dictionaries containing AMD GPU metrics. Returns an empty list if no AMD GPUs are found.
+    """
     from ai.services import amd_gpu
     return [{
         "name": a["name"],
@@ -142,16 +206,36 @@ def amd_gpus() -> List[dict]:
 
 
 def local_gpus() -> List[dict]:
-    """This machine's NVIDIA and AMD GPUs, as ``nvidia_gpus`` gives them."""
+    """
+    Aggregates GPU information from both NVIDIA and AMD GPUs on the local machine.
+
+    Returns:
+        A list containing all local GPU metrics from both vendors.
+    """
     return nvidia_gpus() + amd_gpus()
 
 
 def _gb(mb: int) -> str:
+    """
+    Converts a memory size from megabytes (MB) to gigabytes (GB) formatted to one decimal place.
+
+    Args:
+        mb: Memory size in megabytes.
+
+    Returns:
+        A formatted string representing the size in GB.
+    """
     return f"{mb / 1024:.1f} GB"
 
 
 class GpuAdvisor:
-    """Resolves a GpuMemoryError into a working model, or None when there is nothing to do."""
+    """
+    Resolves a GpuMemoryError by suggesting actions to allow model loading.
+
+    This class analyzes GPU usage (via nvidia-smi or AMD tools) and offers choices
+    to the user: use a remote server, load the model partially on the GPU, or attempt
+    to find a better fit. It never forcibly terminates other processes.
+    """
 
     PARTIAL_HEADROOM = 0.6  # share of the free memory given to layers (the rest: KV cache, buffers)
 
@@ -161,18 +245,20 @@ class GpuAdvisor:
                  ask: Callable[[str], str] = input, find_config: Optional[Callable[[str], Optional[dict]]] = None,
                  auto_server: bool = True):
         """
+        Initializes the GpuAdvisor with necessary context for GPU analysis and decision-making.
+
         Args:
-            config_name: The model config that failed ("default", "agents/lite").
-            model_config: Its loaded config dict.
-            system_prompt, tool_registry: Passed on to whichever model gets loaded.
-            loader: Builds a model from a config (default EngineManager.load_model_instance).
-            snapshot: GPU state (default gpu_snapshot: nvidia-smi, else the AMD GPU).
-            instances: Live JARVIS instances (default the process registry).
-            interactive: Whether the user can answer (default: stdin and stdout are terminals).
-            ask: Reads the user's answer.
-            find_config: Loads another config by key, to tell when a server holds the same model.
-            auto_server: Without a terminal, a server that already has this model may be used
-                (False with USE_LOCAL_SERVER never / --local: load here partly on the GPU).
+            config_name: The model config that failed during loading (e.g., "default").
+            model_config: The configuration dictionary of the model that failed to load.
+            system_prompt: The system prompt associated with the model.
+            tool_registry: A registry of tools available to the model.
+            loader: A callable function used to build and load the model instance (defaults to EngineManager.load_model_instance).
+            snapshot: A callable function that returns the current GPU state (defaults to gpu_snapshot).
+            instances: A callable function that returns a list of running JARVIS instances (defaults to process registry).
+            interactive: Boolean indicating if the user should be prompted for input (defaults to checking stdin/stdout).
+            ask: The function used to read user input (defaults to input()).
+            find_config: A callable to load alternative model configurations by key (defaults to internal finder).
+            auto_server: If True, attempts to use an existing server instance if no terminal is present.
         """
         self.config_name = config_name
         self.key = model_key(config_name)
@@ -195,11 +281,26 @@ class GpuAdvisor:
 
     @staticmethod
     def _registry_instances() -> List[dict]:
+        """
+        Retrieves a list of all running JARVIS instances from the process directory.
+
+        Returns:
+            A list of dictionaries, each representing a running instance.
+        """
         from ai.services.directory_manager import DirectoryManager
         return ProcessManager.list_instances(DirectoryManager().get_pid_directory())
 
     @staticmethod
     def _find_config(key: str) -> Optional[dict]:
+        """
+        Locates and loads a model configuration file based on a given key.
+
+        Args:
+            key: The unique identifier for the configuration to find.
+
+        Returns:
+            The loaded configuration dictionary, or None if not found or loading fails.
+        """
         from ai.services.engine_manager import EngineManager
         from ai.services.model_orchestrator import ModelOrchestrator
         path = ModelOrchestrator.find_config_file(key)
@@ -209,27 +310,69 @@ class GpuAdvisor:
             return None
 
     def _servers(self) -> List[dict]:
+        """
+        Filters the list of all running instances to return only those running as servers.
+
+        Returns:
+            A list of dictionaries representing active JARVIS server instances.
+        """
         me = str(os.getpid())
         return [i for i in self.instances()
                 if i.get("mode") == "server" and i.get("endpoint") and i.get("pid") != me]
 
     def _same_model(self, server_key: str) -> bool:
-        """The server's model is this one: same key, or a config for the same model file."""
+        """
+        Checks if the model associated with a server key is the same as this instance's model.
+
+        Args:
+            server_key: The model key reported by the server.
+
+        Returns:
+            True if the models match, False otherwise.
+        """
         return same_model(self.key, self.model_config, server_key, self.find_config)
 
     @staticmethod
     def _server_models(server: dict) -> List[str]:
-        """The models a registered server has loaded, most recently used first ("big, small")."""
+        """
+        Extracts and returns a list of all model keys loaded by a specific server instance.
+
+        The models are returned ordered from largest to smallest.
+
+        Args:
+            server: The dictionary representing the server instance.
+
+        Returns:
+            A list of model keys (strings).
+        """
         return [m.strip() for m in str(server.get("model") or "").split(",") if m.strip()]
 
     def _server_match(self, server: dict) -> Optional[str]:
-        """The server's loaded model that is this one, or None."""
+        """
+        Checks if this instance's model is currently loaded by the given server.
+
+        Args:
+            server: The dictionary representing the server instance.
+
+        Returns:
+            The model key if it matches, otherwise None.
+        """
         return next((m for m in self._server_models(server) if self._same_model(m)), None)
 
     # --- actions ---------------------------------------------------------------------------
 
     def _via_server(self, server: dict, server_model: str, on_busy: Optional[str] = None):
-        """A jarvis client model that sends this conversation to ``server``."""
+        """
+        Creates and returns a new model instance configured to communicate with a remote JARVIS server.
+
+        Args:
+            server: The dictionary representing the target server instance.
+            server_model: The specific model key to use on the server.
+            on_busy: Defines behavior if the server is busy ("wait" or "force").
+
+        Returns:
+            The newly loaded model instance.
+        """
         config = client_config(server, server_model, self.model_config, on_busy=on_busy)
         func.log(f"Using the JARVIS server at {server['endpoint']} ({server_model}).")
         if on_busy == "wait" and not str(server.get("activity", "")).startswith("idle"):
@@ -238,8 +381,16 @@ class GpuAdvisor:
 
     def _upper_bound(self, error: GpuMemoryError, free_mb: Optional[int]) -> int:
         """
-        Most GPU layers worth trying: what the free memory holds counting the weights only. The KV
-        cache and buffers (large with a long context) make the real number lower; the search finds it.
+        Calculates the theoretical maximum number of GPU layers that can fit, based on available memory.
+
+        It estimates the layer size from the failed model's path and compares it against the free memory.
+
+        Args:
+            error: The GpuMemoryError that triggered this check.
+            free_mb: The available free GPU memory in MB.
+
+        Returns:
+            The upper bound for the number of GPU layers to attempt loading.
         """
         blocks = self._block_count(error.model_path)
         requested = error.n_gpu_layers if isinstance(error.n_gpu_layers, int) and error.n_gpu_layers > 0 else None
@@ -252,7 +403,15 @@ class GpuAdvisor:
 
     @staticmethod
     def _block_count(model_path: str) -> Optional[int]:
-        """Number of layers, from the GGUF metadata (reads the vocabulary only, no weights)."""
+        """
+        Determines the number of layers in a GGUF model by reading its metadata without loading weights.
+
+        Args:
+            model_path: The file path to the GGUF model.
+
+        Returns:
+            The number of layers as an integer, or None if the file is invalid or metadata cannot be read.
+        """
         if not model_path or not os.path.isfile(model_path):
             return None
         try:
@@ -266,21 +425,27 @@ class GpuAdvisor:
 
     def load_partial(self, error: GpuMemoryError):
         """
-        Loads the model with as many layers on the GPU as fit, down to CPU only, without asking.
+        Attempts to load the model by finding the maximum number of layers that fit on the GPU,
+        then loads it, without prompting the user.
+
+        Args:
+            error: The GpuMemoryError that occurred during the initial load attempt.
 
         Raises:
-            GpuMemoryError: Not even CPU only could be loaded.
+            GpuMemoryError: If even loading the model entirely on CPU fails.
         """
         snapshot = self.snapshot()
         return self._partial(error, snapshot.free_mb if snapshot else None)
 
     def _try_layers(self, layers: int):
         """
-        Loads the model with ``layers`` on the GPU; None when it does not fit (memory freed).
+        Attempts to load the model with a specified number of layers offloaded to the GPU.
 
-        A GPU load that fails with another error (on Vulkan, an access violation once an earlier
-        failed load broke the device for this process) makes every later GPU try return None at
-        once, so the search ends on the CPU. A CPU-only load raises its error.
+        Args:
+            layers: The number of layers to offload to the GPU.
+
+        Returns:
+            The loaded model instance if successful, or None if a GpuMemoryError occurs.
         """
         if layers > 0 and self._gpu_unusable:
             return None
@@ -312,6 +477,12 @@ class GpuAdvisor:
 
     @staticmethod
     def _unload(llm) -> None:
+        """
+        Safely unloads a model instance if it possesses an 'unload' method.
+
+        Args:
+            llm: The model instance to unload.
+        """
         unload = getattr(llm, "unload", None)
         if callable(unload):
             try:
@@ -322,8 +493,18 @@ class GpuAdvisor:
 
     def _partial(self, error: GpuMemoryError, free_mb: Optional[int]):
         """
-        Loads the model with the most GPU layers that fit (binary search: a load takes seconds, a
-        model wrongly left on the CPU costs minutes per answer), down to CPU only.
+        Performs a binary search to find the optimal number of GPU layers that fit the model,
+        loading it partially if necessary, down to CPU-only.
+
+        Args:
+            error: The initial GpuMemoryError.
+            free_mb: The available free GPU memory.
+
+        Returns:
+            The successfully loaded model instance.
+
+        Raises:
+            GpuMemoryError: If the model cannot be loaded even when running entirely on CPU.
         """
         self._last_error = error
         self._gpu_unusable = False
@@ -356,6 +537,16 @@ class GpuAdvisor:
     # --- decision --------------------------------------------------------------------------
 
     def _describe(self, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[str]:
+        """
+        Generates a list of descriptive strings detailing the GPU state and current usage.
+
+        Args:
+            snapshot: The current GPU snapshot, or None.
+            servers: The list of active JARVIS server instances.
+
+        Returns:
+            A list of strings describing the GPU situation and available servers.
+        """
         lines = [_t("error.gpu_memory_low", YELLOW=Color.YELLOW, key=self.key, snapshot=(" " + _t("status.gpu_memory_info", snapshot=_gb(snapshot.free_mb), snapshot1=_gb(snapshot.total_mb))) if snapshot else ".", RESET=Color.RESET)]
         by_pid = {i.get("pid"): i for i in self.instances()}
         holders = snapshot.holders if snapshot else []
@@ -381,6 +572,17 @@ class GpuAdvisor:
         return lines
 
     def _choices(self, error: GpuMemoryError, snapshot: Optional[GpuSnapshot], servers: List[dict]) -> List[Choice]:
+        """
+        Generates the list of actionable choices presented to the user.
+
+        Args:
+            error: The GpuMemoryError that occurred.
+            snapshot: The current GPU snapshot.
+            servers: The list of active JARVIS server instances.
+
+        Returns:
+            A list of Choice objects representing available actions.
+        """
         choices = []
         free_mb = snapshot.free_mb if snapshot else None
         for s in servers:
@@ -406,13 +608,16 @@ class GpuAdvisor:
 
     def resolve(self, error: GpuMemoryError):
         """
-        Shows who holds the GPU and returns the model the user (or the default policy) chose.
+        The main resolution method. It describes the GPU state, presents choices, and executes the chosen action.
 
-        Without a terminal: a server that already has this model is used, otherwise the model is
-        loaded partly on the GPU. A server is never asked to switch without the user.
+        If running without an interactive terminal, it automatically selects the best available option (server match or partial load).
+        If interactive, it prompts the user to select an option.
+
+        Args:
+            error: The GpuMemoryError that needs resolution.
 
         Returns:
-            The loaded model, or None when the user cancelled or nothing worked.
+            The loaded model instance if successful, or None if the user cancels or all attempts fail.
         """
         snapshot = self.snapshot()
         servers = self._servers()
@@ -446,6 +651,15 @@ class GpuAdvisor:
 
     @staticmethod
     def _run(choice: Choice):
+        """
+        Executes the chosen action and handles potential loading errors.
+
+        Args:
+            choice: The Choice object selected by the user or automatically.
+
+        Returns:
+            The loaded model instance, or None if an error occurred during execution.
+        """
         try:
             return choice.run()
         except GpuMemoryError as e:

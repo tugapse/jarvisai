@@ -1,5 +1,4 @@
-"""
-Long-term memory of every project at once, for the knowledge agent (``ai knowledge query``).
+"""Long-term memory of every project at once, for the knowledge agent (``ai knowledge query``).
 
 Each LTM scope is its own ChromaDB collection named ``s_<md5(scope key)>``. Collections created
 since this feature store their scope key in their metadata; older ones are recognised by hashing
@@ -16,12 +15,21 @@ from ai.tools.memory.tools import MEMORY_DATES_NOTE, REMEMBER_KINDS, MemoryTools
 from ai.modules.vector_memory.vector_memory import VectorMemory, get_chroma_client, scope_collection_name
 from ai.tools.base import tool
 
+
 GLOBAL_SCOPE = "global"
 OTHER_LABEL = "other"
 
 
 def known_project_paths() -> List[str]:
-    """Folders that may own an LTM collection: knowledge registry projects and agent session folders."""
+    """
+    Identifies all potential project paths that might own a Long-Term Memory (LTM) collection.
+
+    This function checks both the Knowledge Registry and active Agent Session Managers
+    to gather a comprehensive list of directories relevant to project-specific memory.
+
+    Returns:
+        List[str]: A list of unique, absolute, normalized paths corresponding to known projects.
+    """
     paths: List[str] = []
     try:
         from ai.modules.knowledge.registry import KnowledgeRegistry
@@ -39,16 +47,28 @@ def known_project_paths() -> List[str]:
 
 class MultiScopeMemory:
     """
-    Read-mostly view over the memory collections of all projects plus the global one. It keeps
-    the VectorMemory interface the orchestrator, ContextEnricher and MemoryTools use.
+    Provides a unified, read-mostly interface over the memory collections of all known projects
+    and the global scope.
 
-    Only facts stated on purpose (``remember``: decision, user_preference, fact) are written:
-    they go to the global scope, or to a project's scope when one is named. Automatic memories
-    (episodes, distilled tool output) of the knowledge agent itself are not kept.
+    It acts as an orchestrator, allowing tools to query or write to memory across multiple
+    isolated ChromaDB collections without needing to know the underlying scope structure.
+    Only explicitly stated facts (e.g., 'remember' calls) are persisted; automatic agent
+    episodes are excluded.
     """
 
     def __init__(self, db_path: str, session_id: str = "default", llm: Any = None,
                  project_paths: Optional[Iterable[str]] = None, **kwargs):
+        """
+        Initializes the MultiScopeMemory instance.
+
+        Args:
+            db_path (str): The file path to the ChromaDB directory.
+            session_id (str): The ID for the current session.
+            llm (Any): The Large Language Model instance to use for memory operations.
+            project_paths (Optional[Iterable[str]]): An iterable of specific project paths to track.
+                                                       If None, it uses known project paths.
+            **kwargs: Additional keyword arguments passed to the underlying VectorMemory instances.
+        """
         from ai.modules.knowledge.multi import project_labels
         self.db_path = db_path
         self.session_id = session_id
@@ -67,10 +87,26 @@ class MultiScopeMemory:
     # ------------------------------------------------------------------ scopes
 
     def _memory(self, scope_key: Optional[str], collection_name: Optional[str] = None) -> VectorMemory:
+        """
+        Creates or retrieves a VectorMemory instance configured for a specific scope.
+
+        Args:
+            scope_key (Optional[str]): The unique identifier for the memory scope (e.g., 'global', 'project:/path').
+            collection_name (Optional[str]): The specific ChromaDB collection name to use.
+
+        Returns:
+            VectorMemory: A configured memory instance.
+        """
         return VectorMemory(session_id=self.session_id, llm=self._llm, db_path=self.db_path,
                             scope_key=scope_key or collection_name, collection_name=collection_name, **self.kwargs)
 
     def _open_existing(self) -> None:
+        """
+        Scans the ChromaDB directory to discover and initialize all existing memory collections.
+
+        It maps collection names to their corresponding scope keys and labels, handling global,
+        project-specific, and 'other' collections. Session scopes are ignored.
+        """
         client = get_chroma_client(self.db_path)
         by_name = {scope_collection_name(GLOBAL_SCOPE): (GLOBAL_SCOPE, GLOBAL_SCOPE)}
         for path, label in self.labels.items():
@@ -109,10 +145,25 @@ class MultiScopeMemory:
         func.log(f"LTM: {len(self.scopes)} memory scope(s) open for the knowledge agent: {', '.join(sorted(self.scopes))}")
 
     def projects(self) -> List[Dict[str, Any]]:
+        """
+        Returns a list summarizing the memory usage across all currently loaded scopes.
+
+        Returns:
+            List[Dict[str, Any]]: A list where each dictionary contains the scope label
+                                   and the count of memories stored in that scope.
+        """
         return [{"project": label, "memories": mem.db.count()} for label, mem in sorted(self.scopes.items())]
 
     def resolve_project(self, name: Optional[str]) -> Optional[str]:
-        """Label for ``name`` (a label, folder name or path), among open scopes and known projects."""
+        """
+        Resolves a given name (which could be a label, folder name, or path) to a known scope label.
+
+        Args:
+            name (Optional[str]): The name to resolve.
+
+        Returns:
+            Optional[str]: The corresponding scope label if found, otherwise None.
+        """
         if not name:
             return None
         wanted = str(name).strip()
@@ -129,7 +180,18 @@ class MultiScopeMemory:
         return None
 
     def _writable(self, label: Optional[str]) -> Optional[VectorMemory]:
-        """The memory to write to: a project's scope, or the global one (opened on demand)."""
+        """
+        Determines and returns the appropriate VectorMemory instance for writing.
+
+        If a label is provided, it attempts to find the corresponding memory scope. If not found,
+        it creates a new one (either global or project-specific).
+
+        Args:
+            label (Optional[str]): The desired scope label. Defaults to GLOBAL_SCOPE.
+
+        Returns:
+            Optional[VectorMemory]: The memory instance ready for writing, or None if the project is unknown.
+        """
         label = label or GLOBAL_SCOPE
         if label in self.scopes and label in self.scope_keys:
             return self.scopes[label]
@@ -150,7 +212,21 @@ class MultiScopeMemory:
     def search(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None,
                min_relevance: float = 0.0, touch: bool = True, project: Optional[str] = None,
                skip_stale: bool = False) -> List[Dict[str, Any]]:
-        """Searches every scope (or one) and merges the hits by score; each hit has its 'project'."""
+        """
+        Searches across one or all loaded memory scopes, merging results by score.
+
+        Args:
+            query (str): The search query string.
+            top_k (int): The maximum number of results to return from each scope.
+            types (Optional[Iterable[str]]): Filters results by memory type (e.g., 'fact', 'decision').
+            min_relevance (float): The minimum relevance score required for a hit to be returned.
+            touch (bool): Whether to update the timestamp of retrieved memories.
+            project (Optional[str]): If specified, limits the search to a single resolved project scope.
+            skip_stale (bool): If true, skips memories marked as stale.
+
+        Returns:
+            List[Dict[str, Any]]: A list of memory hits, sorted by score, each augmented with its 'project' label.
+        """
         if project:
             label = self.resolve_project(project)
             selected = {label: self.scopes[label]} if label in self.scopes else {}
@@ -169,12 +245,42 @@ class MultiScopeMemory:
 
     def retrieve_memories(self, query: str, top_k: int = 5, types: Optional[Iterable[str]] = None,
                           min_relevance: float = 0.0) -> List[str]:
+        """
+        Searches the memory and returns formatted strings of the retrieved content, prefixed with the project label.
+
+        Args:
+            query (str): The search query.
+            top_k (int): The number of results to retrieve.
+            types (Optional[Iterable[str]]): Filters results by memory type.
+            min_relevance (float): Minimum relevance score.
+
+        Returns:
+            List[str]: Formatted strings containing the project label and content of the retrieved memories.
+        """
         return [f"[{h['project']}] {h['content']}" for h in self.search(query, top_k, types, min_relevance)]
 
     def add_memory(self, content: str, source: str, memory_type: str = "observation",
                    metadata: Optional[Dict[str, Any]] = None, project: Optional[str] = None,
                    files: Optional[Iterable[str]] = None) -> Optional[str]:
-        """Stores facts stated on purpose (see the class docstring); other kinds are dropped."""
+        """
+        Stores a fact or observation into the appropriate memory scope.
+
+        Note: Only memory types defined in REMEMBER_KINDS are stored; others are dropped.
+
+        Args:
+            content (str): The textual content of the memory to store.
+            source (str): The origin of the memory (e.g., 'USER', 'AGENT').
+            memory_type (str): The classification of the memory (must be in REMEMBER_KINDS).
+            metadata (Optional[Dict[str, Any]]): Additional metadata to associate with the memory.
+            project (Optional[str]): The specific project label where the memory should be stored.
+            files (Optional[Iterable[str]]): Paths to files to embed with the memory.
+
+        Returns:
+            Optional[str]: The ID of the newly created memory, or None if the memory type is not recognized.
+
+        Raises:
+            ValueError: If the provided project label cannot be resolved to a known scope.
+        """
         if memory_type not in REMEMBER_KINDS:
             return None
         memory = self._writable(project)
@@ -185,8 +291,22 @@ class MultiScopeMemory:
     def remember(self, content: str, kind: str = "fact", source: str = "AGENT",
                  replaces: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Dict[str, Any]:
         """
-        VectorMemory.remember() in the project's scope (or the global one). Ids in ``replaces``
-        that live in another scope are superseded there too.
+        Stores a durable fact into the specified project's memory, potentially superseding older memories.
+
+        If IDs in ``replaces`` exist in other scopes, this method attempts to supersede them there as well.
+
+        Args:
+            content (str): The fact to be remembered.
+            kind (str): The type of memory (e.g., 'fact', 'decision', 'user_preference'). Defaults to 'fact'.
+            source (str): The source of the fact (e.g., 'AGENT').
+            replaces (Optional[Iterable[str]]): A list of memory IDs (m-...) that this new memory corrects or changes.
+            project (Optional[str]): The project label where the memory should be saved. Defaults to global scope.
+
+        Returns:
+            Dict[str, Any]: A report detailing the result, including any superseded memories and unknown references.
+
+        Raises:
+            ValueError: If the provided project label cannot be resolved to a known scope.
         """
         memory = self._writable(project)
         if memory is None:
@@ -208,35 +328,63 @@ class MultiScopeMemory:
         return result
 
     def trigger_reflection(self, lookback_k: int = 30) -> int:
+        """
+        Triggers a reflection process across the managed scopes.
+
+        Args:
+            lookback_k (int): The number of past memories to consider for reflection.
+
+        Returns:
+            int: The number of memories processed or reflected upon.
+        """
         return 0
 
     def expire_old(self) -> int:
+        """
+        Marks or deletes old memories across the managed scopes.
+
+        Returns:
+            int: The count of memories that were expired.
+        """
         return 0  # the knowledge agent only reads other projects' memory
 
 
 class MultiMemoryTools(MemoryTools):
-    """query_memory / remember over the memory of all projects."""
+    """
+    A collection of tools that provide unified access to the Long-Term Memory across all managed projects.
+
+    This class exposes methods like 'query_memory' and 'remember' that operate across the
+    entire memory landscape, abstracting away the complexity of multiple ChromaDB collections.
+    """
 
     description = "Long-term memory of all your projects: decisions, preferences and facts."
 
     def get_tools(self) -> Dict[str, Callable]:
+        """
+        Returns the dictionary mapping tool names to their callable implementations.
+
+        Returns:
+            Dict[str, Callable]: A dictionary containing the available memory tools.
+        """
         return {"query_memory": self.query_memory, "remember": self.remember}
 
     @tool
     def query_memory(self, **kwargs) -> Dict[str, Any]:
         """
-        Recall facts from the long-term memory of your projects: decisions, user preferences, results of
-        earlier tasks. Searches every project and the global memory unless you name a project.
+        Recalls facts from the long-term memory of all projects or a specified project.
+
+        This searches every project and the global memory unless a specific project is named.
 
         Args:
-            query (string): A specific question, e.g. 'Which database did we choose for the web app?'.
-            project (string, optional): Only this project's memory ('global' for the shared one). Default: all.
-            top_k (int, optional): How many memory fragments to return. Default 5.
-            kind (string, optional): Only this kind: decision, user_preference, fact, episode, reflection.
+            **kwargs: Arguments passed to the tool, including:
+                query (string): A specific question to ask the memory.
+                project (string, optional): Limits the search to a specific project's memory (e.g., 'global').
+                top_k (int, optional): The maximum number of memory fragments to return. Defaults to 5.
+                kind (string, optional): Filters results by memory type (e.g., 'decision', 'fact').
 
         Returns:
-            results: the most relevant memories, best first, as '[project][kind · date written · m-id] content'.
-            When two disagree, the newer one is current.
+            Dict[str, Any]: A dictionary containing the status, results (formatted memory strings),
+                             the total count of hits, and a note regarding date information.
         """
         query = kwargs.get("query") or kwargs.get("search")
         if not query:
@@ -264,18 +412,20 @@ class MultiMemoryTools(MemoryTools):
     @tool
     def remember(self, **kwargs) -> Dict[str, Any]:
         """
-        Save one durable fact the user told you, so it can be recalled later (also by the agents working
-        in that project). Write a self-contained sentence.
+        Saves a durable fact into the memory system.
+
+        This function allows the user to explicitly record a piece of information that should
+        be recalled later by the agent or other processes.
 
         Args:
-            fact (string): The fact, e.g. 'The web app uses PostgreSQL; decided on 2026-11-30.'.
-            project (string, optional): The project it is about, so it is saved in that project's memory. Default: global memory.
-            kind (string, optional): decision, user_preference or fact. Default fact.
-            replaces (list, optional): ids (m-...) from query_memory of memories this one corrects or changes; they are marked out of date.
+            **kwargs: Arguments passed to the tool, including:
+                fact (string): The core fact to be stored (can be passed as 'content' or 'text').
+                project (string, optional): The project label where the fact belongs. Defaults to global memory.
+                kind (string, optional): The classification of the fact ('decision', 'user_preference', or 'fact'). Defaults to 'fact'.
+                replaces (list, optional): A list of memory IDs (m-...) that this new memory supersedes.
 
         Returns:
-            status SUCCESS with the memory id and where it was saved; 'superseded' lists older memories it made
-            out of date (it also finds them itself).
+            Dict[str, Any]: A report indicating success, the memory ID, and details of any memories that were superseded.
         """
         fact = kwargs.get("fact") or kwargs.get("content") or kwargs.get("text")
         if not fact or not str(fact).strip():

@@ -5,6 +5,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key using the LocaleService instance.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Additional keyword arguments to pass to the translation service.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.session_manager.{key}", **kwargs)
 
 

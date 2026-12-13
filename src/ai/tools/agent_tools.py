@@ -1,5 +1,4 @@
-"""
-Backwards-compatibility shim.
+"""Backwards-compatibility shim.
 
 Built-in tools now live in ``ai.tools.<category>`` packages and are loaded by
 the ModuleRegistry; shared helpers live in ``ai.tools.base``. This module keeps old
@@ -31,14 +30,26 @@ AVAILABLE_TOOLS = {
 
 
 class _CompatModule(types.ModuleType):
-    """Forwards PROJECT_ROOT reads/writes to ai.tools.base so old code that repoints it still works."""
+    """
+    A compatibility module type that overrides the PROJECT_ROOT attribute
+    to forward reads and writes to the base module's PROJECT_ROOT.
+    """
 
     @property
     def PROJECT_ROOT(self):
+        """
+        Gets the PROJECT_ROOT from the base module.
+        :rtype: str
+        """
         return _base.PROJECT_ROOT
 
     @PROJECT_ROOT.setter
     def PROJECT_ROOT(self, value):
+        """
+        Sets the PROJECT_ROOT in the base module.
+        :param value: The new path for PROJECT_ROOT.
+        :type value: str
+        """
         _base.PROJECT_ROOT = value
 
 

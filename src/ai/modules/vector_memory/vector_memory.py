@@ -19,6 +19,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a localized string key using the LocaleService."""
     return LocaleService.get_instance().get(f"modules.vector_memory.vector_memory.{key}", **kwargs)
 
 
@@ -773,6 +774,7 @@ class VectorMemory:
         self.tools = MemoryTools(self)
 
     def _importance(self, content: str, memory_type: str) -> int:
+        """Determines the importance score for a memory, using LLM if configured."""
         if self.llm and self.llm_importance:
             return self.llm.rate_importance(content)
         return DEFAULT_IMPORTANCE.get(memory_type, 5)
@@ -891,6 +893,7 @@ class VectorMemory:
         return out[:limit]
 
     def _relations(self, content: str, candidates: List[Dict[str, Any]]) -> List[str]:
+        """Determines the relationship between the new content and a list of candidate memories."""
         if not candidates:
             return []
         if self.llm is not None:
@@ -947,6 +950,7 @@ class VectorMemory:
     # ---------------------------------------------------------------- management (ai memory, /memory)
 
     def _record(self, memory_id: str, meta: Dict[str, Any], now: Optional[float] = None) -> Dict[str, Any]:
+        """Formats a raw memory metadata dictionary into a standardized record for display/use."""
         status = meta.get("status") or STATUS_ACTIVE
         if status == STATUS_ACTIVE and self._expired(meta, now):
             status = STATUS_EXPIRED
@@ -1107,6 +1111,7 @@ class VectorMemory:
 
     @staticmethod
     def _norm(text: str) -> str:
+        """Normalizes text by removing punctuation and whitespace for comparison."""
         return re.sub(r"[\s.]+", " ", str(text or "")).strip().lower()
 
     @staticmethod
@@ -1155,6 +1160,7 @@ class VectorMemory:
         return len(ids)
 
     def _touch(self, ids: List[str]) -> None:
+        """Updates the last_accessed_at timestamp for a list of memory IDs."""
         try:
             current = self.db.get(ids=ids)
             now = time.time()
@@ -1164,6 +1170,7 @@ class VectorMemory:
 
     @staticmethod
     def _type_filter(types: Optional[Iterable[str]]) -> Optional[Dict[str, Any]]:
+        """Creates a ChromaDB filter dictionary based on a list of memory types."""
         types = [t for t in (types or []) if t]
         if not types:
             return None
@@ -1256,6 +1263,8 @@ class VectorMemory:
 
         :param query: The user query used to search for relevant memories.
         :param top_k: The number of final, ranked memories to return.
+        :param types: Only return memories of these types.
+        :param min_relevance: Drop candidates whose semantic similarity is below this value.
         :return: A list of the top K most relevant memory contents (strings).
         """
         return [r["content"] for r in self.search(query, top_k=top_k, types=types, min_relevance=min_relevance)]

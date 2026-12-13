@@ -1,5 +1,4 @@
-"""
-Use a JARVIS server already running on this machine instead of loading a second copy of a model.
+"""Use a JARVIS server already running on this machine instead of loading a second copy of a model.
 
 When the chat, an agent or the knowledge commands need a local model (gguf, causal_lm,
 seq2seq_lm), LocalServerFinder looks in the process registry for a running ``ai server``, asks it
@@ -53,12 +52,25 @@ def server_mode(config) -> str:
 
 
 def is_server_engine(model_config: dict) -> bool:
+    """Checks if the model configuration uses an engine capable of being shared across servers."""
     return str(model_config.get("model_type", "")).lower() in SERVER_ENGINES
 
 
 def same_model(key: str, model_config: dict, server_key: str,
                find_config: Callable[[str], Optional[dict]]) -> bool:
-    """The server's model is this one: same key, or a config for the same model file."""
+    """
+    Determines if the model represented by `model_config` is the same as the one
+    the server holds, identified by `server_key`.
+
+    Args:
+        key: The canonical key of the model being checked.
+        model_config: The local configuration dictionary for the model.
+        server_key: The key the server reports having loaded.
+        find_config: A callable to retrieve the full config for the server_key.
+
+    Returns:
+        True if the models are considered the same, False otherwise.
+    """
     if not server_key:
         return False
     if model_key(server_key) == key:
@@ -72,8 +84,13 @@ def same_model(key: str, model_config: dict, server_key: str,
 
 def activity_state(activity: Optional[str]) -> str:
     """
-    What a server is doing, from its registry line: ``idle``, ``chats`` (generations only; it
-    queues more) or ``busy`` (an agent run, a load at startup, anything else: no chats now).
+    Interprets the server's activity string to determine its current operational state.
+
+    Args:
+        activity: The string reported by the server regarding its current activity.
+
+    Returns:
+        A string: "idle", "chats", or "busy".
     """
     text = str(activity or "").strip()
     if text.startswith("idle"):
@@ -84,7 +101,16 @@ def activity_state(activity: Optional[str]) -> str:
 
 
 def local_token_path(pid, pid_directory: Optional[str] = None) -> str:
-    """Where server ``pid`` keeps the token this machine's CLI uses for its protected routes."""
+    """
+    Constructs the full file path where the local authentication token for a given server PID is stored.
+
+    Args:
+        pid: The process ID of the server.
+        pid_directory: Optional directory where PIDs are managed. Defaults to the system's PID directory.
+
+    Returns:
+        The absolute path to the token file.
+    """
     if pid_directory is None:
         from ai.services.directory_manager import DirectoryManager
         pid_directory = DirectoryManager().get_pid_directory()
@@ -92,7 +118,16 @@ def local_token_path(pid, pid_directory: Optional[str] = None) -> str:
 
 
 def read_local_token(server: dict, pid_directory: Optional[str] = None) -> Optional[str]:
-    """The local token of a registered server, or None (an older server, or another user's)."""
+    """
+    Reads the local authentication token associated with a registered server.
+
+    Args:
+        server: The server registry entry containing the PID.
+        pid_directory: Optional directory for token storage.
+
+    Returns:
+        The token string, or None if the file cannot be read or does not exist.
+    """
     try:
         with open(local_token_path(server.get("pid"), pid_directory), encoding="utf-8") as f:
             return f.read().strip() or None
@@ -101,7 +136,13 @@ def read_local_token(server: dict, pid_directory: Optional[str] = None) -> Optio
 
 
 def remove_stale_tokens(pid_directory: str) -> None:
-    """Deletes the token files of servers that are no longer running (a crash leaves them)."""
+    """
+    Scans the PID directory and deletes token files belonging to processes that are no longer running.
+    This cleans up tokens left behind by crashed servers.
+
+    Args:
+        pid_directory: The directory containing the PID token files.
+    """
     try:
         names = os.listdir(pid_directory)
     except OSError:
@@ -119,7 +160,12 @@ _SESSION_ID: Optional[str] = None
 
 
 def session_id() -> str:
-    """One server session per CLI process, so its requests do not land in someone else's history."""
+    """
+    Generates a unique session identifier for the current CLI process.
+
+    Returns:
+        A unique string identifying the current CLI session.
+    """
     global _SESSION_ID
     if _SESSION_ID is None:
         _SESSION_ID = f"cli-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
@@ -129,15 +175,17 @@ def session_id() -> str:
 def client_config(server: dict, server_model: str, model_config: dict, on_busy: Optional[str] = None,
                   entry: Optional[dict] = None) -> dict:
     """
-    A ``jarvis`` config that sends this conversation to ``server`` and its ``server_model``.
+    Generates a JARVIS client configuration dictionary that directs inference to a remote server.
 
     Args:
-        server: Registry entry (``endpoint``).
-        server_model: The config key the server loads.
-        model_config: The local config; its properties are kept (sampling, display name).
-        on_busy: What the server does if it must switch while in use (None: its default).
-        entry: The server's listing of ``server_model``: its ``n_ctx``, ``max_new_tokens`` and
-               ``vision`` win over the local ones, since the server runs the model.
+        server: The registry entry containing the server's endpoint.
+        server_model: The config key the server is using for the model.
+        model_config: The local configuration dictionary, used to retain sampling/display properties.
+        on_busy: Specifies the behavior if the server is busy (e.g., "wait").
+        entry: The server's specific listing of the model's capabilities (e.g., n_ctx, vision).
+
+    Returns:
+        A dictionary formatted as a JARVIS client configuration.
     """
     properties = copy.deepcopy(model_config.get("model_properties", {}))
     properties.update(base_url=server["endpoint"], server_model=server_model,
@@ -155,25 +203,36 @@ def client_config(server: dict, server_model: str, model_config: dict, on_busy: 
 
 @dataclass
 class ServerRoute:
-    """A server that can run the model: which one, with which of its configs, and why."""
+    """
+    Represents a viable path to run a model, detailing which server, which model,
+    and the necessary switching behavior.
+    """
     server: dict
     server_model: str
     on_busy: Optional[str]
-    switch: bool          # the server loads server_model for us (it had none, or another one)
+    switch: bool          # True if the server needs to load the model for this request.
     entry: Optional[dict] = None
 
 
 class LocalServerFinder:
-    """Finds a running JARVIS server on this machine that can run a given model config."""
+    """
+    Locates and assesses running JARVIS servers on the local machine that can serve a specific model.
+
+    This class abstracts the logic of querying local processes and remote APIs to decide
+    whether to use a local model load or delegate to a running server.
+    """
 
     def __init__(self, instances: Optional[Callable[[], List[dict]]] = None,
                  fetch: Optional[Callable[[str, str], object]] = None,
                  find_config: Optional[Callable[[str], Optional[dict]]] = None):
         """
+        Initializes the finder with specific implementations for instance discovery,
+        API fetching, and local config lookup.
+
         Args:
-            instances: Live JARVIS instances (default the process registry).
-            fetch: GETs ``path`` from a server ``endpoint`` and returns its JSON; raises on failure.
-            find_config: Loads a local config by key, to tell when a server holds the same model file.
+            instances: A callable that retrieves a list of all running JARVIS instances.
+            fetch: A callable that performs an HTTP GET request to a server endpoint.
+            find_config: A callable that loads a local model configuration dictionary by its key.
         """
         self.instances = instances or self._registry_instances
         self.fetch = fetch or self._http_get
@@ -181,11 +240,13 @@ class LocalServerFinder:
 
     @staticmethod
     def _registry_instances() -> List[dict]:
+        """Retrieves a list of all registered JARVIS instances via the process manager."""
         from ai.services.directory_manager import DirectoryManager
         return ProcessManager.list_instances(DirectoryManager().get_pid_directory())
 
     @staticmethod
     def _http_get(endpoint: str, path: str):
+        """Performs an HTTP GET request to a specified server endpoint and path."""
         import httpx
         response = httpx.get(f"{endpoint.rstrip('/')}{path}", timeout=PROBE_TIMEOUT)
         response.raise_for_status()
@@ -193,6 +254,15 @@ class LocalServerFinder:
 
     @staticmethod
     def _find_config(key: str) -> Optional[dict]:
+        """
+        Loads a local model configuration dictionary based on its canonical key.
+
+        Args:
+            key: The model key (e.g., "llama-2-7b").
+
+        Returns:
+            The configuration dictionary if found, otherwise None.
+        """
         from ai.services.engine_manager import EngineManager
         from ai.services.model_orchestrator import ModelOrchestrator
         path = ModelOrchestrator.find_config_file(key)
@@ -202,7 +272,12 @@ class LocalServerFinder:
             return None
 
     def servers(self) -> List[dict]:
-        """Registered servers other than this process (none when this process is a server)."""
+        """
+        Returns a list of all running JARVIS servers on this machine, excluding the current process.
+
+        Returns:
+            A list of server registry dictionaries.
+        """
         me = str(os.getpid())
         try:
             instances = self.instances()
@@ -214,7 +289,16 @@ class LocalServerFinder:
         return [i for i in instances if i.get("mode") == "server" and i.get("endpoint") and i.get("pid") != me]
 
     def _entry(self, server: dict, key: str) -> Optional[dict]:
-        """The server's listing of config ``key`` (None when it cannot be read)."""
+        """
+        Fetches the server's specific listing for a given model key from its API.
+
+        Args:
+            server: The server registry entry.
+            key: The model key to query.
+
+        Returns:
+            The model configuration entry from the server, or None if fetching fails or the model isn't listed.
+        """
         try:
             listing = self.fetch(server["endpoint"], "/api/v1/model-configs")
         except Exception as e:
@@ -227,8 +311,13 @@ class LocalServerFinder:
     @staticmethod
     def loaded_models(health: dict) -> List[str]:
         """
-        The models a server has loaded, from its ``/api/health``: the ``models`` list (API level
-        12, several at once), else the one ``model`` of an older server.
+        Extracts a list of model keys currently loaded by a server from its health endpoint.
+
+        Args:
+            health: The dictionary response from the server's /api/health endpoint.
+
+        Returns:
+            A list of canonical model keys currently loaded.
         """
         if not health.get("loaded"):
             return []
@@ -239,11 +328,17 @@ class LocalServerFinder:
 
     def route(self, config_name: Optional[str], model_config: dict) -> Optional[ServerRoute]:
         """
-        The first running server that can run ``model_config`` now, or None to load it here.
+        Determines the optimal server route for running the given model configuration.
+
+        It checks servers in order to find one that is idle and has the model, or one
+        that can switch to run the model if it's idle.
 
         Args:
-            config_name: The config's name ("default", "agents/lite.json").
-            model_config: Its loaded config dict.
+            config_name: The name associated with the model configuration.
+            model_config: The full configuration dictionary for the model.
+
+        Returns:
+            A ServerRoute object if a suitable server is found, otherwise None (indicating the model should load locally).
         """
         if not is_server_engine(model_config):
             return None
@@ -271,6 +366,15 @@ class LocalServerFinder:
         return None
 
     def describe(self, route: ServerRoute) -> str:
+        """
+        Generates a human-readable description of the chosen server route.
+
+        Args:
+            route: The ServerRoute object detailing the chosen path.
+
+        Returns:
+            A descriptive string.
+        """
         where = f"the JARVIS server at {route.server['endpoint']}"
         if route.switch:
             return f"Using {where}: it loads {route.server_model}."

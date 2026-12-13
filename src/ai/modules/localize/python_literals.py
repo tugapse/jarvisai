@@ -10,7 +10,6 @@ names it; the literal itself, its exact text and its placeholders come from the 
 so a paraphrase, an invented string or a whole statement given as ``source`` can't reach the
 catalog or the code.
 """
-
 import ast
 import re
 from dataclasses import dataclass, field
@@ -19,6 +18,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a given key.
+
+    :param key: The localization key.
+    :param kwargs: Keyword arguments to pass to the locale service.
+    :return: The localized string.
+    """
     return LocaleService.get_instance().get(f"modules.localize.python_literals.{key}", **kwargs)
 
 
@@ -27,6 +33,21 @@ _FIELD_RE = re.compile(r"\{[^{}]*\}")
 
 @dataclass
 class Literal:
+    """
+    Represents a localized string literal found within the source code.
+
+    Attributes:
+        source: The exact code segment where the literal appears.
+        template: The text representation of the literal, using placeholders like {name}.
+        exprs: A list of string expressions corresponding to the placeholders, in order.
+        specs: A list of format specifications (e.g., '!r', ':.1f') for each expression.
+        line: The line number in the source file where the literal starts.
+        function: The name of the enclosing function or class for context.
+        usage: A description of how the literal is being used (e.g., assignment target, call).
+        wrap: C-like format calls: what replaces source, around {lookup}.
+        markup: Boolean indicating if the template text contains words (i.e., is readable text).
+        start: The offset of the source within the file.
+    """
     source: str                 # exact code segment
     template: str               # text with {placeholder} fields (braces escaped when it has any)
     exprs: List[str] = field(default_factory=list)   # placeholder expressions, in order
@@ -40,10 +61,17 @@ class Literal:
 
 
 class NotText(Exception):
+    """Custom exception raised when a required text element cannot be found or parsed."""
     pass
 
 
 def _docstrings(tree: ast.AST) -> set:
+    """
+    Identifies the IDs of docstrings within the AST.
+
+    :param tree: The root AST node of the code.
+    :return: A set of unique IDs corresponding to docstring constants.
+    """
     ids = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -55,11 +83,25 @@ def _docstrings(tree: ast.AST) -> set:
 
 
 def _escape(text: str) -> str:
+    """
+    Escapes curly braces in a string to prevent them from being interpreted as placeholders.
+
+    :param text: The input string.
+    :return: The string with '{' replaced by '{{' and '}' replaced by '}}'.
+    """
     return text.replace("{", "{{").replace("}", "}}")
 
 
 def _parts(node: ast.AST, code: str) -> List[Tuple[str, str, str]]:
-    """('text', value, '') and ('expr', source, spec) parts of a string expression."""
+    """
+    Recursively breaks down a string expression node into its constituent parts:
+    text segments and expression segments.
+
+    :param node: The AST node representing the string expression.
+    :param code: The original source code string, used for segment retrieval.
+    :return: A list of tuples, where each tuple is ('text', value, '') or ('expr', source, spec).
+    :raises NotText: If an expression segment cannot be retrieved from the source code.
+    """
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [("text", node.value, "")]
     if isinstance(node, ast.JoinedStr):
@@ -89,6 +131,13 @@ def _parts(node: ast.AST, code: str) -> List[Tuple[str, str, str]]:
 
 
 def _is_string_expr(node: ast.AST) -> bool:
+    """
+    Checks if an AST node represents a string expression (a constant string, a formatted string,
+    or a concatenation of these).
+
+    :param node: The AST node to check.
+    :return: True if the node is a string expression, False otherwise.
+    """
     if isinstance(node, ast.JoinedStr) or (isinstance(node, ast.Constant) and isinstance(node.value, str)):
         return True
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
@@ -97,6 +146,14 @@ def _is_string_expr(node: ast.AST) -> bool:
 
 
 def literal_from_node(node: ast.AST, code: str) -> Literal:
+    """
+    Extracts a Literal object from a given AST node.
+
+    :param node: The AST node identified as a string expression.
+    :param code: The original source code string.
+    :return: A fully populated Literal object.
+    :raises NotText: If the source segment cannot be retrieved or if no text content is found.
+    """
     source = ast.get_source_segment(code, node)
     if source is None:
         raise NotText(_t("error.no_source"))
@@ -116,6 +173,12 @@ def literal_from_node(node: ast.AST, code: str) -> Literal:
 
 
 def _dotted(node: ast.AST) -> str:
+    """
+    Converts an AST node representing an attribute chain (e.g., obj.attr.sub) into a dotted string path.
+
+    :param node: The AST node (Name or Attribute).
+    :return: The dotted string representation, or an empty string if not convertible.
+    """
     if isinstance(node, ast.Name):
         return node.id
     if isinstance(node, ast.Attribute):
@@ -125,9 +188,14 @@ def _dotted(node: ast.AST) -> str:
 
 def index(code: str, skip_calls: Optional[List[str]] = None) -> List[Literal]:
     """
-    Every string expression of the file (a '+' chain as one), docstrings left out, and the
-    strings inside calls to ``skip_calls`` ('func.log' matches func.log(...) and x.func.log(...);
-    'create_message' matches any *.create_message(...)).
+    Indexes all string expressions within the provided code.
+
+    This function scans the entire code, extracts all string literals (including concatenated ones),
+    and filters out docstrings and calls matching specified exclusion patterns.
+
+    :param code: The source code string to analyze.
+    :param skip_calls: An optional list of function/method names to skip (e.g., 'func.log').
+    :return: A list of Literal objects found in the code.
     """
     tree = ast.parse(code)
     skip = _docstrings(tree)
@@ -156,7 +224,15 @@ def index(code: str, skip_calls: Optional[List[str]] = None) -> List[Literal]:
 
 
 def _context(tree: ast.AST) -> Dict[int, Tuple[str, str]]:
-    """node id -> (enclosing function/class name, the call or assignment target it sits in)."""
+    """
+    Analyzes the AST to build a context map.
+
+    This map tracks the enclosing function/class name and the usage context (call/assignment)
+    for every node ID in the tree.
+
+    :param tree: The root AST node.
+    :return: A dictionary mapping node IDs to a tuple (function_name, usage_description).
+    """
     found: Dict[int, Tuple[str, str]] = {}
 
     def visit(node: ast.AST, function: str, usage: str) -> None:
@@ -189,8 +265,14 @@ _GENERIC_NAMES = {"self", "cls", "str", "repr", "len", "int", "float", "join", "
 
 def _auto_name(expr: str, taken: set) -> str:
     """
-    A readable placeholder name from the expression: 'agent.name' -> 'name', 'count' -> 'count',
-    "', '.join(unknown)" -> 'unknown', "refs[0] if refs else ''" -> 'refs'; else 'value1'...
+    Generates a readable, unique placeholder name from a complex expression string.
+
+    It attempts to derive a name from the expression structure (e.g., 'agent.name' -> 'name')
+    or falls back to a generic 'valueN' if the structure is too complex or generic.
+
+    :param expr: The string representation of the expression.
+    :param taken: A set of names already used to ensure uniqueness.
+    :return: A unique, readable placeholder name.
     """
     expr = expr.strip()
     base = "value"
@@ -220,7 +302,14 @@ def _auto_name(expr: str, taken: set) -> str:
 
 
 def render(literal: Literal, names_by_expr: Dict[str, str]) -> Tuple[str, Dict[str, str]]:
-    """The catalog text and placeholders of a literal, using the model's names where they fit."""
+    """
+    Renders the literal's template by replacing placeholder markers ('\0') with
+    the determined, human-readable names derived from the expressions.
+
+    :param literal: The Literal object to render.
+    :param names_by_expr: A dictionary mapping expression strings to their assigned names.
+    :return: A tuple containing the fully rendered text and the map of placeholder names to expressions.
+    """
     placeholders: Dict[str, str] = {}
     by_expr: Dict[str, str] = {}
     text = literal.template
@@ -237,7 +326,17 @@ def render(literal: Literal, names_by_expr: Dict[str, str]) -> Tuple[str, Dict[s
 
 
 def _normalize(text: str, template: bool = False) -> str:
-    """Text compared with fields as '{}' and whitespace collapsed; a template's escaped braces undone."""
+    """
+    Normalizes text for comparison purposes.
+
+    If template=True, it reverses the escaping done during literal creation and replaces
+    placeholder markers ('\0') with '{}'. Otherwise, it collapses whitespace and
+    replaces field markers with '{}'.
+
+    :param text: The input string.
+    :param template: If True, treats the string as a template containing placeholders.
+    :return: The normalized string.
+    """
     if template and "\0" in text:
         text = text.replace("{{", "{").replace("}}", "}").replace("\0", "{}")
     return " ".join(_FIELD_RE.sub("{}", text).split())
@@ -245,8 +344,16 @@ def _normalize(text: str, template: bool = False) -> str:
 
 def locate(literals: List[Literal], text: str, source: str) -> Optional[Literal]:
     """
-    The literal the model meant: its source exactly, else the only literal (inside its source
-    snippet, else anywhere in the file) whose text matches the model's text.
+    Attempts to locate the specific Literal intended by the provided text and source context.
+
+    It first checks for an exact source match. If not found, it normalizes both the input text
+    and the literal templates and checks for matches. It prioritizes literals whose source
+    snippet is contained within the provided source context.
+
+    :param literals: The list of all indexed Literal objects.
+    :param text: The text provided by the model (the target text).
+    :param source: The code snippet where the model's text was found.
+    :return: The matching Literal object, or None if no match is found.
     """
     for lit in literals:
         if lit.source == source.strip():
@@ -273,7 +380,14 @@ _CSS_VALUE_RE = re.compile(
 
 
 def looks_like_text(literal: Literal) -> bool:
-    """Words a person reads: a space between words, or a sentence end. Not identifiers or flags."""
+    """
+    Determines if a literal's template resembles natural language text that a user would read.
+
+    It filters out identifiers, paths, regex patterns, CSS values, and purely technical strings.
+
+    :param literal: The Literal object to check.
+    :return: True if the literal appears to be readable text, False otherwise.
+    """
     text = literal.template.replace("\0", " ").strip()
     if not _WORDS_RE.search(text) or text.startswith(("--", "http://", "https://")):
         return False
@@ -289,13 +403,19 @@ def looks_like_text(literal: Literal) -> bool:
     words = _USAGE_RE.sub(" ", text)
     if not re.search(r"[a-zà-ÿ]{2,}", words):
         return False
-    return " " in text or text[-1:] in ".!?:…"
+    return " " in text or text[-1:] in ".!?:..."
 
 
 def candidates(literals: List[Literal], skip_patterns: Optional[List[str]] = None) -> List[Literal]:
     """
-    The literals worth asking about: text-like, one per source, in file order. ``skip_patterns``
-    (regular expressions from the profile) leave out texts they match in full.
+    Filters the list of all literals to return only the most relevant candidates for discussion.
+
+    Candidates are selected based on being text-like, having a unique source snippet,
+    and not matching any provided skip patterns.
+
+    :param literals: The complete list of indexed Literal objects.
+    :param skip_patterns: Optional list of regex patterns to exclude literals that fully match.
+    :return: A list of candidate Literal objects, sorted by line number.
     """
     skips = [re.compile(p) for p in skip_patterns or []]
     seen, out = set(), []

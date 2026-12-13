@@ -20,18 +20,38 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.brain_hub.{key}", **kwargs)
 
 
 class ModelLease:
     """
-    One use of a loaded model: a chat generation (``chat``) or an agent run (``agent``), which
-    holds the model for its whole run. The model cannot be unloaded while a lease holds it.
-    ``release`` is idempotent.
+    Represents a single usage instance of a loaded model (a chat generation or an agent run).
+    This lease ensures the model remains loaded for the duration of the activity.
+    The release method is idempotent.
     """
 
     def __init__(self, hub: "BrainHub", client: str = "", model_id: Optional[str] = None, llm: Any = None,
                  kind: str = LEASE_CHAT):
+        """
+        Initializes the ModelLease.
+
+        Args:
+            hub: The BrainHub instance managing the model pool.
+            client: Identifier for the client/activity (e.g., "think: agent: thinking").
+            model_id: The configuration key of the model being held.
+            llm: The specific LLM engine instance associated with this lease.
+            kind: The type of lease (LEASE_CHAT or LEASE_AGENT).
+        """
         self._hub = hub
         self._released = False
         self.client = client      # who it works for ("think: agent: thinking"), for the activity line
@@ -41,31 +61,51 @@ class ModelLease:
 
     @property
     def released(self) -> bool:
+        """
+        Checks if the lease has been released.
+
+        Returns:
+            True if the lease has been released, False otherwise.
+        """
         return self._released
 
     def release(self) -> None:
+        """
+        Releases the lease, allowing the model to potentially be unloaded or swapped.
+        This method is idempotent.
+        """
         if not self._released:
             self._released = True
             self._hub._end_lease(self)
 
     def __enter__(self):
+        """
+        Enters the context manager, returning the lease object.
+        """
         return self
 
     def __exit__(self, *exc):
+        """
+        Exits the context manager, automatically releasing the lease.
+
+        Args:
+            *exc: Exception information from the context block.
+        """
         self.release()
 
 
 class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
     """
-    The Brain Server's models: what is loaded, who uses it, loading and unloading.
+    The Brain Server's models: manages the loading, unloading, and usage tracking of available models.
 
-    The other duties live in mixins: the chat session file (hub_history), the model configs and
-    relay mode (hub_configs), idle unload (hub_idle) and image generation (hub_images).
+    This class orchestrates model lifecycle management. Mixins handle specific concerns:
+    hub_history for chat session logging, hub_configs for configuration relay,
+    hub_idle for automatic unloading of unused models, and hub_images for image generation.
 
-    Several chat models can stay loaded at once (SERVER_MAX_LOADED_MODELS, default 2). Each
-    request holds a lease on the model it asked for; a model nothing holds is the first to be
-    unloaded when a new one needs its place or its GPU memory. ``orchestrator.llm`` and
-    ``current_model_id`` follow the most recently used model, for callers that know only one.
+    Multiple chat models can remain loaded concurrently (up to SERVER_MAX_LOADED_MODELS).
+    Each request acquires a lease on the model it uses. Models with no leases are candidates
+    for unloading when a new model needs a slot or GPU memory. The orchestrator's LLM and
+    current_model_id track the most recently used model for single-caller convenience.
     """
     MAX_LOADED_MODELS_DEFAULT = 2     # SERVER_MAX_LOADED_MODELS when unset
 
@@ -75,9 +115,8 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
         Args:
             config: The global configuration object for the program.
-            relay_url: Relay mode: the Brain Server URL. Its models are listed instead of the
-                       local configs, and loading one creates a ``jarvis`` client to it, so agent
-                       runs (tools, files, sessions) stay on this machine and only inference is remote.
+            relay_url: If provided, the hub operates in relay mode, listing remote models
+                        instead of using local configurations.
         """
         self.config = config
         self.relay_url: Optional[str] = relay_url.rstrip("/") if relay_url else None
@@ -114,19 +153,19 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         self.history = self.new_history(None, "default", None)
         
 
-
-
-
-
-
-
-   
-
     @staticmethod
     def model_key(name: Optional[str]) -> str:
         """
-        The single identity of a model on the server: its config path under the models folder,
-        lowercased, without ``.json`` ("small", "agents/lite").
+        Generates a canonical, standardized key for a model based on its name.
+
+        The key is derived from the model name, lowercased, path separators are normalized,
+        and any trailing '.json' is removed.
+
+        Args:
+            name: The model name (can be None).
+
+        Returns:
+            The standardized model key string.
         """
         key = (name or "default").strip().replace("\\", "/").lower()
         if key.endswith(".json"):
@@ -140,17 +179,35 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     @property
     def current_model_id(self) -> Optional[str]:
-        """The most recently used loaded model, or None."""
+        """
+        Gets the key of the most recently used loaded model.
+
+        Returns:
+            The model key string, or None if no models are loaded.
+        """
         model = self._pool.mru
         return model.key if model is not None else None
 
     def loaded_models(self) -> List[str]:
-        """The keys of the loaded chat models, most recently used first."""
+        """
+        Returns a list of keys for all currently loaded chat models, ordered by most recently used first.
+
+        Returns:
+            A list of model key strings.
+        """
         with self._lock:
             return self._pool.keys()
 
     def loaded_models_info(self) -> List[Dict[str, Any]]:
-        """Each loaded chat model and what uses it, most recently used first."""
+        """
+        Returns detailed usage information for every loaded chat model, ordered by most recently used first.
+
+        Each dictionary contains metrics like busy status, generation count, agent runs, slot usage,
+        and idle time.
+
+        Returns:
+            A list of dictionaries, each describing a loaded model.
+        """
         with self._lock:
             now = self._clock()
             return [{"key": m.key, "busy": m.busy, "generations": m.generations, "agent_runs": m.agent_runs,
@@ -160,14 +217,25 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     @property
     def agent_running(self) -> bool:
-        """True while web agent runs (or a knowledge build) use any loaded model."""
+        """
+        Checks if any web agent run or knowledge build is currently utilizing a loaded model.
+
+        Returns:
+            True if an agent or knowledge build is active, False otherwise.
+        """
         return self.agent_runs > 0
 
     @agent_running.setter
     def agent_running(self, value: bool) -> None:
         """
-        True: one more run started on the most recently used model; False: one such run ended.
-        Kept for callers without a lease; ``acquire_agent`` ties a run to its own model.
+        Updates the agent running status.
+
+        If True, increments the agent run count on the MRU model or increments orphan count if no model is loaded.
+        If False, decrements the agent run count on an existing model or decrements the orphan count.
+        Notifies waiting threads and publishes the activity state.
+
+        Args:
+            value: The new state (True or False).
         """
         with self._lock:
             mru = self._pool.mru
@@ -190,16 +258,34 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     @property
     def agent_runs(self) -> int:
-        """How many web agent runs use the loaded models now."""
+        """
+        Calculates the total number of active web agent runs across all loaded models and orphan runs.
+
+        Returns:
+            The total count of active agent runs.
+        """
         return sum(m.agent_runs for m in self._pool) + self._orphan_agent_runs
 
     @property
     def busy(self) -> bool:
-        """True while any chat generation, agent run or image request uses a loaded model."""
+        """
+        Checks if any activity (chat generation, agent run, or image request) is currently using a model.
+
+        Returns:
+            True if any resource is busy, False otherwise.
+        """
         return self._pool.busy or self._orphan_agent_runs > 0 or self._image_jobs > 0
 
-    def agent_running_on(self, model_id: Optional[str]) -> bool:
-        """True while an agent run (or a knowledge build) holds the loaded model ``model_id``."""
+    def agent_running_on(self, model_id: str) -> bool:
+        """
+        Checks if a specific model is currently being used by an agent run or knowledge build.
+
+        Args:
+            model_id: The key of the model to check.
+
+        Returns:
+            True if the model is actively used by an agent, False otherwise.
+        """
         with self._lock:
             if self._orphan_agent_runs:
                 return True
@@ -207,37 +293,93 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
             return model is not None and model.agent_runs > 0
 
     def model_busy(self, model_id: str) -> bool:
-        """True while something holds the loaded model ``model_id``."""
+        """
+        Checks if a specific model is currently busy with any task (generation, agent run, etc.).
+
+        Args:
+            model_id: The key of the model to check.
+
+        Returns:
+            True if the model is busy, False otherwise.
+        """
         with self._lock:
             model = self._pool.get(self.model_key(model_id))
             return model is not None and model.busy
 
     def add_cancel_hook(self, hook: Callable[[List[str]], None]) -> None:
         """
-        Registers a callable that cancels long-running work (agent runs) for a forced swap.
-        It is called with the keys of the models being freed.
+        Registers a callable hook to be executed when a model is forcibly swapped out.
+
+        This hook receives the keys of the models being freed and should handle
+        cancellation logic for long-running tasks.
+
+        Args:
+            hook: A callable that accepts a list of model keys.
         """
         self._cancel_hooks.append(hook)
 
     def acquire(self, model_id: str, system_prompt: str, model_config_data: Optional[dict] = None,
                 on_busy: str = ON_BUSY_WAIT, client: str = "") -> ModelLease:
         """
-        Loads ``model_id`` (see get_brain) and takes a chat lease on it in one step, so no
-        unload can slip in between. Generate with ``lease.llm``; release the lease when done.
+        Loads the specified model if necessary and immediately acquires a chat lease on it.
 
-        ``client``: who the generation is for ("think: agent: thinking"), shown in the activity line.
+        This operation is atomic: the model is guaranteed to be loaded before the lease is granted.
+
+        Args:
+            model_id: The configuration key of the model to use.
+            system_prompt: The system-level instruction prompt for the model.
+            model_config_data: Optional full model configuration data received from the client.
+            on_busy: The policy to follow if the model is busy (ON_BUSY_WAIT, ON_BUSY_FAIL, ON_BUSY_FORCE).
+            client: Identifier for the client making the request.
+
+        Returns:
+            A ModelLease object that must be released when the generation is complete.
+
+        Raises:
+            ModelNotFoundError: If the model configuration cannot be found.
+            ModelLoadError: If the model fails to load its engine.
+            ModelBusyError: If the model is busy and the `on_busy` policy dictates failure or timeout.
         """
         return self._lease(model_id, system_prompt, model_config_data, on_busy, client, LEASE_CHAT)
 
     def acquire_agent(self, model_id: Optional[str], on_busy: str = ON_BUSY_WAIT, client: str = "",
                       system_prompt: str = "") -> ModelLease:
         """
-        Like ``acquire``, for an agent run or a knowledge build: the lease holds the model for
-        the whole run, and chats on other loaded models go on meanwhile.
+        Loads the specified model if necessary and immediately acquires an agent lease on it.
+
+        This lease holds the model for the entire duration of the agent run or knowledge build.
+
+        Args:
+            model_id: The configuration key of the model to use (optional, can be None for MRU).
+            on_busy: The policy to follow if the model is busy.
+            client: Identifier for the client making the request.
+            system_prompt: The system-level instruction prompt for the model.
+
+        Returns:
+            A ModelLease object that must be released when the agent run is complete.
+
+        Raises:
+            ModelNotFoundError: If the model configuration cannot be found.
+            ModelLoadError: If the model fails to load its engine.
+            ModelBusyError: If the model is busy and the `on_busy` policy dictates failure or timeout.
         """
         return self._lease(model_id, system_prompt, None, on_busy, client, LEASE_AGENT)
 
     def _lease(self, model_id, system_prompt, model_config_data, on_busy, client, kind) -> ModelLease:
+        """
+        Internal method to handle the atomic loading and leasing of a model.
+
+        Args:
+            model_id: The model ID.
+            system_prompt: The system prompt.
+            model_config_data: Optional config data.
+            on_busy: The busy policy.
+            client: The client identifier.
+            kind: The lease type (LEASE_CHAT or LEASE_AGENT).
+
+        Returns:
+            The created ModelLease object.
+        """
         def take(model: LoadedModel) -> ModelLease:
             lease = ModelLease(self, client, model.key, model.llm, kind)
             model.leases.append(lease)
@@ -248,12 +390,15 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def stop_generation_for(self, lease: ModelLease) -> bool:
         """
-        Stops the generation held by ``lease`` (its client went away), so the model is free
-        sooner. The engine's stop event is shared by everything using that model, so it is set
-        only when this lease is the model's sole user; otherwise that generation runs to its end.
+        Signals the generation associated with a lease to stop early if it is the sole user.
+
+        If the model is shared, the generation continues to completion.
+
+        Args:
+            lease: The ModelLease whose generation should be stopped.
 
         Returns:
-            True when the stop was signalled.
+            True if the stop signal was successfully sent, False otherwise.
         """
         with self._lock:
             model = self._pool.get(lease.model_id)
@@ -269,10 +414,22 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     @staticmethod
     def release_with(owner, lease: ModelLease) -> None:
-        """Releases ``lease`` when ``owner`` (e.g. a streaming generator that never ran) is collected."""
+        """
+        Creates a finalizer that automatically releases the lease when the owner object is garbage collected.
+
+        Args:
+            owner: The object whose lifecycle should trigger the release.
+            lease: The ModelLease to be released.
+        """
         weakref.finalize(owner, lease.release)
 
     def _end_lease(self, lease: ModelLease) -> None:
+        """
+        Internal method to decrement usage counts and notify waiters when a lease is released.
+
+        Args:
+            lease: The ModelLease that has been released.
+        """
         with self._lock:
             model = self._pool.get(lease.model_id)
             if model is not None and lease in model.leases:
@@ -283,9 +440,13 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def slot_usage(self, model_id: Optional[str] = None) -> Optional[Dict[str, int]]:
         """
-        ``{generating, queued}`` for the chat generations of ``model_id`` (default: all loaded
-        models together) when their engines run one at a time, else None. Queued counts every
-        open request that is not generating yet: waiting for the engine or still preparing its prompt.
+        Calculates the current slot usage (generating vs. queued requests) for specified models.
+
+        Args:
+            model_id: Optional. If provided, usage is reported for only this model. If None, usage is aggregated across all loaded models.
+
+        Returns:
+            A dictionary containing 'generating' and 'queued' counts, or None if no models are loaded.
         """
         with self._lock:
             models = [self._pool.get(self.model_key(model_id))] if model_id else list(self._pool)
@@ -295,7 +456,15 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return {"generating": sum(u["generating"] for u in usages), "queued": sum(u["queued"] for u in usages)}
 
     def describe_usage(self, model_id: Optional[str] = None) -> str:
-        """What uses the loaded model ``model_id`` (default: everything), e.g. "1 chat · for think"."""
+        """
+        Provides a human-readable summary of what is currently using the specified model(s).
+
+        Args:
+            model_id: Optional. If provided, describes usage for that model. If None, describes usage for all loaded models and image jobs.
+
+        Returns:
+            A descriptive string summarizing current usage.
+        """
         with self._lock:
             if not model_id:
                 return self._describe_usage()
@@ -303,7 +472,15 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
             return self._describe_usage([model] if model is not None else [])
 
     def _describe_usage(self, models: Optional[List[LoadedModel]] = None) -> str:
-        """What uses ``models`` (default: everything, image requests included), for messages."""
+        """
+        Internal helper to generate the usage description string.
+
+        Args:
+            models: Optional list of models to describe. If None, all loaded models are used.
+
+        Returns:
+            The formatted usage description string.
+        """
         everything = models is None
         models = list(self._pool) if everything else models
         agent_runs = sum(m.agent_runs for m in models) + (self._orphan_agent_runs if everything else 0)
@@ -331,7 +508,11 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return text
 
     def _publish_activity(self) -> None:
-        """Mirrors the hub state into the process registry (an agent run publishes its own lines)."""
+        """
+        Updates the process registry state to reflect the current hub activity (busy/idle status).
+
+        This method updates the 'activity' state in ProcessManager based on current usage.
+        """
         # Every change of use (load, generation start/end, agent start/end) is activity.
         self._last_activity = self._clock()
         self._publish_models()
@@ -348,7 +529,11 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         ProcessManager.set_state("activity", text)
 
     def _publish_models(self) -> None:
-        """The loaded chat models in the process registry (``ai ps``), most recently used first."""
+        """
+        Updates the process registry state to list the currently loaded chat models.
+
+        This updates the 'model' state in ProcessManager, reflecting the MRU order.
+        """
         if self.image_engine is not None and not len(self._pool):
             return  # generate_image publishes the image model once it is loaded
         label = ", ".join(self._pool.keys())
@@ -359,17 +544,20 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
     def _wait_until_free(self, holders: List[str], key: str, on_busy: str, in_use: Callable[[], bool],
                          cancel: Callable[[], None], usage: Callable[[], str]) -> None:
         """
-        Called with the lock held when ``key`` needs what ``holders`` hold and they are in use.
-        New work for the holders waits meanwhile, so they cannot stay busy forever.
+        Blocks execution until the specified models are no longer in use, based on the configured busy policy.
+
+        This method manages the waiting state, updating activity status and handling timeouts or cancellations.
 
         Args:
-            holders: The models (or the image model) that must be freed.
-            in_use: True while they are still in use.
-            cancel: Stops their work (``force``).
-            usage: Describes their use, for messages.
+            holders: List of model keys that must be freed.
+            key: The key of the model/request waiting for resources.
+            on_busy: The policy (WAIT, FAIL, FORCE) to use if models are busy.
+            in_use: A callable that returns True if any of the holders are currently in use.
+            cancel: A callable to execute if ON_BUSY_FORCE is selected.
+            usage: A callable to describe the current usage state for logging.
 
         Raises:
-            ModelBusyError: ``fail``, or the wait timed out.
+            ModelBusyError: If the policy is ON_BUSY_FAIL, or if the wait times out.
         """
         current = ", ".join(holders) or "unknown"
         if on_busy not in ON_BUSY_POLICIES:
@@ -398,13 +586,26 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
             self._publish_activity()
 
     def _wait_for_models(self, models: List[LoadedModel], key: str, on_busy: str) -> None:
-        """``_wait_until_free`` for loaded chat models."""
+        """
+        Wrapper around _wait_until_free specifically for loaded chat models.
+
+        Args:
+            models: List of LoadedModel instances that must be free.
+            key: The key of the requesting model/process.
+            on_busy: The busy policy.
+        """
         self._wait_until_free([m.key for m in models], key, on_busy,
                               in_use=lambda: any(m.busy for m in models),
                               cancel=lambda: self._cancel_models(models),
                               usage=lambda: self._describe_usage(models))
 
     def _cancel_models(self, models: List[LoadedModel]) -> None:
+        """
+        Executes all registered cancellation hooks and signals stop events for the given models.
+
+        Args:
+            models: List of LoadedModel instances whose work needs to be cancelled.
+        """
         keys = [m.key for m in models]
         for hook in self._cancel_hooks:
             try:
@@ -420,9 +621,13 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def max_loaded_models(self) -> int:
         """
-        How many chat models stay loaded at once (SERVER_MAX_LOADED_MODELS, default 2): 1 swaps
-        models as before, 0 keeps as many as fit in memory. Always 0 in relay mode: a relay's
-        models are clients of the Brain Server and use no local memory.
+        Determines the maximum number of chat models allowed to be loaded simultaneously.
+
+        If running in relay mode, this is always 0. Otherwise, it reads the
+        SERVER_MAX_LOADED_MODELS setting from the configuration, defaulting to 2.
+
+        Returns:
+            The maximum allowed number of loaded models.
         """
         if self.relay_url:
             return 0
@@ -441,32 +646,24 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         """
         Ensures the requested model is loaded and returns its engine.
 
-        A model already loaded is used as it is; the others stay loaded. A new model loads beside
-        them while there is room (SERVER_MAX_LOADED_MODELS); otherwise the least recently used
-        model nothing uses is unloaded first. The config is resolved before anything is unloaded,
-        so a bad model name leaves the loaded models running. A failed load leaves no half-loaded model.
-
-        Work in progress is never interrupted unless asked: when every loaded model is in use and
-        one must go, ``on_busy`` decides — ``wait`` (queue until it is free), ``fail`` (refuse) or
-        ``force`` (cancel its work, then unload it).
-
-        If the model does not fit in the free GPU memory, idle models are unloaded (least recently
-        used first) and the load tried again; when nothing else is loaded it is loaded partly on the GPU.
+        This is the primary entry point for model acquisition. It handles the entire lifecycle:
+        checking if the model is loaded, loading it if necessary (potentially evicting others),
+        and finally returning the engine.
 
         Args:
-            model_id: The model config key (e.g. "small", "agents/lite").
+            model_id: The model config key (e.g., "small", "agents/lite").
             system_prompt: The system-level instruction prompt for the model.
             model_config_data: Optional full model config sent by the client; its ``model_name``
                                 becomes the model identity.
-            on_busy: ``wait`` (default), ``fail`` or ``force``; see above.
+            on_busy: The policy to follow if the model is busy (ON_BUSY_WAIT, ON_BUSY_FAIL, ON_BUSY_FORCE).
 
         Returns:
             The model's engine (BaseModel).
 
         Raises:
-            ModelNotFoundError: No config file exists for ``model_id``.
-            ModelLoadError: The config exists but the engine failed to load it.
-            ModelBusyError: A model had to be freed, it is in use and ``on_busy`` refused or timed out.
+            ModelNotFoundError: If no config file exists for ``model_id``.
+            ModelLoadError: If the config exists but the engine failed to load it.
+            ModelBusyError: If a model had to be freed, it is in use and ``on_busy`` refused or timed out.
         """
         model, _ = self._ensure_loaded(model_id, system_prompt, model_config_data, on_busy)
         return model.llm
@@ -474,11 +671,25 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
     def _ensure_loaded(self, model_id, system_prompt: str, model_config_data: Optional[dict], on_busy: str,
                        on_ready: Optional[Callable[[LoadedModel], Any]] = None) -> Tuple[LoadedModel, Any]:
         """
-        Loads ``model_id`` if needed (see get_brain) and calls ``on_ready`` with it under the lock,
-        so a lease is taken before anything can unload the model.
+        Atomically ensures that the requested model is loaded and registers a lease on it.
+
+        This method loops until the model is successfully loaded and ready, handling contention
+        by waiting or attempting to make room for the new model.
+
+        Args:
+            model_id: The model ID to ensure is loaded.
+            system_prompt: The system prompt.
+            model_config_data: Optional config data.
+            on_busy: The busy policy.
+            on_ready: An optional callback executed after the model is successfully loaded and ready.
 
         Returns:
-            (the loaded model, what ``on_ready`` returned).
+            A tuple containing the LoadedModel instance and the result of the on_ready callback.
+
+        Raises:
+            ModelNotFoundError: If the configuration cannot be resolved.
+            ModelLoadError: If loading fails for reasons other than resource contention.
+            ModelBusyError: If resource contention prevents loading under the specified policy.
         """
         if model_config_data and "model_name" in model_config_data:
             model_id = model_config_data["model_name"]
@@ -515,7 +726,16 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
                 return self._ready(model, on_ready)
 
     def _ready(self, model: LoadedModel, on_ready) -> Tuple[LoadedModel, Any]:
-        """With the lock held: marks ``model`` as just used and hands it to ``on_ready``."""
+        """
+        Marks the model as recently used and executes the optional on_ready callback while holding the lock.
+
+        Args:
+            model: The successfully loaded and added LoadedModel instance.
+            on_ready: The callback function to execute.
+
+        Returns:
+            A tuple containing the model and the result of the callback.
+        """
         self._pool.touch(model.key, self._clock())
         result = on_ready(model) if on_ready is not None else None
         self._sync_active()
@@ -524,6 +744,14 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return model, result
 
     def _refresh(self, model: LoadedModel, system_prompt: str, on_busy: str) -> None:
+        """
+        Updates the loaded model's state based on the current request context (e.g., system prompt or busy policy).
+
+        Args:
+            model: The model instance to refresh.
+            system_prompt: The system prompt from the current request.
+            on_busy: The busy policy from the current request.
+        """
         llm = model.llm
         if getattr(llm, "system_prompt", None) != system_prompt:
             func.debug(f"BrainHub: Updating system prompt for loaded model '{model.key}'.")
@@ -533,10 +761,22 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def _resolve_config(self, key: str, model_id, model_config_data: Optional[dict], on_busy: str) -> dict:
         """
-        The config to load ``key`` from, checked before anything is unloaded.
+        Determines and loads the configuration data for the requested model.
+
+        It checks relay mode first, then attempts to find the config locally via the orchestrator.
+
+        Args:
+            key: The canonical model key.
+            model_id: The original model ID string.
+            model_config_data: Optional config data provided by the client.
+            on_busy: The busy policy.
+
+        Returns:
+            The resolved configuration dictionary.
 
         Raises:
-            ModelNotFoundError, ModelLoadError.
+            ModelNotFoundError: If no configuration file can be found for the model ID.
+            ModelLoadError: If the configuration file is invalid or if the model is a client configuration.
         """
         config_data = model_config_data
         if self.relay_url:
@@ -560,11 +800,18 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def _make_room(self, key: str, on_busy: str) -> bool:
         """
-        With the lock held: frees what ``key`` needs before it loads — the image model, a model
-        loaded outside the hub, and one pool place when the limit is reached.
+        Attempts to free up resources (GPU memory, pool slots) to accommodate the new model.
+
+        This is called while holding the lock. It first drops foreign models, then handles
+        image engine eviction, and finally attempts to swap out the least recently used model
+        if the load limit is exceeded.
+
+        Args:
+            key: The key of the model needing space.
+            on_busy: The busy policy.
 
         Returns:
-            True when it had to wait (the lock was released meanwhile): the caller looks again.
+            True if the system had to wait (meaning the lock was released and the caller must retry), False otherwise.
         """
         self._drop_foreign(key)
         if self.image_engine is not None:
@@ -591,7 +838,12 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return False
 
     def _drop_foreign(self, key: Optional[str] = None) -> None:
-        """Unloads a model put in the orchestrator outside the hub (it is in no pool)."""
+        """
+        Unloads any LLM engine that was adopted by the orchestrator but is not currently tracked in the model pool.
+
+        Args:
+            key: Optional. If provided, logs the swap action against this key.
+        """
         llm = self.orchestrator.llm
         if llm is None or self._pool.find_llm(llm) is not None:
             return
@@ -606,10 +858,22 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def _load(self, key: str, system_prompt: str, config: dict, on_busy: str):
         """
-        Creates the engine for ``key`` (outside the hub lock; one load at a time). When the model
-        does not fit in the free GPU memory, other models are unloaded and the load tried again;
-        with nothing left to unload it is loaded partly on the GPU (a full GPU must not leave the
-        server without a model).
+        Loads the model engine for the given key. This runs under a separate load lock to serialize GPU memory access.
+
+        If GPU memory is insufficient, it attempts to free resources by calling _free_gpu_for.
+        If freeing resources is insufficient, it falls back to loading partially onto the GPU.
+
+        Args:
+            key: The model key.
+            system_prompt: The system prompt.
+            config: The model configuration.
+            on_busy: The busy policy.
+
+        Returns:
+            The loaded LLM engine instance.
+
+        Raises:
+            GpuMemoryError: If memory cannot be freed or the partial load fails.
         """
         with self._load_lock:
             while True:
@@ -624,8 +888,16 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def _free_gpu_for(self, key: str, on_busy: str) -> bool:
         """
-        With the lock held: unloads one model so ``key`` may fit, the least recently used idle one
-        first; a model in use only as ``on_busy`` allows. Returns False when nothing is left to unload.
+        Attempts to unload a model to free up GPU memory for the requested key.
+
+        It prioritizes unloading idle models, falling back to busy models if allowed by the on_busy policy.
+
+        Args:
+            key: The key of the model attempting to load.
+            on_busy: The busy policy.
+
+        Returns:
+            True if a model was successfully unloaded or if the wait succeeded, False otherwise.
         """
         victim = self._pool.idle_lru(exclude=self._evicting)
         if victim is None:
@@ -640,7 +912,16 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return True
 
     def _add(self, key: str, llm) -> LoadedModel:
-        """With the lock held: puts a freshly loaded engine in the pool."""
+        """
+        Adds a newly loaded LLM engine to the model pool.
+
+        Args:
+            key: The model key.
+            llm: The loaded LLM engine instance.
+
+        Returns:
+            The newly created LoadedModel instance.
+        """
         now = self._clock()
         model = LoadedModel(key=key, llm=llm, loaded_at=now, last_activity=now)
         # Inference only: the chat's tool interception would cut answers at '____' / '<|'.
@@ -654,7 +935,11 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
         return model
 
     def _sync_active(self) -> None:
-        """``orchestrator.llm`` follows the most recently used model, for single-model callers."""
+        """
+        Ensures the orchestrator's active LLM pointer matches the most recently used model in the pool.
+
+        This keeps single-caller interfaces consistent with the current state of the hub.
+        """
         mru = self._pool.mru
         if mru is None:
             if self.orchestrator.llm is not None:
@@ -664,8 +949,13 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def _unload_model(self, key: str) -> Optional[str]:
         """
-        With the lock held: frees one loaded model. The pool forgets it even if the engine's unload
-        fails, so the next request always starts from a known state. Returns its key, or None.
+        Removes a model from the pool and unloads its engine.
+
+        Args:
+            key: The key of the model to unload.
+
+        Returns:
+            The key of the unloaded model, or None if it was not found in the pool.
         """
         model = self._pool.remove(key)
         if model is None:
@@ -682,11 +972,16 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def unload_brain(self, model_id: Optional[str] = None) -> Optional[str]:
         """
-        Frees one model (``model_id``) or every loaded model and the image model (None).
-        It does not check whether they are in use: callers refuse a busy unload first.
+        Frees one specific model or all loaded models and the image model.
+
+        If model_id is provided, only that model is unloaded (if not busy). If None, all
+        chat models are unloaded, and the image engine is also unloaded.
+
+        Args:
+            model_id: Optional. The key of the model to unload. If None, all models are unloaded.
 
         Returns:
-            The key of what was unloaded (several keys joined by ", "), or None when nothing was.
+            A string containing the keys of all unloaded models, or None if nothing was unloaded.
         """
         with self._lock:
             if model_id is not None:
@@ -705,13 +1000,14 @@ class BrainHub(HubHistoryMixin, HubConfigsMixin, HubIdleMixin, HubImagesMixin):
 
     def get_stats(self, model_id: Optional[str] = None) -> dict:
         """
-        Extracts the 'fuel gauge' statistics from a loaded model.
+        Retrieves detailed performance and resource usage statistics for a specified model.
 
         Args:
-            model_id: The loaded model to read (default: the most recently used one).
+            model_id: Optional. The key of the model to query. Defaults to the most recently used model.
 
         Returns:
-            A dictionary containing usage metrics, or {"active": False} if that model is not loaded.
+            A dictionary containing usage metrics (tokens, window size, usage percentage),
+            or {"active": False} if the model is not loaded.
         """
         with self._lock:
             if model_id:

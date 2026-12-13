@@ -1,9 +1,19 @@
-"""``ai mcp``: see the configured MCP servers and turn them on or off."""
+"""ai mcp: see the configured MCP servers and turn them on or off."""
 from ai.cli.base import add_actions, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string from the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Additional keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.mcp.{key}", **kwargs)
 
 
@@ -17,6 +27,14 @@ LEGACY = {}
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'mcp' command and its subcommands (list, enable, disable)
+    with the provided argument parser structure.
+
+    Args:
+        subparsers: The subparsers object to register the command under.
+        parent: The parent object (likely the main CLI parser).
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "mcp_command")
     add_command(actions, "list", _t("help.mcp_list_command"), usage="%(prog)s").set_defaults(mcp_action="list")
@@ -27,13 +45,30 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy functionality to the parser. Currently does nothing.
+
+    Args:
+        parser: The parser object to add legacy commands to.
+    """
     pass
 
 
 # --- handlers -----------------------------------------------------------------------
 
 def mcp_command(prog, args, directory_manager) -> None:
-    """``ai mcp list|enable|disable``: reads/writes the user's mcp_config.json and exits."""
+    """
+    Handles the core 'mcp' command logic, which can list, enable, or disable
+    configured MCP servers by reading/writing the user's mcp_config.json.
+
+    Args:
+        prog: The program name.
+        args: The parsed command-line arguments.
+        directory_manager: The manager responsible for file system operations.
+
+    Returns:
+        None. Exits the program upon completion or error.
+    """
     action = getattr(args, "mcp_action", None)
     if not action:
         return

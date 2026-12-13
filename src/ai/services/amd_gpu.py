@@ -1,5 +1,4 @@
-"""
-Memory of AMD GPUs, for the checks gpu_advisor makes with nvidia-smi on NVIDIA GPUs.
+"""Memory of AMD GPUs, for the checks gpu_advisor makes with nvidia-smi on NVIDIA GPUs.
 
 Windows: the adapters come from DXGI (name, vendor, dedicated memory, LUID) and what they use from
 the "GPU Adapter Memory" / "GPU Process Memory" performance counters, read through PDH by their
@@ -20,6 +19,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a specific key.
+
+    :param key: The localization key to look up.
+    :param kwargs: Keyword arguments to format the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"services.amd_gpu.{key}", **kwargs)
 
 
@@ -30,8 +36,12 @@ _MB = 1024 * 1024
 
 def adapters() -> List[dict]:
     """
-    Every AMD GPU as ``{name, total_mb, used_mb, utilization_percent, temperature_c, luid}``
-    (a value that cannot be read is None; ``luid`` is Windows only). Empty without one.
+    Retrieves information for all detected AMD GPUs.
+
+    Returns a list of dictionaries, where each dictionary represents a GPU
+    and contains details such as name, total memory, used memory, utilization,
+    temperature, and LUID (if on Windows). Returns an empty list if no
+    GPUs are found or if an error occurs during detection.
     """
     try:
         if sys.platform == "win32":
@@ -44,7 +54,14 @@ def adapters() -> List[dict]:
 
 
 def processes(adapter: dict) -> List[Tuple[int, str, int]]:
-    """``(pid, process name, dedicated MB)`` of the processes using ``adapter`` (Windows only)."""
+    """
+    Retrieves the processes currently using a specific AMD GPU adapter.
+
+    :param adapter: A dictionary representing the GPU adapter, expected to contain 'luid'.
+    :return: A list of tuples, where each tuple is (pid, process name, dedicated MB)
+             for a process using the adapter. Returns an empty list if on Linux or if
+             the LUID is missing or if reading performance counters fails.
+    """
     luid = adapter.get("luid")
     if sys.platform != "win32" or not luid:
         return []
@@ -68,6 +85,14 @@ def processes(adapter: dict) -> List[Tuple[int, str, int]]:
 # --- Windows ---------------------------------------------------------------------------------
 
 def _windows_adapters() -> List[dict]:
+    """
+    Detects all AMD GPU adapters on Windows using DXGI and PDH.
+
+    It first finds all DXGI adapters, filters for AMD vendor IDs, and then
+    queries performance counters to determine the dedicated memory usage for each adapter.
+
+    :return: A list of dictionaries, each describing an AMD GPU adapter.
+    """
     found = [a for a in _dxgi_adapters() if a["vendor_id"] == AMD_VENDOR_ID]
     if not found:
         return []
@@ -88,7 +113,15 @@ def _windows_adapters() -> List[dict]:
 
 
 def _dxgi_adapters() -> List[dict]:
-    """The hardware adapters DXGI lists: ``{name, vendor_id, dedicated (bytes), luid}``."""
+    """
+    Enumerates hardware adapters using the DXGI interface.
+
+    This function uses ctypes to interact with the DirectX Graphics Infrastructure (DXGI)
+    to list all available GPU adapters. It filters out software adapters and formats
+    the LUID into a readable string.
+
+    :return: A list of dictionaries, each describing a hardware adapter found by DXGI.
+    """
     import ctypes
     from ctypes import wintypes
 
@@ -109,11 +142,21 @@ def _dxgi_adapters() -> List[dict]:
     iid_factory1 = GUID(0x770AAE78, 0xF26F, 0x4DBA, (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87))
 
     def method(obj, index, *argtypes):
-        """Method ``index`` of a COM object's vtable, called with the object first."""
+        """
+        Helper function to call a specific method on a COM object's vtable.
+
+        :param obj: The COM object instance.
+        :param index: The index of the method in the vtable.
+        :param argtypes: Arguments to pass to the method.
+        :return: The result of the method call.
+        """
         vtable = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
         return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(vtable[index])
 
     def release(obj):
+        """
+        Helper function to release a COM object reference.
+        """
         method(obj, 2)(obj)  # IUnknown::Release
 
     factory = ctypes.c_void_p()
@@ -150,7 +193,15 @@ def _dxgi_adapters() -> List[dict]:
 
 
 def _pdh_read(path: str) -> dict:
-    """``{instance: value}`` of a performance counter with instances, by its English path."""
+    """
+    Reads a specific performance counter path using the PDH API.
+
+    This function opens a query, adds the specified counter path, collects data,
+    and retrieves the formatted counter values.
+
+    :param path: The English path of the performance counter (e.g., r"\GPU Adapter Memory(*)\Dedicated Usage").
+    :return: A dictionary mapping instance names to their counter values. Returns an empty dictionary on failure.
+    """
     import ctypes
     from ctypes import wintypes
 
@@ -189,7 +240,15 @@ def _pdh_read(path: str) -> dict:
 
 
 def _process_name(pid: int) -> str:
-    """The executable name of ``pid`` ("pid 1234" when it cannot be read)."""
+    """
+    Retrieves the executable name associated with a given process ID (PID).
+
+    If the process cannot be queried (e.g., due to permissions or if the PID is invalid),
+    it returns a default string indicating the PID.
+
+    :param pid: The process ID to look up.
+    :return: The basename of the executable file, or a string like "pid XXXX" if retrieval fails.
+    """
     import ctypes
     from ctypes import wintypes
 
@@ -212,6 +271,12 @@ def _process_name(pid: int) -> str:
 # --- Linux -----------------------------------------------------------------------------------
 
 def _read(path: str) -> Optional[str]:
+    """
+    Safely reads the content of a file.
+
+    :param path: The full path to the file.
+    :return: The stripped content of the file as a string, or None if the file cannot be read.
+    """
     try:
         with open(path) as f:
             return f.read().strip()
@@ -220,6 +285,12 @@ def _read(path: str) -> Optional[str]:
 
 
 def _number(text: Optional[str]) -> Optional[int]:
+    """
+    Safely converts a string to an integer.
+
+    :param text: The string to convert.
+    :return: The integer value if conversion is successful, otherwise None.
+    """
     try:
         return int(text) if text is not None else None
     except ValueError:
@@ -227,6 +298,15 @@ def _number(text: Optional[str]) -> Optional[int]:
 
 
 def _linux_adapters() -> List[dict]:
+    """
+    Scans the sysfs filesystem to detect AMD GPU adapters on Linux.
+
+    It iterates through directories under /sys/class/drm/cardN, checks for the
+    AMD vendor ID, and reads memory usage, temperature, and utilization data from
+    the respective device files.
+
+    :return: A list of dictionaries, each describing an AMD GPU adapter found.
+    """
     result, seen = [], set()
     for card in sorted(glob.glob(os.path.join(DRM_ROOT, "card[0-9]*"))):
         device = os.path.realpath(os.path.join(card, "device"))

@@ -1,5 +1,4 @@
-"""
-Which jarvis-web build the server serves, and the per-version cache that allows rolling back.
+"""Which jarvis-web build the server serves, and the per-version cache that allows rolling back.
 
 Sources, first that exists wins:
   1. SERVER_FRONTEND_DIR: a folder with a build, served as it is (development).
@@ -25,6 +24,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the configured LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format the translation string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.frontend.{key}", **kwargs)
 
 
@@ -40,10 +46,21 @@ class FrontendError(Exception):
 
 
 def cache_root() -> Path:
+    """
+    Determines and returns the root directory for storing frontend versions in the cache.
+
+    :return: The Path object pointing to the frontend cache root.
+    """
     return Path(DirectoryManager().get_system_dir()) / "frontend"
 
 
 def read_version(folder: Path) -> dict:
+    """
+    Reads the version information from the version.json file within a specified frontend folder.
+
+    :param folder: The Path to the frontend directory containing version.json.
+    :return: A dictionary containing version metadata, or an empty dictionary if reading fails.
+    """
     try:
         with open(folder / "version.json", encoding="utf-8") as f:
             data = json.load(f)
@@ -53,7 +70,14 @@ def read_version(folder: Path) -> dict:
 
 
 def _safe_members(archive: tarfile.TarFile):
-    """Archive members, refusing anything that could land outside the target folder."""
+    """
+    Validates all members within a tar archive to ensure they do not contain unsafe paths
+    that could lead to directory traversal attacks.
+
+    :param archive: The open tarfile.TarFile object.
+    :raises FrontendError: If an unsafe path or non-file/directory member is found.
+    :return: A list of validated tarfile.TarInfo members.
+    """
     members = archive.getmembers()
     for m in members:
         name = m.name
@@ -65,7 +89,13 @@ def _safe_members(archive: tarfile.TarFile):
 
 
 def archive_version(tar_path: Path) -> dict:
-    """The ``version.json`` inside an archive (at its root)."""
+    """
+    Extracts the version information from the root of a bundled tar archive.
+
+    :param tar_path: The Path to the frontend tar.gz file.
+    :raises FrontendError: If the archive cannot be opened, or if version.json is missing or invalid.
+    :return: A dictionary containing the version information from version.json.
+    """
     with tarfile.open(tar_path, "r:gz") as archive:
         for m in archive.getmembers():
             if m.isfile() and m.name.lstrip("./") == "version.json":
@@ -78,8 +108,15 @@ def archive_version(tar_path: Path) -> dict:
 
 def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:
     """
-    Extracts an archive into ``<cache>/<version>`` (atomically: a temp folder renamed at the
-    end). An already extracted version is reused. Returns (folder, version info).
+    Extracts a tar archive into a versioned directory within the cache.
+
+    This process is atomic: it extracts to a temporary folder and then renames it to the final target.
+    It reuses an existing version if the target directory already contains index.html.
+
+    :param tar_path: The Path to the source tar.gz archive.
+    :param root: The root directory where versions should be stored (defaults to cache_root).
+    :return: A tuple containing the Path to the extracted folder and its version metadata dictionary.
+    :raises FrontendError: If extraction fails, the archive is invalid, or the version is unsafe.
     """
     root = root or cache_root()
     info = archive_version(tar_path)
@@ -111,7 +148,14 @@ def extract(tar_path: Path, root: Optional[Path] = None) -> Tuple[Path, dict]:
 
 
 def cached_versions(root: Optional[Path] = None) -> list:
-    """Versions in the cache, newest first: [{version, path, api_level, built_at}]."""
+    """
+    Scans the cache directory and returns a list of all available frontend versions.
+
+    The list is sorted by modification time, newest first.
+
+    :param root: The root directory to scan (defaults to cache_root).
+    :return: A list of dictionaries, each describing a cached version.
+    """
     root = root or cache_root()
     found = []
     if root.is_dir():
@@ -125,12 +169,27 @@ def cached_versions(root: Optional[Path] = None) -> list:
 
 
 def prune(keep: int = KEEP_VERSIONS, protect: tuple = (), root: Optional[Path] = None) -> None:
+    """
+    Removes older versions from the cache, keeping only the specified number of newest versions
+    and any versions listed in the 'protect' tuple.
+
+    :param keep: The minimum number of newest versions to retain.
+    :param protect: A tuple of version names that must not be deleted.
+    :param root: The root directory of the cache to prune.
+    """
     for entry in cached_versions(root)[keep:]:
         if entry["version"] not in protect:
             shutil.rmtree(entry["path"], ignore_errors=True)
 
 
 def _setting(config, key: ProgramSetting) -> Optional[str]:
+    """
+    Safely retrieves a configuration setting value.
+
+    :param config: The configuration object.
+    :param key: The ProgramSetting key to look up.
+    :return: The string value of the setting, or None if not found or empty.
+    """
     try:
         value = config.get(key) if config is not None else None
     except Exception:
@@ -140,7 +199,23 @@ def _setting(config, key: ProgramSetting) -> Optional[str]:
 
 def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
             root: Optional[Path] = None) -> Tuple[Optional[Path], dict]:
-    """The folder to serve and ``{version, source}`` (source: dir, pinned, bundled, legacy, none)."""
+    """
+    Determines which frontend build to serve based on configuration precedence.
+
+    The search order is:
+    1. SERVER_FRONTEND_DIR (Development/Local build)
+    2. SERVER_FRONTEND_VERSION (Pinned cache version)
+    3. Bundled frontend.tar.gz (If available and successfully extracted)
+    4. Legacy frontend/ folder
+    5. None (API only)
+
+    :param config: The configuration object containing settings.
+    :param bundled: The Path to the bundled frontend tar.gz file.
+    :param legacy: The Path to the legacy frontend folder.
+    :param root: The root directory for the cache.
+    :return: A tuple containing the Path to the chosen frontend folder and a dictionary
+             describing the selection (version and source).
+    """
     folder = _setting(config, ProgramSetting.SERVER_FRONTEND_DIR)
     if folder:
         path = Path(os.path.expanduser(folder))
@@ -184,7 +259,16 @@ def resolve(config=None, bundled: Path = BUNDLED_TAR, legacy: Path = LEGACY_DIR,
 
 
 def web_locales_dir(config, frontend_dir: Optional[Path]) -> Optional[Path]:
-    """The web UI's catalogs: SERVER_WEB_LOCALES_DIR (development), else ``<frontend>/locales``."""
+    """
+    Determines the directory containing web UI localization files.
+
+    It prioritizes the setting SERVER_WEB_LOCALES_DIR; otherwise, it defaults to
+    the 'locales' subdirectory within the selected frontend build.
+
+    :param config: The configuration object.
+    :param frontend_dir: The Path to the currently selected frontend directory.
+    :return: The Path to the locales directory, or None if no suitable directory can be determined.
+    """
     folder = _setting(config, ProgramSetting.SERVER_WEB_LOCALES_DIR)
     if folder:
         return Path(os.path.expanduser(folder))

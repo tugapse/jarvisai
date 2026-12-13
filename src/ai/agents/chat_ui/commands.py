@@ -1,5 +1,4 @@
-"""
-Slash commands for the agent chat UI.
+"""Slash commands for the agent chat UI.
 
 Each command is ``handler(app, arg) -> None``. Handlers run on the UI loop and
 print through ``app.write``.
@@ -22,11 +21,30 @@ if TYPE_CHECKING:
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key.
+
+    Args:
+        key: The localization key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"agents.chat_ui.commands.{key}", **kwargs)
 
 
 @dataclass
 class Command:
+    """
+    Represents a single slash command available in the chat UI.
+
+    Attributes:
+        name: The command name (e.g., "/help").
+        help: A description of the command.
+        handler: The callable function that executes the command logic.
+        allowed_while_busy: If True, the command can be executed even if the agent is busy.
+    """
     name: str
     help: str
     handler: Callable[["AgentChatApp", str], None]
@@ -34,6 +52,13 @@ class Command:
 
 
 def _help(app: "AgentChatApp", arg: str) -> None:
+    """
+    Displays the help message listing all available commands and key bindings.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused in this implementation).
+    """
     lines = [_t("help.commands", BOLD=BOLD, RESET=RESET)]
     commands = getattr(app, "commands", None) or COMMANDS
     for cmd in commands.values():
@@ -58,11 +83,27 @@ def _help(app: "AgentChatApp", arg: str) -> None:
 
 
 def _clear(app: "AgentChatApp", arg: str) -> None:
+    """
+    Clears the current chat session and starts a new one.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     app.new_session()
     app.write(_t("status.new_session_started", GREY=GREY, app=app.session_id[:8], RESET=RESET))
 
 
 def _model(app: "AgentChatApp", arg: str) -> None:
+    """
+    Switches the active language model for the current session.
+
+    If no argument is provided, it displays the currently active model.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The name of the model to switch to.
+    """
     if not arg.strip():
         current = app.prog.models.active_model_name if app.prog.models else ""
         app.write(_t("status.model_usage_prompt", GREY=GREY, RESET=RESET, current=current.removesuffix('.json') or '?'))
@@ -71,10 +112,27 @@ def _model(app: "AgentChatApp", arg: str) -> None:
 
 
 def _session(app: "AgentChatApp", arg: str) -> None:
+    """
+    Displays information about the current session, including ID, pipeline, and current working directory.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     app.write(_t("status.session_info", GREY=GREY, RESET=RESET, session_id=app.session_id, pipeline=app.pipeline, os=os.getcwd()))
 
 
 def _resume(app: "AgentChatApp", arg: str) -> None:
+    """
+    Resumes a previous chat session.
+
+    If no argument is provided, it lists recent sessions in the current directory.
+    If an argument is provided, it attempts to switch to the specified session ID or index.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The session ID or index of the session to resume.
+    """
     from ai.agents.session_manager import AgentSessionManager
     from ai.agents.chat_ui.session_picker import render_session_row, resolve_session_id
 
@@ -107,7 +165,19 @@ def _resume(app: "AgentChatApp", arg: str) -> None:
 
 
 def _pipeline(app: "AgentChatApp", arg: str) -> bool:
-    """Shows or switches the pipeline. Returns True when it switched."""
+    """
+    Shows or switches the active pipeline.
+
+    If no argument is provided, it displays the current pipeline information.
+    If an argument is provided, it attempts to switch to the specified pipeline.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The name of the pipeline to switch to.
+
+    Returns:
+        True if the pipeline was successfully switched, False otherwise.
+    """
     arg = arg.strip()
     if not arg:
         app.write(_t("status.current_pipeline_info", GREY=GREY, RESET=RESET, pipeline=app.pipeline))
@@ -122,6 +192,13 @@ def _pipeline(app: "AgentChatApp", arg: str) -> bool:
 
 
 def _tools(app: "AgentChatApp", arg: str) -> None:
+    """
+    Lists the tools available to each agent currently in the pipeline.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     orch = app.orchestrator
     lines = []
     for agent in orch.agents.keys():
@@ -132,6 +209,13 @@ def _tools(app: "AgentChatApp", arg: str) -> None:
 
 
 def _thoughts(app: "AgentChatApp", arg: str) -> None:
+    """
+    Toggles the visibility of the agent's internal thought process.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     config = ProgramConfig.get_current()
     value = not bool(config.get(ProgramSetting.AGENT_THOUGHT, False))
     config.set(ProgramSetting.AGENT_THOUGHT, value)
@@ -139,6 +223,13 @@ def _thoughts(app: "AgentChatApp", arg: str) -> None:
 
 
 def _compact(app: "AgentChatApp", arg: str) -> None:
+    """
+    Compacts the chat history view.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     app.compact()
 
 
@@ -146,7 +237,15 @@ MEMORY_USAGE = (_t("status.memory_usage_prompt", GREY=GREY, RESET=RESET))
 
 
 def _memory(app: "AgentChatApp", arg: str) -> None:
-    """Long-term memory of this run: recent memories, search, details, forget/restore, similar groups."""
+    """
+    Manages the long-term memory of the current run.
+
+    Supports listing memories, searching, viewing details, forgetting, restoring, and viewing conflict groups.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The command and arguments for memory operations (e.g., "search query", "forget id1,id2").
+    """
     from ai.agents.chat_ui.renderer import terminal_width
     from ai.modules.vector_memory import memory_view as view
 
@@ -197,6 +296,13 @@ def _memory(app: "AgentChatApp", arg: str) -> None:
 
 
 def _exit(app: "AgentChatApp", arg: str) -> None:
+    """
+    Exits the application gracefully.
+
+    Args:
+        app: The AgentChatApp instance.
+        arg: The argument passed to the command (unused).
+    """
     app.exit()
 
 
@@ -222,6 +328,15 @@ _COMMAND_RE = re.compile(r"^/[A-Za-z0-9][\w-]*$")
 
 
 def _shortcut_handler(pipeline: str) -> Callable[["AgentChatApp", str], None]:
+    """
+    Creates a command handler that switches to a specified pipeline and then submits an argument.
+
+    Args:
+        pipeline: The name of the pipeline to switch to.
+
+    Returns:
+        A callable function matching the command handler signature.
+    """
     def handler(app: "AgentChatApp", arg: str) -> None:
         if _pipeline(app, pipeline) and arg.strip():
             app.submit(arg.strip())
@@ -229,6 +344,15 @@ def _shortcut_handler(pipeline: str) -> Callable[["AgentChatApp", str], None]:
 
 
 def _normalize_command(value) -> Optional[str]:
+    """
+    Normalizes a string input into a valid, prefixed command name.
+
+    Args:
+        value: The raw input string.
+
+    Returns:
+        A normalized command string starting with '/', or None if invalid.
+    """
     if not isinstance(value, str) or not value.strip():
         return None
     command = value.strip()
@@ -238,12 +362,16 @@ def _normalize_command(value) -> Optional[str]:
 
 def pipeline_shortcuts(directory_manager=None) -> Dict[str, Command]:
     """
-    Slash commands declared by pipelines: a pipeline file with ``"command": "/name"`` gets a
-    ``/name`` command that switches the chat to it; its ``description`` is the command's help.
+    Discovers and returns a dictionary of Command objects derived from pipeline configuration files.
 
-    System pipelines are read first, then user ones: a user file overrides the system file of the
-    same name key by key (a user copy without ``command`` keeps the system's shortcut; an empty
-    ``"command": ""`` removes it). Built-in commands always win over a shortcut with their name.
+    System pipelines are read first, followed by user pipelines. User pipelines can override system ones.
+    Built-in commands always take precedence over pipeline shortcuts.
+
+    Args:
+        directory_manager: An optional instance of DirectoryManager to use for path resolution.
+
+    Returns:
+        A dictionary mapping command names (strings) to Command objects.
     """
     try:
         from ai.services.directory_manager import DirectoryManager

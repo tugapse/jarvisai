@@ -1,5 +1,4 @@
-"""
-Agent sessions attached from this machine's CLI: ``ai agent`` keeps running the session in its
+"""Agent sessions attached from this machine's CLI: ``ai agent`` keeps running the session in its
 own process, and the web client watches it live and drives it remotely.
 
 The CLI registers its session, pushes the orchestrator events it shows (same shape as a web run's
@@ -20,6 +19,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a locale key into a localized string.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.attached_sessions.{key}", **kwargs)
 
 
@@ -31,10 +40,25 @@ DECISIONS = ("yes", "no", "always")
 
 
 class AttachedSession:
-    """One CLI session: its live event log, pending permissions and the inbox for the CLI."""
+    """
+    Represents a single CLI session attached to the server.
+
+    Manages the session's live event log, pending permissions, and the inbox for CLI commands.
+    """
 
     def __init__(self, session_id: str, cwd: str, pipeline: str, model: Optional[str], pid: Optional[int],
                  clock: Callable[[], float]):
+        """
+        Initializes a new AttachedSession.
+
+        Args:
+            session_id: The unique ID of the agent session.
+            cwd: The current working directory of the session.
+            pipeline: The pipeline configuration string.
+            model: The model identifier used by the session.
+            pid: The process ID of the running session.
+            clock: A callable function returning the current time (float).
+        """
         self.attach_id = uuid.uuid4().hex[:12]
         self.session_id = session_id
         self.cwd, self.pipeline, self.model, self.pid = cwd, pipeline, model, pid
@@ -54,10 +78,21 @@ class AttachedSession:
 
     @property
     def last_seq(self) -> int:
+        """
+        Gets the sequence number of the most recently recorded event.
+
+        Returns:
+            int: The last sequence number.
+        """
         return self.first_seq + len(self.events) - 1
 
     def put(self, event: dict) -> None:
-        """Appends an event with the next ``seq`` and tracks busy / pending permissions from it."""
+        """
+        Appends an event to the session log, updating state (busy, pending permissions).
+
+        Args:
+            event: The event dictionary to append.
+        """
         with self._cond:
             if self.closed:
                 return
@@ -82,7 +117,16 @@ class AttachedSession:
             self._cond.notify_all()
 
     def events_after(self, after: int, timeout: float) -> tuple:
-        """``(events with seq > after, closed)``, waiting up to ``timeout`` seconds for one."""
+        """
+        Retrieves events with a sequence number greater than 'after', waiting up to 'timeout' seconds.
+
+        Args:
+            after: The sequence number to start retrieving events after. Defaults to 0.
+            timeout: The maximum time to wait for new events. Defaults to None.
+
+        Returns:
+            tuple: A tuple containing (list of events, closed status).
+        """
         after = max(0, int(after or 0))
         with self._cond:
             if self.last_seq <= after and not self.closed:
@@ -93,12 +137,26 @@ class AttachedSession:
     # --- inbox -------------------------------------------------------------------------
 
     def send(self, command: dict) -> None:
+        """
+        Adds a command to the session's inbox, notifying any waiting threads.
+
+        Args:
+            command: The command dictionary to send.
+        """
         with self._cond:
             self.inbox.append(command)
             self._cond.notify_all()
 
     def take(self, wait: float) -> List[dict]:
-        """The commands waiting for the CLI, long-polling up to ``wait`` seconds for one."""
+        """
+        Retrieves commands from the inbox, blocking up to 'wait' seconds if empty.
+
+        Args:
+            wait: The maximum time to wait for commands.
+
+        Returns:
+            List[dict]: A list of commands received.
+        """
         deadline = self.clock() + wait
         with self._cond:
             while not self.inbox and not self.closed:
@@ -110,11 +168,20 @@ class AttachedSession:
             return commands
 
     def close(self) -> None:
+        """
+        Marks the session as closed and notifies all waiting threads.
+        """
         with self._cond:
             self.closed = True
             self._cond.notify_all()
 
     def info(self) -> dict:
+        """
+        Returns a summary dictionary containing the current state of the session.
+
+        Returns:
+            dict: Session information.
+        """
         return {"attach_id": self.attach_id, "session_id": self.session_id, "cwd": self.cwd,
                 "pipeline": self.pipeline, "model": self.model, "pid": self.pid, "started": self.started,
                 "busy": self.busy, "last_seq": self.last_seq, "turn_seq": self.turn_seq,
@@ -123,14 +190,21 @@ class AttachedSession:
 
 class AttachedSessionHub:
     """
-    The CLI sessions attached to this server.
+    Manages all CLI sessions attached to the server.
 
-    Args:
-        totp_tools: returns the tools whose approval needs an authenticator code.
-        totp: the TotpGuard that checks those codes.
+    Provides methods to register, list, update, and interact with attached sessions
+    from both the CLI and the web client perspectives.
     """
 
     def __init__(self, totp_tools: Callable[[], set] = set, totp=None, clock: Callable[[], float] = time.time):
+        """
+        Initializes the AttachedSessionHub.
+
+        Args:
+            totp_tools: A callable that returns a set of tools requiring TOTP approval.
+            totp: An optional TotpGuard instance for verifying codes.
+            clock: A callable function returning the current time (float).
+        """
         self.totp_tools = totp_tools
         self.totp = totp
         self.clock = clock
@@ -138,6 +212,9 @@ class AttachedSessionHub:
         self._lock = threading.Lock()
 
     def _prune(self) -> None:
+        """
+        Removes sessions that have exceeded the ATTACH_TTL without activity.
+        """
         now = self.clock()
         with self._lock:
             expired = [s for s in self._sessions.values() if now - s.last_seen > ATTACH_TTL]
@@ -147,6 +224,18 @@ class AttachedSessionHub:
             session.close()
 
     def get(self, attach_id: str) -> AttachedSession:
+        """
+        Retrieves a specific AttachedSession by its attachment ID.
+
+        Args:
+            attach_id: The unique identifier of the session attachment.
+
+        Returns:
+            AttachedSession: The requested session object.
+
+        Raises:
+            AgentApiError: If the session ID is not found.
+        """
         self._prune()
         session = self._sessions.get(attach_id)
         if session is None:
@@ -154,10 +243,25 @@ class AttachedSessionHub:
         return session
 
     def list(self) -> List[dict]:
+        """
+        Lists all currently attached sessions, sorted by start time (most recent first).
+
+        Returns:
+            List[dict]: A list of dictionaries, each containing the info of an attached session.
+        """
         self._prune()
         return [s.info() for s in sorted(self._sessions.values(), key=lambda s: s.started, reverse=True)]
 
     def is_attached(self, session_id: Optional[str]) -> bool:
+        """
+        Checks if any attached session belongs to the given session ID.
+
+        Args:
+            session_id: The session ID to check against. If None, returns False.
+
+        Returns:
+            bool: True if a matching session is found, False otherwise.
+        """
         if not session_id:
             return False
         self._prune()
@@ -167,6 +271,22 @@ class AttachedSessionHub:
 
     def register(self, session_id: str, cwd: str, pipeline: Optional[str] = None, model: Optional[str] = None,
                  pid: Optional[int] = None) -> AttachedSession:
+        """
+        Registers a new CLI session attachment.
+
+        Args:
+            session_id: The unique ID of the agent session.
+            cwd: The current working directory.
+            pipeline: Optional pipeline configuration. Defaults to "default".
+            model: Optional model identifier.
+            pid: Optional process ID.
+
+        Returns:
+            AttachedSession: The newly created session object.
+
+        Raises:
+            AgentApiError: If session_id or cwd is missing.
+        """
         if not session_id or not cwd:
             raise AgentApiError(400, _t("error.missing_session_info"))
         session = AttachedSession(session_id, cwd, (pipeline or "default").removesuffix(".json"), model, pid,
@@ -177,6 +297,21 @@ class AttachedSessionHub:
 
     def update(self, attach_id: str, session_id: Optional[str] = None, pipeline: Optional[str] = None,
                model: Optional[str] = None) -> AttachedSession:
+        """
+        Updates metadata for an existing attached session.
+
+        Args:
+            attach_id: The ID of the session to update.
+            session_id: Optional new session ID.
+            pipeline: Optional new pipeline configuration.
+            model: Optional new model identifier.
+
+        Returns:
+            AttachedSession: The updated session object.
+
+        Raises:
+            AgentApiError: If the session ID is not found.
+        """
         session = self.get(attach_id)
         session.last_seen = self.clock()
         if session_id and session_id != session.session_id:
@@ -189,7 +324,19 @@ class AttachedSessionHub:
         return session
 
     def push(self, attach_id: str, events: List[dict]) -> int:
-        """Appends the CLI's events; also a heartbeat. Returns the last ``seq``."""
+        """
+        Pushes a batch of events from the CLI to the server, acting as a heartbeat.
+
+        Args:
+            attach_id: The ID of the session to push events to.
+            events: A list of event dictionaries from the CLI.
+
+        Returns:
+            int: The sequence number of the last event pushed.
+
+        Raises:
+            AgentApiError: If the batch size exceeds MAX_BATCH.
+        """
         session = self.get(attach_id)
         session.last_seen = self.clock()
         if len(events) > MAX_BATCH:
@@ -205,6 +352,16 @@ class AttachedSessionHub:
         return session.last_seq
 
     def take_inbox(self, attach_id: str, wait: float) -> List[dict]:
+        """
+        Retrieves commands from the session's inbox, blocking for up to 'wait' seconds.
+
+        Args:
+            attach_id: The ID of the session to poll.
+            wait: The maximum time to wait for commands. Defaults to None.
+
+        Returns:
+            List[dict]: A list of commands received from the inbox.
+        """
         session = self.get(attach_id)
         session.last_seen = self.clock()
         commands = session.take(max(0.0, min(float(wait or 0), INBOX_WAIT_MAX)))
@@ -212,6 +369,12 @@ class AttachedSessionHub:
         return commands
 
     def detach(self, attach_id: str) -> None:
+        """
+        Removes a session attachment and closes its associated session.
+
+        Args:
+            attach_id: The ID of the session to detach.
+        """
         with self._lock:
             session = self._sessions.pop(attach_id, None)
         if session is not None:
@@ -220,6 +383,16 @@ class AttachedSessionHub:
     # --- web side ----------------------------------------------------------------------
 
     def send_message(self, attach_id: str, text: str) -> None:
+        """
+        Sends a user message to the CLI session.
+
+        Args:
+            attach_id: The ID of the session.
+            text: The text content of the message.
+
+        Raises:
+            AgentApiError: If the text is empty, or if the session is currently busy.
+        """
         session = self.get(attach_id)
         if not (text or "").strip():
             raise AgentApiError(400, _t("error.send_message_empty"))
@@ -230,8 +403,19 @@ class AttachedSessionHub:
 
     def answer_permission(self, attach_id: str, request_id: str, decision: str, totp: Optional[str] = None) -> str:
         """
-        Forwards a permission answer to the CLI. Like a web run: a TOTP tool needs a valid code to
-        approve, and ``always`` counts as ``yes`` for it. Returns the decision sent.
+        Forwards a permission answer from the web client to the CLI session.
+
+        Args:
+            attach_id: The ID of the session.
+            request_id: The ID of the permission request being answered.
+            decision: The decision ("yes", "no", or "always").
+            totp: Optional TOTP code required if the tool needs authentication.
+
+        Returns:
+            str: The decision that was ultimately sent to the CLI.
+
+        Raises:
+            AgentApiError: If the request ID is not found, the decision is invalid, or TOTP is required but missing/invalid.
         """
         session = self.get(attach_id)
         pending = session.pending.get(request_id)
@@ -249,4 +433,10 @@ class AttachedSessionHub:
         return decision
 
     def cancel(self, attach_id: str) -> None:
+        """
+        Sends a cancel signal to the attached session.
+
+        Args:
+            attach_id: The ID of the session to cancel.
+        """
         self.get(attach_id).send({"type": "cancel"})

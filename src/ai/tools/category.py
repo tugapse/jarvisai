@@ -27,7 +27,6 @@ A user tool file::
         def get_category_tools(self):
             return [git_status]
 """
-
 import inspect
 import re
 from abc import ABC, abstractmethod
@@ -68,10 +67,28 @@ class ToolCategory(ABC):
 
 
 def tool_name(fn: Callable) -> str:
+    """
+    Retrieves the name of a callable function.
+
+    Args:
+        fn: The callable object.
+
+    Returns:
+        The name of the function, or an empty string if not found.
+    """
     return getattr(fn, "__name__", "") or ""
 
 
 def _has_named_params(fn: Callable) -> bool:
+    """
+    Checks if a function accepts any named parameters other than 'self' or positional/keyword arguments.
+
+    Args:
+        fn: The function to inspect.
+
+    Returns:
+        True if the function has named parameters, False otherwise.
+    """
     try:
         params = inspect.signature(fn).parameters.values()
     except (TypeError, ValueError):
@@ -83,11 +100,14 @@ def validate_category(category: ToolCategory) -> Dict[str, Callable]:
     """
     Checks a category against the contract.
 
+    Args:
+        category: The ToolCategory instance to validate.
+
     Returns:
-        {tool_name: callable} of the category's tools.
+        A dictionary mapping tool names to their callable functions.
 
     Raises:
-        ToolCategoryError: naming the category and the rule it breaks.
+        ToolCategoryError: If the category or any of its tools violates the contract rules.
     """
     label = type(category).__name__
     if not isinstance(category, ToolCategory):

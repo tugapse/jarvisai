@@ -1,5 +1,4 @@
-"""
-Scrollable transcript for the full-screen chat UI.
+"""Scrollable transcript for the full-screen chat UI.
 
 Committed output (ANSI text) is kept as logical lines, wrapped to the window width when drawn
 (and again after a resize). Only the visible rows are turned into fragments, so a long session
@@ -18,6 +17,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a localized string using the provided key and arguments."""
     return LocaleService.get_instance().get(f"agents.chat_ui.transcript.{key}", **kwargs)
 
 
@@ -29,7 +29,16 @@ WHEEL_ROWS = 3
 
 
 def wrap_fragments(fragments: List[Fragment], width: int) -> List[Row]:
-    """Splits one line of fragments into rows at most ``width`` cells wide."""
+    """
+    Splits one line of fragments into rows at most ``width`` cells wide.
+
+    Args:
+        fragments: A list of (style, text) tuples representing the line content.
+        width: The maximum character width for wrapping.
+
+    Returns:
+        A list of rows, where each row is a list of fragments.
+    """
     width = max(1, width)
     rows: List[Row] = [[]]
     used = 0
@@ -52,9 +61,19 @@ def wrap_fragments(fragments: List[Fragment], width: int) -> List[Row]:
 
 
 class Transcript:
-    """The lines of the conversation plus the scroll position (thread-safe appends)."""
+    """
+    Manages the history of conversation lines, handling wrapping, truncation, and scrolling.
+
+    This class is thread-safe for appending new output.
+    """
 
     def __init__(self, max_lines: int = MAX_LINES):
+        """
+        Initializes the Transcript.
+
+        Args:
+            max_lines: The maximum number of lines to retain in the transcript.
+        """
         self.max_lines = max_lines
         self._lines: List[str] = []
         self._wrapped: List[Optional[List[Row]]] = []
@@ -68,7 +87,11 @@ class Transcript:
     # ---------------------------------------------------------------- content
 
     def append(self, text: str) -> None:
-        """Adds committed output (may hold several lines)."""
+        """
+        Adds committed output (may hold several lines) to the transcript.
+
+        If the line count exceeds max_lines, older lines are truncated.
+        """
         with self._lock:
             for line in str(text).split("\n"):
                 self._lines.append(line)
@@ -81,6 +104,7 @@ class Transcript:
                 del self._wrapped[:overflow]
 
     def clear(self) -> None:
+        """Clears all content from the transcript."""
         with self._lock:
             self._lines.clear()
             self._wrapped.clear()
@@ -88,11 +112,27 @@ class Transcript:
 
     @property
     def lines(self) -> List[str]:
+        """
+        Returns a copy of all stored lines in the transcript.
+
+        Returns:
+            List[str]: A list of all conversation lines.
+        """
         with self._lock:
             return list(self._lines)
 
     def rows(self, width: int) -> List[Row]:
-        """All rows wrapped to ``width`` (cached per line)."""
+        """
+        Generates all rows for the transcript, wrapping lines to the specified width.
+
+        This method caches the wrapping results based on the width.
+
+        Args:
+            width: The display width used for wrapping.
+
+        Returns:
+            List[Row]: A flattened list of all rows across all lines.
+        """
         with self._lock:
             if width != self._width:
                 self._width = width
@@ -114,10 +154,25 @@ class Transcript:
 
     @property
     def following(self) -> bool:
+        """
+        Checks if the view is currently set to follow the latest content.
+
+        Returns:
+            bool: True if the view is following the end, False otherwise.
+        """
         return self.top is None
 
     def scroll(self, delta: int, total_rows: Optional[int] = None) -> None:
-        """Moves the view ``delta`` rows (negative = up). Reaching the end follows it again."""
+        """
+        Moves the view by a specified delta.
+
+        If total_rows is None, it calculates the total rows based on the current width.
+        Reaching the end follows it again.
+
+        Args:
+            delta: The number of rows to scroll (positive for down, negative for up).
+            total_rows: Optional total number of rows available.
+        """
         total = total_rows if total_rows is not None else len(self.rows(self._width or 80))
         height = max(1, self.height)
         last_top = max(0, total - height)
@@ -126,16 +181,33 @@ class Transcript:
         self.top = None if top >= last_top else top
 
     def page(self, direction: int) -> None:
+        """
+        Scrolls the view by one full page.
+
+        Args:
+            direction: 1 for down, -1 for up.
+        """
         self.scroll(direction * max(1, self.height - 2))
 
     def to_start(self) -> None:
+        """Sets the view to the very beginning of the transcript."""
         self.top = 0 if self.height else None
 
     def to_end(self) -> None:
+        """Sets the view to follow the latest content."""
         self.top = None
 
     def visible(self, width: int, height: int) -> Tuple[List[Row], int]:
-        """The rows to draw and how many rows are below the view."""
+        """
+        Determines which rows are visible within the given viewport dimensions.
+
+        Args:
+            width: The width of the display area.
+            height: The height of the display area.
+
+        Returns:
+            Tuple[List[Row], int]: A tuple containing the rows to draw and the count of rows below the view.
+        """
         self.height = height
         rows = self.rows(width)
         total = len(rows)
@@ -150,15 +222,39 @@ class Transcript:
 
 
 class TranscriptControl(UIControl):
-    """Draws a ``Transcript``; the mouse wheel scrolls it."""
+    """
+    A UIControl that renders the Transcript content and handles mouse wheel scrolling.
+    """
 
     def __init__(self, transcript: Transcript):
+        """
+        Initializes the TranscriptControl.
+
+        Args:
+            transcript: The Transcript instance to display.
+        """
         self.transcript = transcript
 
     def is_focusable(self) -> bool:
+        """
+        Checks if this control can receive focus.
+
+        Returns:
+            bool: Always False for this control.
+        """
         return False
 
     def create_content(self, width: int, height: int) -> UIContent:
+        """
+        Generates the UIContent based on the current state of the transcript.
+
+        Args:
+            width: The available width of the UI area.
+            height: The available height of the UI area.
+
+        Returns:
+            UIContent: The content to be drawn by the prompt_toolkit.
+        """
         rows, below = self.transcript.visible(width, height)
         rows = list(rows)
         if below and rows:
@@ -167,6 +263,15 @@ class TranscriptControl(UIControl):
         return UIContent(get_line=lambda i: rows[i] if i < len(rows) else [], line_count=len(rows))
 
     def mouse_handler(self, mouse_event):
+        """
+        Handles mouse wheel events to scroll the transcript.
+
+        Args:
+            mouse_event: The mouse event object.
+
+        Returns:
+            Optional[None]: None if the event was handled, NotImplemented otherwise.
+        """
         if mouse_event.event_type == MouseEventType.SCROLL_UP:
             self.transcript.scroll(-WHEEL_ROWS)
             return None

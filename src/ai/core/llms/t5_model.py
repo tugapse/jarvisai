@@ -14,6 +14,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation based on a key.
+
+    Args:
+        key (str): The translation key to look up.
+        **kwargs: Additional keyword arguments to pass to the localization service.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.t5_model.{key}", **kwargs)
 
 
@@ -31,7 +41,11 @@ class T5Model(BaseModel):
             model_name (str): The identifier of the Hugging Face T5 model.
             system_prompt (str, optional): A system prompt for the model. Defaults to None.
             quantization_bits (int, optional): Whether to load the model with X-bit quantization (0 for none). Defaults to 0.
+            model_params (dict, optional): Dictionary containing generation defaults (e.g., temperature, top_p). Defaults to None.
             **kargs: Additional keyword arguments passed to the BaseModel constructor.
+        
+        Raises:
+            RuntimeError: If the model cannot be loaded due to access restrictions, not found, or network issues.
         """
         super().__init__(model_name, system_prompt, **kargs)
 
@@ -72,7 +86,13 @@ class T5Model(BaseModel):
             raise
 
     def _load_llm_params(self):
-        """Loads the tokenizer and Seq2Seq model from Hugging Face."""
+        """
+        Loads the tokenizer and Seq2Seq model from Hugging Face, handling quantization and device placement.
+
+        Raises:
+            ImportError: If necessary libraries like bitsandbytes are missing.
+            Exception: For general loading or configuration errors.
+        """
         self.init_pytorch_cuda() # Check for GPU availability via torch
         import torch
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer, BitsAndBytesConfig
@@ -234,12 +254,28 @@ class T5Model(BaseModel):
         return response_text
 
     def list(self):
-        """func.logs info about Hugging Face models."""
+        """
+        Logs information about Hugging Face models available for use.
+
+        Returns:
+            list: An empty list, as this method only logs information.
+        """
         func.log("Hugging Face models are available on huggingface.co/models. You can search there for available models.")
         return []
 
     def pull(self, model_name, stream=True):
-        """Simulates 'pulling' (downloading/loading) a Hugging Face model."""
+        """
+        Simulates 'pulling' (downloading/loading) a Hugging Face model.
+
+        Args:
+            model_name (str): The name of the model to pull.
+            stream (bool, optional): If True, yields a success message upon completion. Defaults to True.
+
+        Yields:
+            str: A success or failure message if stream is True.
+        Returns:
+            str or None: A success or failure message if stream is False.
+        """
         func.log(f"Attempting to 'pull' (download/load) Hugging Face model: {model_name}")
         try:
             from transformers import AutoModelForSeq2SeqLM, AutoTokenizer

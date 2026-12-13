@@ -15,13 +15,31 @@ ALWAYS_GATED = ("enable_mcp_server",)
 
 
 class MCPAdminTools(ToolCategory):
+    """
+    A category of tools for managing configured MCP servers.
+
+    This class provides methods to list available servers and enable a specific server
+    for the current execution context.
+    """
     name = CATEGORY
     description = "See the configured MCP servers (browser, GitHub...) and turn one on when you need it."
 
     def __init__(self, bridge):
+        """
+        Initializes the MCPAdminTools.
+
+        Args:
+            bridge: The bridge object providing access to server state and configuration.
+        """
         self.bridge = bridge
 
     def get_category_tools(self) -> List[Callable]:
+        """
+        Returns the list of callable tools available in this category.
+
+        Returns:
+            A list of methods implementing the MCP server management tools.
+        """
         return [self.list_mcp_servers, self.enable_mcp_server]
 
     @tool
@@ -31,6 +49,7 @@ class MCPAdminTools(ToolCategory):
         usable now), and what it is for. Disabled servers can be turned on with enable_mcp_server.
 
         Returns:
+            A dictionary containing the status and a list of server details.
             servers: list of {name, enabled, running, auto_allow, description, command}.
         """
         running = set(getattr(self.bridge, "server_schemas", {}) or {})
@@ -48,7 +67,7 @@ class MCPAdminTools(ToolCategory):
             remember (bool, optional): 'true' to keep it enabled in future runs too. Default 'false'.
 
         Returns:
-            status SUCCESS and the tool name, or FAILED with the reason.
+            A dictionary indicating the status (SUCCESS or FAILED) and relevant details.
         """
         name = str(kwargs.get("name") or "").strip()
         if not name:

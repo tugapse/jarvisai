@@ -171,6 +171,12 @@ class MemoryManager:
         Parameters as compared for loop detection: the 'intent' note is ignored, strings are stripped,
         a one-item list equals its item and lists are order-independent (the same call written a
         little differently is still the same call).
+
+        Args:
+            params: The parameters dictionary to normalize.
+
+        Returns:
+            The normalized representation of the parameters.
         """
         if not isinstance(params, dict):
             return params

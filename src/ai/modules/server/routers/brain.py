@@ -25,6 +25,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    :param key: The localization key.
+    :param kwargs: Keyword arguments to format the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.routers.brain.{key}", **kwargs)
 
 
@@ -33,9 +40,12 @@ router = APIRouter(prefix="/api/v1/brain")
 
 def machine_status(hub: Any) -> Dict[str, Any]:
     """
-    This machine's summary: what it has loaded, its engine queue, its GPUs and instance counts.
-    ``model`` is the most recently used loaded model; ``models`` lists each loaded model and what
-    uses it (``key``, ``busy``, ``generations``, ``agent_runs``, ``slot``, ``idle_seconds``, ``clients``).
+    Retrieves a summary of the current machine's status.
+
+    This includes loaded models, engine queue status, GPU information, and instance counts.
+
+    :param hub: The hub object representing the machine's state.
+    :return: A dictionary containing the machine's status summary.
     """
     from ai.cli.ps import running_instances
     from ai.services.gpu_advisor import local_gpus
@@ -74,8 +84,13 @@ def machine_status(hub: Any) -> Dict[str, Any]:
 @router.get("")
 async def brain_status(request: Request):
     """
-    ``{relay, brain, error}``. ``brain`` is the summary of the machine that runs inference: this
-    server's own, or in relay mode the Brain Server's (null with ``error`` when it does not answer).
+    Provides the brain status, either for the local machine or a remote relay server.
+
+    If no relay is configured, returns the local machine's summary. If a relay is
+    present, it attempts to fetch the Brain Server's status remotely.
+
+    :param request: The FastAPI request object.
+    :return: A dictionary containing the relay URL, the brain status (local or remote), and any error encountered.
     """
     hub = getattr(request.app.state, "brain_hub", None)
     relay: Optional[str] = getattr(hub, "relay_url", None)
@@ -94,11 +109,21 @@ async def brain_status(request: Request):
 
 
 class FallbackUpdate(BaseModel):
+    """
+    Schema for updating the relay fallback configuration.
+    """
     enabled: Optional[bool] = None
     model: Optional[str] = None
 
 
 def _fallback(request: Request):
+    """
+    Retrieves the fallback object from the application state.
+
+    :param request: The FastAPI request object.
+    :raises HTTPException: If the server is not in relay mode.
+    :return: The fallback object.
+    """
     hub = getattr(request.app.state, "brain_hub", None)
     fallback = getattr(hub, "fallback", None)
     if fallback is None:
@@ -108,14 +133,32 @@ def _fallback(request: Request):
 
 @router.get("/fallback", dependencies=[Depends(require_device)])
 async def fallback_status(request: Request):
-    """``{relay, enabled, model, models, loaded, calls, last}``; 409 when not in relay mode."""
+    """
+    Retrieves the status of the local fallback model.
+
+    This endpoint requires device authentication and is only available in relay mode.
+
+    :param request: The FastAPI request object.
+    :return: The fallback status dictionary.
+    """
     fallback = _fallback(request)
     return await asyncio.to_thread(fallback.status)
 
 
 @router.put("/fallback")
 async def fallback_update(payload: FallbackUpdate, request: Request, device: dict = Depends(require_device)):
-    """Turns the fallback on or off and/or chooses its local model; saved in config.json."""
+    """
+    Updates the configuration of the relay fallback.
+
+    Allows enabling/disabling the fallback or selecting a specific local model.
+    The changes are saved in the configuration.
+
+    :param payload: The FallbackUpdate object containing configuration changes.
+    :param request: The FastAPI request object.
+    :param device: The authenticated device information.
+    :return: The result of the configuration update.
+    :raises HTTPException: If the configuration fails due to a FallbackError.
+    """
     from ai.modules.server.relay_fallback import FallbackError
     fallback = _fallback(request)
     try:
@@ -133,11 +176,16 @@ async def fallback_update(payload: FallbackUpdate, request: Request, device: dic
 async def brain_unload(request: Request, payload: Optional[UnloadModelRequest] = None,
                        device: dict = Depends(require_device)):
     """
-    Frees one model (``{"model": key}``) or every model (no body) of the machine that runs
-    inference (the System page's Brain panel): this server's, or in relay mode the Brain Server's
-    (sent there with this machine's pairing token). 409 while what would be freed is in use, 404
-    for a model that is not loaded.
-    ``{"status": "unloaded", "model": <key(s) or null>, "models": <still loaded>, "host": ...}``.
+    Unloads a specified model or all loaded models from the inference machine.
+
+    If in relay mode, the request is forwarded to the Brain Server. If local,
+    it controls the local hub.
+
+    :param request: The FastAPI request object.
+    :param payload: Optional UnloadModelRequest specifying the model key to unload.
+    :param device: The authenticated device information.
+    :return: A dictionary confirming the unload operation, including status, model, models remaining, and host.
+    :raises HTTPException: If the model hub is not available (503) or if the model is in use (409, handled internally by underlying services).
     """
     hub = getattr(request.app.state, "brain_hub", None)
     if hub is None:

@@ -11,7 +11,14 @@ if TYPE_CHECKING:
 
 
 def _categories_in(module) -> List[type]:
-    """ToolCategory subclasses defined in this file (not imported into it), in source order."""
+    """ToolCategory subclasses defined in this file (not imported into it), in source order.
+
+    Args:
+        module: The module object to inspect.
+
+    Returns:
+        A list of ToolCategory subclasses defined directly in the module.
+    """
     return [
         obj for obj in vars(module).values()
         if inspect.isclass(obj) and issubclass(obj, ToolCategory) and obj is not ToolCategory
@@ -20,7 +27,15 @@ def _categories_in(module) -> List[type]:
 
 
 def _loose_tools(module, categorized: set) -> List[str]:
-    """@tool functions defined in this file that no category of it lists."""
+    """@tool functions defined in this file that no category of it lists.
+
+    Args:
+        module: The module object to inspect.
+        categorized: A set of tool names already categorized.
+
+    Returns:
+        A sorted list of names of functions decorated with @tool that are not categorized.
+    """
     return sorted(
         name for name, obj in vars(module).items()
         if callable(obj) and getattr(obj, "_is_tool", False) and not inspect.isclass(obj)
@@ -29,9 +44,11 @@ def _loose_tools(module, categorized: set) -> List[str]:
 
 
 def load_and_register_user_tools(registry: "ToolRegistry", user_tools_dir: str):
-    """
-    Imports every Python file of the user tools directory and registers the ToolCategory
+    """Imports every Python file of the user tools directory and registers the ToolCategory
     subclasses defined in it (see ai.tools.category for the contract and an example).
+
+    This function dynamically loads modules from a specified directory, inspecting them
+    for classes inheriting from ToolCategory and functions decorated as tools.
 
     Args:
         registry: The ToolRegistry instance used to store discovered tools.

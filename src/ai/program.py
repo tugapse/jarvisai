@@ -37,6 +37,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"program.{key}", **kwargs)
 
 
@@ -416,6 +423,9 @@ class Program:
         (the chat UI's renderer); its final answer is spoken too, like a chat answer. ``resume``
         continues the last run's session (the agent had asked something). Returns why the run
         stopped ('done', 'awaiting_user', ... or 'error').
+        :param prompt: The prompt string to drive the agent turn.
+        :param resume: If True, continues the previous agent session.
+        :return: A string indicating the reason the agent run stopped.
         """
         from ai.agents.chat_ui import renderer as R
         from ai.agents.chat_ui.oneshot import VoiceAgentIO
@@ -446,7 +456,10 @@ class Program:
         return getattr(result, "reason", None) or "error"
 
     def speak(self, text: str) -> None:
-        """Says ``text`` with the voice module (if it's loaded) and waits until it's been heard."""
+        """
+        Says ``text`` with the voice module (if it's loaded) and waits until it's been heard.
+        :param text: The text content to be spoken.
+        """
         try:
             from ai.modules.voice.base_module import BaseVoiceModule
             voice = self.modules["voice"] if self.modules else None
@@ -495,6 +508,7 @@ class Program:
         Same chat, driven by voice instead of the keyboard (``ai voice``). ``voice_loop(chat)``
         blocks: it listens and sends each utterance with ``chat.send_chat``, which runs a whole
         turn (answer spoken included) before it returns. Inline, not on the alternate screen.
+        :param voice_loop: A callable function that accepts the Chat instance and handles the voice input loop.
         """
         func.log("Program: Voice interface active.")
         if not self.llm:

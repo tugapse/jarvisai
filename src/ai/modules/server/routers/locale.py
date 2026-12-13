@@ -1,5 +1,4 @@
-"""
-/api/v1/locale: the web UI's texts in one language.
+"""/api/v1/locale: the web UI's texts in one language.
 
 The catalogs are jarvis-web's own (``locales/<lang>/**/*.lang`` inside the served build, or
 SERVER_WEB_LOCALES_DIR while developing), so every frontend version brings the keys it uses.
@@ -21,7 +20,15 @@ router = APIRouter(prefix="/api/v1/locale")
 
 
 def web_locales(folder: Optional[Path]) -> Optional[LocaleService]:
-    """The web UI's catalogs in ``folder`` (None when it has none)."""
+    """
+    The web UI's catalogs in ``folder`` (None when it has none).
+
+    Args:
+        folder: The directory containing locale catalogs.
+
+    Returns:
+        An instance of LocaleService if the folder is valid, otherwise None.
+    """
     if folder is None or not Path(folder).is_dir():
         return None
     service = LocaleService(locales_dir=folder, default_locale=DEFAULT_LOCALE)
@@ -30,7 +37,16 @@ def web_locales(folder: Optional[Path]) -> Optional[LocaleService]:
 
 
 def accepted_languages(header: Optional[str]) -> List[str]:
-    """'pt-PT,pt;q=0.9,en;q=0.8' -> ['pt-PT', 'pt', 'en'] (by weight; q=0 and '*' left out)."""
+    """
+    Parses the Accept-Language header string to return a list of preferred languages,
+    ordered by weight.
+
+    Args:
+        header: The value of the Accept-Language header (e.g., 'pt-PT,pt;q=0.9,en;q=0.8').
+
+    Returns:
+        A list of language tags in order of preference, excluding those with q=0 or '*'.
+    """
     weighted = []
     for index, part in enumerate((header or "").split(",")):
         tag, _, params = part.strip().partition(";")
@@ -51,6 +67,19 @@ def accepted_languages(header: Optional[str]) -> List[str]:
 
 
 def pick_locale(service: LocaleService, lang: Optional[str], accept_language: Optional[str]) -> str:
+    """
+    Determines the most appropriate locale based on provided inputs and service capabilities.
+
+    The search order is: explicit lang -> Accept-Language header -> service's current locale -> default locale.
+
+    Args:
+        service: The LocaleService instance containing locale data.
+        lang: An explicitly provided language tag.
+        accept_language: The value from the HTTP Accept-Language header.
+
+    Returns:
+        The determined locale tag string.
+    """
     candidates = [lang, *accepted_languages(accept_language), LocaleService.get_instance().current_locale]
     for tag in candidates:
         match = service.match_locale(tag)
@@ -62,8 +91,19 @@ def pick_locale(service: LocaleService, lang: Optional[str], accept_language: Op
 @router.get("")
 async def get_locale(request: Request, lang: Optional[str] = None):
     """
-    ``{locale, default_locale, available_locales: [{key, label}], translations: {key: text}}``.
-    Without catalogs: the default locale and no translations (the web UI keeps its built-in English).
+    Retrieves the locale payload for the web UI.
+
+    Returns:
+        A dictionary containing the selected locale, default locale, available locales,
+        and the translation map for that locale. If no catalogs are loaded, returns
+        a minimal structure defaulting to en-EN.
+
+    Args:
+        request: The incoming FastAPI Request object.
+        lang: An optional language override provided in the query parameters.
+
+    Returns:
+        A dictionary representing the locale data payload.
     """
     service: Optional[LocaleService] = getattr(request.app.state, "web_locales", None)
     if service is None:

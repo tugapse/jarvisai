@@ -13,18 +13,35 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        str: The localized string.
+    """
     return LocaleService.get_instance().get(f"agents.session_manager.{key}", **kwargs)
 
 
 def _working_directory() -> str:
-    """The agent run's folder (server runs) or the process cwd: where sessions are stored."""
+    """
+    Retrieves the current working directory of the agent process.
+
+    Returns:
+        str: The path to the current working directory.
+    """
     from ai.tools.base import working_directory
     return working_directory()
 
 class AgentSessionManager:
     """
     Manages persistence for agent sessions.
-    Stored in: <root>/sessions/agents/[hash]/[session_id].json
+
+    Sessions are stored in a structured directory format:
+    <root>/sessions/agents/[hash]/[session_id].json
     """
 
     MANIFEST_FILE = "manifest.json"
@@ -36,10 +53,13 @@ class AgentSessionManager:
     @staticmethod
     def _get_agents_storage_root() -> str:
         """
-        Root folder of all agent sessions: ``<root>/sessions/agents``.
+        Determines the root folder for all agent sessions.
 
-        Sessions used to live in ``<root>/system/logs/agents``; they're moved over the first time
-        (folders already present in the new place are left where they are).
+        It ensures the necessary storage structure exists and migrates legacy session
+        data from the old system logs directory if present.
+
+        Returns:
+            str: The root directory path for agent sessions.
         """
         directory_manager = DirectoryManager()
         root = directory_manager.get_agent_sessions_directory()
@@ -49,6 +69,16 @@ class AgentSessionManager:
 
     @staticmethod
     def _migrate_legacy_storage(old_root: str, new_root: str) -> None:
+        """
+        Migrates session folders from an old location to the new designated storage root.
+
+        If the old root does not exist, the function does nothing. It moves existing
+        subdirectories from old_root to new_root, leaving existing files in new_root untouched.
+
+        Args:
+            old_root: The path to the legacy session storage directory.
+            new_root: The path to the current, active session storage directory.
+        """
         if not os.path.isdir(old_root):
             return
         try:
@@ -159,6 +189,15 @@ class AgentSessionManager:
 
     @staticmethod
     def _read_lines(path: str) -> List[str]:
+        """
+        Reads all non-empty lines from a specified file path.
+
+        Args:
+            path: The path to the file.
+
+        Returns:
+            List[str]: A list of stripped lines from the file.
+        """
         if not os.path.exists(path):
             return []
         with open(path, "r", encoding="utf-8") as f:
@@ -166,7 +205,18 @@ class AgentSessionManager:
 
     @staticmethod
     def _entry_turn(line: str, fallback: int) -> int:
-        """Turn number stored in a journal line (older journals have none: use ``fallback``)."""
+        """
+        Extracts the turn number from a journal line.
+
+        If the line is malformed or lacks a valid 'turn' field, the fallback value is returned.
+
+        Args:
+            line: A string representing a journal entry.
+            fallback: The value to return if parsing fails or the turn is invalid.
+
+        Returns:
+            int: The extracted turn number.
+        """
         try:
             turn = json.loads(line).get("turn")
         except (ValueError, AttributeError):
@@ -371,7 +421,15 @@ class AgentSessionManager:
 
     @staticmethod
     def _read_entry_state(line: str) -> Optional[Dict[str, Any]]:
-        """Decodes one journal line (plain or compressed) into its state dict."""
+        """
+        Decodes one journal line (plain or compressed) into its state dict.
+
+        Args:
+            line: A string representing a journal entry.
+
+        Returns:
+            Optional[Dict[str, Any]]: The deserialized state dictionary, or None if decoding fails.
+        """
         entry = json.loads(line)
         if entry.get("compressed"):
             entry = json.loads(zlib.decompress(base64.b64decode(entry["data"])))

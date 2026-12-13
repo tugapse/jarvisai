@@ -1,5 +1,4 @@
-"""
-Relay fallback: a relay server answers with a model of its own machine while the Brain Server is down.
+"""Relay fallback: a relay server answers with a model of its own machine while the Brain Server is down.
 
 Off by default (RELAY_FALLBACK_ENABLED). A machine without a GPU (think) keeps it off: loading a
 model there is slow. When on, every model call of the relay client first asks the Brain Server
@@ -26,6 +25,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a locale key, optionally providing keyword arguments for formatting."""
     return LocaleService.get_instance().get(f"modules.server.relay_fallback.{key}", **kwargs)
 
 
@@ -39,7 +39,13 @@ _notifier: contextvars.ContextVar = contextvars.ContextVar("relay_fallback_notif
 
 @contextlib.contextmanager
 def fallback_notices(callback: Callable[[Dict[str, Any]], None]):
-    """Within the block, ``callback(notice)`` hears every call answered by a local fallback model."""
+    """
+    Context manager that sets a callback to receive notifications whenever a call is answered
+    by a local fallback model within the scope of the block.
+
+    Args:
+        callback: The function to call when a fallback occurs, receiving a notice dictionary.
+    """
     token = _notifier.set(callback)
     try:
         yield
@@ -48,14 +54,23 @@ def fallback_notices(callback: Callable[[Dict[str, Any]], None]):
 
 
 def set_fallback_notifier(callback: Optional[Callable[[Dict[str, Any]], None]]) -> None:
-    """Sets the notifier for the rest of this thread/context (an agent run's own thread)."""
+    """
+    Sets the notifier callback for the current thread/context. This allows code running
+    in this context to receive notifications about local fallback events.
+
+    Args:
+        callback: The function to be called upon a fallback event.
+    """
     _notifier.set(callback)
 
 
 def notify_fallback(notice: Dict[str, Any], log_unheard: bool = False) -> None:
     """
-    Tells the current listener (if any) that a call was answered locally. ``log_unheard``: with
-    no listener, print it (a CLI hearing that the server it asked answered with a local model).
+    Informs the current listener (if one is set) that a call was answered locally.
+
+    Args:
+        notice: A dictionary containing details about the fallback event.
+        log_unheard: If True and no listener is set, prints a warning message to output.
     """
     callback = _notifier.get()
     if callback is None:
@@ -69,7 +84,15 @@ def notify_fallback(notice: Dict[str, Any], log_unheard: bool = False) -> None:
 
 
 def notice_text(notice: Dict[str, Any]) -> str:
-    """The line a user sees: which machine was down and what answered instead."""
+    """
+    Generates a user-friendly string describing a local fallback event.
+
+    Args:
+        notice: The dictionary containing fallback details.
+
+    Returns:
+        A formatted string suitable for user display.
+    """
     where = notice.get("host") or _t("label.this_machine")
     text = (_t("label.brain_server_unreachable", notice=notice.get('relay') or 'The Brain Server', notice1=notice.get('model'), where=where))
     if notice.get("trimmed"):
@@ -78,15 +101,35 @@ def notice_text(notice: Dict[str, Any]) -> str:
 
 
 def estimate_tokens(messages: List[Dict[str, Any]]) -> int:
+    """
+    Estimates the token count for a list of messages.
+
+    Args:
+        messages: A list of message dictionaries.
+
+    Returns:
+        The estimated total token count.
+    """
     return sum(len(m.get("content") or "") if isinstance(m.get("content"), str) else 1000 for m in messages) // 3
 
 
 def fit_messages(messages: List[Dict[str, Any]], budget: int,
-                 count: Callable[[List[Dict[str, Any]]], int] = estimate_tokens):
+                 count: Callable[[List[Dict[str, Any]]], int] = estimate_tokens) -> tuple[List[Dict[str, Any]], int]:
     """
-    The messages cut down to ``budget`` tokens for a model with a smaller context: system messages
-    and the last message stay, the oldest others go first; a last message still too long keeps
-    its end. Returns (messages, how many were left out).
+    Truncates a list of messages to fit within a specified token budget.
+
+    System messages and the last message are prioritized. Older messages are dropped first.
+    If the last message is still too long, it is truncated proportionally.
+
+    Args:
+        messages: The original list of messages.
+        budget: The maximum allowed token count.
+        count: A callable function used to count tokens for a list of messages.
+
+    Returns:
+        A tuple containing:
+        - The truncated list of messages.
+        - The total number of messages dropped.
     """
     if budget <= 0 or count(messages) <= budget:
         return messages, 0
@@ -108,11 +151,20 @@ def fit_messages(messages: List[Dict[str, Any]], budget: int,
 
 
 class FallbackError(ValueError):
-    """A fallback setting cannot be applied (unknown or not loadable model)."""
+    """Custom exception raised when a fallback setting cannot be applied (e.g., unknown or unloadable model)."""
+    pass
 
 
 def connect_failure(exc: BaseException) -> bool:
-    """True when ``exc`` (or what caused it) means the server could not be reached at all."""
+    """
+    Determines if an exception indicates a complete failure to reach the server (e.g., connection refused).
+
+    Args:
+        exc: The exception encountered during the connection attempt.
+
+    Returns:
+        True if the exception signifies a connection failure, False otherwise.
+    """
     import httpx
     seen = set()
     while exc is not None and id(exc) not in seen:
@@ -129,13 +181,27 @@ def connect_failure(exc: BaseException) -> bool:
 
 
 def parse_bool(value: Any) -> bool:
+    """
+    Converts various input types into a boolean value based on common string representations.
+
+    Args:
+        value: The value to parse (can be bool, string, etc.).
+
+    Returns:
+        The resulting boolean value.
+    """
     if isinstance(value, bool):
         return value
     return str(value or "").strip().lower() in ("1", "true", "on", "yes", "enabled")
 
 
 class RelayFallback:
-    """The fallback settings, the local model it loads and what happened last."""
+    """
+    Manages the logic for falling back to a local model when the primary Brain Server is unreachable.
+
+    This class handles configuration, model loading/unloading, health probing, and tracking
+    local usage statistics.
+    """
 
     PROBE_CONNECT_TIMEOUT = 2.0  # seconds to open a connection to the Brain Server
     PROBE_READ_TIMEOUT = 5.0     # a server that connects but answers slowly is busy, not down
@@ -149,14 +215,16 @@ class RelayFallback:
                  clock: Callable[[], float] = time.monotonic,
                  model: Optional[str] = None):
         """
+        Initializes the RelayFallback mechanism.
+
         Args:
-            config: The ProgramConfig (settings are read live, so a change applies to the next call).
-            relay_url: The Brain Server URL.
-            list_configs: The local model configs (``key``, ``loadable``...); default: this machine's.
-            load_model: Loads a local config by key and returns the model; default: a ModelOrchestrator.
-            probe: Returns why the Brain Server is down, or None when it is up; default: ``/api/health``.
-            model: A fixed local model, always on (a CLI ``jarvis`` config's ``fallback_model``);
-                   None reads RELAY_FALLBACK_ENABLED / RELAY_FALLBACK_MODEL (the relay server).
+            config: The ProgramConfig object holding persistent settings.
+            relay_url: The URL of the primary Brain Server.
+            list_configs: A callable that returns a list of available local model configurations.
+            load_model: A callable that loads a specific local model based on its key.
+            probe: A callable that checks the Brain Server's health and returns a reason if down.
+            clock: A function providing a monotonic time reference.
+            model: An optional fixed model name to use, bypassing dynamic configuration.
         """
         self._fixed_model = (model or "").strip() or None
         self.config = config
@@ -178,18 +246,31 @@ class RelayFallback:
 
     @property
     def enabled(self) -> bool:
+        """
+        Checks if the fallback mechanism is enabled.
+        Returns True if a fixed model is set, or based on the configuration setting.
+        """
         if self._fixed_model:
             return True
         return parse_bool(self.config.get(ProgramSetting.RELAY_FALLBACK_ENABLED, False))
 
     @property
     def model(self) -> str:
+        """
+        Returns the name of the model to use for fallback.
+        Returns the fixed model if set, otherwise reads from configuration.
+        """
         if self._fixed_model:
             return self._fixed_model
         return str(self.config.get(ProgramSetting.RELAY_FALLBACK_MODEL) or "").strip()
 
     def local_models(self) -> List[str]:
-        """The local configs the fallback may load (any engine except ``jarvis``)."""
+        """
+        Retrieves a list of keys corresponding to local models that are configured and loadable.
+
+        Returns:
+            A list of model keys (strings).
+        """
         try:
             return [c["key"] for c in self._list_configs() if c.get("loadable")]
         except Exception as e:
@@ -198,11 +279,19 @@ class RelayFallback:
 
     def configure(self, enabled: Optional[bool] = None, model: Optional[str] = None) -> Dict[str, Any]:
         """
-        Changes the settings, writes them to config.json and applies them to the next call. Turning
-        the fallback off, or choosing another model, unloads the local model.
+        Updates the fallback settings (enabled state and model selection) and persists them.
+
+        If the enabled state changes or the model changes, the currently loaded local model is unloaded.
+
+        Args:
+            enabled: Optional boolean to set the enabled state.
+            model: Optional string specifying the desired local model key.
+
+        Returns:
+            A dictionary containing the current status of the fallback settings.
 
         Raises:
-            FallbackError: ``model`` is not a loadable local config, or enabling without a model.
+            FallbackError: If the specified model is invalid or if enabling without selecting a model.
         """
         with self._lock:
             new_model = self.model if model is None else str(model).strip()
@@ -227,6 +316,12 @@ class RelayFallback:
             return self.status()
 
     def status(self) -> Dict[str, Any]:
+        """
+        Returns the current operational status of the RelayFallback module.
+
+        Returns:
+            A dictionary containing configuration and runtime status details.
+        """
         return {
             "relay": self.relay_url,
             "enabled": self.enabled,
@@ -240,7 +335,12 @@ class RelayFallback:
     # --- per call ------------------------------------------------------------------------
 
     def relay_down(self) -> Optional[str]:
-        """Why the Brain Server cannot be reached now, or None (up, or the fallback is off)."""
+        """
+        Checks the Brain Server health via the configured probe.
+
+        Returns:
+            A string describing why the server is unreachable, or None if the server is reachable or fallback is disabled.
+        """
         if not self.enabled or not self.model:
             return None
         try:
@@ -250,7 +350,16 @@ class RelayFallback:
             return None
 
     def local_model(self):
-        """The local fallback model, loaded on first use. Raises when it cannot load."""
+        """
+        Retrieves the local fallback model instance. Loads it if it hasn't been loaded or if the
+        configured model has changed.
+
+        Returns:
+            The loaded local LLM instance.
+
+        Raises:
+            FallbackError: If the model cannot be loaded.
+        """
         with self._lock:
             key = self.model
             if self.llm is not None and self.loaded_key == key:
@@ -265,7 +374,14 @@ class RelayFallback:
             return self.llm
 
     def record(self, reason: str) -> None:
-        """Remembers a call answered locally (shown on the System page)."""
+        """
+        Records that a call was successfully answered by the local fallback model.
+
+        This updates usage statistics and logs the event.
+
+        Args:
+            reason: A string describing why the Brain Server was deemed unreachable.
+        """
         self.calls += 1
         self._last_used = self._clock()
         self.last = {"at": datetime.now().isoformat(timespec="seconds"), "model": self.loaded_key or self.model,
@@ -273,11 +389,20 @@ class RelayFallback:
         func.out(_t("warn.brain_server_unreachable_local_answer", relay_url=self.relay_url, reason=reason, last=self.last['model']), level="WARNING")
 
     def touch(self) -> None:
+        """
+        Updates the last used timestamp, preventing idle unloading.
+        """
         self._last_used = self._clock()
 
     # --- unload --------------------------------------------------------------------------
 
     def unload(self) -> Optional[str]:
+        """
+        Unloads the currently loaded local model, releasing resources.
+
+        Returns:
+            The key of the unloaded model, or None if no model was loaded.
+        """
         with self._lock:
             llm, key = self.llm, self.loaded_key
             self.llm, self.loaded_key = None, None
@@ -291,6 +416,12 @@ class RelayFallback:
             return key
 
     def idle_unload_seconds(self) -> float:
+        """
+        Calculates the idle timeout duration in seconds based on configuration.
+
+        Returns:
+            The configured idle timeout in seconds, defaulting to 10 minutes if not set or invalid.
+        """
         value = self.config.get(ProgramSetting.SERVER_IDLE_UNLOAD_MINUTES)
         try:
             minutes = float(value) if value not in (None, "") and not isinstance(value, bool) \
@@ -300,6 +431,15 @@ class RelayFallback:
         return max(0.0, minutes * 60.0)
 
     def unload_if_idle(self, idle_seconds: Optional[float] = None) -> Optional[str]:
+        """
+        Checks if the loaded model has been idle for longer than the configured limit and unloads it if necessary.
+
+        Args:
+            idle_seconds: Optional override for the idle timeout duration.
+
+        Returns:
+            The key of the unloaded model, or None.
+        """
         limit = self.idle_unload_seconds() if idle_seconds is None else idle_seconds
         if limit <= 0 or self.llm is None:
             return None
@@ -311,6 +451,9 @@ class RelayFallback:
         return self.unload()
 
     def _start_idle_unloader(self) -> None:
+        """
+        Starts a background thread responsible for periodically checking and unloading the local model if it becomes idle.
+        """
         if self._idle_thread and self._idle_thread.is_alive():
             return
         self._idle_stop.clear()
@@ -326,12 +469,21 @@ class RelayFallback:
         self._idle_thread.start()
 
     def stop(self) -> None:
+        """
+        Stops the idle unloading thread and unloads the local model immediately.
+        """
         self._idle_stop.set()
         self.unload()
 
     # --- defaults ------------------------------------------------------------------------
 
     def _default_probe(self) -> Optional[str]:
+        """
+        Default implementation for probing the Brain Server's health endpoint.
+
+        Uses httpx to check /api/health. Returns a string describing the failure
+        if connection or HTTP status indicates the server is down, otherwise None.
+        """
         import httpx
         try:
             response = httpx.get(f"{self.relay_url}/api/health",
@@ -346,6 +498,15 @@ class RelayFallback:
 
     @staticmethod
     def _default_list_configs() -> List[dict]:
+        """
+        Default implementation to scan the system for all available local model configurations.
+
+        It iterates through model configuration files, checks if they are loadable (i.e., not 'jarvis'),
+        and returns a list of dictionaries containing the key and loadable status.
+
+        Returns:
+            A list of configuration dictionaries.
+        """
         from ai.services.engine_manager import EngineManager
         from ai.services.model_orchestrator import ModelOrchestrator
         configs = []
@@ -359,6 +520,15 @@ class RelayFallback:
         return configs
 
     def _default_load_model(self, key: str):
+        """
+        Default implementation to load a specific local model using the ModelOrchestrator.
+
+        Args:
+            key: The configuration key of the model to load.
+
+        Returns:
+            The loaded LLM instance.
+        """
         from ai.services.model_orchestrator import ModelOrchestrator
         orchestrator = ModelOrchestrator(self.config)
         llm = orchestrator.load(model_config_name=key, system_prompt="", raise_errors=True, gpu_fallback=True)

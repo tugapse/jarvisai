@@ -19,11 +19,29 @@ _lock = threading.Lock()
 
 
 def _project_root() -> str:
+    """
+    Determines and returns the absolute path to the project root.
+
+    Returns:
+        str: The absolute path of the project root.
+    """
     from ai.tools.base import get_project_root
     return os.path.abspath(get_project_root())
 
 
 def _candidate_dirs(root: str) -> List[str]:
+    """
+    Retrieves a sorted list of candidate subdirectories within the given root.
+
+    This function caches the results to avoid repeated filesystem scans. The sorting
+    prioritizes preferred directories ('src', 'lib', etc.) first.
+
+    Args:
+        root: The root directory to scan.
+
+    Returns:
+        List[str]: A sorted list of subdirectory names.
+    """
     with _lock:
         cached = _subdirs.get(root)
     if cached is not None:
@@ -41,8 +59,18 @@ def _candidate_dirs(root: str) -> List[str]:
 
 def project_path(path: str, root: Optional[str] = None) -> Optional[str]:
     """
-    '@ROOT/...' path of the project file a knowledge path refers to, or None when no such file exists.
-    Looks at <root>/<path>, then <root>/<subdir>/<path> (src/ first).
+    Resolves a knowledge path to its absolute project path format ('@ROOT/...').
+
+    It first checks for an exact match in the root directory, and if not found,
+    it iterates through candidate subdirectories (prioritizing 'src', 'lib', etc.)
+    to find the file.
+
+    Args:
+        path: The knowledge path string (e.g., 'ai/agents/context_sentinel.py').
+        root: An optional root directory path. If None, the project root is used.
+
+    Returns:
+        Optional[str]: The path prefixed with '@ROOT/' if found, otherwise None.
     """
     if not path:
         return None
@@ -71,7 +99,16 @@ def project_path(path: str, root: Optional[str] = None) -> Optional[str]:
 
 
 def display_path(path: str, root: Optional[str] = None) -> str:
-    """The project path when the file exists, else the knowledge path unchanged."""
+    """
+    Converts a knowledge path to its project path if it exists, otherwise returns the original path.
+
+    Args:
+        path: The knowledge path string.
+        root: An optional root directory path.
+
+    Returns:
+        str: The resolved project path or the original knowledge path.
+    """
     try:
         return project_path(path, root) or path
     except Exception:

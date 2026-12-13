@@ -32,6 +32,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a localized string from the LocaleService."""
     return LocaleService.get_instance().get(f"modules.localize.engine.{key}", **kwargs)
 
 
@@ -45,6 +46,7 @@ DONE = ("ok", "adopted", "empty")
 
 
 def _sha_text(text: str) -> str:
+    """Calculates the SHA256 hash of the given text."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -52,15 +54,22 @@ _LOOSE_KEY_RE = re.compile(r"^\s*@?\[?([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\]?\s*$
 
 
 class AnswerError(Exception):
+    """Custom exception raised when the model's output does not conform to the expected language format."""
     pass
 
 
 def parse_answer(text: str, loose: bool = False) -> Dict[str, str]:
     """
-    The model's .lang answer as key -> value (a fence around it is dropped). Models sometimes
-    drop the @[...] around keys: 'group.key' lines count as keys when no key line is found, or
-    always with ``loose`` (answers whose values can't look like keys, e.g. candidate numbers).
-    An answer with text but no entry raises AnswerError.
+    Parses the model's language answer string into a dictionary of key -> value pairs.
+
+    If ``loose`` is False, it uses the standard language parser. If the text lacks a clear
+    key structure, it attempts to parse it using a loose regex matching keys prefixed with @[...].
+
+    :param text: The raw string output from the LLM.
+    :param loose: If True, attempts to parse keys even if they don't strictly follow the
+                   standard format (useful for non-key values).
+    :raises AnswerError: If the text is present but cannot be parsed into any valid entries.
+    :return: A dictionary mapping keys to their translated values.
     """
     text = (text or "").strip()
     if text.startswith("```"):
@@ -77,13 +86,30 @@ def parse_answer(text: str, loose: bool = False) -> Dict[str, str]:
 
 
 def _comment(text: str) -> str:
+    """Converts a string into a block of single-line comments."""
     return "\n".join("// " + line for line in str(text).split("\n"))
 
 
 class LocalizeEngine:
+    """
+    Manages the entire localization workflow: extraction, injection, and translation.
+
+    This engine maintains state across runs using state files to allow operations to be
+    stopped and resumed. It coordinates file scanning, model interaction, and catalog
+    management based on a provided LocaleProfile.
+    """
     def __init__(self, profile: LocaleProfile, llm_call: Optional[LLMCall] = None,
                  on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
                  cancel_event: Optional[threading.Event] = None, max_retries: int = 1):
+        """
+        Initializes the LocalizeEngine.
+
+        :param profile: The LocaleProfile containing project configuration (paths, languages, etc.).
+        :param llm_call: A callable function representing the interface to the LLM service.
+        :param on_progress: A callback function invoked during the process to report progress.
+        :param cancel_event: A threading.Event used to signal cancellation during long operations.
+        :param max_retries: The maximum number of times to retry a failed LLM call.
+        """
         self.profile = profile
         self.llm_call = llm_call
         self.on_progress = on_progress or (lambda event: None)
@@ -94,6 +120,14 @@ class LocalizeEngine:
     # ------------------------------------------------------------------ state
     @property
     def state(self) -> Dict[str, Any]:
+        """
+        Accesses or loads the global state dictionary from the state file.
+
+        Initializes default structures for 'extract', 'inject', and 'ignored' if the state file
+        is missing or incomplete.
+
+        :return: The current state dictionary.
+        """
         if self._state is None:
             try:
                 with open(self.profile.state_path("state.json"), "r", encoding="utf-8") as f:
@@ -106,6 +140,10 @@ class LocalizeEngine:
         return self._state
 
     def save_state(self) -> None:
+        """
+        Persists the current state dictionary to the state file, using a temporary file
+        for atomic writing.
+        """
         path = self.profile.state_path("state.json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
@@ -114,9 +152,16 @@ class LocalizeEngine:
         os.replace(tmp, path)
 
     def _extraction_path(self, rel: str) -> str:
+        """Generates the full path for a specific file's extraction JSON."""
         return self.profile.state_path("extract", rel + ".json")
 
     def load_extraction(self, rel: str) -> Optional[Dict[str, Any]]:
+        """
+        Loads the extraction data for a given relative file path.
+
+        :param rel: The relative path of the file.
+        :return: The extraction dictionary, or None if the file does not exist.
+        """
         try:
             with open(self._extraction_path(rel), "r", encoding="utf-8") as f:
                 return json.load(f)
@@ -125,7 +170,14 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ files
     def scan(self) -> List[str]:
-        """The profile's files, minus those the helper depends on and standalone scripts (see inject)."""
+        """
+        Scans the source directory to find all relevant files that need processing.
+
+        It excludes files in specified directories (like .git, node_modules), helper dependencies,
+        and standalone scripts.
+
+        :return: A sorted list of relative paths of files to process.
+        """
         root = self.profile.source_root
         blocked = inj.helper_dependencies(self.profile)
         out = []
@@ -140,14 +192,34 @@ class LocalizeEngine:
         return sorted(out)
 
     def read(self, rel: str) -> str:
+        """
+        Reads the entire content of a file given its relative path.
+
+        :param rel: The relative path of the file.
+        :return: The file content as a string.
+        :raises OSError: If the file cannot be read.
+        """
         with open(os.path.join(self.profile.source_root, rel), "r", encoding="utf-8") as f:
             return f.read()
 
     def write(self, rel: str, code: str) -> None:
+        """
+        Writes content to a file given its relative path.
+
+        :param rel: The relative path of the file.
+        :param code: The content to write.
+        """
         with open(os.path.join(self.profile.source_root, rel), "w", encoding="utf-8") as f:
             f.write(code)
 
     def status(self, step: str, rel: str) -> str:
+        """
+        Determines the current status of a file for a specific localization step.
+
+        :param step: The step to check ('extract', 'inject').
+        :param rel: The relative path of the file.
+        :return: A string indicating the status ('missing', 'outdated', 'ok', 'not needed', 'error').
+        """
         entry = self.state[step].get(rel)
         if step == "inject":
             extracted = self.status("extract", rel)
@@ -165,6 +237,16 @@ class LocalizeEngine:
 
     def plan(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
              force: bool = False) -> List[str]:
+        """
+        Generates a list of files that need to be processed for the given step based on the mode.
+
+        :param step: The localization step ('extract' or 'inject').
+        :param mode: The selection mode ('missing', 'changed', 'all').
+        :param files: An optional list of specific files to target.
+        :param force: If True, forces processing regardless of status.
+        :return: A list of relative paths of files to process.
+        :raises ValueError: If an unknown mode is provided.
+        """
         if files:
             import fnmatch
             patterns = [f.replace("\\", "/") for f in files]
@@ -187,6 +269,15 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ llm
     def _ask(self, messages: List[Dict[str, str]], system: str, loose: bool = False) -> Dict[str, str]:
+        """
+        Sends a set of messages to the configured LLM and parses the response.
+
+        :param messages: The list of message dictionaries to send to the model.
+        :param system: The system prompt to guide the model's behavior.
+        :param loose: Whether to use loose parsing for the model's output.
+        :raises RuntimeError: If no LLM call function is provided.
+        :return: A dictionary of key-value pairs parsed from the model's text response.
+        """
         if self.llm_call is None:
             raise RuntimeError(_t("error.no_model_available"))
         text = self.llm_call(messages, system)
@@ -199,6 +290,13 @@ class LocalizeEngine:
 
     @staticmethod
     def _messages(system: str, *user: str) -> List[Dict[str, str]]:
+        """
+        Constructs the standard list of messages for an LLM call, starting with the system prompt.
+
+        :param system: The system instruction.
+        :param user: Variable number of user prompts.
+        :return: A list of message dictionaries.
+        """
         from ai.chat.chat import ChatRoles
         from ai.core.llms.base_llm import BaseModel
         return [BaseModel.create_message(ChatRoles.SYSTEM, system)] + \
@@ -206,6 +304,13 @@ class LocalizeEngine:
 
     @staticmethod
     def _followup(messages: List[Dict[str, str]], text: str) -> List[Dict[str, str]]:
+        """
+        Appends a follow-up instruction to an existing message history.
+
+        :param messages: The current message history.
+        :param text: The follow-up instruction text.
+        :return: The updated message history.
+        """
         from ai.chat.chat import ChatRoles
         from ai.core.llms.base_llm import BaseModel
         return messages + [BaseModel.create_message(ChatRoles.USER, text)]
@@ -213,8 +318,14 @@ class LocalizeEngine:
     # ------------------------------------------------------------------ extract
     def reset_file(self, rel: str) -> int:
         """
-        Removes from the catalogs (every language) the keys the last extraction of ``rel`` added,
-        so it can be extracted again from scratch. Keys written by hand stay. Returns the count.
+        Resets the extraction state for a file.
+
+        This removes all keys extracted from the file's catalogs (in all languages) that were
+        added by the last extraction, allowing the file to be extracted from scratch. Keys
+        written by hand are preserved.
+
+        :param rel: The relative path of the file.
+        :return: The count of keys removed from the catalogs.
         """
         previous = self.load_extraction(rel)
         if not previous:
@@ -229,9 +340,16 @@ class LocalizeEngine:
 
     def ignore(self, rel: str, keys: Iterable[str]) -> Dict[str, Any]:
         """
-        Drops extracted strings that are not user-facing: their keys leave the catalogs (every
-        language) and the extraction, and their literals are never proposed again for this file.
-        Not for keys the code already uses (injected).
+        Marks specific extracted strings as ignored for a file.
+
+        This removes the specified keys from the catalogs (all languages) and the extraction
+        record, preventing them from being proposed again. It raises an error if any key
+        is already in use by the code or if the extraction record is missing.
+
+        :param rel: The relative path of the file.
+        :param keys: An iterable of keys to ignore.
+        :return: A dictionary containing the keys that were dropped and any keys that were unknown.
+        :raises ValueError: If the extraction is not found or if keys are already in the code.
         """
         extraction = self.load_extraction(rel)
         if not extraction:
@@ -258,10 +376,16 @@ class LocalizeEngine:
 
     def revert(self, rel: str, keys: Iterable[str]) -> Dict[str, Any]:
         """
-        Undoes the lookups of keys that should never have been localized (a protocol token, text a
-        model reads, a value the code compares): the code gets its literal back (the original
-        source when the file still has the injected lookup, else the source-language text), and
-        the keys are then ignored like ``ignore`` does. Works on adopted files too.
+        Reverts localization for specified keys in a file.
+
+        This replaces the injected lookups with the original source text in the code.
+        The keys are then marked as ignored. This works even for files that were previously
+        adopted (localized by hand).
+
+        :param rel: The relative path of the file.
+        :param keys: An iterable of keys to revert.
+        :return: A dictionary detailing which keys were reverted and which were unknown.
+        :raises ValueError: If code validation fails after reversion.
         """
         code = original = self.read(rel)
         wanted = list(dict.fromkeys(keys))
@@ -314,8 +438,14 @@ class LocalizeEngine:
         return {"reverted": reverted, "unknown": unknown}
 
     def _helper_namespace(self, code: str) -> Optional[str]:
-        """The namespace the file's own helper looks keys up in (an adopted file's may differ
-        from the one its path gives)."""
+        """
+        Attempts to determine the namespace used by the file's own helper function.
+
+        This is used when the file is not explicitly linked to a namespace via its path.
+
+        :param code: The content of the file.
+        :return: The determined namespace string, or None if it cannot be found.
+        """
         template = next((line for line in self.profile.helper_code.splitlines() if "{namespace}" in line), "")
         if not template:
             return None
@@ -328,8 +458,15 @@ class LocalizeEngine:
         return match.group(1) if match else None
 
     def _imported_accessor(self, rel: str, code: str) -> Optional[str]:
-        """The source file (relative to the source root) the accessor is imported from, when ``rel``
-        takes it from another module of the project (``import { tr } from './x.utils'``), or None."""
+        """
+        Determines the source file path from which the current file imports an accessor.
+
+        This is relevant when the file uses imports like ``import { tr } from './x.utils'``.
+
+        :param rel: The relative path of the current file.
+        :param code: The content of the current file.
+        :return: The relative path of the imported file, or None.
+        """
         if os.path.splitext(rel)[1].lstrip(".").lower() not in JS_LIKE:
             return None
         names = set(self.profile.accessor_calls())
@@ -346,9 +483,15 @@ class LocalizeEngine:
 
     def lookup_namespace(self, rel: str, code: Optional[str] = None, _depth: int = 0) -> Optional[str]:
         """
-        The namespace the lookups of ``rel`` already resolve in, or None when it has none: its own
-        helper, its companion's (a template), or the helper of the module it imports the accessor
-        from (a component split out of a bigger one keeps the namespace it was localized in).
+        Recursively determines the effective namespace for a given file.
+
+        It checks the file's own helper, then its companion template, and finally any
+        module it imports an accessor from.
+
+        :param rel: The relative path of the file.
+        :param code: The content of the file (optional, defaults to reading from disk).
+        :param _depth: Internal counter to prevent infinite recursion.
+        :return: The resolved namespace string, or None.
         """
         if _depth > 4:
             return None
@@ -367,10 +510,16 @@ class LocalizeEngine:
 
     def _stale(self, rel: str, code: str, namespace: str, candidates: set) -> set:
         """
-        The keys of ``candidates`` no code reads any more, to take out of the catalogs. A key is
-        kept when this file or another one of the namespace looks it up or holds it as a string
-        (``labelKey: 'title.position'``, even in a helper-less data file next to it), or when a
-        lookup builds it from a prefix (``tr('label.' + axis)`` keeps every ``label.*``).
+        Identifies keys from a set of candidates that are no longer used in the code.
+
+        A key is kept if the file uses it, or if it is referenced elsewhere in the same
+        namespace, or if it is a prefix of a key that is still used.
+
+        :param rel: The relative path of the file being analyzed.
+        :param code: The content of the file.
+        :param namespace: The namespace context.
+        :param candidates: The set of keys to check for staleness.
+        :return: A set of stale keys that should be removed from the catalogs.
         """
         if not candidates:
             return set()
@@ -383,9 +532,14 @@ class LocalizeEngine:
         return stale
 
     def _keys_elsewhere(self, rel: str, namespace: str, in_code: bool = True) -> set:
-        """Keys other files keep in ``namespace``: those their extractions hold (a template and its
-        code share one) and, with ``in_code``, those their code looks up (a component split out of
-        the file keeps using the keys it moved with)."""
+        """
+        Collects keys that are kept in the specified namespace by other files.
+
+        :param rel: The current file being processed.
+        :param namespace: The namespace context.
+        :param in_code: If True, also includes keys used by other files in their code.
+        :return: A set of keys kept by other files.
+        """
         keys = set()
         for other in self.state["extract"]:
             if other == rel:
@@ -396,7 +550,14 @@ class LocalizeEngine:
         return keys | self._keys_in_use(namespace, skip=rel) if in_code else keys
 
     def _keys_in_use(self, namespace: str, skip: str = "") -> set:
-        """Keys the code of every file but ``skip`` looks up in ``namespace`` (see ``_used_or_named``)."""
+        """
+        Collects all keys looked up in the given namespace by every file in the project,
+        excluding the specified file.
+
+        :param namespace: The namespace context.
+        :param skip: The file to exclude from the scan.
+        :return: A set of keys used across the project.
+        """
         keys = set()
         for other in self.scan():
             if other == skip:
@@ -406,23 +567,33 @@ class LocalizeEngine:
             except OSError:
                 continue
             used = self._used_or_named(other, code)
-            # a file with no lookups of its own (a data file: tab and row tables) may hold keys
-            # that another file of any namespace reads, so they count everywhere
+            # A data file might hold keys that other files read, so they count everywhere
             if used and self.lookup_namespace(other, code) in (namespace, None):
                 keys |= used
         return keys
 
     def _used_or_named(self, rel: str, code: str) -> set:
-        """The keys the code looks up, and in code files the strings shaped like a key
-        (``{ labelKey: 'button.sculpt' }`` read later by ``tr(tab.labelKey)``): those keep a key
-        from being pruned, never add one."""
+        """
+        Determines the set of keys that are either explicitly looked up in the code
+        or appear as string literals shaped like keys (e.g., in data definitions).
+
+        :param rel: The relative path of the file.
+        :param code: The content of the file.
+        :return: A set of keys that must be preserved.
+        """
         keys = set(inj.used_keys(self.profile, code))
         if os.path.splitext(rel)[1].lstrip(".").lower() in JS_LIKE | {"py"}:
             keys |= set(_KEY_LITERAL.findall(code))
         return keys
 
     def _companion_injected(self, rel: str) -> bool:
-        """``rel`` is the code of a template this tool injected (so it put the helper there)."""
+        """
+        Checks if the current file is the code component of a template that has been
+        previously injected by this tool.
+
+        :param rel: The relative path of the file.
+        :return: True if the file is a companion component, False otherwise.
+        """
         for ext in self.profile.template_ext:
             for template, entry in self.state["inject"].items():
                 if entry.get("status") == "ok" and os.path.splitext(template)[1].lstrip(".") == ext \
@@ -431,7 +602,13 @@ class LocalizeEngine:
         return False
 
     def _remove_keys(self, namespace: str, keys: Iterable[str]) -> int:
-        """Removes keys from a namespace's catalogs in every language; returns how many entries went."""
+        """
+        Removes specified keys from all catalogs belonging to a given namespace across all languages.
+
+        :param namespace: The namespace to modify.
+        :param keys: An iterable of keys to remove.
+        :return: The total count of entries removed across all languages.
+        """
         keys = set(keys)
         removed = 0
         if not keys:
@@ -452,8 +629,11 @@ class LocalizeEngine:
 
     def prune(self) -> List[str]:
         """
-        Forgets files that left the profile (excluded, moved or deleted): their extracted keys
-        leave the catalogs (every language) and their state goes. Runs before each extract.
+        Removes state and catalog entries for files that are no longer present in the project.
+
+        This runs before extraction to clean up state related to deleted or moved files.
+
+        :return: A list of relative paths that were pruned.
         """
         wanted = set(self.scan())
         gone = sorted(rel for rel in set(self.state["extract"]) | set(self.state["inject"]) if rel not in wanted)
@@ -468,19 +648,29 @@ class LocalizeEngine:
         return gone
 
     def extract_file(self, rel: str, force: bool = False, reset: bool = False) -> Dict[str, Any]:
+        """
+        Extracts string literals from a source file and updates the catalogs.
+
+        This is the core extraction logic, involving scanning code for literals, querying the LLM
+        for translations, and updating the state and catalogs accordingly.
+
+        :param rel: The relative path of the file to extract from.
+        :param force: Forces extraction even if the file content hasn't changed.
+        :param reset: Resets the extraction state before processing.
+        :return: A dictionary containing the extraction results (status, keys, etc.).
+        """
         if reset:
             self.reset_file(rel)
         code = self.read(rel)
         sha = _sha_text(code)
-        # a file whose lookups already resolve somewhere (its helper, its companion's, an imported
-        # accessor) adds its new strings there; else the namespace its path gives
+        # Determine the correct namespace for this file's lookups
         namespace = self.lookup_namespace(rel, code) or self.profile.namespace(rel)
         ext = os.path.splitext(rel)[1].lstrip(".").lower()
         entry: Dict[str, Any] = {"sha": sha, "at": time.time(), "namespace": namespace}
 
         previous = self.load_extraction(rel) or {}
         previous_namespace = previous.get("namespace") or namespace
-        # injected by this tool before: keep the keys the code uses, look for new strings only
+        # Check if the file was previously injected or if the current state indicates injection
         injected = bool(previous.get("injected")) or self.state["inject"].get(rel, {}).get("status") == "ok"
         used = set(inj.used_keys(self.profile, code)) if injected else set()
         kept = {d["key"]: ex.Item.from_dict(d) for d in previous.get("strings", []) if d["key"] in used}
@@ -509,8 +699,7 @@ class LocalizeEngine:
             catalog_file = self.profile.catalog_path(namespace)
             existing = parse_lang(_read_or_empty(catalog_file))
             system = prompts.system_prompt(self.profile)
-            # a namespace shared with another file (a template and its code): only this file's own
-            # keys, else the model reuses the other file's keys for its texts and loses count
+            # If the namespace is shared, only this file's own keys are considered for new entries
             elsewhere = self._keys_elsewhere(rel, namespace, in_code=False)
             shown = {k: v for k, v in existing.items() if k not in elsewhere}
             context = (f"CURRENT SOURCE: {rel}\nNAMESPACE: {namespace}\n\n"
@@ -531,7 +720,7 @@ class LocalizeEngine:
                 except Exception as e:
                     error = _t("error.model_call_failed", e=e)
                     break
-                # a key another text holds: asked again while retries are left, then suffixed
+                # Collect accepted/rejected items, allowing for re-prompting on rejection
                 accepted, rejected = ex.collect(raw, code, existing, accepted, literals, candidates,
                                                 rename_taken=attempt == self.max_retries)
                 if not rejected:
@@ -566,8 +755,19 @@ class LocalizeEngine:
     def _sweep(self, rel: str, code: str, system: str, context: str, existing: Dict[str, str],
                accepted: Dict[str, ex.Item], literals, candidates) -> Dict[str, ex.Item]:
         """
-        A second, shorter question with only the candidates the first answer left out: in a long
-        list the model skips user-facing strings, and it picks them out of a short one.
+        Performs a secondary, focused LLM query to catch candidates missed in the initial extraction pass.
+
+        This is useful when the initial model response is too broad and skips some user-facing strings.
+
+        :param rel: The relative path of the file.
+        :param code: The content of the file.
+        :param system: The system prompt.
+        :param context: Contextual information about existing keys.
+        :param existing: The current state of the catalog.
+        :param accepted: Items accepted in the first pass.
+        :param literals: The original list of all candidates.
+        :param candidates: The list of candidates left out in the first pass.
+        :return: The updated dictionary of accepted items.
         """
         ex.add_repeats(accepted, candidates)
         taken = {i.source for i in accepted.values()} | {s for i in accepted.values() for s in i.also}
@@ -589,7 +789,17 @@ class LocalizeEngine:
 
     def _save_extraction(self, rel: str, namespace: str, sha: str, items: Dict[str, ex.Item],
                          injected: bool = False) -> None:
-        """``injected``: every string is already a lookup in the code (nothing left to inject)."""
+        """
+        Saves or updates the extraction metadata for a file.
+
+        If ``injected`` is True, it also updates the corresponding injection state if it was previously successful.
+
+        :param rel: The relative path of the file.
+        :param namespace: The namespace associated with the extraction.
+        :param sha: The current SHA hash of the file content.
+        :param items: The dictionary of extracted items.
+        :param injected: Flag indicating if the file is already fully injected.
+        """
         path = self._extraction_path(rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         data = {"file": rel, "namespace": namespace, "sha": sha, "strings": [i.to_dict() for i in items.values()]}
@@ -603,6 +813,16 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ inject
     def inject_file(self, rel: str, dry_run: bool = False) -> Dict[str, Any]:
+        """
+        Injects localized strings into the source code based on the extraction data.
+
+        This function checks if the file has changed since extraction, resolves namespaces,
+        and applies lookups. If the model is needed (for leftovers), it calls the LLM.
+
+        :param rel: The relative path of the file.
+        :param dry_run: If True, performs all checks and generates diffs but does not write to disk.
+        :return: A dictionary containing the injection results (status, diff, etc.).
+        """
         code = self.read(rel)
         extraction = self.load_extraction(rel)
         entry: Dict[str, Any] = {"at": time.time()}
@@ -649,7 +869,7 @@ class LocalizeEngine:
             except OSError:
                 entry.update(status="error", error=f"no {companion} for the template's helper")
                 return self._finish_inject(rel, entry, dry_run)
-            # a companion whose lookups resolve already (its helper, or an imported accessor) keeps them
+            # A companion whose lookups resolve already keeps them
             new_companion = inj.add_member(self.profile, companion_code if resolves else inj.insert_helper(
                 self.profile, companion_code, namespace, rel=companion))
         elif new_code != code:
@@ -694,8 +914,13 @@ class LocalizeEngine:
         return self._finish_inject(rel, entry, dry_run)
 
     def _check_after_inject(self) -> Optional[str]:
-        """Runs the profile's ``checks.inject`` command (e.g. ``cargo check``) in the project;
-        why it failed (the end of its output), or None."""
+        """
+        Executes the project's specified injection check command (e.g., build/test).
+
+        This verifies that the code changes introduced by injection do not break the project.
+
+        :return: An error message string if the check fails, or None if successful.
+        """
         command = self.profile.check_inject
         if not command:
             return None
@@ -713,8 +938,14 @@ class LocalizeEngine:
         return f"'{command}' failed: " + " | ".join((errors or lines)[:6])[:600]
 
     def _carry_sha(self, rel: str, old: str, new: str) -> None:
-        """A file the tool changed for another one (a template's code got the helper): what was up
-        to date for the old text stays up to date."""
+        """
+        Updates the SHA hashes in extraction and state records when one file's change
+        affects another file's state (e.g., a template's helper code changes).
+
+        :param rel: The relative path of the affected file.
+        :param old: The previous SHA hash.
+        :param new: The new SHA hash.
+        """
         data = self.load_extraction(rel)
         if data and data.get("sha") == old:
             data["sha"] = new
@@ -727,6 +958,12 @@ class LocalizeEngine:
         self.save_state()
 
     def _update_extraction_sha(self, rel: str, sha: str) -> None:
+        """
+        Updates the SHA hash and marks the extraction as injected for a file.
+
+        :param rel: The relative path of the file.
+        :param sha: The new SHA hash.
+        """
         data = self.load_extraction(rel)
         if data:
             data["sha"], data["injected"] = sha, True
@@ -734,12 +971,30 @@ class LocalizeEngine:
                 json.dump(data, f, indent=1, ensure_ascii=False)
 
     def _finish_inject(self, rel: str, entry: Dict[str, Any], dry_run: bool) -> Dict[str, Any]:
+        """
+        Finalizes the injection entry, saving state if not in dry run mode.
+
+        :param rel: The relative path of the file.
+        :param entry: The results dictionary from the injection attempt.
+        :param dry_run: Whether the operation is a dry run.
+        :return: The finalized entry dictionary.
+        """
         if not dry_run:
             self.state["inject"][rel] = {k: v for k, v in entry.items() if k != "diff"}
             self.save_state()
         return entry
 
     def _inject_with_model(self, rel: str, code: str, leftovers: List[ex.Item]) -> Tuple[str, List[str], List[str]]:
+        """
+        Uses the LLM to inject translations for remaining, unhandled literals.
+
+        If the model fails, it attempts to split the batch into halves and re-process.
+
+        :param rel: The relative path of the file.
+        :param code: The current code content.
+        :param leftovers: The list of items that need translation.
+        :return: A tuple containing (new_code, problems, skipped_keys).
+        """
         system = prompts.system_prompt(self.profile)
         blocks = []
         for item in leftovers:
@@ -763,7 +1018,11 @@ class LocalizeEngine:
 
     # ------------------------------------------------------------------ translate
     def source_catalogs(self) -> Dict[str, Dict[str, str]]:
-        """namespace -> {key: text} of every catalog in the source language."""
+        """
+        Scans the catalog directory to build a map of all source catalogs.
+
+        :return: A dictionary mapping namespace strings to their language catalogs ({key: text}).
+        """
         root = os.path.join(self.profile.project, self.profile.catalog_dir, self.profile.source_lang)
         out: Dict[str, Dict[str, str]] = {}
         for dirpath, _, filenames in os.walk(root):
@@ -775,8 +1034,16 @@ class LocalizeEngine:
         return out
 
     def translate_plan(self, lang: str, namespaces: Optional[Iterable[str]] = None) -> Dict[str, Dict[str, str]]:
-        """namespace -> {key: source text} to translate in ``lang``: missing, or translated in a
-        way the checks now reject (placeholders, tokens, the profile's words to avoid)."""
+        """
+        Generates a translation plan for a specific target language.
+
+        It identifies keys present in the source catalog but missing in the target catalog,
+        or keys where the existing translation fails checks (e.g., placeholders mismatch).
+
+        :param lang: The target language code.
+        :param namespaces: Optional list of namespaces to focus on.
+        :return: A dictionary mapping namespace to a dictionary of {key: source_text} that needs translation.
+        """
         wanted = set(namespaces) if namespaces else None
         plan = {}
         for namespace, entries in sorted(self.source_catalogs().items()):
@@ -792,8 +1059,16 @@ class LocalizeEngine:
 
     @staticmethod
     def batches(plan: Dict[str, Dict[str, str]], size: int = TRANSLATE_BATCH_KEYS) -> List[Dict[str, str]]:
-        """Full keys (namespace.key -> text), several catalogs per batch, one catalog never split
-        unless it alone is bigger than the batch."""
+        """
+        Splits the translation plan into manageable batches.
+
+        Batches are grouped by size, ensuring that a single catalog is not split across
+        multiple batches unless necessary due to batch size constraints.
+
+        :param plan: The dictionary of namespaces and missing keys.
+        :param size: The maximum number of key-value pairs per batch.
+        :return: A list where each element is a batch dictionary {full_key: source_text}.
+        """
         out, current = [], {}
         for namespace, entries in plan.items():
             full = {f"{namespace}.{k}": v for k, v in entries.items()}
@@ -810,6 +1085,16 @@ class LocalizeEngine:
         return out
 
     def translate_batch(self, lang: str, batch: Dict[str, str], namespaces: Iterable[str]) -> Dict[str, Any]:
+        """
+        Submits a single batch of keys to the LLM for translation.
+
+        Updates the target language catalogs with accepted translations and records the status.
+
+        :param lang: The target language code.
+        :param batch: The batch of {full_key: source_text} to translate.
+        :param namespaces: The list of namespaces involved in this batch.
+        :return: A dictionary summarizing the batch result (translated count, rejected list, error).
+        """
         accepted, rejected, error = self._translate_or_split(lang, batch)
         by_namespace: Dict[str, List[Tuple[str, str]]] = {}
         known = sorted(namespaces, key=len, reverse=True)
@@ -824,8 +1109,14 @@ class LocalizeEngine:
 
     def _translate_or_split(self, lang: str, batch: Dict[str, str]
                             ) -> Tuple[Dict[str, str], List[Dict[str, str]], Optional[str]]:
-        """Translate a batch; when the model answers none of it (a batch too big for it, or an
-        answer that echoes the task's example), translate each half on its own."""
+        """
+        Attempts to translate a batch. If the model fails to translate any item, it recursively
+        splits the batch into halves and attempts translation on each half.
+
+        :param lang: The target language.
+        :param batch: The batch of keys to translate.
+        :return: A tuple of (accepted_translations, rejected_items, error_message).
+        """
         accepted, rejected, error = self._translate_keys(lang, batch)
         if accepted or error or len(batch) < 2 * TRANSLATE_SPLIT_MIN_KEYS or self.cancel_event.is_set():
             return accepted, rejected, error
@@ -842,6 +1133,13 @@ class LocalizeEngine:
 
     def _translate_keys(self, lang: str, batch: Dict[str, str]
                         ) -> Tuple[Dict[str, str], List[Dict[str, str]], Optional[str]]:
+        """
+        Sends the batch to the LLM for translation and handles iterative re-prompting on rejections.
+
+        :param lang: The target language.
+        :param batch: The batch of keys to translate.
+        :return: A tuple of (accepted_translations, rejected_items, error_message).
+        """
         system = prompts.system_prompt(self.profile)
         messages = self._messages(system, prompts.task(self.profile, "translate", lang),
                                   "CATALOG:\n" + format_lang(batch.items()))
@@ -871,6 +1169,21 @@ class LocalizeEngine:
     def run(self, step: str, mode: str = "changed", files: Optional[Iterable[str]] = None,
             max_files: Optional[int] = None, force: bool = False, dry_run: bool = False,
             languages: Optional[List[str]] = None, reset: bool = False) -> Dict[str, Any]:
+        """
+        Executes the main localization workflow step.
+
+        This is the primary entry point for running extraction, injection, or translation.
+
+        :param step: The step to execute ('extract', 'inject', or 'translate').
+        :param mode: Selection mode for 'extract'/'inject' ('missing', 'changed', 'all').
+        :param files: Optional list of specific files to process.
+        :param max_files: Limits the number of files processed in 'extract'/'inject'.
+        :param force: Forces processing regardless of status.
+        :param dry_run: If True, performs operations without writing changes to disk.
+        :param languages: List of target languages for the 'translate' step.
+        :param reset: If True, resets the extraction state for the current file.
+        :return: A summary dictionary of the run results.
+        """
         started = time.time()
         if step == "translate":
             return self._run_translate(languages or self.profile.languages, files, started)
@@ -895,6 +1208,16 @@ class LocalizeEngine:
                 "cancelled": self.cancel_event.is_set(), "pruned": pruned}
 
     def _run_translate(self, languages: List[str], files: Optional[Iterable[str]], started: float) -> Dict[str, Any]:
+        """
+        Orchestrates the translation process across all specified languages.
+
+        It first generates a plan, then batches the plan, and executes translation for each batch.
+
+        :param languages: List of target languages to translate into.
+        :param files: Optional list of files to restrict translation scope to.
+        :param started: The starting timestamp for overall timing.
+        :return: A summary dictionary of the translation run.
+        """
         namespaces = [self.profile.namespace(f) for f in files] if files else None
         results = []
         for lang in languages:
@@ -917,9 +1240,12 @@ class LocalizeEngine:
 
     def check(self) -> Dict[str, Any]:
         """
-        What to review before injecting or committing: failed files, rejected strings, texts that
-        look like model prompts or are unusually long, and per language the missing keys, keys
-        with no source and translations whose placeholders no longer match.
+        Performs a comprehensive quality check on the current state of the localization project.
+
+        It reports files with extraction errors, rejected strings, suspicious text (prompts, protocols, length),
+        and provides a detailed report on missing keys and translation mismatches per language.
+
+        :return: A dictionary containing lists of failures, rejections, suspicious items, language statistics, and total key count.
         """
         failed, rejected, suspicious = [], [], []
         for rel, entry in sorted(self.state["extract"].items()):
@@ -969,7 +1295,11 @@ class LocalizeEngine:
                 "keys": sum(len(v) for v in catalogs.values())}
 
     def _key_owners(self) -> Dict[Tuple[str, str], str]:
-        """(namespace, key) -> the source file whose extraction holds it."""
+        """
+        Maps a (namespace, key) pair to the relative file path that originally extracted it.
+
+        :return: A dictionary mapping (namespace, key) tuples to file paths.
+        """
         owners: Dict[Tuple[str, str], str] = {}
         for rel in sorted(self.state["extract"]):
             extraction = self.load_extraction(rel) or {}
@@ -979,6 +1309,13 @@ class LocalizeEngine:
         return owners
 
     def summary(self) -> Dict[str, Any]:
+        """
+        Provides a high-level summary of the entire localization project state.
+
+        Includes counts of files in various states, total keys, and translation progress per language.
+
+        :return: A summary dictionary.
+        """
         files = self.scan()
         counts: Dict[str, Dict[str, int]] = {}
         for step in ("extract", "inject"):
@@ -1000,9 +1337,14 @@ class LocalizeEngine:
     def export(self, out: Optional[str] = None, languages: Optional[Iterable[str]] = None, single: bool = False,
                nested: bool = False, fallback: bool = False) -> Dict[str, Any]:
         """
-        The catalogs as JSON (see export.py). ``out``: relative to the project unless absolute;
-        default .agents/locale/export. ``languages``: default the source language, the profile's
-        languages and any other language folder in the catalog folder.
+        Exports the current state of all catalogs into a structured output format (e.g., JSON).
+
+        :param out: The output directory path (relative to project root if not absolute).
+        :param languages: Optional list of languages to include in the export.
+        :param single: If True, exports all catalogs into a single file structure.
+        :param nested: If True, exports catalogs in a nested directory structure.
+        :param fallback: If True, includes keys that might be missing in the target language.
+        :return: A dictionary detailing the exported files and language statistics.
         """
         from ai.modules.localize import export as xp
         root = os.path.join(self.profile.project, self.profile.catalog_dir)
@@ -1032,7 +1374,15 @@ _ES_IMPORT = re.compile(r"import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['\"](\.{1,2
 
 
 def _candidate_list(candidates) -> str:
-    """CANDIDATES as .lang: @[N], '// line', '// name = expression' comments, then the text."""
+    """
+    Formats a list of candidate literals into a string suitable for LLM input.
+
+    Each candidate is represented with metadata comments indicating its line number,
+    usage context, and any associated placeholders.
+
+    :param candidates: A list of candidate literal objects.
+    :return: A formatted string block.
+    """
     from ai.modules.localize import python_literals as pl
     blocks = []
     for number, literal in enumerate(candidates, start=1):
@@ -1045,7 +1395,15 @@ def _candidate_list(candidates) -> str:
 
 
 def _as_value(text: str) -> str:
-    """Text shown as a .lang value: lines that would read as a comment or a key are indented."""
+    """
+    Formats text content to be safely represented as a value in a .lang file.
+
+    Lines that look like comments or keys are indented to prevent them from being
+    mistaken for structural elements.
+
+    :param text: The raw text content.
+    :return: The formatted string.
+    """
     lines = []
     for line in text.strip("\n").split("\n"):
         stripped = line.strip()
@@ -1062,7 +1420,13 @@ _PROTOCOL = re.compile(r"^(data|event|id|retry):|^Bearer\b|^Authorization$|____@
 
 
 def _suspicious(text: str) -> Optional[str]:
-    """Why an extracted text may not be for the user to read, or None."""
+    """
+    Analyzes text content to determine if it is likely not user-facing (e.g., a prompt,
+    a protocol token, or excessively long).
+
+    :param text: The text content to check.
+    :return: A warning message string if suspicious, or None.
+    """
     if _PROMPT_HINTS.search(text):
         return _t("warn.looks_like_model_prompt")
     if text.startswith(":"):
@@ -1075,13 +1439,24 @@ def _suspicious(text: str) -> Optional[str]:
 
 
 def _debug_dir() -> str:
-    """Raw model answers (JARVIS_LOCALIZE_DEBUG=1) go to the AI folder's logs, never into the project."""
+    """
+    Determines the directory path for saving raw model answers when debugging is enabled.
+
+    This directory is outside the project scope to prevent contamination.
+
+    :return: The absolute path to the debug log directory.
+    """
     root = os.environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
     return os.path.join(root, "logs", "localize")
 
 
 def _remove_empty_dirs(folder: str, stop: str) -> None:
-    """Removes ``folder`` and its parents while they are empty, never ``stop`` or above it."""
+    """
+    Recursively removes empty directories starting from 'folder' up to, but not including, 'stop'.
+
+    :param folder: The directory to start cleaning from.
+    :param stop: The directory that must be preserved.
+    """
     stop = os.path.abspath(stop)
     folder = os.path.abspath(folder)
     while folder.startswith(stop + os.sep) and os.path.isdir(folder) and not os.listdir(folder):
@@ -1090,6 +1465,12 @@ def _remove_empty_dirs(folder: str, stop: str) -> None:
 
 
 def _read_or_empty(path: str) -> str:
+    """
+    Safely reads the content of a file, returning an empty string if the file does not exist or cannot be read.
+
+    :param path: The file path.
+    :return: The file content or an empty string.
+    """
     try:
         with open(path, "r", encoding="utf-8") as f:
             return f.read()
@@ -1098,7 +1479,14 @@ def _read_or_empty(path: str) -> str:
 
 
 def _merge_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
-    """Translations: new keys are appended, keys already there get the new text in place."""
+    """
+    Merges new entries into an existing language catalog.
+
+    New keys are appended, and existing keys are overwritten with the new text.
+
+    :param path: The path to the target catalog file.
+    :param entries: A list of (key, text) tuples to merge.
+    """
     current = parse_lang(_read_or_empty(path))
     if not any(key in current for key, _ in entries):
         _append_catalog(path, entries)
@@ -1109,7 +1497,12 @@ def _merge_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
 
 
 def _append_catalog(path: str, entries: List[Tuple[str, str]]) -> None:
-    """Appends entries to a catalog file, keeping what it has (comments included)."""
+    """
+    Appends new entries to a catalog file while preserving existing content and comments.
+
+    :param path: The path to the catalog file.
+    :param entries: A list of (key, text) tuples to append.
+    """
     if not entries:
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)

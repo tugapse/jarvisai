@@ -1,5 +1,4 @@
-"""
-The ``.lang`` catalog format, shared by LocaleService (reads it at runtime) and ``ai localize``
+"""The ``.lang`` catalog format, shared by LocaleService (reads it at runtime) and ``ai localize``
 (writes it).
 
     // a comment
@@ -19,16 +18,28 @@ KEY_RE = re.compile(r"^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$")
 
 
 def _is_key_line(stripped: str) -> bool:
+    """Checks if a stripped string matches the format of a key declaration line."""
     return stripped.startswith("@[") and stripped.endswith("]")
 
 
 def parse_lang(text: str) -> Dict[str, str]:
-    """Key -> value of a .lang file's content (later duplicates win)."""
+    """
+    Parses the content of a .lang file string into a dictionary of keys and values.
+
+    Note: If duplicate keys exist, the last one encountered in the file wins.
+
+    Args:
+        text: The raw string content of the .lang file.
+
+    Returns:
+        A dictionary mapping language keys (str) to their associated values (str).
+    """
     entries: Dict[str, str] = {}
     current_key: Optional[str] = None
     buffer: List[str] = []
 
     def flush() -> None:
+        """Processes the buffered lines associated with the current key and stores them."""
         if current_key is None:
             return
         start, end = 0, len(buffer)
@@ -53,7 +64,16 @@ def parse_lang(text: str) -> Dict[str, str]:
 
 
 def lang_problem(key: str, value: str) -> Optional[str]:
-    """Why (key, value) can't be stored in a .lang file unchanged, or None when it can."""
+    """
+    Validates if a given (key, value) pair adheres to all constraints of the .lang format.
+
+    Args:
+        key: The language key string.
+        value: The corresponding value string.
+
+    Returns:
+        None if the pair is valid, or a string describing the specific violation.
+    """
     if not KEY_RE.match(key or ""):
         return f"invalid key '{key}'"
     if not value or not value.strip():
@@ -74,6 +94,14 @@ def lang_problem(key: str, value: str) -> Optional[str]:
 
 
 def format_lang(entries: Iterable[Tuple[str, str]]) -> str:
-    """The .lang text for (key, value) pairs, one blank line between entries."""
+    """
+    Formats a collection of (key, value) tuples into the standard .lang file string format.
+
+    Args:
+        entries: An iterable of tuples, where each tuple is (key, value).
+
+    Returns:
+        A string representing the complete .lang file content.
+    """
     blocks = [f"@[{key}]\n{value}" for key, value in entries]
     return "\n\n".join(blocks) + ("\n" if blocks else "")

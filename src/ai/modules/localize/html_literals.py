@@ -41,7 +41,13 @@ _PIPE_RE = re.compile(r"(?<![|])\|(?![|])")
 
 
 def _interpolation_end(code: str, i: int) -> int:
-    """Index just after the ``}}`` closing the interpolation whose ``{{`` is at i."""
+    """
+    Index just after the ``}}`` closing the interpolation whose ``{{`` is at i.
+
+    :param code: The source code string.
+    :param i: The starting index of the interpolation "{{".
+    :return: The index immediately following the closing "}}".
+    """
     j = i + 2
     while j < len(code):
         if code[j] in "\"'`":
@@ -54,7 +60,14 @@ def _interpolation_end(code: str, i: int) -> int:
 
 
 def _block_end(code: str, i: int, word: str) -> int:
-    """Index just after the header of a control-flow block starting at i (``@if (x) {``)."""
+    """
+    Index just after the header of a control-flow block starting at i (``@if (x) {``).
+
+    :param code: The source code string.
+    :param i: The starting index of the block keyword (e.g., "@if").
+    :param word: The specific block keyword found (e.g., "if", "let").
+    :return: The index immediately following the block header structure.
+    """
     j = i + 1 + len(word)
     if word == "let":
         end = code.find(";", j)
@@ -84,18 +97,40 @@ def _block_end(code: str, i: int, word: str) -> int:
 
 
 def _expression(expr: str) -> str:
-    """An interpolation's expression as a placeholder argument: pipes need parentheses there."""
+    """
+    An interpolation's expression as a placeholder argument: pipes need parentheses there.
+
+    :param expr: The raw expression string from the interpolation.
+    :return: The expression string, wrapped in parentheses if it contains pipes.
+    """
     expr = expr.strip()
     return f"({expr})" if _PIPE_RE.search(expr) else expr
 
 
 def _binding(name: str) -> str:
+    """
+    Converts a CSS/HTML attribute name into a binding format suitable for Angular.
+
+    :param name: The original attribute name.
+    :return: The binding string (e.g., 'attr.aria-label' or 'title').
+    """
     return f"attr.{name}" if "-" in name else name
 
 
 class _Scanner:
+    """
+    Scans HTML template code to extract text literals and attribute bindings that can be localized.
+    """
     def __init__(self, code: str, skip_calls: Iterable[str], attributes: Iterable[str],
                  text_wrap: str = TEXT_WRAP):
+        """
+        Initializes the scanner.
+
+        :param code: The full HTML template source code.
+        :param skip_calls: A list of function/method names to ignore during string literal scanning.
+        :param attributes: A list of HTML attributes to check for text content.
+        :param text_wrap: The placeholder string used to replace localized text.
+        """
         self.code = code
         self.skip = list(skip_calls)
         self.attributes = {a.lower() for a in attributes}
@@ -105,12 +140,23 @@ class _Scanner:
 
     # ---------------------------------------------------------------- helpers
     def _line(self, offset: int) -> Tuple[int, str]:
+        """
+        Determines the line number and a snippet of the line containing the given offset.
+
+        :param offset: The character offset in the source code.
+        :return: A tuple containing (line_number, line_usage_snippet).
+        """
         line_no = self.code.count("\n", 0, offset) + 1
         usage = self.lines[line_no - 1].strip() if line_no - 1 < len(self.lines) else ""
         return line_no, usage[:160]
 
     def _strings(self, expr: str, base: int) -> None:
-        """String literals inside an expression (offset ``base`` in the file) that may be text."""
+        """
+        Finds string literals within an expression (offset ``base`` in the file) that may contain text.
+
+        :param expr: The raw expression string containing potential literals.
+        :param base: The starting offset of the expression in the file.
+        """
         tokens = cl.tokenize(expr, "ts")
         depth = 0
         for idx, tok in enumerate(tokens):     # a pipe's name and arguments ('MMM d, HH:mm') are not text
@@ -130,7 +176,13 @@ class _Scanner:
             self.out.append(lit)
 
     def _parts(self, start: int, end: int) -> List[Tuple[str, str, int]]:
-        """('text', raw, offset) and ('expr', inner, offset) parts of a text run."""
+        """
+        Parses a segment of code into alternating text runs and interpolation expressions.
+
+        :param start: The starting character index of the segment.
+        :param end: The ending character index of the segment.
+        :return: A list of tuples, where each tuple is ('text'/'expr', raw_content, offset).
+        """
         parts, i, chunk_start = [], start, start
         while i < end:
             if self.code.startswith("{{", i):
@@ -147,7 +199,15 @@ class _Scanner:
 
     def _text_literal(self, parts: List[Tuple[str, str, int]], source: str, start: int,
                       wrap: str) -> Optional[Literal]:
-        """One literal for a run of text and interpolations, or None when it has no words."""
+        """
+        Creates a Literal object from a sequence of text and expression parts, or returns None if no words are found.
+
+        :param parts: The list of ('text'/'expr', raw, offset) tuples from _parts.
+        :param source: The source code segment containing the literal.
+        :param start: The starting offset of the segment in the file.
+        :param wrap: The replacement string template (e.g., "{{ {lookup} }}").
+        :return: A Literal object if text is present, otherwise None.
+        """
         words = "".join(html.unescape(raw) for kind, raw, _ in parts if kind == "text")
         if not _LETTERS_RE.search(words.replace("\xa0", " ")):
             return None
@@ -167,6 +227,12 @@ class _Scanner:
 
     # ---------------------------------------------------------------- text
     def flush(self, start: int, end: int) -> None:
+        """
+        Processes a segment of code (text or attribute value) to extract literals or string literals from expressions.
+
+        :param start: The starting index of the segment.
+        :param end: The ending index of the segment.
+        """
         segment = self.code[start:end]
         if not segment.strip():
             return
@@ -183,7 +249,12 @@ class _Scanner:
 
     # ---------------------------------------------------------------- tags
     def tag(self, i: int) -> int:
-        """Reads the tag at i, handles its attributes; returns the index after it."""
+        """
+        Reads the tag starting at index i, processes its attributes, and returns the index immediately after the tag.
+
+        :param i: The starting index of the tag.
+        :return: The index in the code following the processed tag.
+        """
         m = _TAG_RE.match(self.code, i)
         closing, name = bool(m.group(1)), m.group(2).lower()
         j = m.end()
@@ -209,6 +280,11 @@ class _Scanner:
         return j
 
     def attribute(self, a: "re.Match[str]") -> None:
+        """
+        Processes a single attribute match found within a tag.
+
+        :param a: The regex match object for the attribute.
+        """
         name = a.group(1)
         group = next((g for g in (2, 3, 4) if a.group(g) is not None), None)
         if group is None:
@@ -232,6 +308,11 @@ class _Scanner:
 
     # ---------------------------------------------------------------- main loop
     def run(self) -> List[Literal]:
+        """
+        Executes the main scanning loop over the entire code content.
+
+        :return: A sorted list of all found Literal objects.
+        """
         code, n = self.code, len(self.code)
         i = text_start = 0
         while i < n:
@@ -264,6 +345,14 @@ class _Scanner:
 
 def index(code: str, skip_calls: Optional[List[str]] = None, attributes: Optional[List[str]] = None,
           text_wrap: str = TEXT_WRAP) -> List[Literal]:
-    """The template's texts that may be for the user, in file order."""
+    """
+    Extracts all potential text literals from an Angular template string.
+
+    :param code: The HTML template content to scan.
+    :param skip_calls: Optional list of calls to ignore when scanning string literals within expressions.
+    :param attributes: Optional list of specific attributes to check for text content.
+    :param text_wrap: The placeholder string used for localization replacement.
+    :return: A list of Literal objects representing the extractable texts.
+    """
     return _Scanner(code, skip_calls or [], TEXT_ATTRIBUTES if attributes is None else attributes,
                     text_wrap).run()

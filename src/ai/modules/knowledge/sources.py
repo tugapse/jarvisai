@@ -19,12 +19,29 @@ SOURCE_KINDS = ("auto", "knowledge", "docs", "symbols")
 
 @dataclass(frozen=True)
 class SourceSpec:
+    """
+    Represents a single, resolved knowledge source specification.
+
+    Attributes:
+        id: A unique identifier for the source.
+        path: The absolute directory or file path of the source.
+        kind: The type of knowledge source (e.g., 'auto', 'docs').
+    """
     id: str
     path: str               # absolute directory (or file) path
     kind: str = "auto"
 
 
 def _slug(text: str) -> str:
+    """
+    Converts a string into a URL-friendly slug format.
+
+    Args:
+        text: The input string to slugify.
+
+    Returns:
+        The slugified string.
+    """
     s = re.sub(r"[^A-Za-z0-9_.-]+", "-", text).strip("-._")
     return s or "knowledge"
 
@@ -76,6 +93,13 @@ def resolve_sources(*groups: Optional[Iterable[Any]], base_dir: Optional[str] = 
     Merges source entries from several origins (config, pipeline, CLI, ...), in order.
 
     Duplicated paths keep the first entry; a duplicated id for a different path gets a suffix.
+
+    Args:
+        *groups: Variable number of iterables containing source entries.
+        base_dir: The base directory for resolving relative paths.
+
+    Returns:
+        A list of unique, resolved SourceSpec objects.
     """
     out: List[SourceSpec] = []
     seen_paths, seen_ids = set(), set()
@@ -103,6 +127,12 @@ def resolve_sources(*groups: Optional[Iterable[Any]], base_dir: Optional[str] = 
 def agent_allowed_sources(agent_config: Optional[dict]) -> Optional[List[str]]:
     """
     The source ids an agent may see (its "knowledge" list in the pipeline), or None for all.
+
+    Args:
+        agent_config: A dictionary containing agent configuration, potentially with a "knowledge" key.
+
+    Returns:
+        A list of allowed source IDs (strings), or None if not specified.
     """
     if not agent_config:
         return None

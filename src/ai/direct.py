@@ -17,6 +17,15 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a localized string using a key and optional keyword arguments.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"direct.{key}", **kwargs)
 
 

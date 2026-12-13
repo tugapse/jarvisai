@@ -25,6 +25,12 @@ def llm_call_lock(llm: Any) -> "threading.RLock":
     (``system_prompt``, ``intercept_tools``) and generates. Engines read that state from the shared
     model object, so two agent runs on one model must not interleave their calls; generation is
     one at a time on the GPU anyway (GenerationSlot), so this costs no throughput there.
+
+    Args:
+        llm: The LLM instance to acquire the lock for.
+
+    Returns:
+        A threading.RLock instance associated with the LLM.
     """
     with _CALL_LOCKS_GUARD:
         lock = getattr(llm, "_agent_call_lock", None)
@@ -164,6 +170,15 @@ class LLMConnector:
         return parsed
 
     def load_tools_descriptions(self, agent_config):
+        """
+        Generates the string description of available tools and constraints based on agent configuration.
+
+        Args:
+            agent_config: The configuration dictionary containing tool and target information.
+
+        Returns:
+            A string containing the formatted tool and constraint descriptions.
+        """
         allowed_tools = agent_config.get("tools", [])
         tool_descriptions = agent_config.get("tool_descriptions", "")
         allowed_targets = agent_config.get("allowed_targets", ["STOP"])
@@ -180,6 +195,13 @@ class LLMConnector:
         """
         One line per allowed target with what choosing it does. The agent's own name is shown
         as SELF, the only target that takes another turn (and only together with a tool call).
+
+        Args:
+            allowed_targets: A list of target identifiers allowed for the agent.
+            agent_name: The name of the agent itself.
+
+        Returns:
+            A string detailing the allowed targets.
         """
         own = str(agent_name or "").upper()
         lines = []
@@ -200,12 +222,31 @@ class LLMConnector:
         return "\n".join(lines) if lines else "- STOP"
     
     def _parser_for(self, fmt: str):
+        """
+        Retrieves or creates the appropriate response parser based on the format string.
+
+        Args:
+            fmt: The response format string (e.g., "xml", "plain").
+
+        Returns:
+            An instance of the required ResponseParser.
+        """
         parsers = self.__dict__.setdefault("_parsers", {})
         if fmt not in parsers:
             parsers[fmt] = response_format_module.make_parser(fmt)
         return parsers[fmt]
 
     def load_system_prompt_agent_output_rules(self, system_content, fmt: str = "xml"):
+        """
+        Injects specific agent output rules into the system prompt based on the response format.
+
+        Args:
+            system_content: The base system prompt content.
+            fmt: The response format string.
+
+        Returns:
+            The system content string with injected rules, or the original content if rules are missing.
+        """
         directory_manager = DirectoryManager()
         rules_file = response_format_module.RULES_FILES.get(fmt, response_format_module.RULES_FILES["xml"])
         agent_output_rules_path = os.path.join(directory_manager.get_system_dir(), "inject", rules_file)
@@ -256,6 +297,12 @@ class LLMConnector:
         """
         Runs one call under the model's agent call lock, with the engine's ``system_prompt``
         set from the call's system message (engines read the attribute, some drop the message).
+
+        Args:
+            messages: A list of message dictionaries to send to the LLM.
+
+        Returns:
+            The raw string response content from the LLM execution.
         """
         system = next((m.get("content", "") for m in messages if m.get("role") == ChatRoles.SYSTEM), None)
         with llm_call_lock(self.llm):

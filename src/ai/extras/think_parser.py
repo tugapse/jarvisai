@@ -5,6 +5,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string based on a provided key.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Additional keyword arguments to pass to the locale service.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"extras.think_parser.{key}", **kwargs)
 
 

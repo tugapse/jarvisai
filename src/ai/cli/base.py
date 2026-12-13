@@ -15,22 +15,58 @@ DEFAULTS = {
 }
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    Args:
+        key: The translation key string.
+        **kwargs: Additional keyword arguments to pass to the translation service.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.base.{key}", **kwargs)
 
 
 class JarvisHelpFormatter(argparse.RawDescriptionHelpFormatter):
-    """Keeps descriptions aligned and leaves hand-written text as it is."""
+    """
+    Custom formatter for argparse that maintains alignment and preserves custom text
+    within help descriptions.
+    """
 
     def __init__(self, prog):
+        """
+        Initializes the formatter with a specific program name and width constraints.
+
+        Args:
+            prog: The program name string.
+        """
         super().__init__(prog, max_help_position=46, width=150)
 
 
 def title(text: str) -> str:
+    """
+    Wraps the provided text with cyan color codes for display.
+
+    Args:
+        text: The string to be colored.
+
+    Returns:
+        The colored string.
+    """
     return f"{Color.CYAN}{text}{Color.RESET}"
 
 
 def add_common_options(parser: argparse.ArgumentParser) -> None:
-    """Options shared by the chat, one-shot runs and the agent: message, model, context, output."""
+    """
+    Adds a standardized set of common command-line options to the given parser.
+
+    These options cover message content, model selection, context files, and
+    various output/debugging flags, and are shared across different CLI modes.
+
+    Args:
+        parser: The ArgumentParser instance to which options will be added.
+    """
     basics = parser.add_argument_group(title(_t("group.message_model")))
     basics.add_argument("--msg", "-m", type=str, help=_t("help.msg"))
     basics.add_argument("--model", "-md", type=str, help=_t("help.model"))
@@ -57,7 +93,15 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
 
 
 def common_parent() -> argparse.ArgumentParser:
-    """A parent parser with the common options, for sub-commands that accept them (e.g. ``agent``)."""
+    """
+    Creates and returns a parent ArgumentParser containing all common options.
+
+    This parser is designed to be used as a parent for sub-commands that need
+    access to the standard set of CLI arguments (e.g., chat, agent).
+
+    Returns:
+        argparse.ArgumentParser: The parser configured with common options.
+    """
     parent = argparse.ArgumentParser(add_help=False, argument_default=SUPPRESS)
     add_common_options(parent)
     return parent
@@ -72,7 +116,24 @@ def add_command(
     usage: str | None = None,
     **kwargs,
 ) -> argparse.ArgumentParser:
-    """A sub-command parser with the JARVIS formatter, a short usage line and suppressed defaults."""
+    """
+    Adds a specific sub-command parser to the main parser group.
+
+    This function configures the sub-command with the custom JarvisHelpFormatter,
+    suppresses default argument values, and applies provided usage and description.
+
+    Args:
+        subparsers: The subparsers object to which the new command will be added.
+        name: The name of the sub-command (e.g., 'chat', 'agent').
+        help_text: The short help text displayed in the main help menu.
+        description: A longer description for the command. Defaults to help_text.
+        parents: A list of parent parsers whose arguments should be inherited.
+        usage: A custom usage string. Defaults to a translated default.
+        **kwargs: Additional keyword arguments passed directly to add_parser.
+
+    Returns:
+        argparse.ArgumentParser: The newly created sub-command parser instance.
+    """
     return subparsers.add_parser(
         name,
         help=help_text,
@@ -86,7 +147,20 @@ def add_command(
 
 
 def add_actions(parser: argparse.ArgumentParser, dest: str, required: bool = True):
-    """Nested sub-commands (``ai knowledge build``): their usage reads ``ai knowledge <action>``."""
+    """
+    Adds a nested sub-parser group (actions) to the given parser.
+
+    This is typically used for commands that require a further action selection,
+    such as 'ai knowledge build <action>'.
+
+    Args:
+        parser: The ArgumentParser instance to which the action group will be added.
+        dest: The attribute name where the selected action will be stored.
+        required: Whether an action must be provided by the user. Defaults to True.
+
+    Returns:
+        argparse.ArgumentParser: The subparsers object for the nested actions.
+    """
     return parser.add_subparsers(
         dest=dest,
         metavar=_t("actions.metavar"),

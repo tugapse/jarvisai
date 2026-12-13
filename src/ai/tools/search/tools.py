@@ -22,9 +22,9 @@ def smart_search(**kwargs) -> Dict[str, Any]:
         page (int, optional): Results come 50 per page. Default 1.
 
     Returns:
-        matched_filenames (paths whose name matches), matched_content (grep lines 'path:line:text' with
-        one line of context), and pagination. If the last line says 'Call tool again with page=N',
-        request that page to see more.
+        Dict[str, Any]: A dictionary containing the search results, including matched filenames,
+        matched content, and pagination information. If the last content line indicates
+        more results, the 'pagination' key will guide the next call.
     """
     import re
     import math
@@ -47,6 +47,7 @@ def smart_search(**kwargs) -> Dict[str, Any]:
         exclude_list = list(set(default_excludes + [str(e).strip() for e in raw_exclude if e]))
 
         def is_excluded(path_string: str) -> bool:
+            """Checks if a given path string falls within any excluded directory."""
             normalized_path = "/" + path_string.replace(os.sep, "/").strip("/") + "/"
             for ex in exclude_list:
                 clean_ex = ex.replace(os.sep, "/").strip("/")
@@ -145,9 +146,16 @@ _GREP_LINE_NUMBER = re.compile(r"(\d+)([:-])")
 
 def _parse_grep_output(stdout: str) -> List[GrepEntry]:
     """
-    The lines of ``grep --null -n -C N`` output: ``path\\0N:text`` for a match, ``path\\0N-text`` for
-    a context line, ``--`` between groups. The NUL is what ends the path, so ':' and '-' in it
-    (C:\\..., my-app/) don't cut it short, and the text is kept whole.
+    Parses the raw output from the external 'grep' command.
+
+    The expected format is: "path\0N:text" for a match, "path\0N-text" for a context line,
+    or "--" between groups. The NUL character (\0) is used to separate the path from the rest.
+
+    Args:
+        stdout: The raw string output from the grep command.
+
+    Returns:
+        List[GrepEntry]: A list of tuples representing the parsed grep entries.
     """
     entries: List[GrepEntry] = []
     for line in stdout.split("\n"):
@@ -163,7 +171,17 @@ def _parse_grep_output(stdout: str) -> List[GrepEntry]:
 
 
 def _without_excluded(entries: List[GrepEntry], is_excluded) -> List[GrepEntry]:
-    """``entries`` without the lines of excluded files, nor the '--' left with nothing between them."""
+    """
+    Filters a list of grep entries to remove lines originating from excluded files and
+    cleans up consecutive '--' markers.
+
+    Args:
+        entries: The list of raw grep entries.
+        is_excluded: A callable function that determines if a path should be excluded.
+
+    Returns:
+        List[GrepEntry]: The filtered and cleaned list of entries.
+    """
     kept: List[GrepEntry] = []
     for entry in entries:
         if entry is None:
@@ -177,7 +195,20 @@ def _without_excluded(entries: List[GrepEntry], is_excluded) -> List[GrepEntry]:
 
 
 def _format_grep_entries(entries: List[GrepEntry], show_path=lambda path: path) -> List[str]:
-    """grep's lines: ``path:N:text`` for matches, ``path-N-text`` for context lines, ``--`` between groups."""
+    """
+    Converts internal GrepEntry tuples into the final display string format.
+
+    Matches are formatted as: 'path:N:text'.
+    Context lines are formatted as: 'path-N-text'.
+    Group separators are formatted as: '--'.
+
+    Args:
+        entries: The list of GrepEntry tuples.
+        show_path: A function to transform the raw path into the agent-friendly format.
+
+    Returns:
+        List[str]: A list of formatted strings ready for output.
+    """
     lines = []
     for entry in entries:
         if entry is None:
@@ -190,7 +221,16 @@ def _format_grep_entries(entries: List[GrepEntry], show_path=lambda path: path) 
 
 
 def _display_path(path: str, root: str) -> str:
-    """``path`` as agents see it: '@ROOT/...' inside the project, and '/' as the separator."""
+    """
+    Converts an absolute file path into a project-relative path format suitable for the agent.
+
+    Args:
+        path: The absolute path of the file.
+        root: The absolute path of the project root.
+
+    Returns:
+        str: The path formatted as '@ROOT/...' or '/' if it is the root itself.
+    """
     relative = project_relative(path, root)
     if relative is None:
         return os.path.normpath(path).replace(os.sep, "/")
@@ -199,14 +239,36 @@ def _display_path(path: str, root: str) -> str:
 
 def _python_grep(pattern: str, root: str, is_excluded, context: int = 1) -> list:
     """
-    ``grep -E -n -i -r -H -C 1 -I`` in Python: ``path:N:text`` for matches, ``path-N-text`` for
-    context lines, ``--`` between groups. Binary files (a NUL byte near the start) are skipped.
+    Wrapper function to execute the Python-based file search logic, mimicking grep's output structure.
+
+    Args:
+        pattern: The search pattern.
+        root: The starting directory for the search.
+        is_excluded: The exclusion checker function.
+        context: The number of surrounding lines to show.
+
+    Returns:
+        list: A list of formatted strings representing the search results.
     """
     return _format_grep_entries(_python_grep_entries(pattern, root, is_excluded, context))
 
 
 def _python_grep_entries(pattern: str, root: str, is_excluded, context: int = 1) -> List[GrepEntry]:
-    """What ``_python_grep`` shows, as entries (see ``GrepEntry``)."""
+    """
+    Performs a recursive search for content matching the pattern using Python's re module.
+
+    It simulates grep's behavior by collecting all matching lines and their context,
+    handling file iteration, binary file skipping, and grouping markers.
+
+    Args:
+        pattern: The regex or plain text pattern to search for.
+        root: The starting directory for the search.
+        is_excluded: The exclusion checker function.
+        context: The number of surrounding lines to show.
+
+    Returns:
+        List[GrepEntry]: A list of tuples representing the found entries.
+    """
     try:
         regex = re.compile(pattern, re.IGNORECASE)
     except re.error:
@@ -262,8 +324,8 @@ def grep_file(**kwargs) -> Dict[str, Any]:
         max_matches (int, optional): Stop after this many matches. Default 50.
 
     Returns:
-        total_matches and output in grep format: '12:matched line', '11-nearby line', and '--' between
-        separate places. 'No matches.' when nothing is found.
+        Dict[str, Any]: A dictionary containing the search results, including the path,
+        total matches found, and the formatted output string. Returns 'No matches.' if nothing is found.
     """
     pattern = kwargs.get("pattern") or kwargs.get("search")
     if isinstance(pattern, list):
@@ -276,6 +338,7 @@ def grep_file(**kwargs) -> Dict[str, Any]:
             return {"status": "FAILED", "error": f"No such file: '{kwargs.get('path')}'"}
 
         def as_int(name, default, low, high):
+            """Safely converts a keyword argument to an integer within specified bounds."""
             try:
                 return max(low, min(high, int(kwargs.get(name, default))))
             except (TypeError, ValueError):

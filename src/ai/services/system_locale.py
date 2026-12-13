@@ -26,8 +26,18 @@ _REGION_RE = re.compile(r"^(?:[a-z]{2}|\d{3})$")
 
 def normalize_tag(raw: Optional[str]) -> Optional[str]:
     """
-    'pt_PT.UTF-8', 'pt-pt', 'en_US@euro', 'zh-Hans-CN' -> 'pt-PT', 'pt-PT', 'en-US', 'zh-CN';
-    'pt' -> 'pt'. None for empty, 'C', 'POSIX' or names that are not tags ('Portuguese_Portugal').
+    Normalizes a raw locale string into the 'll-RR' or 'll' tag format.
+
+    This function strips non-tag components (like '@euro') and standardizes separators
+    from underscores to hyphens, ensuring the language part matches a 2-3 letter
+    code and the region part matches a 2-letter code or 3-digit number.
+
+    Args:
+        raw: The raw locale string (e.g., 'pt_PT.UTF-8', 'en_US@euro').
+
+    Returns:
+        The normalized locale tag string (e.g., 'pt-PT', 'en-US'), or None if
+        the input is empty, 'C', 'POSIX', or does not conform to expected tag patterns.
     """
     if not raw:
         return None
@@ -42,6 +52,16 @@ def normalize_tag(raw: Optional[str]) -> Optional[str]:
 
 
 def _from_environment(environ: Mapping[str, str]) -> Optional[str]:
+    """
+    Attempts to determine the locale tag by checking POSIX environment variables
+    in the specified order: LANGUAGE, LC_ALL, LC_MESSAGES, LANG.
+
+    Args:
+        environ: A mapping representing the environment variables.
+
+    Returns:
+        The normalized locale tag found in the environment, or None.
+    """
     posix = next((environ[v] for v in POSIX_VARS if environ.get(v)), "")
     if posix.split(".")[0].strip().lower() in NO_LANGUAGE:
         return None  # gettext ignores LANGUAGE when the locale is C/POSIX
@@ -53,6 +73,13 @@ def _from_environment(environ: Mapping[str, str]) -> Optional[str]:
 
 
 def _from_windows() -> Optional[str]:
+    """
+    Attempts to determine the locale tag using Windows-specific APIs (ctypes)
+    to retrieve the default UI and regional locale names.
+
+    Returns:
+        The normalized locale tag found via Windows APIs, or None if unsuccessful.
+    """
     try:
         import ctypes
         kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
@@ -71,6 +98,13 @@ def _from_windows() -> Optional[str]:
 
 
 def _from_python_locale() -> Optional[str]:
+    """
+    Attempts to determine the locale tag by querying the current locale settings
+    using locale.getlocale().
+
+    Returns:
+        The normalized locale tag from the Python locale, or None if an error occurs.
+    """
     try:
         return normalize_tag(locale.getlocale()[0])
     except (ValueError, TypeError):
@@ -82,7 +116,20 @@ def detect_system_locale(
     platform: Optional[str] = None,
     windows_reader: Callable[[], Optional[str]] = _from_windows,
 ) -> Optional[str]:
-    """The machine's language as 'll-RR' (or 'll'), or None when it can't be told."""
+    """
+    Detects the machine's language and returns it as a standardized 'll-RR' (or 'll') tag.
+
+    It checks environment variables first, then platform-specific methods (Windows API
+    if applicable), and finally falls back to the Python locale settings.
+
+    Args:
+        environ: An optional mapping of environment variables to use for detection.
+        platform: An optional string representing the operating system platform (e.g., 'linux', 'win32').
+        windows_reader: A callable function to use for Windows-specific locale reading.
+
+    Returns:
+        The detected locale tag string, or None if the locale cannot be determined.
+    """
     environ = os.environ if environ is None else environ
     platform = sys.platform if platform is None else platform
     tag = _from_environment(environ)

@@ -10,6 +10,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Arguments to format into the string.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.vector_memory.vector_memory_module.{key}", **kwargs)
 
 
@@ -45,6 +55,9 @@ class VectorMemoryModule(BaseModule):
             session_id (str): The unique ID for the current session.
             llm (BaseModel): The LLM instance used for reflection.
             scope_key (str, optional): Key naming the memory collection (see resolve_ltm_scope).
+        
+        Returns:
+            Optional[VectorMemory]: The initialized VectorMemory instance, or None if initialization fails.
         """
         scope_key = scope_key or session_id
         with self._lock:

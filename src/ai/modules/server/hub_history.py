@@ -1,5 +1,4 @@
-"""
-BrainHub's chat history: the session file the web chat writes to (route, load, add, save).
+"""BrainHub's chat history: the session file the web chat writes to (route, load, add, save).
 Mixed into BrainHub; it uses ``self.history`` and ``self.history_file``.
 """
 
@@ -11,11 +10,26 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional keyword arguments to pass to the translation.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get("modules.server.hub_history." + key, **kwargs)
 
 
 class HubHistoryMixin:
-    """The active chat session of the server, kept in memory and saved to its JSON file."""
+    """
+    The active chat session of the server, kept in memory and saved to its JSON file.
+
+    This mixin provides methods for managing the state of a chat session,
+    including initialization, loading from disk, saving to disk, and adding messages.
+    """
 
     def new_history(self, session_title: Optional[str], session_id: str, session_folder: Optional[str]) -> dict:
         """
@@ -64,6 +78,7 @@ class HubHistoryMixin:
             Args:
                 role: The role of the message (e.g., 'user', 'assistant').
                 content: The textual content of the message.
+                images: An optional list of image references to include with the message.
             """
             message = {"role": role, "content": content}
             if images:

@@ -1,12 +1,7 @@
 """
-What the service runs: ``ai service run`` with this interpreter (or the frozen ``ai.exe``).
-
-The service never gets ``--model``: the Brain Server starts in standby and loads a model on the
-first request that asks for one (and unloads it after SERVER_IDLE_UNLOAD_MINUTES).
-
-A service starts without a shell, a venv or the user's environment, so the command is absolute:
-the interpreter of this run plus the path of ``ai/main.py`` (which puts ``src/`` on ``sys.path`` by
-itself, so no PYTHONPATH is needed for a source checkout).
+Manages the launch configuration for the AI service. This module defines how the core
+AI process is started, handling environment setup, interpreter selection, and
+command construction for both service execution and standalone server mode.
 """
 import os
 import sys
@@ -32,6 +27,16 @@ RUNTIME_ENV = {"TQDM_DISABLE": "1", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", 
 
 @dataclass
 class Launch:
+    """
+    Represents a complete launch configuration for the AI service.
+
+    Attributes:
+        executable: The primary executable to run.
+        arguments: A list of arguments passed to the executable.
+        working_dir: The directory from which the command should be executed.
+        root: Optional path to the AI_ASSISTANT_DIRECTORY set at installation time.
+        environment: A dictionary of environment variables to pass to the process.
+    """
     executable: str
     arguments: List[str]
     working_dir: str
@@ -40,22 +45,50 @@ class Launch:
 
     @property
     def command(self) -> List[str]:
+        """
+        Constructs the full command list from the executable and arguments.
+
+        Returns:
+            List[str]: The complete command to execute.
+        """
         return [self.executable, *self.arguments]
 
 
 def main_script() -> str:
-    """``ai/main.py`` of this installation (source checkout or site-packages)."""
+    """
+    Determines the absolute path to the main entry point script (ai/main.py)
+    within the current installation structure.
+
+    Returns:
+        str: The absolute path to main.py.
+    """
     return str(Path(__file__).resolve().parent.parent / "main.py")
 
 
 def is_frozen() -> bool:
+    """
+    Checks if the current Python interpreter is running from a frozen executable
+    (e.g., built with PyInstaller).
+
+    Returns:
+        bool: True if the interpreter is frozen, False otherwise.
+    """
     return bool(getattr(sys, "frozen", False))
 
 
 def interpreter(windowless: bool = False, platform: str = sys.platform) -> str:
     """
-    This run's Python. ``windowless`` on Windows prefers ``pythonw.exe`` next to it, so the
-    supervisor opens no console window at logon.
+    Returns the path to the Python interpreter used for this run.
+
+    If running on Windows and windowless mode is requested, it attempts to use
+    'pythonw.exe' to prevent a console window from opening.
+
+    Args:
+        windowless: If True, attempts to use a windowless executable on Windows.
+        platform: The operating system platform (e.g., 'linux', 'win32').
+
+    Returns:
+        str: The path to the appropriate Python executable.
     """
     exe = sys.executable
     if windowless and platform == "win32" and not is_frozen():
@@ -66,7 +99,19 @@ def interpreter(windowless: bool = False, platform: str = sys.platform) -> str:
 
 
 def base_command(windowless: bool = False, platform: str = sys.platform) -> List[str]:
-    """The command that starts JARVIS here, before any sub-command."""
+    """
+    Generates the base command list required to start the JARVIS process.
+
+    This command includes the interpreter and necessary flags (like faulthandler)
+    to ensure proper execution, whether the script is frozen or not.
+
+    Args:
+        windowless: If True, configures the command for windowless execution.
+        platform: The operating system platform.
+
+    Returns:
+        List[str]: The base command list.
+    """
     if is_frozen():
         return [sys.executable]
     return [interpreter(windowless, platform), "-X", "faulthandler", main_script()]
@@ -74,7 +119,21 @@ def base_command(windowless: bool = False, platform: str = sys.platform) -> List
 
 def service_launch(root: Optional[str] = None, platform: str = sys.platform,
                    environ: Optional[Dict[str, str]] = None) -> Launch:
-    """The launch the service definition records: ``<jarvis> service run [--root DIR]``."""
+    """
+    Creates a Launch object defining how the service should be run.
+
+    This function constructs the command and environment variables necessary
+    for the service runner to execute the AI process.
+
+    Args:
+        root: Optional root directory for the service. Defaults to AI_ASSISTANT_DIRECTORY
+              from the environment if not provided.
+        platform: The operating system platform.
+        environ: Optional dictionary of environment variables to use; defaults to os.environ.
+
+    Returns:
+        Launch: A fully configured Launch object.
+    """
     environ = os.environ if environ is None else environ
     root = root if root is not None else environ.get("AI_ASSISTANT_DIRECTORY")
     command = base_command(windowless=True, platform=platform) + ["service", "run"]
@@ -87,11 +146,31 @@ def service_launch(root: Optional[str] = None, platform: str = sys.platform,
 
 
 def server_command(platform: str = sys.platform) -> List[str]:
-    """What the Windows supervisor starts (and restarts): a plain ``ai server``, no model."""
+    """
+    Generates the command list to start the AI server in standby mode.
+
+    This command is intended for supervisors (like Windows services) and starts
+    the server without loading a model initially.
+
+    Args:
+        platform: The operating system platform.
+
+    Returns:
+        List[str]: The command list for starting the server.
+    """
     return base_command(windowless=False, platform=platform) + ["server"]
 
 
 def missing_env_vars(environ: Optional[Dict[str, str]] = None) -> List[str]:
-    """Credential variables set in this shell, which the service won't inherit by itself."""
+    """
+    Identifies which critical credential environment variables are present in the
+    current shell environment but are not automatically inherited by the service.
+
+    Args:
+        environ: Optional dictionary of environment variables to check; defaults to os.environ.
+
+    Returns:
+        List[str]: A list of environment variable names that are set in the shell.
+    """
     environ = os.environ if environ is None else environ
     return [key for key in ENV_FILE_VARS if environ.get(key)]

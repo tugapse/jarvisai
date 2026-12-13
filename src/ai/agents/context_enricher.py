@@ -1,5 +1,4 @@
-"""
-ContextEnricher: puts a small, budgeted slice of project knowledge and long-term memory into
+"""ContextEnricher: puts a small, budgeted slice of project knowledge and long-term memory into
 each agent payload, so the agent starts from what is already known instead of re-exploring.
 
 The heavy lifting stays in tools (search_knowledge, get_component, read_doc, query_memory);
@@ -19,11 +18,13 @@ PRIORITY_MEMORY_TYPES = ("decision", "user_preference")
 
 
 def _short(text: str, size: int) -> str:
+    """Truncates text to a specified size, ensuring it ends with '...' if truncated."""
     text = " ".join((text or "").split())
     return text if len(text) <= size else text[:size - 3].rstrip() + "..."
 
 
 def _first_sentence(text: str, size: int = 180) -> str:
+    """Extracts the first complete sentence from text, or truncates if too long."""
     text = " ".join((text or "").split())
     cut = text.find(". ")
     if 0 < cut < size:
@@ -32,7 +33,15 @@ def _first_sentence(text: str, size: int = 180) -> str:
 
 
 def paths_from_params(params: Dict[str, Any]) -> List[str]:
-    """File paths named in a tool call's parameters."""
+    """
+    Extracts all file paths mentioned in a tool call's parameters dictionary.
+
+    Args:
+        params: The dictionary containing tool parameters.
+
+    Returns:
+        A list of unique, stripped file paths found in common path keys.
+    """
     out: List[str] = []
     for key in ("path", "filepath", "file", "paths", "files"):
         val = (params or {}).get(key)
@@ -44,7 +53,16 @@ def paths_from_params(params: Dict[str, Any]) -> List[str]:
 
 
 def touched_files(tool_results: Iterable[Dict[str, Any]], limit: int = 3) -> List[str]:
-    """Most recent distinct files read or changed by successful tool calls (newest first)."""
+    """
+    Identifies the most recent distinct files that were read or written by successful tool calls.
+
+    Args:
+        tool_results: An iterable of results from executed tools.
+        limit: The maximum number of distinct files to return.
+
+    Returns:
+        A list of file paths, ordered from newest to oldest.
+    """
     seen: List[str] = []
     for res in reversed(list(tool_results or [])):
         if res.get("tool") not in FILE_TOOLS_READ + FILE_TOOLS_WRITE:
@@ -62,19 +80,25 @@ def touched_files(tool_results: Iterable[Dict[str, Any]], limit: int = 3) -> Lis
 
 class ContextEnricher:
     """
-    Adds ``relevant_components``, ``related_to_touched_files`` and ``long_term_memory`` to a payload.
+    Manages the injection of relevant project knowledge and long-term memory snippets into
+    an agent's payload before execution.
+
+    This class caches results based on the agent, task, touched files, and staleness
+    to avoid redundant lookups.
     """
 
     def __init__(self, knowledge: Any = None, ltm: Any = None, knowledge_top_k: int = 4,
                  max_chars: int = 1500, ltm_top_k: int = 4, ltm_min_relevance: float = 0.3):
         """
+        Initializes the ContextEnricher with knowledge and memory stores.
+
         Args:
-            knowledge: KnowledgeStore (or None).
-            ltm: VectorMemory (or None).
-            knowledge_top_k: Components listed under relevant_components (0 = off).
-            max_chars: Character budget for the knowledge blocks together.
-            ltm_top_k: Memories listed under long_term_memory (0 = off).
-            ltm_min_relevance: Minimum similarity for a memory to be injected.
+            knowledge: The KnowledgeStore instance to use for project context.
+            ltm: The VectorMemory instance to use for long-term memory.
+            knowledge_top_k: The maximum number of relevant components to include from knowledge.
+            max_chars: The total character budget for all knowledge blocks combined.
+            ltm_top_k: The maximum number of memories to include from long-term memory.
+            ltm_min_relevance: The minimum similarity score required for a memory to be injected.
         """
         self.knowledge = knowledge
         self.ltm = ltm
@@ -87,12 +111,32 @@ class ContextEnricher:
 
     @property
     def active(self) -> bool:
+        """
+        Checks if the enricher is configured to inject any context (knowledge or memory).
+
+        Returns:
+            True if knowledge or memory injection is active, False otherwise.
+        """
         has_kb = bool(self.knowledge is not None and self.knowledge.has_sources() and self.knowledge_top_k)
         return has_kb or bool(self.ltm is not None and self.ltm_top_k)
 
     def enrich(self, payload: Dict[str, Any], agent: str, task: str, tool_results: Iterable[Dict[str, Any]] = (),
                allowed_sources: Optional[List[str]] = None) -> Dict[str, Any]:
-        """Adds the blocks to ``payload`` (in place) and returns it. Never raises."""
+        """
+        Enriches the provided payload dictionary by adding relevant context blocks.
+
+        This method updates the payload in place and returns the modified dictionary.
+
+        Args:
+            payload: The dictionary payload to be enriched.
+            agent: The identifier for the agent performing the task.
+            task: A description of the current task.
+            tool_results: An iterable of results from recent tool executions.
+            allowed_sources: An optional list of sources to restrict knowledge search to.
+
+        Returns:
+            The enriched payload dictionary.
+        """
         task = (task or "").strip()
         if not task or not self.active:
             return payload
@@ -121,16 +165,39 @@ class ContextEnricher:
         return payload
 
     def invalidate(self) -> None:
+        """
+        Clears the internal cache, forcing a recalculation of context on the next call.
+        """
         with self._lock:
             self._cache.clear()
 
     # ------------------------------------------------------------------ blocks
 
     def _is_stale(self, path: str) -> bool:
+        """
+        Checks if a specific file path is marked as stale within the knowledge store.
+
+        Args:
+            path: The file path to check.
+
+        Returns:
+            True if the knowledge store indicates the file is stale, False otherwise.
+        """
         key = self.knowledge.resolve_key(path)
         return bool(key and self.knowledge.is_stale(key))
 
     def _knowledge_blocks(self, task: str, files: List[str], allowed: Optional[List[str]]) -> Dict[str, Any]:
+        """
+        Generates the 'relevant_components' and 'related_to_touched_files' blocks based on task and file history.
+
+        Args:
+            task: The current task description.
+            files: A list of files recently touched by the agent.
+            allowed: Optional list of sources to restrict knowledge search.
+
+        Returns:
+            A dictionary containing 'relevant_components' and/or 'related_to_touched_files'.
+        """
         kb = self.knowledge
         if kb is None or not kb.has_sources() or not self.knowledge_top_k:
             return {}
@@ -173,6 +240,15 @@ class ContextEnricher:
         return out
 
     def _memory_block(self, task: str) -> List[str]:
+        """
+        Generates the 'long_term_memory' block by querying the VectorMemory store.
+
+        Args:
+            task: The current task description used for memory retrieval.
+
+        Returns:
+            A list of formatted strings representing the most relevant memories.
+        """
         if self.ltm is None or not self.ltm_top_k:
             return []
         try:

@@ -22,6 +22,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.chat.{key}", **kwargs)
 
 
@@ -34,12 +44,28 @@ CLI_SESSION_FOLDER = "cli"
 
 
 def cli_session_root(session_root_dir: Path) -> Path:
-    """``<root>/sessions/cli`` for a server session root of ``<root>/sessions/server``."""
+    """
+    Determines the root directory for CLI chat sessions.
+
+    This path is sibling to the main server session root directory.
+
+    Args:
+        session_root_dir: The root directory where server sessions are stored.
+
+    Returns:
+        The resolved Path object for the CLI session root.
+    """
     return Path(session_root_dir).resolve().parent / CLI_SESSION_FOLDER
 
 
 def move_legacy_cli_sessions(session_root_dir: Path) -> None:
-    """Moves CLI histories saved by older versions (``sessions/server/cli``) to ``sessions/cli``."""
+    """
+    Migrates older CLI session history from the legacy server session folder structure
+    to the new, dedicated CLI session folder structure.
+
+    Args:
+        session_root_dir: The root directory of the server sessions.
+    """
     old = Path(session_root_dir) / CLI_SESSION_FOLDER
     if not old.is_dir():
         return
@@ -210,6 +236,8 @@ class ChatResponseHandler:
 
         Args:
             formatted_messages: The list of messages to send to the LLM.
+            options: Optional generation options (e.g., temperature, top_p).
+            images: Optional list of PIL Image objects for multimodal input.
             lease: The model lease of this request; released when the stream ends or is dropped.
 
         Returns:
@@ -299,6 +327,8 @@ class ChatResponseHandler:
 
         Args:
             formatted_messages: The list of messages to send to the LLM.
+            options: Optional generation options (e.g., temperature, top_p).
+            images: Optional list of PIL Image objects for multimodal input.
             lease: The model lease of this request: it generates on that model.
 
         Returns:
@@ -389,13 +419,30 @@ class ChatService:
         return system_prompt
 
     def _agent_running_on(self, model_id: Optional[str]) -> bool:
-        """True while an agent run holds ``model_id``: a chat on another loaded model may go on."""
+        """
+        Checks if an agent run is currently holding the specified model ID.
+
+        Args:
+            model_id: The ID of the model to check for active agent runs.
+
+        Returns:
+            True if an agent run is active on the model, False otherwise.
+        """
         running_on = getattr(self.brain_hub, "agent_running_on", None)
         if callable(running_on):
             return bool(running_on(model_id))
         return bool(getattr(self.brain_hub, "agent_running", False))
 
     def _ensure_no_agent_run(self, model_id: Optional[str]):
+        """
+        Raises an HTTP exception if an agent run is already using the specified model.
+
+        Args:
+            model_id: The ID of the model to check.
+
+        Raises:
+            HTTPException: If an agent run is in progress on the model.
+        """
         if self._agent_running_on(model_id):
             raise HTTPException(status_code=409, detail=_t("error.agent_run_in_progress"))
 
@@ -446,8 +493,18 @@ class ChatService:
 
     def _decode_images(self, image_urls: List[str], lease: Optional[ModelLease] = None) -> list:
         """
-        Data URLs as PIL images (what every engine accepts). Raises 400 when the model the
-        request holds (``lease``) cannot read images or an image does not decode.
+        Decodes base64 image URLs into PIL Image objects.
+
+        Raises:
+            HTTPException: If the model associated with the lease does not support vision,
+                            or if any image fails to decode.
+
+        Args:
+            image_urls: A list of base64 data URLs.
+            lease: The model lease to check for vision support.
+
+        Returns:
+            A list of PIL Image objects.
         """
         import base64
         import io
@@ -474,10 +531,15 @@ class ChatService:
     @staticmethod
     def generation_options(request) -> Dict[str, Any]:
         """
-        The request's sampling settings as engine options, only the fields the client sent.
+        Converts request sampling settings into engine-specific options.
 
-        Engines differ on the max-tokens key (GGUF/HF read ``max_new_tokens``, Gemini
-        ``max_tokens``), so both are set. Values override the model config for this request only.
+        It sets both 'max_tokens' and 'max_new_tokens' to accommodate different engine requirements.
+
+        Args:
+            request: The ChatCompletionRequest object containing sampling parameters.
+
+        Returns:
+            A dictionary of options to pass to the LLM engine.
         """
         options: Dict[str, Any] = {}
         for field in ("temperature", "top_p", "top_k"):
@@ -499,6 +561,7 @@ class ChatService:
 
         Args:
             request: The ChatCompletionRequest containing all necessary input data.
+            viewer: An optional viewer object used for session permission checks.
 
         Returns:
             Either a StreamingResponse (if stream=True) or a dictionary (if stream=False).
@@ -540,7 +603,15 @@ class ChatService:
 
     @staticmethod
     def _requested_model(request) -> str:
-        """The model key the request asks for (a client's full config names it by ``model_name``)."""
+        """
+        Determines the canonical model key requested by the client.
+
+        Args:
+            request: The ChatCompletionRequest object.
+
+        Returns:
+            The model key string used internally by BrainHub.
+        """
         config = getattr(request, "model_config_data", None)
         if isinstance(config, dict) and config.get("model_name"):
             return BrainHub.model_key(config["model_name"])
@@ -548,6 +619,15 @@ class ChatService:
 
     @staticmethod
     def _session_owner(session_file) -> Optional[str]:
+        """
+        Reads the owner ID from a session JSON file.
+
+        Args:
+            session_file: The path to the session JSON file.
+
+        Returns:
+            The owner ID string, or None if the file cannot be read or the owner is missing.
+        """
         try:
             with open(session_file, "r", encoding="utf-8") as f:
                 return (json.load(f) or {}).get("owner")
@@ -555,7 +635,19 @@ class ChatService:
             return None
 
     async def _complete(self, request: ChatCompletionRequest, lease: ModelLease):
-        """Runs the chat turn on the model held by ``lease`` (released by the caller on error)."""
+        """
+        Runs the chat turn on the model held by ``lease`` (released by the caller on error).
+
+        This method handles message preparation, history logging, and delegates to the
+        streaming or non-streaming response handler.
+
+        Args:
+            request: The ChatCompletionRequest containing all necessary input data.
+            lease: The ModelLease acquired for this request, which must be released upon completion or error.
+
+        Returns:
+            The StreamingResponse or dictionary result from the response handler.
+        """
         # Remember what this session used, so a client can restore it (saved with the next message).
         self.brain_hub.history["model"] = lease.model_id or self.brain_hub.current_model_id
         self.brain_hub.history["system_prompt"] = getattr(request, "system_prompt_content", None)

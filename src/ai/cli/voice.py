@@ -1,9 +1,16 @@
-"""``ai voice``: talk to the chat (or, with the router, the agent). "hey jarvis", say something, hear the answer."""
+"""ai voice: talk to the chat (or, with the router, the agent). "hey jarvis", say something, hear the answer."""
 from ai.cli.base import SUPPRESS, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string from the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Additional keyword arguments for formatting.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.voice.{key}", **kwargs)
 
 
@@ -21,6 +28,12 @@ LEGACY = {}
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'voice' command with the command parser.
+
+    :param subparsers: The subparsers object to register the command on.
+    :param parent: The parent command object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, parents=[parent],
                          usage="%(prog)s [OPTIONS]")
     # The answers are spoken: load the voice module (TTS) for this run, unless --no-tts.
@@ -46,11 +59,23 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy voice command support to the parser.
+
+    :param parser: The parser object to add legacy commands to.
+    """
     pass
 
 
 def voice_command(prog, args, directory_manager) -> None:
-    """``ai voice``: runs the chat by voice, then exits."""
+    """
+    Runs the voice chat interface, listening for input and speaking responses, then exits.
+
+    :param prog: The program name.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: The directory management utility.
+    :raises SystemExit: Exits the program after the voice session concludes.
+    """
     if not getattr(args, "voice_mode", False):
         return
     import sys

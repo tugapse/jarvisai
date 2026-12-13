@@ -5,12 +5,15 @@ from typing import Optional
 
 class GpuMemoryError(RuntimeError):
     """
-    The model did not fit in the free GPU memory (the engine's GPU allocation failed).
+    Raised when the model fails to load because it exceeds the available GPU memory.
+
+    This exception encapsulates details about the failed loading attempt,
+    including the model path, the requested GPU layer offload, and diagnostic logs.
 
     Attributes:
-        model_path: The model file that failed to load.
-        n_gpu_layers: The layer offload that was requested (-1 = all).
-        log_tail: The engine's last log lines, for diagnostics.
+        model_path: The path to the model file that could not be loaded.
+        n_gpu_layers: The number of layers requested to be offloaded to the GPU (-1 means all layers).
+        log_tail: The final lines of the engine's log output for debugging purposes.
     """
 
     def __init__(self, message: str, model_path: str = "", n_gpu_layers: Optional[int] = None, log_tail: str = ""):

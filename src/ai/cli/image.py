@@ -1,4 +1,4 @@
-"""``ai image``: generate images on the Brain Server (stable-diffusion.cpp image models)."""
+"""ai image: generate images on the Brain Server (stable-diffusion.cpp image models)."""
 import os
 from typing import List, Optional
 
@@ -9,6 +9,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Optional keyword arguments to pass to the translation.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.image.{key}", **kwargs)
 
 
@@ -27,6 +34,12 @@ GENERATE_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the 
 
 
 def register(subparsers, parent):
+    """
+    Registers the image generation command with the provided subparsers object.
+
+    :param subparsers: The subparsers object to register the command with.
+    :param parent: The parent object (unused in this function's logic).
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage='%(prog)s "PROMPT" [OPTIONS]')
     parser.set_defaults(image_command=True)
     parser.add_argument("image_prompt", metavar="PROMPT", nargs="?", help=_t("label.prompt"))
@@ -47,11 +60,25 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy arguments to the image command parser.
+
+    :param parser: The parser object to add legacy arguments to.
+    """
     pass
 
 
 def server_endpoint(target: Optional[str]) -> str:
-    """A URL as given; otherwise the local server (the only one, or the one on port ``target``)."""
+    """
+    Determines the target server endpoint URL.
+
+    If a target URL is provided and contains "://", it is used directly.
+    Otherwise, it attempts to find and return the endpoint of a local server.
+
+    :param target: An optional string representing the target URL or port.
+    :raises ServerControlError: If the local server cannot be found or connected to.
+    :return: The resolved server endpoint URL string.
+    """
     if target and "://" in target:
         return target.rstrip("/")
     from ai.services.local_server import LocalServerFinder
@@ -63,6 +90,17 @@ def server_endpoint(target: Optional[str]) -> str:
 
 
 def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:
+    """
+    Generates a list of file paths for the generated images.
+
+    If only one image is requested, it returns a single path. If multiple,
+    it appends an index to the base filename.
+
+    :param output: The base output filename (e.g., "my_image").
+    :param count: The number of images to generate.
+    :param stamp: A timestamp string for unique naming.
+    :return: A list of generated file paths.
+    """
     base = output or f"image-{stamp}.png"
     if count <= 1:
         return [base]
@@ -71,6 +109,14 @@ def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:
 
 
 def build_request(args) -> dict:
+    """
+    Constructs the request body dictionary for the image generation API call.
+
+    Filters out any arguments that were not provided (i.e., are None).
+
+    :param args: The arguments object parsed from the command line.
+    :return: A dictionary containing only the non-None parameters for the API request.
+    """
     body = {"prompt": args.image_prompt, "model": args.image_model, "size": args.image_size,
             "steps": args.image_steps, "cfg_scale": args.image_cfg, "seed": args.image_seed,
             "negative_prompt": args.image_negative, "n": args.image_count,
@@ -78,7 +124,17 @@ def build_request(args) -> dict:
     return {k: v for k, v in body.items() if v is not None}
 
 
-def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 30.0):
+def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 30.0) -> dict:
+    """
+    Executes an HTTP request to the specified URL and handles common errors.
+
+    :param method: The HTTP method to use (e.g., "GET", "POST").
+    :param url: The full URL to request.
+    :param body: Optional dictionary payload for POST/PUT requests.
+    :param timeout: The request timeout in seconds.
+    :raises ServerControlError: If a network error occurs or the server returns a non-success status code.
+    :return: The JSON response body from the server.
+    """
     import httpx
     from ai.services.locale_service import language_headers
     from ai.services.server_control import ServerControlError
@@ -98,7 +154,17 @@ def _call(method: str, url: str, body: Optional[dict] = None, timeout: float = 3
 
 
 def image_command(prog, args, directory_manager) -> None:
-    """``ai image``: lists the image models or generates images, then exits."""
+    """
+    Handles the main logic for the 'ai image' command.
+
+    This function either lists available image models if --list is set,
+    or generates images based on the provided prompt and options.
+
+    :param prog: The program name.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: The directory management utility (unused in current logic).
+    :raises ServerControlError: If there is an issue connecting to or communicating with the server.
+    """
     if not getattr(args, "image_command", False):
         return
     import base64

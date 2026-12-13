@@ -1,4 +1,4 @@
-"""``ai sprite``: pixel-art sprite sheets from the Brain Server's image models."""
+"""ai sprite: pixel-art sprite sheets from the Brain Server's image models."""
 import os
 from typing import Optional
 
@@ -7,6 +7,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the translated string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.sprite.{key}", **kwargs)
 
 
@@ -28,6 +38,13 @@ WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels
 
 
 def register(subparsers, parent):
+    """
+    Registers the sprite command with the command parser.
+
+    Args:
+        subparsers: The subparsers object to register the command with.
+        parent: The parent object (likely the main CLI parser).
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage='%(prog)s "DESCRIPTION" [OPTIONS]')
     parser.set_defaults(sprite_command=True)
     parser.add_argument("sprite_prompt", metavar="DESCRIPTION", help=_t("question.sprite_prompt"))
@@ -64,10 +81,26 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy sprite command options to the parser.
+
+    Args:
+        parser: The parser object to add legacy options to.
+    """
     pass
 
 
 def slug(text: str, limit: int = 40) -> str:
+    """
+    Converts a string into a URL-friendly slug.
+
+    Args:
+        text: The input string.
+        limit: The maximum length of the resulting slug.
+
+    Returns:
+        The slugified string.
+    """
     out = "".join(c.lower() if c.isalnum() else "-" for c in text).strip("-")
     while "--" in out:
         out = out.replace("--", "-")
@@ -75,6 +108,16 @@ def slug(text: str, limit: int = 40) -> str:
 
 
 def build_request(args, ref_b64: Optional[str]) -> dict:
+    """
+    Constructs the request body dictionary for the image generation service.
+
+    Args:
+        args: The parsed command-line arguments.
+        ref_b64: Base64 encoded string of a reference image, if provided.
+
+    Returns:
+        A dictionary containing the parameters for the API request.
+    """
     body = {"prompt": args.sprite_prompt, "model": args.sprite_model or (SINGLE_MODEL if args.sprite_single else WALK_MODEL),
             "seed": args.sprite_seed, "steps": args.sprite_steps,
             "on_busy": "force" if args.sprite_force else None}
@@ -92,6 +135,18 @@ TABLE_FRAME_SIZE = 512
 
 
 def table_actions(text: Optional[str]) -> list:
+    """
+    Parses a comma-separated string of actions into a list of valid actions.
+
+    Args:
+        text: A string containing action names, separated by commas.
+
+    Returns:
+        A list of validated action names.
+
+    Raises:
+        ValueError: If any provided action is unknown or if the input is empty.
+    """
     from ai.core.images.sprites import ACTIONS, DEFAULT_TABLE_ACTIONS
     names = [a.strip().lower() for a in (text or ",".join(DEFAULT_TABLE_ACTIONS)).split(",") if a.strip()]
     unknown = [a for a in names if a not in ACTIONS]
@@ -104,6 +159,19 @@ def run_table(args, endpoint: str, ref_b64: Optional[str], out, call) -> tuple:
     """
     Draws the table's frames on the server: the base character (unless ``ref_b64``), then one image
     per pose with the base as reference. Returns ``(base PNG bytes, {action: [PIL frames]}, seconds)``.
+
+    Args:
+        args: The parsed command-line arguments.
+        endpoint: The base URL endpoint for the image generation service.
+        ref_b64: Base64 encoded string of the reference image.
+        out: A function to output status messages.
+        call: A function to make API calls to the server.
+
+    Returns:
+        A tuple containing:
+        - base PNG bytes (bytes).
+        - A dictionary mapping action names to lists of PIL Image objects (frames).
+        - The total time taken for generation (float).
     """
     import base64
     import io
@@ -141,7 +209,8 @@ def run_table(args, endpoint: str, ref_b64: Optional[str], out, call) -> tuple:
 
 
 def write_table(args, base_png: bytes, frames: dict, out) -> list:
-    """Assembles the table and writes BASE.png, BASE.json, BASE@2x.png, BASE.gif and BASE-raw/."""
+    """
+    Assembles the table and writes BASE.png, BASE.json, BASE@2x.png, BASE.gif and BASE-raw/."""
     import json
     from ai.core.images import sprites
 
@@ -172,7 +241,15 @@ def write_table(args, base_png: bytes, frames: dict, out) -> list:
 
 
 def sprite_command(prog, args, directory_manager) -> None:
-    """``ai sprite``: generates on the server, post-processes here, writes the files, exits."""
+    """
+    Generates pixel-art sprites either as a single image or a full animation table on the server,
+    and handles local file writing and post-processing.
+
+    Args:
+        prog: The program name.
+        args: The parsed command-line arguments.
+        directory_manager: The manager responsible for directory operations.
+    """
     if not getattr(args, "sprite_command", False):
         return
     import base64

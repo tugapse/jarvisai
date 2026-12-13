@@ -18,6 +18,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"agents.response_format.{key}", **kwargs)
 
 
@@ -36,7 +46,21 @@ FORMAT_REMINDERS = {
 
 
 def normalize(value: Any) -> Optional[str]:
-    """``xml`` / ``plain`` from a setting value, or None when unset or unknown (with an error)."""
+    """
+    Normalizes a configuration value into a recognized response format string ('xml' or 'plain').
+
+    If the value is None or empty, returns None. If it matches a known format, returns the
+    lowercase format string. Otherwise, it raises an error via func.error.
+
+    Args:
+        value: The raw value from a configuration setting.
+
+    Returns:
+        The normalized format string ('xml' or 'plain'), or None if the input was empty.
+
+    Raises:
+        func.error: If the input value is not recognized as a valid format.
+    """
     if value is None or str(value).strip() == "":
         return None
     text = str(value).strip().lower()
@@ -48,7 +72,20 @@ def normalize(value: Any) -> Optional[str]:
 
 def resolve(agent_config: Optional[Dict[str, Any]], pipeline_config: Optional[Dict[str, Any]],
             setting: Any = None) -> str:
-    """The format an agent answers in: agent, then pipeline, then AGENT_RESPONSE_FORMAT, then plain."""
+    """
+    Determines the active response format by checking configuration precedence.
+
+    The format is checked in the following order: agent_config -> pipeline_config -> setting (AGENT_RESPONSE_FORMAT).
+    The first valid format found is returned; otherwise, the DEFAULT_FORMAT is used.
+
+    Args:
+        agent_config: Configuration dictionary for the specific agent.
+        pipeline_config: Configuration dictionary for the pipeline.
+        setting: The global AGENT_RESPONSE_FORMAT setting.
+
+    Returns:
+        The resolved response format string ('xml' or 'plain').
+    """
     for source in ((agent_config or {}).get("response_format"),
                    (pipeline_config or {}).get("response_format"),
                    setting):
@@ -59,7 +96,14 @@ def resolve(agent_config: Optional[Dict[str, Any]], pipeline_config: Optional[Di
 
 
 def setting_value() -> Any:
-    """The AGENT_RESPONSE_FORMAT setting (None when there is no config, e.g. in some tests)."""
+    """
+    Retrieves the global AGENT_RESPONSE_FORMAT setting.
+
+    Returns None if configuration loading fails or if the setting is not present.
+
+    Returns:
+        Any: The value of AGENT_RESPONSE_FORMAT, or None.
+    """
     try:
         from ai.config import ProgramConfig, ProgramSetting
         return ProgramConfig.get_current().get(ProgramSetting.AGENT_RESPONSE_FORMAT)
@@ -68,7 +112,15 @@ def setting_value() -> Any:
 
 
 def make_parser(fmt: str):
-    """A parser with ``parse(raw) -> dict`` for the format."""
+    """
+    Creates and returns the appropriate response parser instance based on the format string.
+
+    Args:
+        fmt: The response format string ('xml' or 'plain').
+
+    Returns:
+        An initialized parser object (either PlainAgentParser or ResponseParser).
+    """
     if fmt == PLAIN:
         from ai.agents.response_parser import PlainAgentParser
         return PlainAgentParser()
@@ -77,6 +129,17 @@ def make_parser(fmt: str):
 
 
 def looks_xml_only(prompt_text: str) -> bool:
-    """A system prompt that embeds the XML schema itself (it would contradict the plain rules)."""
+    """
+    Checks if the provided prompt text strongly suggests that the output must be in XML format.
+
+    This is used to detect system prompts that explicitly mandate XML structure, overriding
+    the default plain format.
+
+    Args:
+        prompt_text: The text content of the prompt.
+
+    Returns:
+        True if the prompt contains XML indicators, False otherwise.
+    """
     text = prompt_text or ""
     return "<response>" in text or "MANDATORY XML FORMAT" in text or "XML Schema" in text

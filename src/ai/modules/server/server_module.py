@@ -14,6 +14,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key (str): The translation key to look up.
+        **kwargs: Additional keyword arguments to format into the string.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.server_module.{key}", **kwargs)
 
 
@@ -106,6 +116,7 @@ class JarvisServerModule(BaseModule):
             func.error(_t("error.local_token_write_failed", e=e))
 
     def _remove_local_token(self) -> None:
+        """Removes the local authentication token file upon process exit."""
         path = getattr(self, "_token_file", None)
         if path:
             try:

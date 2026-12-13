@@ -383,12 +383,18 @@ class ProgramConfig(Generic[T]):
 
     @staticmethod
     def _templates_dir() -> pathlib.Path:
+        """
+        Returns the absolute path to the application's source templates directory.
+        """
         return (pathlib.Path(dirname(__file__)) / ".." / ".." / "assets" / "templates").resolve()
 
     def sync_system_templates(self, user_dir: str) -> None:
         """
         Updates ``<root>/system`` with the shipped templates (see ``ai.template_sync``).
         Hand-edited files are backed up first; ``user/`` is never touched.
+
+        Args:
+            user_dir: The root directory of the user configuration.
         """
         from ai.template_sync import sync_system_templates
 

@@ -16,13 +16,34 @@ _ESCAPES = {"n": "\n", "t": "\t", "r": "", '"': '"', "'": "'"}
 
 
 def _unescape_text(text: str) -> str:
+    """
+    Unescapes literal sequences (like \\n, \\t, \\") found in text, converting them to their
+    actual character representations.
+
+    Args:
+        text: The string potentially containing escaped sequences.
+
+    Returns:
+        The string with escaped sequences resolved.
+    """
     return re.sub(r"\\(n|t|r|\"|')", lambda m: _ESCAPES[m.group(1)], text)
 
 
 def _looks_escaped(text: Optional[str]) -> bool:
     """
-    True for code sent with JSON-style escapes instead of line breaks: no real line break, at least
-    two literal \\n, and not a valid one-line JSON document (minified JSON legitimately has them).
+    Determines if the provided text appears to have been encoded using JSON-style escapes
+    instead of actual line breaks.
+
+    This is true if:
+    1. The text is not provided or contains real line breaks.
+    2. It contains at least two literal \\n sequences.
+    3. It cannot be successfully parsed as a valid one-line JSON document.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        True if the text appears escaped, False otherwise.
     """
     if not text or "\n" in text or text.count("\\n") < 2:
         return False
@@ -34,14 +55,31 @@ def _looks_escaped(text: Optional[str]) -> bool:
 
 
 def _fix_escapes(text: Optional[str]) -> Tuple[Optional[str], bool]:
-    """(text, changed): undoes JSON-style escapes when the text looks escaped (see _looks_escaped)."""
+    """
+    Attempts to undo JSON-style escapes in the text if _looks_escaped determines it is escaped.
+
+    Args:
+        text: The input text.
+
+    Returns:
+        A tuple containing the potentially unescaped text and a boolean indicating if a change was made.
+    """
     if _looks_escaped(text):
         return _unescape_text(text), True
     return text, False
 
 
 def _syntax_warning(path: str, content: str) -> Optional[str]:
-    """Why a written .py/.json file no longer parses, or None (other types are not checked)."""
+    """
+    Checks if the content of a file with a specific extension (.py or .json) is syntactically valid.
+
+    Args:
+        path: The path to the file being checked.
+        content: The content of the file.
+
+    Returns:
+        A warning string if a SyntaxError or ValueError occurs during parsing, otherwise None.
+    """
     ext = os.path.splitext(path)[1].lower()
     try:
         if ext == ".py":
@@ -58,8 +96,17 @@ def _syntax_warning(path: str, content: str) -> Optional[str]:
 
 def _duplicate_warning(search: str, replace: str, after: str) -> Optional[str]:
     """
-    Warns when the lines right after the patched block repeat lines that the replace text added:
-    usually the search held only the first line of a block that replace rewrote in full.
+    Warns if the lines immediately following the patched block in the file repeat lines
+    that were introduced by the 'replace' text. This suggests the 'search' text
+    only matched the beginning of a larger block.
+
+    Args:
+        search: The text block that was searched for.
+        replace: The text block that replaced the search text.
+        after: The text content immediately following the original search block in the file.
+
+    Returns:
+        A warning string if duplication is detected, otherwise None.
     """
     following = [l.strip() for l in after.split("\n") if l.strip()][:3]
     if len(following) < 2:
@@ -77,10 +124,29 @@ INDENT_NOTE = "The search block matched only when ignoring indentation; the file
 
 
 def _indent(line: str) -> int:
+    """
+    Calculates the indentation level of a given line by counting leading spaces and tabs.
+
+    Args:
+        line: The string line.
+
+    Returns:
+        The number of leading whitespace characters.
+    """
     return len(line) - len(line.lstrip(" \t"))
 
 
 def _shift(line: str, delta: int) -> str:
+    """
+    Adjusts the indentation of a line based on a specified delta.
+
+    Args:
+        line: The original line.
+        delta: The amount to shift (positive for increase, negative for decrease).
+
+    Returns:
+        The line with adjusted indentation.
+    """
     if not line.strip() or delta == 0:
         return line
     if delta > 0:
@@ -90,9 +156,19 @@ def _shift(line: str, delta: int) -> str:
 
 def _match_ignoring_indent(content: str, search: str, replace: str) -> Optional[Tuple[str, str]]:
     """
-    (file_block, adjusted_replace) when search matches exactly one block of the file once leading
-    whitespace is ignored; replace is shifted by the indentation difference of the first line, and
-    a first line indented on its own (XML nesting) is aligned like the rest.
+    Attempts to find a match for the search block within the content, ignoring leading whitespace.
+
+    If a match is found, it adjusts the 'replace' text to match the indentation context
+    of the original block found in the file.
+
+    Args:
+        content: The entire file content.
+        search: The text block to search for.
+        replace: The replacement text block.
+
+    Returns:
+        A tuple containing (file_block, adjusted_replace) if exactly one match is found,
+        otherwise None.
     """
     s_lines = search.split("\n")
     while s_lines and not s_lines[-1].strip():
@@ -119,6 +195,19 @@ def _match_ignoring_indent(content: str, search: str, replace: str) -> Optional[
 
 
 def _write_result(full_path: str, content: str, result: Dict[str, Any], notes) -> Dict[str, Any]:
+    """
+    Finalizes the result dictionary after writing content to a file, checking for syntax warnings
+    and compiling notes.
+
+    Args:
+        full_path: The absolute path of the file that was written.
+        content: The final content written to the file.
+        result: The base result dictionary (e.g., {"status": "SUCCESS", "path": ...}).
+        notes: A list of informational notes generated during the operation.
+
+    Returns:
+        The updated result dictionary including warnings and notes.
+    """
     warning = _syntax_warning(full_path, content)
     if warning:
         result["warning"] = warning + ". Read the file and fix it."

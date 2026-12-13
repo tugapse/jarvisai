@@ -29,6 +29,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.huggingface_model.{key}", **kwargs)
 
 

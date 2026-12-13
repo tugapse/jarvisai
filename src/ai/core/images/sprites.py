@@ -1,5 +1,4 @@
-"""
-Pixel-art sprites from diffusion output: no AI here, only Pillow and numpy.
+"""Pixel-art sprites from diffusion output: no AI here, only Pillow and numpy.
 
 Diffusion models draw "fake" pixel art: every art pixel is a fuzzy block of screen pixels, the
 background is a colour, not transparency, and the palette has thousands of shades. ``make_sheet``
@@ -24,12 +23,30 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a locale key.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.images.sprites.{key}", **kwargs)
 
 
 @dataclass
 class SheetLayout:
-    """Where the frames are in the generated image and how they animate."""
+    """
+    Defines the layout and animation structure of a sprite sheet.
+
+    Attributes:
+        rows: The number of rows in the sprite sheet grid.
+        cols: The number of columns in the sprite sheet grid.
+        tags: A list of animation tags, where each tag specifies (name, start_index, end_index, direction).
+        names: A dictionary mapping frame index to its specific name.
+    """
     rows: int
     cols: int
     tags: List[Tuple[str, int, int, str]] = field(default_factory=list)  # (name, from, to, direction)
@@ -48,8 +65,19 @@ SINGLE = SheetLayout(rows=1, cols=1, tags=[("idle", 0, 0, "forward")])
 
 def pixelate(image: Image.Image, block: int, iterations: int = 4) -> Image.Image:
     """
-    K-centroid downscale: each ``block`` x ``block`` square becomes one pixel, the mean of the larger
-    of two colour clusters in it. Keeps the alpha channel of RGBA images (majority vote).
+    Performs K-centroid downscaling.
+
+    Each ``block`` x ``block`` square is reduced to a single pixel, which is the mean
+    color of the dominant cluster within that block. This helps maintain crisp edges
+    instead of blurring them. The alpha channel is preserved using a majority vote.
+
+    Args:
+        image: The input PIL Image.
+        block: The size of the block for downscaling.
+        iterations: The number of iterations for the K-means clustering process.
+
+    Returns:
+        The pixelated PIL Image.
     """
     if block <= 1:
         return image.copy()
@@ -79,7 +107,18 @@ def pixelate(image: Image.Image, block: int, iterations: int = 4) -> Image.Image
 
 
 def _background_color(pixels: np.ndarray) -> np.ndarray:
-    """The most common colour on the border of an RGB(A) array (coarsely binned, then averaged)."""
+    """
+    Determines the most common color present on the border of an RGB(A) array.
+
+    The border pixels are coarsely binned (by dividing by 16), and the most frequent
+    bin is chosen as the background color, which is then averaged from its members.
+
+    Args:
+        pixels: A numpy array representing the image pixels (RGBA).
+
+    Returns:
+        A numpy array representing the average background color (RGB).
+    """
     border = np.concatenate([pixels[0], pixels[-1], pixels[:, 0], pixels[:, -1]])[:, :3].astype(np.int32)
     keys = [tuple(c // 16) for c in border]
     common = collections.Counter(keys).most_common(1)[0][0]
@@ -89,8 +128,18 @@ def _background_color(pixels: np.ndarray) -> np.ndarray:
 
 def remove_background(image: Image.Image, tolerance: float = 48.0) -> Image.Image:
     """
-    Makes the background transparent: a flood fill from every border pixel through pixels within
-    ``tolerance`` (RGB distance) of the border's dominant colour.
+    Makes the background transparent using flood fill.
+
+    It identifies the dominant background color from the image borders and then
+    floods all connected pixels within the specified ``tolerance`` (RGB distance)
+    of that background color, setting their alpha channel to 0.
+
+    Args:
+        image: The input PIL Image.
+        tolerance: The maximum RGB distance allowed for a pixel to be considered background.
+
+    Returns:
+        The PIL Image with the background made transparent.
     """
     rgba = np.array(image.convert("RGBA"))
     height, width = rgba.shape[:2]
@@ -120,7 +169,19 @@ def remove_background(image: Image.Image, tolerance: float = 48.0) -> Image.Imag
 
 
 def reduce_palette(image: Image.Image, colors: int) -> Image.Image:
-    """At most ``colors`` colours over the opaque pixels; transparency is kept as it is."""
+    """
+    Reduces the color palette of opaque pixels to a maximum of ``colors``.
+
+    Transparency is preserved. The reduction is performed using Median Cut quantization
+    on the opaque pixels.
+
+    Args:
+        image: The input PIL Image.
+        colors: The maximum number of colors to retain.
+
+    Returns:
+        The PIL Image with a reduced color palette.
+    """
     rgba = image.convert("RGBA")
     if colors <= 0:
         return rgba
@@ -138,6 +199,16 @@ def reduce_palette(image: Image.Image, colors: int) -> Image.Image:
 
 
 def frames_of(image: Image.Image, layout: SheetLayout) -> List[Image.Image]:
+    """
+    Crops the sprite sheet into individual frames based on the provided layout.
+
+    Args:
+        image: The complete sprite sheet image.
+        layout: The SheetLayout defining rows and columns.
+
+    Returns:
+        A list of individual PIL Image frames.
+    """
     width, height = image.size
     fw, fh = width // layout.cols, height // layout.rows
     return [image.crop((c * fw, r * fh, (c + 1) * fw, (r + 1) * fh))
@@ -145,7 +216,21 @@ def frames_of(image: Image.Image, layout: SheetLayout) -> List[Image.Image]:
 
 
 def aseprite_json(image_name: str, size: Tuple[int, int], layout: SheetLayout, duration_ms: int = 150) -> dict:
-    """Aseprite "hash" JSON: one rect per frame and the animation tags."""
+    """
+    Generates an Aseprite-compatible JSON structure for sprite sheet animation.
+
+    This dictionary describes the frame locations, names, and animation tags for external
+    game engines.
+
+    Args:
+        image_name: The filename of the sprite sheet.
+        size: The total width and height of the sprite sheet.
+        layout: The SheetLayout defining frame positions and animation sequences.
+        duration_ms: The duration (in milliseconds) each frame should display.
+
+    Returns:
+        A dictionary conforming to the Aseprite JSON format.
+    """
     width, height = size
     fw, fh = width // layout.cols, height // layout.rows
     names = {}
@@ -175,7 +260,23 @@ def aseprite_json(image_name: str, size: Tuple[int, int], layout: SheetLayout, d
 
 def make_sheet(raw: Image.Image, layout: SheetLayout, block: int, colors: int = 24,
                tolerance: float = 48.0) -> Image.Image:
-    """Raw diffusion output -> pixel-perfect RGBA sheet (see the module docstring)."""
+    """
+    Converts raw diffusion output into a pixel-perfect RGBA sprite sheet.
+
+    This function orchestrates the entire sprite sheet generation pipeline:
+    pixelation, background removal for each frame, assembly onto a grid, and final
+    color palette reduction.
+
+    Args:
+        raw: The initial raw image output from the diffusion model.
+        layout: The SheetLayout defining the grid structure.
+        block: The block size used during the pixelation step.
+        colors: The maximum number of colors to keep in the final sheet.
+        tolerance: The RGB tolerance used during background removal.
+
+    Returns:
+        The final, processed RGBA sprite sheet image.
+    """
     small = pixelate(raw, block)
     frames = [remove_background(frame, tolerance) for frame in frames_of(small, layout)]
     sheet = Image.new("RGBA", small.size, (0, 0, 0, 0))
@@ -187,11 +288,29 @@ def make_sheet(raw: Image.Image, layout: SheetLayout, block: int, colors: int = 
 
 
 def upscale(image: Image.Image, factor: int) -> Image.Image:
-    """Nearest-neighbour enlargement, for previews."""
+    """
+    Enlarges the image using nearest-neighbor resampling, typically for previews.
+
+    Args:
+        image: The input PIL Image.
+        factor: The scaling factor (e.g., 2 for 2x).
+
+    Returns:
+        The upscaled PIL Image.
+    """
     return image.resize((image.size[0] * factor, image.size[1] * factor), Image.Resampling.NEAREST)
 
 
 def count_colors(image: Image.Image) -> int:
+    """
+    Counts the number of unique colors present in the opaque pixels of an image.
+
+    Args:
+        image: The input PIL Image.
+
+    Returns:
+        The total count of unique opaque colors.
+    """
     rgba = np.asarray(image.convert("RGBA"))
     opaque = rgba[rgba[..., 3] > 0][:, :3]
     return len(np.unique(opaque, axis=0)) if len(opaque) else 0
@@ -225,21 +344,57 @@ DEFAULT_TABLE_ACTIONS = ("idle", "run", "attack", "jump")
 
 
 def cut_out(image: Image.Image, tolerance: float = 40.0) -> Optional[Image.Image]:
-    """Transparent background, cropped to the character (None when nothing is left)."""
+    """
+    Cuts out the character from an image, resulting in a transparent background.
+
+    The image is first processed to remove the background, and then cropped tightly
+    around the remaining opaque pixels.
+
+    Args:
+        image: The input PIL Image.
+        tolerance: The tolerance used during background removal.
+
+    Returns:
+        The cropped PIL Image with transparency, or None if no opaque pixels remain.
+    """
     rgba = remove_background(image, tolerance)
     box = rgba.getchannel("A").getbbox()
     return rgba.crop(box) if box else None
 
 
 def _to_art(image: Image.Image, scale: float) -> Image.Image:
-    """Screen pixels -> art pixels: k-centroid by the nearest whole block, then the exact size."""
+    """
+    Converts screen pixels to art pixels.
+
+    This involves two steps: first, k-centroid downscaling by the nearest whole block
+    to approximate the art pixel, and second, resizing to the exact target art size.
+
+    Args:
+        image: The input PIL Image (screen pixels).
+        scale: The scaling factor (e.g., 1/block_size).
+
+    Returns:
+        The resulting PIL Image in art pixel resolution.
+    """
     small = pixelate(image, max(1, round(1 / scale)))
     target = (max(1, round(image.size[0] * scale)), max(1, round(image.size[1] * scale)))
     return small.resize(target, Image.Resampling.NEAREST)
 
 
 def _anchor_x(frame: Image.Image) -> int:
-    """Horizontal anchor: the middle of the legs (the lower 40%), so a swung weapon doesn't shift the body."""
+    """
+    Calculates the horizontal anchor point for character placement.
+
+    This is determined by finding the mean horizontal position of the lower 40% of the
+    character's pixels (representing the legs), ensuring that the character remains
+    centered relative to its base, even if weapons or arms are swung.
+
+    Args:
+        frame: The character frame image.
+
+    Returns:
+        The calculated horizontal anchor X coordinate.
+    """
     alpha = np.asarray(frame.getchannel("A")) > 0
     legs = alpha[int(alpha.shape[0] * 0.6):]
     cols = np.where((legs if legs.any() else alpha).any(0))[0]
@@ -249,10 +404,26 @@ def _anchor_x(frame: Image.Image) -> int:
 def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, height: int = 100,
                    colors: int = 32, tolerance: float = 40.0, ground: int = 4) -> Tuple[Image.Image, SheetLayout]:
     """
-    One row per action: every frame cut out, scaled so a standing pose is ``height`` art pixels tall
-    (the median height of the first action's frames, idle by default), turned into real pixels,
-    feet on a common ground line ``ground`` pixels above the cell bottom, centred on the legs.
-    Returns the sheet and its layout (tags = the actions).
+    Assembles a complete sprite sheet table from individual character frames.
+
+    Each action forms a row. Frames are cut out, scaled to a consistent art height (based on the median height of the first action's frames),
+    and placed onto a grid, respecting a common ground line. The final sheet is palette reduced.
+
+    Args:
+        actions: A dictionary mapping action names to lists of character frames (images).
+        cell: The width and height of a single cell in the grid.
+        height: The target art height for a standing pose.
+        colors: The maximum number of colors for the final sheet.
+        tolerance: The tolerance used when cutting out characters.
+        ground: The number of pixels reserved for the ground line above the cell bottom.
+
+    Returns:
+        A tuple containing:
+        - The assembled and processed sprite sheet (Image.Image).
+        - The SheetLayout object describing the sheet's structure.
+
+    Raises:
+        ValueError: If no character frames are found across all actions.
     """
     cut = {name: [cut_out(frame, tolerance) for frame in frames] for name, frames in actions.items()}
     reference = [f for f in next(iter(cut.values())) if f is not None] or [f for fs in cut.values() for f in fs if f]
@@ -278,7 +449,22 @@ def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, heigh
 
 
 def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") -> Tuple[Image.Image, SheetLayout]:
-    """Adds a horizontally flipped copy of every row below the sheet (facing the other way)."""
+    """
+    Creates a mirrored version of the sprite sheet by duplicating and flipping each row.
+
+    A horizontally flipped copy of every row is appended below the original sheet,
+    allowing for characters facing the opposite direction.
+
+    Args:
+        sheet: The original sprite sheet.
+        layout: The layout of the original sheet.
+        suffix: The suffix to append to the action names for the mirrored rows.
+
+    Returns:
+        A tuple containing:
+        - The new, doubled sprite sheet image.
+        - The updated SheetLayout including the mirrored tags.
+    """
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
     out = Image.new("RGBA", (sheet.size[0], sheet.size[1] * 2), (0, 0, 0, 0))
     out.paste(sheet, (0, 0))
@@ -293,7 +479,20 @@ def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") 
 
 def preview_gif(sheet: Image.Image, layout: SheetLayout, path: str, scale: int = 2, duration_ms: int = 150,
                 background=(40, 44, 52, 255)) -> None:
-    """Every animation (tag) playing side by side, on a dark background."""
+    """
+    Generates a GIF preview of all defined animations playing side-by-side.
+
+    Each animation tag is displayed in its own vertical slot, cycling through its frames
+    at the specified duration.
+
+    Args:
+        sheet: The complete sprite sheet image.
+        layout: The SheetLayout defining the animation tags.
+        path: The file path where the resulting GIF will be saved.
+        scale: The factor by which to upscale the preview frames.
+        duration_ms: The display time for each frame in milliseconds.
+        background: The background color (RGBA) for the GIF canvas.
+    """
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
     length = max(e - s + 1 for _n, s, e, _d in layout.tags)
     frames = []

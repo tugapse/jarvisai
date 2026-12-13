@@ -1,5 +1,4 @@
-"""
-Pipeline files for the web editor: read, validate, save, create and delete.
+"""Pipeline files for the web editor: read, validate, save, create and delete.
 
 A pipeline is ``<name>.json`` in the user or the system pipelines folder (the user one wins, as
 when a run loads it). Every write goes to the user folder: ``system/`` holds the shipped defaults
@@ -17,6 +16,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key.
+
+    Args:
+        key: The localization key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.pipelines.{key}", **kwargs)
 
 
@@ -25,7 +34,13 @@ SPECIAL_TARGETS = {"USER", "STOP", "DONE"}
 
 
 class PipelineError(Exception):
-    """``status`` is the HTTP code; ``detail`` a message or a list of validation messages."""
+    """
+    Custom exception raised when pipeline operations fail.
+
+    Attributes:
+        status (int): The corresponding HTTP status code.
+        detail (Any): A message or a list of validation messages.
+    """
 
     def __init__(self, status: int, detail: Any):
         super().__init__(str(detail))
@@ -33,19 +48,45 @@ class PipelineError(Exception):
 
 
 def _folders() -> List[Tuple[str, str]]:
+    """
+    Retrieves the paths for the user and system pipeline directories.
+
+    Returns:
+        List[Tuple[str, str]]: A list where each tuple contains (source_name, path).
+    """
     directory = DirectoryManager()
     return [("user", directory.get_user_pipelines_directory()),
             ("system", directory.get_system_pipelines_directory())]
 
 
 def _check_name(name: str) -> str:
+    """
+    Validates that the provided pipeline name matches the allowed naming convention.
+
+    Args:
+        name: The pipeline name to check.
+
+    Returns:
+        str: The validated pipeline name.
+
+    Raises:
+        PipelineError: If the name does not match the required pattern.
+    """
     if not NAME_RE.fullmatch(name or ""):
         raise PipelineError(400, _t("error.pipeline_name_invalid"))
     return name
 
 
 def locate(name: str) -> Optional[Tuple[str, str]]:
-    """``(source, path)`` of an existing pipeline, user folder first, or None."""
+    """
+    Locates an existing pipeline file, prioritizing the user's copy over the system default.
+
+    Args:
+        name: The name of the pipeline to locate.
+
+    Returns:
+        Optional[Tuple[str, str]]: A tuple containing (source, path) if found, otherwise None.
+    """
     _check_name(name)
     for source, folder in _folders():
         path = os.path.join(folder, f"{name}.json")
@@ -55,11 +96,31 @@ def locate(name: str) -> Optional[Tuple[str, str]]:
 
 
 def _has_default(name: str) -> bool:
+    """
+    Checks if a system default copy of a pipeline exists.
+
+    Args:
+        name: The name of the pipeline.
+
+    Returns:
+        bool: True if the system default file exists, False otherwise.
+    """
     return os.path.isfile(os.path.join(dict(_folders())["system"], f"{name}.json"))
 
 
 def read(name: str) -> dict:
-    """``{name, source, has_default, content}``: has_default when a system copy is under a user one."""
+    """
+    Reads the content of a pipeline, determining if it is a user override of a system default.
+
+    Args:
+        name: The name of the pipeline to read.
+
+    Returns:
+        dict: A dictionary containing the pipeline's name, source, whether it has a system default, and its content.
+
+    Raises:
+        PipelineError: If the pipeline is not found (404), or if reading/parsing fails (500).
+    """
     found = locate(name)
     if found is None:
         raise PipelineError(404, _t("error.pipeline_not_found", name=name))
@@ -75,13 +136,17 @@ def read(name: str) -> dict:
 
 def validate(content: Any, known_tools: Optional[set]) -> List[str]:
     """
-    Problems that would stop the pipeline from running.
+    Validates the structure and content of a pipeline definition against defined rules.
 
-    Raises:
-        PipelineError: 400 with the list of problems.
+    Args:
+        content: The pipeline content (expected to be a dictionary).
+        known_tools: An optional set of tool names known to the system for validation.
 
     Returns:
-        Warnings: tools no active module provides (they may come from a module that is off).
+        List[str]: A list of warnings regarding unknown tools.
+
+    Raises:
+        PipelineError: If any critical validation errors are found (HTTP 400).
     """
     errors: List[str] = []
     warnings: List[str] = []
@@ -103,6 +168,7 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
     from ai.agents.response_format import FORMATS
 
     def check_format(holder: dict, where: str) -> None:
+        """Checks if the response_format field in a holder dictionary is valid."""
         if "response_format" in holder and str(holder["response_format"]).strip().lower() not in FORMATS:
             errors.append(_t("error.response_format_invalid", where=where, FORMATS=', '.join(FORMATS)))
 
@@ -152,6 +218,13 @@ def validate(content: Any, known_tools: Optional[set]) -> List[str]:
 
 
 def _write(path: str, content: dict) -> None:
+    """
+    Writes pipeline content to a specified path using a temporary file for atomic updates.
+
+    Args:
+        path: The full path where the pipeline should be saved.
+        content: The dictionary content to write.
+    """
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -161,7 +234,20 @@ def _write(path: str, content: dict) -> None:
 
 
 def save(name: str, content: Any, known_tools: Optional[set]) -> dict:
-    """Saves an existing pipeline to the user folder (a system one gets a user copy that overrides it)."""
+    """
+    Saves an existing pipeline definition to the user's pipeline folder, creating an override.
+
+    Args:
+        name: The name of the pipeline to save.
+        content: The pipeline content dictionary.
+        known_tools: Optional set of known tools for validation.
+
+    Returns:
+        dict: A summary of the saved pipeline, including source and warnings.
+
+    Raises:
+        PipelineError: If the pipeline does not exist (404).
+    """
     if locate(name) is None:
         raise PipelineError(404, _t("error.pipeline_not_found", name=name))
     warnings = validate(content, known_tools)
@@ -170,7 +256,20 @@ def save(name: str, content: Any, known_tools: Optional[set]) -> dict:
 
 
 def create(name: str, content: Any, known_tools: Optional[set]) -> dict:
-    """Creates a pipeline in the user folder; 409 when one with that name exists anywhere."""
+    """
+    Creates a new pipeline in the user's pipeline folder.
+
+    Args:
+        name: The name for the new pipeline.
+        content: The pipeline content dictionary.
+        known_tools: Optional set of known tools for validation.
+
+    Returns:
+        dict: A summary of the newly created pipeline, including warnings.
+
+    Raises:
+        PipelineError: If a pipeline with that name already exists anywhere (409).
+    """
     if locate(name) is not None:
         raise PipelineError(409, _t("error.pipeline_already_exists", name=name))
     warnings = validate(content, known_tools)
@@ -181,9 +280,17 @@ def create(name: str, content: Any, known_tools: Optional[set]) -> dict:
 
 def delete(name: str) -> dict:
     """
-    Deletes the user copy of a pipeline: ``{name, source, reverted}``, reverted when a system
-    default applies again. 409 for a pipeline that only exists in the system folder (it would come
-    back on the next start), and for the user's only ``default``.
+    Deletes the user-specific copy of a pipeline.
+
+    Args:
+        name: The name of the pipeline to delete.
+
+    Returns:
+        dict: A summary of the deletion, including whether the system default is reverted.
+
+    Raises:
+        PipelineError: If the pipeline is not found (404), if it only exists in the system folder (409),
+        or if the 'default' pipeline is being deleted and has no user override (409).
     """
     found = locate(name)
     if found is None:
@@ -200,9 +307,13 @@ def delete(name: str) -> dict:
 
 def _module_categories(modules) -> List[tuple]:
     """
-    ``(category, {tool_name: callable})`` of the modules that register their tools when a run starts
-    instead of being tool modules: knowledge (every tool it can offer, even before a source is
-    loaded, plus the knowledge agent's list_projects) and long-term memory. Only for active modules.
+    Inspects loaded modules to identify those providing knowledge or memory tools.
+
+    Args:
+        modules: The object containing loaded modules.
+
+    Returns:
+        List[tuple]: A list of tuples, where each tuple contains (module_instance, tools_dict).
     """
     if modules is None or not hasattr(modules, "__getitem__"):
         return []
@@ -227,7 +338,17 @@ def _module_categories(modules) -> List[tuple]:
 
 
 def list_tools(modules, hil_tools: List[str], totp_tools: set) -> List[dict]:
-    """Tools a pipeline can give its agents (active modules and user tools), sorted by name."""
+    """
+    Aggregates and lists all available tools from active modules, user definitions, and system tools.
+
+    Args:
+        modules: The object containing loaded modules.
+        hil_tools: A list of tool names requiring High-level Interaction (HIL) approval.
+        totp_tools: A set of tool names requiring Two-of-Three-Party (TOTP) approval.
+
+    Returns:
+        List[dict]: A list of dictionaries, each describing an available tool, its description, category, and required permissions.
+    """
     from ai.tools.tool_loader import load_and_register_user_tools
     from ai.tools.tool_registry import ToolRegistry
 

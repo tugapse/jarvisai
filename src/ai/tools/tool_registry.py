@@ -121,15 +121,36 @@ class ToolRegistry:
             self._tools.pop(tool_name, None)
 
     def get_categories(self) -> Dict[str, ToolCategory]:
+        """
+        Retrieves all registered tool categories.
+
+        Returns:
+            A dictionary mapping category names to ToolCategory objects.
+        """
         return dict(self._categories)
 
     def get_category(self, name: str) -> Optional[ToolCategory]:
+        """
+        Retrieves a specific tool category by name.
+
+        Args:
+            name: The name of the category to retrieve.
+
+        Returns:
+            The ToolCategory object if found, otherwise None.
+        """
         return self._categories.get(name)
 
     def requires_approval(self, tool_name: str) -> bool:
         """
         True when the tool declares in code that it needs the user's approval (``@tool(hil=True)``,
         or its category's ``hil`` / ``hil_tools``). The HIL_TOOLS setting is checked separately.
+
+        Args:
+            tool_name: The name of the tool to check.
+
+        Returns:
+            True if the tool requires approval, False otherwise.
         """
         from ai.tools.base import tool_requires_approval
         fn = self._tools.get(tool_name)
@@ -138,12 +159,28 @@ class ToolRegistry:
         return tool_requires_approval(fn, self._categories.get(self._tool_category.get(tool_name, "")))
 
     def category_of(self, tool_name: str) -> Optional[str]:
-        """The category a tool belongs to, or None for a tool registered on its own."""
+        """
+        The category a tool belongs to, or None for a tool registered on its own.
+
+        Args:
+            tool_name: The name of the tool.
+
+        Returns:
+            The category name (str) or None.
+        """
         category = self._tool_category.get(tool_name)
         return category if category in self._categories else None
 
     def category_tools(self, name: str) -> list:
-        """Names of the tools registered for a category, in registration order."""
+        """
+        Names of the tools registered for a category, in registration order.
+
+        Args:
+            name: The name of the category.
+
+        Returns:
+            A list of tool names belonging to that category.
+        """
         return [t for t, c in self._tool_category.items() if c == name and t in self._tools]
 
     def get_tool_info(self, name: str) -> str:
@@ -192,6 +229,13 @@ class ToolRegistry:
 
         Models (and the XML response format) send every value as text, e.g. timeout="180";
         a tool doing arithmetic on it would fail. Values that do not convert are left as they are.
+
+        Args:
+            name: The name of the tool being called.
+            params: The raw parameters received from the model.
+
+        Returns:
+            A dictionary with parameters coerced to their expected types.
         """
         try:
             props = self.parse_docstring_to_schema(name, self._tools[name])["parameters"]["properties"]
@@ -332,6 +376,12 @@ class ToolRegistry:
         """
         The tool call text for an action dict from parse_manual_tags (``____@name {args}``), so a
         server can send it as text and a client's parser reads the same call back.
+
+        Args:
+            action: A dictionary representing the tool call action.
+
+        Returns:
+            A string formatted as a standardized tool call tag.
         """
         import json
         args = action.get("args")
@@ -481,6 +531,12 @@ class ToolRegistry:
 
     @staticmethod
     def get_tool_usage_rule():
+        """
+        Returns the standardized rule set detailing how the LLM must invoke tools.
+
+        Returns:
+            A string containing the critical instructions for tool usage.
+        """
         return """
 # [CRITICAL RULE: TOOL CALLING]
 The `____@tool` token is the starting point for the system to call a tool.

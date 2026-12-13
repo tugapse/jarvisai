@@ -19,6 +19,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the translated string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"agents.agent.{key}", **kwargs)
 
 
@@ -190,4 +200,3 @@ class Agent(Events):
             func.log(f"Starting new agent session: {session_id}")
         
         self.orchestrator.run_loop(user_prompt, session_id)
-        

@@ -1,5 +1,4 @@
-"""
-POST /api/v1/embeddings: text embeddings for long-term memory and knowledge search.
+"""POST /api/v1/embeddings: text embeddings for long-term memory and knowledge search.
 
 The Brain Server computes them with its embedding model; a relay server forwards them to its
 Brain Server (see ``get_embedder``), so machines without a GPU never load the model. Open like
@@ -16,6 +15,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string using the provided key and arguments.
+
+    :param key: The localization key to look up.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.routers.embeddings.{key}", **kwargs)
 
 
@@ -27,13 +33,28 @@ RELAYED_HEADER = "x-jarvis-relayed"
 
 
 class EmbeddingRequest(BaseModel):
+    """
+    Defines the structure for an incoming request to generate embeddings.
+
+    :param input: The text to embed, which can be a single string or a list of strings.
+    :param model: Optional identifier for the embedding model to use. Defaults to the built-in model.
+    """
     input: Union[str, List[str]]
     model: Optional[str] = None
 
 
 @router.post("/api/v1/embeddings")
 async def embeddings(payload: EmbeddingRequest, request: Request):
-    """OpenAI-style embeddings: ``{"input": str | [str]}`` → ``{"data": [{"index", "embedding"}]}``."""
+    """
+    Computes text embeddings in an OpenAI-style format.
+
+    Expects a payload like: `{"input": str | [str]}` and returns: `{"data": [{"index": int, "embedding": list[float]}]}`.
+
+    :param payload: The request body containing the input text(s) and optional model name.
+    :param request: The incoming HTTP request object, used to check for relay headers.
+    :raises HTTPException: If the model is restricted, the request is too large, or the embedding service is unavailable.
+    :return: A dictionary containing the list of generated embeddings.
+    """
     from ai.modules.vector_memory.vector_memory import (DEFAULT_EMBEDDING_MODEL, RemoteEmbeddingProvider,
                                                         get_embedder)
     model = payload.model or DEFAULT_EMBEDDING_MODEL

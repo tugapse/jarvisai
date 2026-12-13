@@ -23,6 +23,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Additional arguments for formatting the translation.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"system_service.windows_task.{key}", **kwargs)
 
 
@@ -38,6 +48,15 @@ _STATUS_SCRIPT = (
 
 
 def current_user(environ: Optional[Dict[str, str]] = None) -> str:
+    """
+    Determines the current user's identity based on environment variables or the current user's home directory.
+
+    Args:
+        environ: Optional dictionary of environment variables to use. Defaults to os.environ.
+
+    Returns:
+        A string representing the user in the format "DOMAIN\USER" or just "USER".
+    """
     environ = os.environ if environ is None else environ
     user = environ.get("USERNAME") or os.path.basename(os.path.expanduser("~"))
     domain = environ.get("USERDOMAIN")
@@ -45,23 +64,60 @@ def current_user(environ: Optional[Dict[str, str]] = None) -> str:
 
 
 class WindowsTaskBackend(ServiceBackend):
+    """
+    Backend implementation for managing JARVIS as a Windows Task Scheduler task.
+
+    This class handles the creation, querying, and control of the scheduled task,
+    ensuring it runs under the current user's context without requiring administrative privileges
+    for standard logon triggers.
+    """
     kind = _t("label.task_scheduler_task")
 
     def __init__(self, runner=None, root: Optional[str] = None, user: Optional[str] = None):
+        """
+        Initializes the WindowsTaskBackend.
+
+        Args:
+            runner: The service runner instance.
+            root: The root directory for the AI service.
+            user: The user account under which the task should run. Defaults to the current user.
+        """
         super().__init__(runner)
         self.root = service_runner.ai_root(root)
         self.user = user or current_user()
 
     @property
     def log_path(self) -> str:
+        """
+        Gets the full path to the service log file managed by the task.
+
+        Returns:
+            The absolute path to the log file.
+        """
         return os.path.join(service_runner.logs_dir(self.root), service_runner.LOG_NAME)
 
     def schtasks(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+        """
+        Executes the 'schtasks' command-line utility.
+
+        Args:
+            *args: Arguments to pass to schtasks.
+            check: If True, raises ServiceError on non-zero return code.
+
+        Returns:
+            The CompletedProcess object from the subprocess call.
+        """
         return self.run(["schtasks", *args], check=check)
 
     # --- availability / definition ------------------------------------------------------
 
     def available(self) -> Optional[str]:
+        """
+        Checks if the scheduled task is currently defined on the system.
+
+        Returns:
+            A string error message if the task is not found, otherwise None.
+        """
         try:
             self.schtasks("/Query", "/?", check=False)
         except ServiceError:
@@ -69,6 +125,16 @@ class WindowsTaskBackend(ServiceBackend):
         return None
 
     def render(self, launch: Launch, boot: bool = False) -> str:
+        """
+        Generates the XML definition string for the Windows Task Scheduler task.
+
+        Args:
+            launch: The Launch object containing executable and arguments.
+            boot: If True, configures the task to run on system boot instead of user logon.
+
+        Returns:
+            A string containing the XML definition of the task.
+        """
         user = escape(self.user)
         if boot:
             trigger = "<BootTrigger><Enabled>true</Enabled></BootTrigger>"
@@ -127,6 +193,19 @@ class WindowsTaskBackend(ServiceBackend):
     # --- lifecycle ----------------------------------------------------------------------
 
     def install(self, launch: Launch, boot: bool = False) -> str:
+        """
+        Installs (creates) the scheduled task using the provided XML definition.
+
+        Args:
+            launch: The Launch object defining the command to run.
+            boot: If True, creates a boot trigger task; otherwise, creates a logon trigger task.
+
+        Returns:
+            A status string indicating successful installation.
+
+        Raises:
+            ServiceError: If task creation fails, with specific messaging for boot triggers requiring elevation.
+        """
         fd, path = tempfile.mkstemp(suffix=".xml", prefix="jarvis-task-")
         os.close(fd)
         try:
@@ -146,29 +225,53 @@ class WindowsTaskBackend(ServiceBackend):
         return _t("status.task_scheduler_task", TASK=TASK)
 
     def uninstall(self) -> None:
+        """
+        Uninstalls (deletes) the scheduled task and stops it if running.
+        """
         self.schtasks("/End", "/TN", TASK, check=False)
         self.schtasks("/Delete", "/TN", TASK, "/F")
 
     def start(self) -> None:
+        """
+        Starts the scheduled task immediately.
+        """
         self.schtasks("/Run", "/TN", TASK)
 
     def stop(self) -> None:
-        self.schtasks("/End", "/TN", TASK)
+        """
+        Stops the running scheduled task.
+        """
+        self.schtasks("/End", "/TN", TASK, check=False)
 
     def restart(self) -> None:
+        """
+        Stops the task, waits briefly, and then restarts it.
+        """
         self.schtasks("/End", "/TN", TASK, check=False)
         time.sleep(2)   # the job object takes the server down with the supervisor; let the port free up
         self.start()
 
     def enable(self) -> None:
+        """
+        Enables the scheduled task and ensures it is running.
+        """
         self.schtasks("/Change", "/TN", TASK, "/ENABLE")
         self.start()
 
     def disable(self) -> None:
+        """
+        Disables the scheduled task.
+        """
         self.schtasks("/End", "/TN", TASK, check=False)
         self.schtasks("/Change", "/TN", TASK, "/DISABLE")
 
     def status(self) -> ServiceStatus:
+        """
+        Queries the state of the scheduled task using PowerShell and returns a ServiceStatus object.
+
+        Returns:
+            ServiceStatus: An object containing the task's installed status, active state, and details.
+        """
         import json
         try:
             result = self.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _STATUS_SCRIPT],
@@ -203,6 +306,16 @@ class WindowsTaskBackend(ServiceBackend):
         )
 
     def logs(self, lines: int = 100, follow: bool = False) -> int:
+        """
+        Reads and prints the contents of the service log file.
+
+        Args:
+            lines: The maximum number of lines to display if not following.
+            follow: If True, streams the log in real-time.
+
+        Returns:
+            0 if the log is read successfully, or 0 if following (to allow for continuous output).
+        """
         path = Path(self.log_path)
         if not path.is_file():
             print(_t("status.no_log_yet", path=path))

@@ -12,27 +12,58 @@ MAX_PER_GROUP = 25      # keys shown under one file before "+N more"
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a translated string using a given key from the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.localize.{key}", **kwargs)
 
 
-def _style():
+def _style() -> Any:
+    """Initializes and returns the renderer object for styling output."""
     from ai.agents.chat_ui import renderer as R
     return R
 
 
 def _width() -> int:
+    """Determines the effective terminal width for formatting purposes."""
     return max(60, shutil.get_terminal_size((100, 24)).columns)
 
 
 def _one_line(text: str, room: int) -> str:
-    """``text`` on one line (newlines shown as ⏎), cut to ``room`` characters."""
+    """
+    Formats text onto a single line, representing newlines as '⏎', and truncates it
+    to fit within the specified room width.
+
+    Args:
+        text: The input text potentially containing multiple lines.
+        room: The maximum character width allowed for the output line.
+
+    Returns:
+        The formatted and truncated string.
+    """
     flat = " ⏎ ".join(part.strip() for part in str(text).splitlines() if part.strip())
     if room < 4:
         return ""
-    return flat if len(flat) <= room else flat[:room - 1] + "…"
+    return flat if len(flat) <= room else flat[:room - 1] + "..."
 
 
 def _group(items: Iterable[Dict[str, Any]], field: str) -> Dict[Any, List[Dict[str, Any]]]:
+    """
+    Groups a list of dictionaries based on the value of a specified field.
+
+    Args:
+        items: An iterable of dictionaries to group.
+        field: The dictionary key whose values will be used for grouping.
+
+    Returns:
+        A dictionary where keys are the grouping values and values are lists of items belonging to that group.
+    """
     out: Dict[Any, List[Dict[str, Any]]] = {}
     for item in items:
         out.setdefault(item.get(field), []).append(item)
@@ -40,17 +71,47 @@ def _group(items: Iterable[Dict[str, Any]], field: str) -> Dict[Any, List[Dict[s
 
 
 def _wrap_keys(keys: List[str], indent: str, width: int) -> List[str]:
+    """
+    Wraps a list of keys into multiple lines, joining them with commas,
+    and applies specified indentation.
+
+    Args:
+        keys: A list of strings (keys) to wrap.
+        indent: The string used for indentation on each line.
+        width: The maximum width for the wrapped lines.
+
+    Returns:
+        A list of strings, each representing a wrapped line.
+    """
     return textwrap.wrap(", ".join(keys), width=width, initial_indent=indent, subsequent_indent=indent,
                          break_on_hyphens=False) or [indent]
 
 
 class _Report:
+    """
+    Manages the construction and formatting of the localization check report for terminal output.
+    """
     def __init__(self, width: int):
+        """
+        Initializes the report structure.
+
+        Args:
+            width: The terminal width to use for layout calculations.
+        """
         self.R = _style()
         self.width = width
         self.lines: List[str] = []
 
     def title(self, text: str, count: int, note: Optional[str] = None, colour: Optional[str] = None) -> None:
+        """
+        Adds a section title to the report.
+
+        Args:
+            text: The main title text.
+            count: The count associated with this section.
+            note: An optional explanatory note displayed below the title.
+            colour: An optional color string to apply to the title.
+        """
         R = self.R
         head = f"\n{colour or R.RED}{R.BULLET}{R.RESET} {R.BOLD}{text}{R.RESET} {R.GREY}({count}){R.RESET}"
         self.lines.append(head)
@@ -59,12 +120,26 @@ class _Report:
                 self.lines.append(f"{INDENT}{R.GREY}{line}{R.RESET}")
 
     def file(self, rel: Optional[str], count: int) -> None:
+        """
+        Adds a file header to the report, indicating the file path and the number of items in it.
+
+        Args:
+            rel: The relative path of the file. If None, a default status message is used.
+            count: The number of items associated with this file.
+        """
         R = self.R
         name = rel or _t("status.check_unknown_file")
         self.lines.append(f"\n{INDENT}{R.CYAN}{name}{R.RESET} {R.GREY}({count}){R.RESET}")
 
     def keyed(self, key: str, text: str, note: str = "") -> None:
-        """``key  text · note`` on one line, cut to the terminal."""
+        """
+        Displays a single key/text pair, along with an optional note, formatted on one line.
+
+        Args:
+            key: The localization key.
+            text: The translated text associated with the key.
+            note: An optional reason or note about the key.
+        """
         R = self.R
         indent = INDENT * 2
         pad = key.ljust(KEY_WIDTH) if len(key) < KEY_WIDTH else key + "  "
@@ -75,24 +150,62 @@ class _Report:
         self.lines.append(f"{indent}{pad}{body}{R.GREY}{tail}{R.RESET}")
 
     def plain(self, text: str, depth: int = 2, grey: bool = False) -> None:
+        """
+        Adds a block of plain text to the report, supporting indentation and optional grey styling.
+
+        Args:
+            text: The text content to display.
+            depth: The level of indentation (number of INDENT strings).
+            grey: If True, the text is rendered in grey color.
+        """
         R = self.R
         indent = INDENT * depth
         for line in textwrap.wrap(text, width=self.width - len(indent)) or [""]:
             self.lines.append(f"{indent}{R.GREY}{line}{R.RESET}" if grey else f"{indent}{line}")
 
     def keys(self, keys: List[str], depth: int = 3) -> None:
+        """
+        Displays a list of keys, wrapped across multiple lines with specified indentation.
+
+        Args:
+            keys: A list of localization keys.
+            depth: The indentation level for the keys.
+        """
         self.lines.extend(_wrap_keys(keys, INDENT * depth, self.width))
 
     def command(self, text: str) -> None:
+        """
+        Displays a command suggestion, typically prefixed with '$' and styled in green.
+
+        Args:
+            text: The command string to display.
+        """
         R = self.R
         self.lines.append(f"{INDENT * 2}{R.GREEN}$ {text}{R.RESET}")
 
     def more(self, count: int, depth: int = 2) -> None:
+        """
+        Displays an indicator that there are more items in the current group.
+
+        Args:
+            count: The number of remaining items not displayed.
+            depth: The indentation level for the indicator message.
+        """
         if count > 0:
             self.plain(_t("status.more_items_indicator", limit=count), depth, grey=True)
 
 
 def _header(report: Dict[str, Any]) -> str:
+    """
+    Generates the top-level summary header for the report, including overall counts
+    and language-specific statistics.
+
+    Args:
+        report: A dictionary containing all analysis results (failed, suspicious, languages, etc.).
+
+    Returns:
+        A string containing the formatted header line.
+    """
     R = _style()
     parts = [_t("status.check_header", report=report["keys"])]
     counts = [
@@ -113,6 +226,13 @@ def _header(report: Dict[str, Any]) -> str:
 
 
 def _failed(out: _Report, items: List[Dict[str, Any]]) -> None:
+    """
+    Renders the section for files containing localization errors (failed checks).
+
+    Args:
+        out: The _Report instance to append output to.
+        items: A list of dictionaries, each representing a failed file.
+    """
     if not items:
         return
     out.title(_t("status.failed_files_title"), len(items), _t("status.check_failed_note"))
@@ -123,7 +243,16 @@ def _failed(out: _Report, items: List[Dict[str, Any]]) -> None:
 
 
 def _flagged(out: _Report, items: List[Dict[str, Any]], action: str, title: str, note: str) -> None:
-    """Suspicious texts grouped by file, each group ending with its ``ignore``/``revert`` command."""
+    """
+    Renders sections for suspicious texts, grouped by file, suggesting an action (ignore or revert).
+
+    Args:
+        out: The _Report instance to append output to.
+        items: A list of suspicious item dictionaries.
+        action: The action to suggest (e.g., "ignore" or "revert").
+        title: The title for this section.
+        note: The note for this section.
+    """
     if not items:
         return
     out.title(title, len(items), note)
@@ -138,6 +267,13 @@ def _flagged(out: _Report, items: List[Dict[str, Any]], action: str, title: str,
 
 
 def _rejected(out: _Report, items: List[Dict[str, Any]]) -> None:
+    """
+    Renders the section for rejected localization entries, showing reasons for rejection.
+
+    Args:
+        out: The _Report instance to append output to.
+        items: A list of dictionaries, each representing a rejected item.
+    """
     if not items:
         return
     out.title(_t("status.rejected_title"), len(items), _t("status.check_rejected_note"), colour=out.R.GREY)
@@ -154,6 +290,13 @@ def _rejected(out: _Report, items: List[Dict[str, Any]]) -> None:
 
 
 def _languages(out: _Report, languages: Dict[str, Dict[str, Any]]) -> None:
+    """
+    Renders sections detailing localization status per language (mismatched, orphans, missing).
+
+    Args:
+        out: The _Report instance to append output to.
+        languages: A dictionary mapping language codes to their localization status information.
+    """
     for lang, info in languages.items():
         if info["mismatched"]:
             out.title(_t("status.translations_to_fix_title", lang=lang), len(info["mismatched"]),
@@ -173,7 +316,18 @@ def _languages(out: _Report, languages: Dict[str, Dict[str, Any]]) -> None:
 
 
 def render_check(report: Dict[str, Any], width: Optional[int] = None) -> str:
-    """The report of ``LocalizeEngine.check`` for the terminal: most urgent first."""
+    """
+    Generates the complete, formatted string report from the analysis data.
+
+    The report is ordered by urgency: Header -> Failed -> Revert Suspicious -> Ignore Suspicious -> Languages -> Rejected.
+
+    Args:
+        report: A dictionary containing all the results from the localization check.
+        width: Optional. The terminal width to use for rendering; defaults to detected terminal size.
+
+    Returns:
+        A single string containing the entire formatted report.
+    """
     out = _Report(width or _width())
     out.lines.append(_header(report))
     _failed(out, report["failed"])
@@ -187,4 +341,3 @@ def render_check(report: Dict[str, Any], width: Optional[int] = None) -> str:
     if len(out.lines) == 1:
         out.lines.append(_t("status.nothing_to_review"))
     return "\n".join(out.lines)
-

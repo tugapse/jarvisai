@@ -18,6 +18,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string from the LocaleService using the provided key.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Optional arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"modules.localize.extract.{key}", **kwargs)
 
 
@@ -26,6 +36,19 @@ _WORDS_RE = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 
 @dataclass
 class Item:
+    """
+    Represents a localized string extracted from source code.
+
+    Attributes:
+        key: The localization key.
+        text: The catalog value: what the user reads, without edge whitespace.
+        source: The literal (or expression) exactly as written in the code.
+        placeholders: A dictionary mapping placeholder names to their original expressions.
+        lead: Whitespace or line breaks before the text, kept in the code.
+        trail: Whitespace or line breaks after the text.
+        wrap: C-like format calls: what replaces source, around {lookup}.
+        also: A list of other texts, word for word the same.
+    """
     key: str
     text: str                 # the catalog value: what the user reads, without edge whitespace
     source: str               # the literal (or expression) exactly as written in the code
@@ -36,11 +59,27 @@ class Item:
     also: List[str] = field(default_factory=list)   # templates: other texts, word for word the same
 
     def to_dict(self) -> Dict[str, Any]:
+        """
+        Converts the Item instance to a dictionary, excluding fields that are empty
+        unless they are 'key', 'text', or 'source'.
+
+        Returns:
+            Dict[str, Any]: A dictionary representation of the Item.
+        """
         data = asdict(self)
         return {k: v for k, v in data.items() if v or k in ("key", "text", "source")}
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Item":
+        """
+        Creates an Item instance from a dictionary.
+
+        Args:
+            data: The dictionary containing item data.
+
+        Returns:
+            Item: The constructed Item object.
+        """
         return cls(key=data["key"], text=data["text"], source=data["source"],
                    placeholders=dict(data.get("placeholders") or {}),
                    lead=data.get("lead", ""), trail=data.get("trail", ""), wrap=data.get("wrap", ""),
@@ -50,8 +89,21 @@ class Item:
 # --------------------------------------------------------------------------- candidates
 
 def index_literals(profile, code: str, ext: str) -> Optional[List[pl.Literal]]:
-    """The file's string literals (Python: syntax tree; C-like: scanner), or None when the
-    language isn't supported here (the model then copies the texts)."""
+    """
+    Indexes string literals found in the provided code based on the file extension.
+
+    For Python, it uses the syntax tree. For C-like, HTML, or JS-like languages,
+    it uses specialized scanners.
+
+    Args:
+        profile: A profile object containing configuration details (e.g., skip calls).
+        code: The source code string to scan.
+        ext: The file extension of the code.
+
+    Returns:
+        Optional[List[pl.Literal]]: A list of found literal objects, or None if the
+        language is not supported for literal indexing.
+    """
     skip = list(profile.skip_calls) + profile.accessor_calls()
     if ext == "py":
         return pl.index(code, skip)
@@ -83,8 +135,19 @@ _INLINE_TEMPLATE_RE = re.compile(r"\btemplate\s*:\s*`")
 
 
 def inline_templates(code: str) -> List[Tuple[int, int]]:
-    """TS/JS: the bodies (start, end offsets) of Angular inline templates, ``template: `...` ``.
-    One with ``${}`` in it is code that builds the template, not a template: left out."""
+    """
+    Scans code (specifically TS/JS) to find the start and end offsets of Angular inline templates
+    defined using ``template: `...` ``.
+
+    It excludes templates containing interpolation syntax like `${}` or escaped backticks.
+
+    Args:
+        code: The source code string.
+
+    Returns:
+        List[Tuple[int, int]]: A list of tuples, where each tuple is (start_offset, end_offset)
+                               for a template body.
+    """
     from ai.modules.localize import clike_literals as cl
     spans = []
     for m in _INLINE_TEMPLATE_RE.finditer(code):
@@ -96,6 +159,15 @@ def inline_templates(code: str) -> List[Tuple[int, int]]:
 
 
 def _docstring_nodes(tree: ast.AST) -> set:
+    """
+    Identifies the unique IDs of string constants that appear as docstrings in the AST.
+
+    Args:
+        tree: The parsed AST of the code.
+
+    Returns:
+        set: A set of unique IDs corresponding to docstring string constants.
+    """
     ids = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -107,16 +179,38 @@ def _docstring_nodes(tree: ast.AST) -> set:
 
 
 def _looks_like_text(value: str) -> bool:
+    """
+    Determines if a string value appears to be user-readable text.
+
+    It checks if the string contains at least one word (based on _WORDS_RE) and
+    if it contains spaces or ends with common punctuation marks.
+
+    Args:
+        value: The string to check.
+
+    Returns:
+        bool: True if the string looks like readable text, False otherwise.
+    """
     text = value.strip()
     if not _WORDS_RE.search(text):
         return False
-    return " " in text or text[-1:] in ".!?:…"
+    return " " in text or text[-1:] in ".!?:..."
 
 
 def has_candidates(code: str, ext: str = "py") -> bool:
     """
-    False only when the file surely has nothing for the user to read (Python: no string literal
-    with words outside docstrings), so no model call is spent on it. Other languages: True.
+    Checks if the provided code file contains any potential string literals that
+    are worth sending to the model for localization.
+
+    For Python, it specifically checks for non-docstring string constants that
+    look like user-readable text. For other languages, it defaults to True.
+
+    Args:
+        code: The source code string.
+        ext: The file extension of the code. Defaults to "py".
+
+    Returns:
+        bool: True if candidates are likely present, False otherwise.
     """
     if ext != "py":
         return True
@@ -135,7 +229,15 @@ def has_candidates(code: str, ext: str = "py") -> bool:
 # --------------------------------------------------------------------------- items
 
 def field_names(text: str) -> Optional[List[str]]:
-    """The replacement fields of a format string ('{agent}', '{0}', '{}'), None when it doesn't parse."""
+    """
+    Parses a format string to extract the names of its replacement fields.
+
+    Args:
+        text: The format string (e.g., "Hello, {name}").
+
+    Returns:
+        Optional[List[str]]: A list of field names found, or None if parsing fails.
+    """
     try:
         return [name for _, name, _, _ in string.Formatter().parse(text) if name is not None]
     except ValueError:
@@ -145,13 +247,20 @@ def field_names(text: str) -> Optional[List[str]]:
 def check_item(raw: Any, code: str, literals: Optional[List[pl.Literal]] = None,
                candidates: Optional[List[pl.Literal]] = None) -> Tuple[Optional[Item], Optional[str]]:
     """
-    A picked string as an Item, or the reason it is rejected.
+    Processes a raw item (from model output) to convert it into a structured Item object,
+    or returns an error reason if it cannot be validated.
 
-    - ``{"key", "id", "rename"}`` (Python, CANDIDATES given): the literal is candidate ``id``.
-    - ``{"key", "text"}``: the literal whose text matches (Python: from the syntax tree; other
-      languages: the text found quoted in the file).
-    The text and placeholders always come from the code; the model gives the key and may rename
-    placeholders.
+    The text and placeholders are derived from the code; the model provides the key and may rename placeholders.
+
+    Args:
+        raw: The raw item data, which can be a dictionary or a candidate ID.
+        code: The source code string.
+        literals: Pre-indexed list of string literals (if applicable).
+        candidates: Pre-indexed list of literal candidates (if applicable).
+
+    Returns:
+        Tuple[Optional[Item], Optional[str]]: A tuple containing the validated Item,
+        or an error message string.
     """
     if not isinstance(raw, dict):
         return None, _t("error.not_an_entry")
@@ -182,11 +291,31 @@ def check_item(raw: Any, code: str, literals: Optional[List[pl.Literal]] = None,
 
 
 def _split_edges(text: str) -> Tuple[str, str, str]:
+    """
+    Splits a string into three parts: leading whitespace/newlines, the core text, and trailing whitespace/newlines.
+
+    Args:
+        text: The input string.
+
+    Returns:
+        Tuple[str, str, str]: (lead, core, trail).
+    """
     core = text.strip()
     return text[: len(text) - len(text.lstrip())], core, text[len(text.rstrip()):]
 
 
 def _render_literal(key: str, literal: pl.Literal, rename: Dict[str, str]) -> Tuple[Optional[Item], Optional[str]]:
+    """
+    Renders a literal object into an Item, applying placeholder renames and checking for language-specific problems.
+
+    Args:
+        key: The localization key.
+        literal: The pl.Literal object found in the code.
+        rename: A dictionary of placeholder name renames provided by the model.
+
+    Returns:
+        Tuple[Optional[Item], Optional[str]]: The resulting Item, or an error message.
+    """
     _, auto = pl.render(literal, {})
     names = {expr.strip(): rename.get(name, name) for name, expr in auto.items()}
     rendered, found = pl.render(literal, names)
@@ -200,7 +329,17 @@ def _render_literal(key: str, literal: pl.Literal, rename: Dict[str, str]) -> Tu
 
 
 def _quoted(key: str, text: str, code: str) -> Tuple[Optional[Item], Optional[str]]:
-    """Languages without a syntax tree here: the text must appear quoted, as is, in the file."""
+    """
+    Handles languages without a syntax tree by searching for the exact text quoted in the source code.
+
+    Args:
+        key: The localization key.
+        text: The text to search for.
+        code: The full source code string.
+
+    Returns:
+        Tuple[Optional[Item], Optional[str]]: The Item if found, or an error message.
+    """
     if any(field_names(text) or []):
         return None, "placeholders are only supported for Python sources"
     for quote in ('"', "'", "`"):
@@ -216,8 +355,16 @@ def _quoted(key: str, text: str, code: str) -> Tuple[Optional[Item], Optional[st
 
 def parse_answer(entries: Dict[str, str]) -> List[Dict[str, Any]]:
     """
-    Raw items from the model's .lang answer: a value that starts with a number is a candidate
-    (with optional 'old = new' placeholder renames below it), anything else is the text.
+    Parses raw entries received from the model's localization answer.
+
+    It distinguishes between candidate IDs (starting with a digit) and direct text entries.
+    For candidate IDs, it extracts placeholder renames if present below the ID line.
+
+    Args:
+        entries: A dictionary where keys are localization keys and values are multi-line strings from the model.
+
+    Returns:
+        List[Dict[str, Any]]: A list of dictionaries, each representing a parsed item (either a candidate or text entry).
     """
     items = []
     for key, value in entries.items():
@@ -239,7 +386,16 @@ NO_LITERAL = "no string literal in the file has this text: copy the text exactly
 
 
 def _already_localized(raw: Any, existing: Dict[str, str]) -> bool:
-    """A text the catalog already holds and the file no longer has as a literal: injected before."""
+    """
+    Checks if the text from a raw item already exists in the catalog provided by the existing localization data.
+
+    Args:
+        raw: The raw item data (dictionary or other type).
+        existing: A dictionary mapping keys to already localized texts.
+
+    Returns:
+        bool: True if the text is already present in the existing catalog.
+    """
     text = raw.get("text") if isinstance(raw, dict) else None
     return isinstance(text, str) and text.strip() in {v.strip() for v in existing.values()}
 
@@ -250,10 +406,26 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
             candidates: Optional[List[pl.Literal]] = None,
             rename_taken: bool = True) -> Tuple[Dict[str, Item], List[Dict[str, str]]]:
     """
-    Checks raw items against the file and the catalog the file already has. One key per literal:
-    a literal already taken (e.g. sent again in a retry) is skipped. A key another text holds
-    gets a numeric suffix with ``rename_taken``, else it is rejected so the model names it again.
-    Returns (accepted items by key, rejected [{key, reason}]); ``accepted`` is extended in place.
+    Processes a batch of raw items against the source code and the existing localization catalog.
+
+    It handles:
+    1. Skipping already processed literals.
+    2. Skipping literals that are already present in the existing catalog.
+    3. Detecting key conflicts: if a key is held by another text (in catalog or current batch),
+       it may be rejected or given a numeric suffix based on `rename_taken`.
+
+    Args:
+        raw_items: An iterable of raw items from the model.
+        code: The source code string.
+        existing: The current localization catalog (key -> text).
+        accepted: An optional dictionary to accumulate accepted items (extended in place).
+        literals: Pre-indexed list of string literals.
+        candidates: Pre-indexed list of literal candidates.
+        rename_taken: If True, keys that conflict with existing/accepted items are suffixed (e.g., key_2).
+
+    Returns:
+        Tuple[Dict[str, Item], List[Dict[str, str]]]: A tuple containing the dictionary of newly accepted items,
+        and a list of rejected items with their reasons.
     """
     accepted = {} if accepted is None else accepted
     rejected: List[Dict[str, str]] = []
@@ -286,9 +458,17 @@ def collect(raw_items: Iterable[Any], code: str, existing: Dict[str, str],
 
 def add_repeats(accepted: Dict[str, Item], candidates: Optional[List[pl.Literal]]) -> int:
     """
-    Templates: a text or text attribute the model left out that reads exactly like one it picked
-    (a ``title`` and an ``aria-label`` with the same words) gets the same key, as an ``also``
-    source. Returns how many were added.
+    Adds 'also' entries to existing Item objects if a literal candidate matches the text
+    of an already accepted item, provided the candidate is not already taken or complex.
+
+    This helps capture related phrases (like titles and aria-labels) under the same key.
+
+    Args:
+        accepted: The dictionary of already accepted Item objects.
+        candidates: The list of all available literal candidates.
+
+    Returns:
+        int: The total number of new 'also' entries added.
     """
     taken = {i.source for i in accepted.values()} | {s for i in accepted.values() for s in i.also}
     by_text = {i.text: i for i in accepted.values() if not i.placeholders and not i.lead and not i.trail}

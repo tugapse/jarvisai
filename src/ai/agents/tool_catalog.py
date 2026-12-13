@@ -1,5 +1,4 @@
-"""
-What an agent sees of its tools: categories until it opens them.
+"""What an agent sees of its tools: categories until it opens them.
 
 The prompt lists each category an agent may use (name + one-line description). The agent calls
 ``open_tools`` to unlock one or more categories; from its next step on, those categories' full
@@ -22,7 +21,18 @@ OPEN_TOOLS_DOC = """- open_tools:
 
 
 def requested_categories(params: Dict[str, Any]) -> List[str]:
-    """Category names from open_tools parameters: repeated tags, a list or a comma-separated string."""
+    """
+    Extracts and normalizes category names from the parameters dictionary passed to open_tools.
+
+    It checks for 'category', 'categories', or 'name' keys, handles various input types
+    (single value, list, comma-separated string), and returns a unique, lowercase list of names.
+
+    Args:
+        params: A dictionary containing the parameters passed to the tool call.
+
+    Returns:
+        A list of unique, lowercase category names requested.
+    """
     raw = None
     for key in ("category", "categories", "name"):
         if params.get(key):
@@ -39,17 +49,47 @@ def requested_categories(params: Dict[str, Any]) -> List[str]:
 
 
 class ToolCatalog:
-    """Groups an agent's allowed tools by category and renders the AVAILABLE TOOLS block."""
+    """
+    Groups an agent's allowed tools by category and renders the AVAILABLE TOOLS block.
+
+    This class manages the presentation logic for tools, distinguishing between
+    tools in closed categories, tools in open categories, and tools outside any category.
+    """
 
     def __init__(self, registry: Any):
+        """
+        Initializes the ToolCatalog with a tool registry.
+
+        Args:
+            registry: An object providing access to tool metadata (e.g., get_tool_info, get_category).
+        """
         self.registry = registry
 
     def _category_of(self, tool_name: str) -> Optional[str]:
+        """
+        Determines the category a specific tool belongs to using the registry.
+
+        Args:
+            tool_name: The name of the tool to check.
+
+        Returns:
+            The category name as a string, or None if the tool is not categorized.
+        """
         lookup = getattr(self.registry, "category_of", None)
         return lookup(tool_name) if callable(lookup) else None
 
     def group(self, tool_names: Iterable[str]) -> Tuple[Dict[str, List[str]], List[str]]:
-        """({category: [tools]}, [tools outside any category]), keeping the given order."""
+        """
+        Separates a list of tool names into categorized groups and loose tools.
+
+        Args:
+            tool_names: An iterable of tool names to classify.
+
+        Returns:
+            A tuple containing:
+            1. A dictionary mapping category names to lists of tool names within that category.
+            2. A list of tool names that do not belong to any defined category.
+        """
         categories: Dict[str, List[str]] = {}
         loose: List[str] = []
         for name in tool_names:
@@ -61,13 +101,43 @@ class ToolCatalog:
         return categories, loose
 
     def category_for(self, tool_name: str) -> Optional[str]:
+        """
+        Retrieves the category name associated with a given tool name.
+
+        Args:
+            tool_name: The name of the tool.
+
+        Returns:
+            The category name, or None if the tool is uncategorized.
+        """
         return self._category_of(tool_name)
 
     def _info(self, name: str) -> str:
+        """
+        Retrieves the detailed information string for a specific tool from the registry.
+
+        Args:
+            name: The name of the tool.
+
+        Returns:
+            The formatted information string for the tool.
+        """
         return self.registry.get_tool_info(name)
 
     def describe(self, tool_names: Iterable[str], open_categories: Iterable[str]) -> str:
-        """The AVAILABLE TOOLS text: closed categories as one line each, open ones in full."""
+        """
+        Generates the complete string representation of available tools for the agent.
+
+        This output distinguishes between closed categories (listed briefly), open categories (listed in full),
+        and tools outside any category (listed in full).
+
+        Args:
+            tool_names: An iterable of all known tool names.
+            open_categories: An iterable of category names that the agent has explicitly unlocked.
+
+        Returns:
+            A single string containing the formatted "AVAILABLE TOOLS" block.
+        """
         categories, loose = self.group(tool_names)
         opened = [c for c in open_categories if c in categories]
         closed = [c for c in categories if c not in opened]
@@ -97,10 +167,17 @@ class ToolCatalog:
 
     def open(self, params: Dict[str, Any], tool_names: Iterable[str], open_categories: List[str]) -> Dict[str, Any]:
         """
-        Runs open_tools for an agent: adds the requested categories to ``open_categories`` (in place).
+        Processes a request to open tool categories via the open_tools mechanism.
+
+        This method updates the provided `open_categories` list in place with newly unlocked categories.
+
+        Args:
+            params: The parameters dictionary from the tool call (e.g., containing 'category').
+            tool_names: An iterable of all known tool names, used to determine available categories.
+            open_categories: A list of currently open categories; this list is modified by the function.
 
         Returns:
-            The tool result shown to the agent.
+            A dictionary summarizing the outcome of the operation (SUCCESS/FAILED, opened categories, etc.).
         """
         categories, _ = self.group(tool_names)
         requested = requested_categories(params)

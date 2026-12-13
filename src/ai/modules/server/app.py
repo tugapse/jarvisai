@@ -38,6 +38,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key using the LocaleService instance.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Keyword arguments to substitute into the translation string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.app.{key}", **kwargs)
 
 
@@ -304,7 +314,15 @@ DEFAULT_ALLOWED_ORIGINS = ["http://localhost:4200", "http://127.0.0.1:4200"]
 
 
 def _allowed_origins(config) -> list:
-    """CORS origins from SERVER_ALLOWED_ORIGINS (a list), else the Angular dev server."""
+    """
+    CORS origins from SERVER_ALLOWED_ORIGINS (a list), else the Angular dev server.
+
+    Args:
+        config: The global configuration dictionary.
+
+    Returns:
+        A list of allowed origin strings.
+    """
     from ai.config import ProgramSetting
     try:
         origins = config.get(ProgramSetting.SERVER_ALLOWED_ORIGINS) if config is not None else None
@@ -326,6 +344,14 @@ class SameHostCORSMiddleware(CORSMiddleware):
     """
 
     async def __call__(self, scope, receive, send):
+        """
+        Middleware execution hook. Sets the request host in the context variable.
+
+        Args:
+            scope: The ASGI scope dictionary.
+            receive: The receive callable.
+            send: The send callable.
+        """
         if scope.get("type") == "http":
             host = dict(scope.get("headers") or []).get(b"host", b"").decode("latin-1")
             token = _request_host.set(host.rsplit(":", 1)[0].strip("[]").lower() if host else "")
@@ -337,6 +363,16 @@ class SameHostCORSMiddleware(CORSMiddleware):
         await super().__call__(scope, receive, send)
 
     def is_allowed_origin(self, origin: str) -> bool:
+        """
+        Checks if an origin is allowed, either by explicit configuration or by matching
+        the current server host.
+
+        Args:
+            origin: The origin string to check.
+
+        Returns:
+            True if the origin is allowed, False otherwise.
+        """
         if super().is_allowed_origin(origin):
             return True
         try:

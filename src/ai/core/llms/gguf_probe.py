@@ -21,7 +21,6 @@ arguments), loads the model, evaluates one batch and writes one JSON line: ``{"s
 ``{"status": "failed", "error": ...}`` (the load failed) or ``{"status": "eval_failed", ...}``.
 llama.cpp's log goes to stderr. It imports only the standard library and llama_cpp.
 """
-
 import collections
 import functools
 import hashlib
@@ -90,13 +89,15 @@ def check_fit(model_path: str, n_ctx: int, load_kwargs: dict, headroom_mb: int,
     Loads the model in a child process with these settings and tells whether it fits.
 
     Args:
-        model_path, n_ctx, load_kwargs: What the real load passes to Llama (values that are not
-            JSON, like a vision chat handler, stay out of the test).
+        model_path: Path to the GGUF model file.
+        n_ctx: The context size for the model.
+        load_kwargs: Dictionary of arguments passed to the Llama loader.
         headroom_mb: Free GPU memory the load must leave (0: not checked), as _check_gpu_headroom.
         snapshot: Reads the GPU memory (an object with ``free_mb``, or None when it cannot).
         is_oom: Tells a GPU allocation failure from the engine log and error.
         cache_path: JSON file of earlier results (None: no cache).
         run: Runs the child (tests); default _run_child.
+        timeout: Maximum time to wait for the child process to respond.
     """
     kwargs = {k: v for k, v in load_kwargs.items() if _jsonable(v)}
     request = {"model_path": model_path, "n_ctx": n_ctx, "kwargs": kwargs}
@@ -137,8 +138,7 @@ def _run_child(request: dict, timeout: float, read_free_mb: Callable[[], Optiona
     Starts this file as the child, sends ``request`` and reads its answer.
 
     Returns:
-        ``{"status": loaded|failed|crashed|timeout|unavailable, "log": engine log tail, ...}``;
-        ``free_mb`` (read while the child holds the model) when loaded, ``error``, ``code``.
+        A dictionary containing the status of the child process, engine log tail, and memory information.
     """
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     try:
@@ -192,7 +192,10 @@ def _run_child(request: dict, timeout: float, read_free_mb: Callable[[], Optiona
 
 
 def _child_main() -> None:
-    """The child: loads the model as asked on stdin and says whether it loaded."""
+    """
+    The child process entry point. Reads a request from stdin, loads the model using llama_cpp,
+    evaluates one batch, and writes a status message to stdout.
+    """
     here = os.path.dirname(os.path.abspath(__file__))
     # This folder holds engine modules (open_ai.py, hf/...): keep them from shadowing real packages.
     sys.path[:] = [p for p in sys.path if os.path.abspath(p or os.curdir) != here]
@@ -246,6 +249,7 @@ def _warm_up(model, n_ctx: int) -> None:
 # --- cache -------------------------------------------------------------------------------------
 
 def _jsonable(value) -> bool:
+    """Checks if a value can be serialized to JSON."""
     try:
         json.dumps(value)
         return True
@@ -254,6 +258,15 @@ def _jsonable(value) -> bool:
 
 
 def _free_mb(snapshot: Callable[[], object]) -> Optional[int]:
+    """
+    Calls the snapshot function to retrieve the current free GPU memory in MB.
+
+    Args:
+        snapshot: A callable that returns an object containing memory statistics.
+
+    Returns:
+        The free memory in MB, or None if the snapshot fails.
+    """
     try:
         state = snapshot()
     except Exception:
@@ -262,6 +275,10 @@ def _free_mb(snapshot: Callable[[], object]) -> Optional[int]:
 
 
 def _cache_key(model_path: str, n_ctx: int, kwargs: dict, headroom_mb: int) -> str:
+    """
+    Generates a unique SHA1 hash key based on model path, size, modification time, context size,
+    and load arguments.
+    """
     try:
         stat = os.stat(model_path)
         identity = [os.path.realpath(model_path), stat.st_size, int(stat.st_mtime)]
@@ -272,6 +289,7 @@ def _cache_key(model_path: str, n_ctx: int, kwargs: dict, headroom_mb: int) -> s
 
 
 def _cache_read(cache_path: Optional[str]) -> dict:
+    """Reads the cache file from disk, returning an empty dictionary if it doesn't exist or is invalid."""
     if not cache_path:
         return {}
     try:
@@ -283,7 +301,10 @@ def _cache_read(cache_path: Optional[str]) -> dict:
 
 
 def _cache_lookup(cache_path: Optional[str], key: str, free_mb: Optional[int]) -> Optional[ProbeResult]:
-    """A cached answer still true with ``free_mb`` free now, else None."""
+    """
+    Checks the cache for a previous result. Returns a cached result if the current GPU memory
+    state is consistent with the cached result's conditions.
+    """
     entry = _cache_read(cache_path).get(key) if free_mb is not None else None
     if not isinstance(entry, dict) or not isinstance(entry.get("free_mb"), int):
         return None
@@ -295,6 +316,9 @@ def _cache_lookup(cache_path: Optional[str], key: str, free_mb: Optional[int]) -
 
 
 def _cache_store(cache_path: Optional[str], key: str, fits: bool, free_mb: Optional[int]) -> None:
+    """
+    Stores the probe result in the cache file, managing cache size by removing the oldest entries.
+    """
     if not cache_path or free_mb is None:
         return
     data = _cache_read(cache_path)

@@ -1,5 +1,4 @@
-"""
-Knowledge of every registered project at once, for the knowledge agent (``ai knowledge query``).
+"""Knowledge of every registered project at once, for the knowledge agent (``ai knowledge query``).
 
 Each project gets its own KnowledgeStore: component keys are paths relative to the project
 ('src/main.py'), so two projects in one store would shadow each other. Results carry the
@@ -19,13 +18,31 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key.
+        **kwargs: Keyword arguments to format the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.knowledge.multi.{key}", **kwargs)
 
 
 def project_labels(projects: Iterable[str]) -> Dict[str, str]:
     """
-    Short, unique label per project path: the folder name, or '<name>-<hash>' (the registry
-    slug) when two projects share a folder name.
+    Generates short, unique labels for a collection of project paths.
+
+    If two projects share the same folder name, the registry slug (project_slug)
+    is used as the label to ensure uniqueness.
+
+    Args:
+        projects: An iterable of absolute or relative project paths.
+
+    Returns:
+        A dictionary mapping each project path to its unique label.
     """
     projects = [os.path.normpath(p) for p in projects]
     names: Dict[str, List[str]] = {}
@@ -46,8 +63,11 @@ class MultiProjectKnowledge:
 
     def __init__(self, stores: Optional[Dict[str, Tuple[str, KnowledgeStore]]] = None):
         """
+        Initializes the MultiProjectKnowledge instance.
+
         Args:
-            stores: label -> (project path, store).
+            stores: A dictionary mapping project labels to a tuple containing
+                    (project path, KnowledgeStore instance).
         """
         self.stores: Dict[str, Tuple[str, KnowledgeStore]] = dict(stores or {})
         self.service = None  # nothing is built from here
@@ -56,7 +76,20 @@ class MultiProjectKnowledge:
     @classmethod
     def from_registry(cls, registry: Optional[KnowledgeRegistry] = None, db_path: Optional[str] = None,
                       use_vectors: bool = False) -> "MultiProjectKnowledge":
-        """Loads the registered sources of every project in the knowledge registry."""
+        """
+        Loads the registered sources of every project in the knowledge registry.
+
+        This method iterates through all registered projects, initializes a KnowledgeStore
+        for each, populates it with sources, and returns a MultiProjectKnowledge instance.
+
+        Args:
+            registry: An optional KnowledgeRegistry instance to use. Defaults to a new instance.
+            db_path: The path to the database file for the KnowledgeStore.
+            use_vectors: Whether to enable vector storage in the KnowledgeStore.
+
+        Returns:
+            A fully initialized MultiProjectKnowledge instance.
+        """
         registry = registry or KnowledgeRegistry()
         projects = list(registry.projects().keys())
         labels = project_labels(projects)
@@ -81,7 +114,15 @@ class MultiProjectKnowledge:
     # ------------------------------------------------------------------ projects
 
     def projects(self) -> List[Dict[str, Any]]:
-        """One entry per project: label, path and what is loaded."""
+        """
+        Returns a list detailing every loaded project.
+
+        Each entry includes the project label, its absolute path, and statistics
+        about the knowledge loaded (components, documents, symbols).
+
+        Returns:
+            A list of dictionaries, one for each project.
+        """
         out = []
         for label, (path, store) in sorted(self.stores.items()):
             stats = store.stats()
@@ -90,7 +131,18 @@ class MultiProjectKnowledge:
         return out
 
     def resolve_project(self, name: Optional[str]) -> Optional[str]:
-        """Label of the project ``name`` refers to (label, folder name or path; case-insensitive)."""
+        """
+        Resolves a given name (label, folder name, or path) to its canonical project label.
+
+        The resolution is case-insensitive and attempts to match against labels,
+        folder names, or full paths.
+
+        Args:
+            name: The name or path string to resolve.
+
+        Returns:
+            The canonical project label if found, otherwise None.
+        """
         if not name:
             return None
         wanted = str(name).strip()
@@ -105,6 +157,18 @@ class MultiProjectKnowledge:
         return None
 
     def _selected(self, project: Optional[str]) -> List[Tuple[str, str, KnowledgeStore]]:
+        """
+        Selects the relevant project(s) based on the provided project name.
+
+        If a project name is given, it resolves it and returns only that project's data.
+        If None, it returns all loaded projects.
+
+        Args:
+            project: The project name or label to select.
+
+        Returns:
+            A list of tuples, where each tuple contains (label, path, KnowledgeStore).
+        """
         if project:
             label = self.resolve_project(project)
             if not label:
@@ -115,7 +179,16 @@ class MultiProjectKnowledge:
 
     @staticmethod
     def file_path(root: str, path: str) -> Optional[str]:
-        """Absolute path of the file a knowledge path refers to in ``root``, when it exists."""
+        """
+        Calculates the absolute file path corresponding to a knowledge path within a given project root.
+
+        Args:
+            root: The absolute path to the project root directory.
+            path: The relative or project-prefixed path from the knowledge store.
+
+        Returns:
+            The absolute path string if found, otherwise None.
+        """
         found = project_path(path, root)
         if not found:
             return None
@@ -125,13 +198,35 @@ class MultiProjectKnowledge:
     # ------------------------------------------------------------------ store interface
 
     def has_sources(self) -> bool:
+        """
+        Checks if any knowledge sources have been loaded across all projects.
+
+        Returns:
+            True if at least one project has loaded sources, False otherwise.
+        """
         return bool(self.stores)
 
     def stats(self) -> Dict[str, Any]:
+        """
+        Aggregates statistics across all loaded projects.
+
+        Returns:
+            A dictionary containing the total number of projects and the sum of all
+            component counts across all stores.
+        """
         return {"projects": len(self.stores),
                 "components": sum(s.stats()["components"] for _, s in self.stores.values())}
 
     def list_sources(self) -> List[Dict[str, Any]]:
+        """
+        Aggregates and returns a list of all known sources from all projects.
+
+        Each source entry is augmented with its corresponding project label.
+
+        Returns:
+            A list of dictionaries, where each dictionary represents a source,
+            including its project label.
+        """
         out = []
         for label, (_, store) in sorted(self.stores.items()):
             out.extend({**s, "project": label} for s in store.list_sources())
@@ -139,7 +234,20 @@ class MultiProjectKnowledge:
 
     def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None,
                project: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Searches every (or one) project; scores are per project (best = 1), merged best first."""
+        """
+        Searches the knowledge across all (or a specified) project(s) based on a query.
+
+        Scores are calculated per project, and the results are merged and sorted by the best score.
+
+        Args:
+            query: The search string.
+            top_k: The maximum number of results to return per project (used for initial filtering).
+            sources: An iterable of specific source paths to search within.
+            project: The label or name of the project to restrict the search to.
+
+        Returns:
+            A list of the top results, each enriched with project and absolute file path information.
+        """
         hits = []
         for label, root, store in self._selected(project):
             for h in store.search(query, top_k=top_k):
@@ -149,7 +257,17 @@ class MultiProjectKnowledge:
         return hits[:max(1, top_k)]
 
     def _first(self, project: Optional[str], fn: Callable[[KnowledgeStore], Any]) -> Tuple[Optional[str], Optional[str], Any, List[str]]:
-        """First project where ``fn(store)`` gives a result, and the other projects that also have one."""
+        """
+        Finds the first project that yields a result from the provided function, and collects
+        all other projects that also yield a result.
+
+        Args:
+            project: The project name to restrict the search to.
+            fn: A callable that takes a KnowledgeStore and returns a result (or None).
+
+        Returns:
+            A tuple containing: (first_label, first_root, first_result, list_of_also_found_labels).
+        """
         found, also = None, []
         for label, root, store in self._selected(project):
             res = fn(store)
@@ -165,7 +283,17 @@ class MultiProjectKnowledge:
 
     @staticmethod
     def split_path(path: str) -> Tuple[Optional[str], str]:
-        """'project:src/x.py' -> ('project', 'src/x.py'); plain paths have no project."""
+        """
+        Splits a path string into a potential project identifier and the relative path.
+
+        It checks for a pattern like 'project:path' where 'project' is a simple, non-absolute name.
+
+        Args:
+            path: The input path string.
+
+        Returns:
+            A tuple: (project_identifier, remaining_path).
+        """
         path = str(path or "")
         if ":" in path and not os.path.isabs(path) and not path[1:3] == ":\\":
             head, rest = path.split(":", 1)
@@ -174,6 +302,22 @@ class MultiProjectKnowledge:
         return None, path
 
     def _locate(self, path: str, project: Optional[str], fn: Callable[[KnowledgeStore, str], Any]):
+        """
+        Locates a path within the knowledge base, potentially resolving a project prefix.
+
+        It first attempts to split the path into a project identifier and a relative path.
+        If a valid project identifier is found, it uses that project (or the specified one)
+        to execute the function on the relevant store.
+
+        Args:
+            path: The path string to locate.
+            project: The project name to restrict the search to.
+            fn: A callable that takes (KnowledgeStore, relative_path) and returns a result.
+
+        Returns:
+            The result from the first project that yields a non-None result, along with
+            metadata about that project.
+        """
         prefix, rel = self.split_path(path)
         if prefix and self.resolve_project(prefix):
             project = project or prefix
@@ -182,6 +326,23 @@ class MultiProjectKnowledge:
 
     def neighbors(self, path: str, direction: str = "both", relation: Optional[str] = None,
                   sources: Optional[Iterable[str]] = None, project: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """
+        Finds neighboring files in the dependency graph for a given path.
+
+        This method delegates the neighbor search to the underlying KnowledgeStore(s)
+        and aggregates results across multiple projects if necessary.
+
+        Args:
+            path: The path to the file whose neighbors are sought.
+            direction: The direction of the dependency ('in', 'out', or 'both'). Defaults to "both".
+            relation: The specific dependency relation to look for (e.g., 'calls', 'uses').
+            sources: An iterable of specific sources to check.
+            project: The project name to restrict the search to.
+
+        Returns:
+            A dictionary containing the neighbor information, including the project label
+            and a list of other projects where the file appears ("also_in").
+        """
         label, _, res, also = self._locate(path, project, lambda s, p: s.neighbors(p, direction=direction, relation=relation))
         if res is None:
             return None
@@ -189,6 +350,20 @@ class MultiProjectKnowledge:
 
     def get_component(self, path: str, sources: Optional[Iterable[str]] = None,
                       project: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """
+        Retrieves the detailed knowledge card for a specific file.
+
+        This card summarizes the file's purpose, its defined symbols, dependencies,
+        and external metadata.
+
+        Args:
+            path: The path to the file (can be prefixed with project label).
+            sources: An iterable of specific sources to check.
+            project: The project name to restrict the search to.
+
+        Returns:
+            A dictionary containing the component card, or None if the file is not found.
+        """
         label, root, res, also = self._locate(path, project, lambda s, p: s.get_component(p))
         if res is None:
             return None
@@ -197,6 +372,21 @@ class MultiProjectKnowledge:
 
     def read_doc(self, path: str, section: Optional[str] = None, sources: Optional[Iterable[str]] = None,
                  project: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """
+        Reads the documentation associated with a file.
+
+        If 'section' is provided, it returns the text of that specific section. Otherwise,
+        it returns an overview of all available sections.
+
+        Args:
+            path: The path to the file (can be prefixed with project label).
+            section: An optional string matching part of a section heading.
+            sources: An iterable of specific sources to check.
+            project: The project name to restrict the search to.
+
+        Returns:
+            A dictionary containing the documentation, or None if no documentation is found.
+        """
         label, _, res, also = self._locate(path, project, lambda s, p: s.read_doc(p, section=section))
         if res is None:
             return None
@@ -204,6 +394,18 @@ class MultiProjectKnowledge:
 
     def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10,
                     project: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Searches across all loaded projects to find definitions for a given symbol name.
+
+        Args:
+            name: The name of the symbol (class, function, variable) to find.
+            sources: An iterable of specific sources to check.
+            limit: The maximum number of results to return per project (though the overall return is capped).
+            project: The project name to restrict the search to.
+
+        Returns:
+            A list of dictionaries, each representing a match, enriched with project and file path.
+        """
         out = []
         for label, root, store in self._selected(project):
             for m in store.find_symbol(name, limit=limit):
@@ -212,15 +414,49 @@ class MultiProjectKnowledge:
 
     # Nothing is edited in this mode: the staleness hooks are no-ops.
     def resolve_key(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[str]:
+        """
+        Resolves a key path. In read-only mode, this always returns None.
+
+        Args:
+            path: The path string to resolve.
+            sources: An iterable of specific sources to check.
+
+        Returns:
+            None, as this is a read-only view.
+        """
         return None
 
     def is_stale(self, key: str) -> bool:
+        """
+        Checks if a specific key is stale. In read-only mode, this always returns False.
+
+        Args:
+            key: The key to check for staleness.
+
+        Returns:
+            False, as this is a read-only view.
+        """
         return False
 
     def mark_stale(self, path: str) -> bool:
+        """
+        Marks a path as stale. In read-only mode, this always returns False.
+
+        Args:
+            path: The path to mark as stale.
+
+        Returns:
+            False, as this is a read-only view.
+        """
         return False
 
     def stale_keys(self) -> List[str]:
+        """
+        Returns a list of keys marked as stale. In read-only mode, this is always empty.
+
+        Returns:
+            An empty list.
+        """
         return []
 
 
@@ -233,13 +469,31 @@ class MultiKnowledgeTools(KnowledgeTools):
     description = "Knowledge of all your projects: what each file does, symbols, dependencies and docs."
 
     def __init__(self, knowledge: MultiProjectKnowledge):
+        """
+        Initializes the MultiKnowledgeTools instance.
+
+        Args:
+            knowledge: The MultiProjectKnowledge instance providing the knowledge base.
+        """
         super().__init__(knowledge)
         self.kb = knowledge
 
     def get_category_tools(self) -> List[Callable]:
+        """
+        Returns a list of all callable tools available in this category.
+
+        Returns:
+            A list of functions/methods.
+        """
         return list(self.get_tools().values())
 
     def get_tools(self) -> Dict[str, Callable]:
+        """
+        Returns a dictionary mapping tool names to their corresponding callable methods.
+
+        Returns:
+            A dictionary of tool names to functions.
+        """
         return {
             "list_projects": self.list_projects,
             "search_knowledge": self.search_knowledge,
@@ -250,16 +504,43 @@ class MultiKnowledgeTools(KnowledgeTools):
         }
 
     def get_build_tools(self) -> Dict[str, Callable]:
+        """
+        Returns an empty dictionary as this tool set is read-only.
+
+        Returns:
+            An empty dictionary.
+        """
         return {}
 
     # Called by the orchestrator before each step; the agent filters by project instead.
     def set_scope(self, sources: Optional[List[str]]) -> None:
+        """
+        Sets the scope of the tools to specific sources. This method is a no-op in this read-only context.
+
+        Args:
+            sources: A list of source paths to limit the scope to.
+        """
         pass
 
     def set_llm(self, llm: Any) -> None:
+        """
+        Sets the language model instance. This method is a no-op in this read-only context.
+
+        Args:
+            llm: The language model object.
+        """
         pass
 
     def _unknown(self, project: Any) -> Optional[Dict[str, Any]]:
+        """
+        Checks if a given project name is known to the knowledge base.
+
+        Args:
+            project: The project name or identifier to check.
+
+        Returns:
+            A dictionary indicating failure if the project is unknown, or None if it is known.
+        """
         if project and not self.kb.resolve_project(project):
             return {"status": "FAILED", "error": f"Unknown project '{project}'.",
                     "projects": [p["project"] for p in self.kb.projects()]}
@@ -274,7 +555,7 @@ class MultiKnowledgeTools(KnowledgeTools):
             (none)
 
         Returns:
-            projects: list of {project, path, components, docs}.
+            A dictionary containing the status and a list of project details.
         """
         return {"status": "SUCCESS", "projects": self.kb.projects()}
 
@@ -291,7 +572,7 @@ class MultiKnowledgeTools(KnowledgeTools):
             top_k (int, optional): How many results. Default 6.
 
         Returns:
-            results: best-first list of {project, path, file, summary, doc_sections, symbols}. Pass 'path' to the other tools.
+            A dictionary containing the status, a list of results, and an optional note.
         """
         query = kwargs.get("query") or kwargs.get("search")
         if not query:
@@ -334,7 +615,8 @@ class MultiKnowledgeTools(KnowledgeTools):
             project (string, optional): Only this project (name from list_projects). Default: all projects.
 
         Returns:
-            The component card with its project; also_in lists other projects with a file of that path.
+            A dictionary containing the component card, including its project label and any
+            other projects where the file appears ("also_in").
         """
         path = kwargs.get("path") or kwargs.get("file") or kwargs.get("component")
         if not path:
@@ -354,10 +636,12 @@ class MultiKnowledgeTools(KnowledgeTools):
         Args:
             path (string): 'project:path' as returned by search_knowledge, or a plain (partial) path.
             direction (string, optional): out, in or both. Default both.
+            relation (string, optional): The specific dependency relation to check (e.g., 'calls').
             project (string, optional): Only this project (name from list_projects). Default: all projects.
 
         Returns:
-            uses / used_by lists with the relation of each edge.
+            A dictionary containing the neighbor information, including the project label
+            and a list of other projects where the file appears ("also_in").
         """
         path = kwargs.get("path") or kwargs.get("file")
         if not path:
@@ -384,7 +668,7 @@ class MultiKnowledgeTools(KnowledgeTools):
             project (string, optional): Only this project (name from list_projects). Default: all projects.
 
         Returns:
-            matches: list of {project, symbol, kind, signature, path, file, description, ...} (empty fields left out).
+            A dictionary containing the status and a list of matches, each detailing the symbol's location and description.
         """
         name = kwargs.get("name") or kwargs.get("symbol") or kwargs.get("query")
         if not name:
@@ -408,7 +692,7 @@ class MultiKnowledgeTools(KnowledgeTools):
             project (string, optional): Only this project (name from list_projects). Default: all projects.
 
         Returns:
-            The overview and sections, or the section text. FAILED when the file has no documentation.
+            A dictionary containing the documentation, or a failure dictionary if the file has no documentation.
         """
         path = kwargs.get("path") or kwargs.get("file")
         if not path:

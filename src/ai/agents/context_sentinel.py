@@ -74,7 +74,9 @@ class ContextSentinel:
             memory_manager (Any): The manager responsible for retrieving and updating agent memory.
             payload (Dict[str, Any]): The current state payload containing context data.
             vector_memory (Optional[Any]): Optional vector memory store for archiving distilled facts.
-            force (bool): Compress whatever the pressure (the chat's /compact); nothing is measured.
+            overhead_chars (int): The estimated character overhead from system prompts and tool descriptions.
+            keep_recent_results (int): The number of most recent tool results to keep intact without summarization.
+            force (bool): If True, compression is performed regardless of the measured context pressure.
 
         Returns:
             Tuple[Dict[str, Any], bool]: A tuple containing the potentially modified payload and a boolean indicating if compression/pruning occurred.

@@ -1,5 +1,4 @@
-"""
-Forwards one API call from a relay server to its Brain Server, with the token this machine got
+"""Forwards one API call from a relay server to its Brain Server, with the token this machine got
 when it paired there (``ai knowledge sync HOST`` pairs it). Used for what only the Brain Server
 can do, such as freeing its models.
 """
@@ -12,6 +11,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a specific key.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Additional arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.brain_relay.{key}", **kwargs)
 
 
@@ -22,9 +31,20 @@ def forward(relay_url: str, method: str, path: str, **kwargs) -> Any:
     """
     The same call on the Brain Server (``path`` is the full API path, e.g. ``/api/v1/model/unload``).
 
+    This function forwards an HTTP request to the Brain Server using a stored authentication token.
+
+    Args:
+        relay_url: The base URL of the Brain Server.
+        method: The HTTP method to use (e.g., "GET", "POST").
+        path: The specific API path on the Brain Server.
+        **kwargs: Additional keyword arguments to pass to httpx.request (e.g., json, data).
+
+    Returns:
+        The JSON response body from the Brain Server.
+
     Raises:
-        HTTPException: the Brain Server's own error, 502 when it doesn't answer, 409 when this
-        machine isn't paired there.
+        HTTPException: If the Brain Server returns an error status code (4xx or 5xx),
+                        or if the connection times out (502).
     """
     import httpx
     from ai.services.locale_service import language_headers

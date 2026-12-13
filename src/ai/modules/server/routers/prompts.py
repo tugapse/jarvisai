@@ -14,6 +14,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key into a string, optionally substituting keyword arguments.
+
+    :param key: The localization key string.
+    :param kwargs: Dictionary of keyword arguments to substitute into the translation.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.routers.prompts.{key}", **kwargs)
 
 

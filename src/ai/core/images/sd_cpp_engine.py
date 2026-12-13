@@ -18,6 +18,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"core.images.sd_cpp_engine.{key}", **kwargs)
 
 
@@ -28,19 +35,41 @@ WORKER_PYTHON_ENV = "AI_SD_WORKER_PYTHON"  # Python that runs the worker (defaul
 
 
 class ImageEngineError(RuntimeError):
-    """The worker failed to load or generate; the message is meant for the user."""
+    """
+    Custom exception raised when the worker fails to load or generate.
+    The message is meant for the user.
+    """
+    pass
 
 
 def _src_root() -> str:
-    """The folder that holds the ``ai`` package, so the child imports the same code."""
+    """
+    Determines the root directory of the 'ai' package, allowing child processes
+    to import the same code structure.
+
+    :return: The absolute path to the ai package root.
+    """
     import ai
     return os.path.dirname(os.path.dirname(os.path.abspath(ai.__file__)))
 
 
 class SdCppImageEngine:
+    """
+    Manages the lifecycle of the SD C++ image generation worker process.
+
+    This class handles starting the worker, sending generation requests,
+    and safely shutting down the process to release GPU resources.
+    """
     QUIT_TIMEOUT = 10.0  # seconds the worker gets to exit before it is killed
 
     def __init__(self, key: str, config: ImageModelConfig, popen: Optional[Callable] = None):
+        """
+        Initializes the image engine.
+
+        :param key: A unique identifier for this engine instance.
+        :param config: The configuration object for the image model.
+        :param popen: An optional callable to use instead of subprocess.Popen.
+        """
         self.key = key
         self.config = config
         self._popen = popen or subprocess.Popen
@@ -51,11 +80,23 @@ class SdCppImageEngine:
 
     @property
     def alive(self) -> bool:
+        """
+        Checks if the underlying worker process is currently running.
+
+        :return: True if the process is active, False otherwise.
+        """
         return self._process is not None and self._process.poll() is None
 
     # --- process ------------------------------------------------------------------------
 
     def _start(self) -> None:
+        """
+        Starts the child worker process.
+
+        Sets up the necessary environment variables (like PYTHONPATH and PID)
+        and launches the worker script.
+        :raises ImageEngineError: If the environment is not suitable for running the worker.
+        """
         python = os.environ.get(WORKER_PYTHON_ENV) or sys.executable
         if getattr(sys, "frozen", False) and not os.environ.get(WORKER_PYTHON_ENV):
             raise ImageEngineError(_t("error.image_generation_needs_source"))
@@ -70,6 +111,11 @@ class SdCppImageEngine:
         threading.Thread(target=self._drain_stderr, name=f"sd-worker-stderr-{self.key}", daemon=True).start()
 
     def _drain_stderr(self) -> None:
+        """
+        Continuously reads and buffers output from the worker's stderr stream.
+
+        This runs in a separate daemon thread to prevent blocking the main process.
+        """
         process = self._process
         if process is None or process.stderr is None:
             return
@@ -80,6 +126,12 @@ class SdCppImageEngine:
                 func.debug(f"[sd-worker {self.key}] {line}")
 
     def _send(self, request: dict) -> None:
+        """
+        Sends a JSON request dictionary to the worker process's stdin.
+
+        :param request: The dictionary containing the operation and data.
+        :raises ImageEngineError: If the worker process is not running or communication fails.
+        """
         try:
             self._process.stdin.write(json.dumps(request) + "\n")
             self._process.stdin.flush()
@@ -87,7 +139,14 @@ class SdCppImageEngine:
             raise ImageEngineError(_t("error.worker_not_running", e=e, value1=self._tail())) from e
 
     def _read_until(self, final: str, on_progress: Optional[ProgressFn]) -> dict:
-        """Reads events until ``final`` (returned) or an error (raised)."""
+        """
+        Reads events from the worker's stdout stream until a specific final event is received.
+
+        :param final: The string identifier of the event that signals completion.
+        :param on_progress: An optional callback function to receive progress updates.
+        :return: The final event dictionary received from the worker.
+        :raises ImageEngineError: If the worker stops unexpectedly or reports an error.
+        """
         while True:
             line = self._process.stdout.readline() if self._process and self._process.stdout else ""
             if not line:
@@ -110,6 +169,11 @@ class SdCppImageEngine:
                     pass
 
     def _tail(self) -> str:
+        """
+        Generates a formatted string containing the last few lines from the worker's stderr.
+
+        :return: A string containing the status tail, or an empty string if no errors were logged.
+        """
         if not self._stderr_tail:
             return ""
         return ("\n" + _t("status.worker_tail", _stderr_tail="\n  ".join(list(self._stderr_tail)[-8:])))
@@ -117,7 +181,13 @@ class SdCppImageEngine:
     # --- public -------------------------------------------------------------------------
 
     def load(self, on_progress: Optional[ProgressFn] = None) -> float:
-        """Starts the worker and loads the model (downloading its files the first time). Returns seconds."""
+        """
+        Starts the worker and loads the model (downloading its files the first time).
+
+        :param on_progress: An optional callback function to receive progress updates during loading.
+        :return: The time taken to load the model in seconds.
+        :raises ImageEngineError: If the worker fails to start or load the model.
+        """
         with self._lock:
             if self.alive and self.load_s is not None:
                 return self.load_s
@@ -132,7 +202,14 @@ class SdCppImageEngine:
             return self.load_s
 
     def generate(self, job: dict, on_progress: Optional[ProgressFn] = None) -> dict:
-        """Runs one job: ``{"images": [{"png_b64", "seed"}], "generate_s"}``."""
+        """
+        Runs a single generation job on the loaded model.
+
+        :param job: A dictionary describing the generation job (e.g., {"images": [...], "generate_s"}).
+        :param on_progress: An optional callback function to receive progress updates during generation.
+        :return: The final event dictionary from the worker, typically containing generated images.
+        :raises ImageEngineError: If the model is not loaded or the worker encounters an error.
+        """
         with self._lock:
             if not self.alive:
                 raise ImageEngineError(_t("error.image_model_not_loaded", key=self.key, value1=self._tail()))
@@ -140,11 +217,20 @@ class SdCppImageEngine:
             return self._read_until("images", on_progress)
 
     def cancel(self) -> None:
-        """Stops a running job now by killing the worker (the model must be loaded again)."""
+        """
+        Stops a currently running generation job immediately by killing the worker process.
+
+        Note: The model must be reloaded after cancellation.
+        """
         self._kill()
 
     def unload(self) -> None:
-        """Stops the worker; its process exit frees all of its GPU memory."""
+        """
+        Gracefully stops the worker process.
+
+        This signals the worker to quit, allowing it to free all associated GPU memory.
+        If graceful shutdown fails, it forces a kill.
+        """
         process = self._process
         if process is None:
             return
@@ -158,6 +244,11 @@ class SdCppImageEngine:
         self._kill()
 
     def _kill(self) -> None:
+        """
+        Forcefully terminates the worker process and cleans up state.
+
+        This is used for immediate shutdown or error recovery.
+        """
         process, self._process = self._process, None
         self.load_s = None
         if process is None:

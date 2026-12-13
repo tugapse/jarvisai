@@ -130,6 +130,12 @@ class VibeVoiceModule(BaseVoiceModule):
         """
         The processor also loads a text tokenizer from a separate repo (named in
         preprocessor_config.json); it may only run offline if that repo is cached too.
+
+        Args:
+            source: The model source object containing path information.
+
+        Returns:
+            bool: True if the tokenizer repository is locally available or if the check passes.
         """
         import json
         from pathlib import Path

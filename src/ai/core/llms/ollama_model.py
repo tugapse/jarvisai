@@ -10,6 +10,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a given key.
+
+    Args:
+        key (str): The localization key.
+        **kwargs: Additional keyword arguments to pass to the localization service.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.ollama_model.{key}", **kwargs)
 
 
@@ -101,7 +111,16 @@ class OllamaModel(BaseModel):
             raise err from e
 
     def _stream_chat(self, new_messages: list, gen_options: Optional[dict] = None):
-        """Yields response chunks. Kept apart so chat() is not a generator when stream=False."""
+        """
+        Yields response chunks. Kept apart so chat() is not a generator when stream=False.
+
+        Args:
+            new_messages (list): The conversation messages to send to the model.
+            gen_options (Optional[dict]): Generation options to use for streaming.
+
+        Yields:
+            str: A chunk of the generated text content.
+        """
         produced = False
         try:
             response = self.model.chat(model=self.model_name, messages=new_messages, stream=True,

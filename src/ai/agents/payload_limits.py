@@ -1,5 +1,4 @@
-"""
-Size limits for what goes into an agent payload.
+"""Size limits for what goes into an agent payload.
 
 A single tool result (a big file, a long command output) can fill most of a small model's context
 and degrade its output format. Results above the limit are cut in the payload only (memory keeps
@@ -17,7 +16,20 @@ HEAVY_RESULT_CHARS = 8000
 HISTORY_RESULT_MAX_CHARS = 20000
 
 
-def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0):
+def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int = 0) -> str:
+    """
+    Truncates a given text string based on a character budget, while preserving context
+    about where the truncation occurred and how to retrieve the rest.
+
+    Args:
+        text: The full text content to potentially truncate.
+        budget: The maximum character budget for the output.
+        first_line: The starting line number for the current chunk. Defaults to 1.
+        file_total: The total number of lines in the original file. Defaults to 0.
+
+    Returns:
+        The truncated text string, appended with a note indicating the range and next steps.
+    """
     lines = text.split("\n")
     kept, size = [], 0
     for line in lines:
@@ -40,7 +52,20 @@ def _truncate_text(text: str, budget: int, first_line: int = 1, file_total: int 
 
 
 def cap_tool_result(result: Any, max_chars: int = DEFAULT_TOOL_RESULT_MAX_CHARS) -> Any:
-    """The result itself when small enough, else a cut-down copy that says how to get the rest."""
+    """
+    Caps a tool result to fit within a specified character limit for agent payload transmission.
+
+    If the result is small enough, it is returned unmodified. If it exceeds the limit,
+    it is either truncated into a preview/note or, if it contains file data, the file
+    contents are truncated with instructions on how to retrieve the rest.
+
+    Args:
+        result: The original tool result object.
+        max_chars: The maximum character limit for the resulting payload. Defaults to DEFAULT_TOOL_RESULT_MAX_CHARS.
+
+    Returns:
+        The capped result object, which may include 'truncated': True and a 'note' field.
+    """
     if not max_chars or max_chars <= 0:
         return result
     try:

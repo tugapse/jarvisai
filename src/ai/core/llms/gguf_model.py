@@ -20,6 +20,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.gguf_model.{key}", **kwargs)
 
 
@@ -28,7 +38,15 @@ def _t(key: str, /, **kwargs: object) -> str:
 _engine_log = collections.deque(maxlen=200)
 
 def _null_log_callback(level, message, user_data):
-    """Keeps llama.cpp log lines in memory instead of printing them."""
+    """
+    Callback function for llama.cpp logging. Captures log lines into the internal ring buffer
+    instead of printing them to stdout/stderr.
+
+    Args:
+        level: The log level (integer).
+        message: The log message (bytes).
+        user_data: User data associated with the log.
+    """
     try:
         _engine_log.append(message.decode("utf-8", "replace") if message else "")
     except Exception:
@@ -39,7 +57,15 @@ _GPU_OOM_MARKERS = ("out of memory", "unable to allocate cuda", "failed to alloc
                     "unable to allocate metal")
 
 def _gpu_oom_in(log_text: str) -> bool:
-    """True when the engine log shows a failed GPU allocation."""
+    """
+    Checks if the provided log text contains markers indicating a GPU memory allocation failure.
+
+    Args:
+        log_text: The text content of the engine log.
+
+    Returns:
+        True if a GPU OOM marker is found, False otherwise.
+    """
     text = log_text.lower()
     return any(marker in text for marker in _GPU_OOM_MARKERS)
 
@@ -64,6 +90,9 @@ class GGUFImageLLM(BaseModel):
         """
         Guards this instance's llama context (generation, tokenize, unload). One per model: the
         Brain Server keeps several models loaded and each generates on its own.
+
+        Returns:
+            The instance-specific memory lock.
         """
         lock = self.__dict__.get("_mem_lock_instance")
         if lock is None:
@@ -73,7 +102,12 @@ class GGUFImageLLM(BaseModel):
 
     @property
     def generation_slot(self) -> GenerationSlot:
-        """The generations waiting for this model's lock and the one holding it (shown by the Brain Server)."""
+        """
+        The generations waiting for this model's lock and the one holding it (shown by the Brain Server).
+
+        Returns:
+            The instance-specific generation slot object.
+        """
         slot = self.__dict__.get("_generation_slot_instance")
         if slot is None:
             with GGUFImageLLM._instance_guard:
@@ -150,7 +184,15 @@ class GGUFImageLLM(BaseModel):
         return {k: float(kwargs.pop(k)) for k in cls.PENALTY_KEYS if kwargs.get(k) is not None}
 
     def request_penalties(self, options: dict) -> Dict[str, float]:
-        """The config penalties, overridden by those a request passes in its options."""
+        """
+        Combines the model's configured penalties with any penalties passed in the current request options.
+
+        Args:
+            options: The dictionary of generation options from the current request.
+
+        Returns:
+            A dictionary containing the final sampling penalties to be used for generation.
+        """
         penalties = dict(getattr(self, "penalties", {}))
         penalties.update({k: float(options[k]) for k in self.PENALTY_KEYS if options.get(k) is not None})
         return penalties
@@ -225,8 +267,7 @@ class GGUFImageLLM(BaseModel):
             # Not a broken file: the GPU is full. The caller can offer alternatives.
             func.debug(f"[GGUF Engine] GPU out of memory loading {self.gguf_filename}:\n{log_tail}")
             oom_error = GpuMemoryError(
-                _t("error.gpu_oom_memory_not_found", gguf_filename=self.gguf_filename),
-                model_path=model_path, n_gpu_layers=kwargs.get("n_gpu_layers"), log_tail=log_tail)
+                _t("error.gpu_oom_memory_not_found", gguf_filename=self.gguf_filename), model_path=model_path, n_gpu_layers=kwargs.get("n_gpu_layers"), log_tail=log_tail)
 
         if oom_error is not None:
             # Raised outside the except block on purpose: the llama.cpp exception's traceback keeps
@@ -240,6 +281,9 @@ class GGUFImageLLM(BaseModel):
         """
         Takes the chat template variables out of the model properties (they are not Llama
         arguments): ``chat_template_kwargs``, plus ``enable_thinking`` when that dict lacks it.
+
+        Args:
+            kwargs: The dictionary of model parameters.
 
         Returns:
             The variables to render the chat template with ({} when the config sets none).
@@ -279,6 +323,14 @@ class GGUFImageLLM(BaseModel):
         of GPU memory free, so the caller retries with fewer GPU layers instead of crashing later.
         Skipped for CPU-only loads and when the free memory cannot be read (no NVIDIA or AMD GPU
         memory to read, see gpu_advisor.gpu_snapshot).
+
+        Args:
+            headroom_mb: The minimum required free GPU memory after loading.
+            load_kwargs: The keyword arguments used during the Llama initialization.
+            model_path: The path to the loaded model file.
+
+        Raises:
+            GpuMemoryError: If the remaining GPU memory is less than the required headroom.
         """
         if headroom_mb <= 0 or load_kwargs.get("n_gpu_layers", -1) == 0:
             return
@@ -300,9 +352,14 @@ class GGUFImageLLM(BaseModel):
         the model in a child process first (see gguf_probe), so this process never makes a GPU load
         that fails: one failed Vulkan load breaks every later GPU load here.
 
+        Args:
+            model_path: The path to the GGUF model file.
+            load_kwargs: The keyword arguments for loading the model.
+            headroom_mb: The required headroom for generation.
+
         Raises:
-            GpuMemoryError: The load does not fit (the caller can try fewer GPU layers).
-            RuntimeError: The test load failed for another reason (e.g. a broken model file).
+            GpuMemoryError: If the test load does not fit.
+            RuntimeError: If the test load fails for any other reason.
         """
         if not gguf_probe.needs_probe(model_path, load_kwargs):
             return
@@ -322,7 +379,12 @@ class GGUFImageLLM(BaseModel):
 
     @staticmethod
     def _gpu_fit_cache_path() -> Optional[str]:
-        """Where the test load results are kept (None when the system folder cannot be found)."""
+        """
+        Determines the path where the test load results are kept in the system's temporary directory.
+
+        Returns:
+            The cache path string, or None if the directory manager cannot be initialized.
+        """
         try:
             from ai.services.directory_manager import DirectoryManager
             return os.path.join(DirectoryManager().get_system_temp_directory(), "gguf_gpu_fit.json")
@@ -404,6 +466,13 @@ class GGUFImageLLM(BaseModel):
             self.stop_generation_event.clear()
 
     def _update_token_metrics(self, messages: List[Dict[str, str]], gen_options: dict):
+        """
+        Updates the internal token usage metrics based on the input messages and generation options.
+
+        Args:
+            messages: The list of messages used as input context.
+            gen_options: The generation options dictionary.
+        """
         self.token_info_count.max_context_window = self._n_ctx
         self.token_info_count.max_output_tokens = gen_options.get("max_new_tokens", 1024)
         current_prompt_count = self.get_message_tokens(messages)
@@ -412,6 +481,15 @@ class GGUFImageLLM(BaseModel):
         func.debug(f"[GGUF Engine] Metrics Updated: {self.token_info_count.get_log_string()}")
 
     def get_message_tokens(self, messages: List[Dict[str, str]]) -> int:
+        """
+        Calculates the token count for a given list of messages by tokenizing the concatenated content.
+
+        Args:
+            messages: The list of message dictionaries.
+
+        Returns:
+            The estimated token count, or a fallback based on character length if tokenization fails.
+        """
         try:
             full_content = ""
             for msg in messages:
@@ -425,7 +503,15 @@ class GGUFImageLLM(BaseModel):
             return sum(len(m['content']) for m in messages) // 4
     
     def _download(self, filename: str) -> str:
-        """Path of a repo file in the local Hugging Face cache, downloading it if missing."""
+        """
+        Downloads a specific file from the Hugging Face repository if it is not found in the local cache.
+
+        Args:
+            filename: The name of the file to download.
+
+        Returns:
+            The local path to the downloaded file.
+        """
         try:
             return hf_hub_download(repo_id=self.model_repo_id, filename=filename, local_files_only=True)
         except Exception:
@@ -434,8 +520,12 @@ class GGUFImageLLM(BaseModel):
 
     def _load_vision_handler(self):
         """
-        The llama.cpp chat handler that reads images through the model's projector (mmproj).
-        Gemma 4 has its own handler; other models use the generic multimodal one.
+        Initializes and returns the appropriate llama.cpp chat handler for multimodal input.
+
+        It checks if the model name suggests Gemma4 or uses the generic MTMDChatHandler based on the projector file.
+
+        Returns:
+            An initialized chat handler object, or None if no vision projector is specified.
         """
         from llama_cpp import llama_chat_format as formats
 
@@ -446,14 +536,34 @@ class GGUFImageLLM(BaseModel):
         return handler_cls(clip_model_path=clip_path, verbose=False)
 
     def load_images(self, images: list) -> dict:
-        """A user message holding the images as OpenAI-style content parts (vision models only)."""
+        """
+        Converts a list of image objects into the OpenAI-style content structure required for vision models.
+
+        Args:
+            images: A list of image objects.
+
+        Returns:
+            A dictionary containing the content structure with image URL parts.
+
+        Raises:
+            ValueError: If the model does not support vision.
+        """
         if not self.supports_vision:
             raise ValueError(_t("error.vision_not_supported", model_name=self.model_name))
         return {"role": "user", "content": [
             {"type": "image_url", "image_url": {"url": self.image_to_data_url(img)}} for img in images]}
 
     def _attach_images(self, messages: list, images: list) -> list:
-        """Turns the last user message into text + image parts."""
+        """
+        Modifies the last user message in the message history to include image parts alongside existing text content.
+
+        Args:
+            messages: The original list of message dictionaries.
+            images: The list of image objects to attach.
+
+        Returns:
+            A new list of messages with the image parts integrated into the last user message.
+        """
         parts = self.load_images(images)["content"]
         for i in reversed(range(len(messages))):
             if messages[i]["role"] == "user":
@@ -464,9 +574,21 @@ class GGUFImageLLM(BaseModel):
 
     def chat(self, messages: list, images: list = None, stream: bool = True, options: dict = {}):
         """
-        Returns a token generator when ``stream`` is True, otherwise the full response
-        (text, or a parsed tool action). Not a generator itself, so the non-streaming
-        result is returned directly instead of being hidden in StopIteration.
+        Initiates a chat session with the GGUF model.
+
+        If streaming is True, it returns a token generator. If False, it returns the full response text or a parsed tool action.
+
+        Args:
+            messages: The conversation history.
+            images: Optional list of images to include in the first user message.
+            stream: If True, returns a generator; otherwise, returns the final result synchronously.
+            options: Dictionary of generation parameters (e.g., temperature, max_new_tokens).
+
+        Returns:
+            A generator yielding tokens/actions if stream=True, or the final text/action if stream=False.
+
+        Raises:
+            RuntimeError: If the model failed to load.
         """
         with self._mem_lock:
             if not self.llama_model:
@@ -506,7 +628,16 @@ class GGUFImageLLM(BaseModel):
         return self._sync_chat(safe_messages, current_options, applied_max_new_tokens)
 
     def _stream_chat(self, safe_messages: list, current_options: dict):
-        """Yields tokens (or a function_call dict) produced by the generation thread."""
+        """
+        Yields tokens (or a function_call dict) produced by the generation thread.
+
+        Args:
+            safe_messages: The message history to use for generation.
+            current_options: The generation options.
+
+        Yields:
+            The streamed content chunk (string or dict) or None when finished.
+        """
         q = queue.Queue()
         self._generation_thread = threading.Thread(
             target=self._generate_in_thread,
@@ -531,7 +662,17 @@ class GGUFImageLLM(BaseModel):
                 continue
 
     def _sync_chat(self, safe_messages: list, current_options: dict, applied_max_new_tokens: int):
-        """Runs a blocking completion and returns the text, or a parsed tool action."""
+        """
+        Runs a blocking completion and returns the text, or a parsed tool action.
+
+        Args:
+            safe_messages: The message history to use for generation.
+            current_options: The generation options.
+            applied_max_new_tokens: The maximum number of tokens allowed for completion.
+
+        Returns:
+            The parsed tool action if found, otherwise the generated text string.
+        """
         func.debug("[GGUF Engine] Executing synchronous generation...")
         with self.generation_slot.hold(self._mem_lock):
             output = self.llama_model.create_chat_completion(
@@ -557,21 +698,30 @@ class GGUFImageLLM(BaseModel):
         return action if action else text
 
     def list(self) -> list:
+        """
+        Returns a list describing the model capabilities.
+
+        Returns:
+            A list of dictionaries describing the available models.
+        """
         if self.llama_model:
             return [{"name": self.model_name, "type": "GGUF_STABLE"}]
         return []
 
     def request_shutdown(self):
+        """
+        Requests a full shutdown of the engine, ensuring the model is unloaded gracefully.
+        """
         func.debug("[GGUF Engine] Full shutdown requested. Unloading model.")
         super().request_shutdown()
         self.unload()
 
     def unload(self):
         """
-        Frees the llama.cpp model. Safe to call more than once and from __del__.
+        Frees the llama.cpp model resources. This method is safe to call multiple times and from __del__.
 
-        Stops a running generation first (it checks stop_generation_event per chunk), then drops
-        the Llama object under the shared lock, closes it and clears the CUDA cache.
+        It first stops any running generation thread, then drops the Llama object under the shared lock,
+        closes it, and attempts to clear the CUDA cache.
         """
         if getattr(self, "llama_model", None) is None:
             func.debug("[GGUF Engine] Unload called but model is already None.")
@@ -614,6 +764,10 @@ class GGUFImageLLM(BaseModel):
         func.log(f"BrainHub: Resources cleared for {self.model_name}.")
 
     def __del__(self, _is_finalizing=sys.is_finalizing):
+        """
+        Destructor method. Calls unload() unless the interpreter is in the finalization phase,
+        to prevent potential crashes during shutdown.
+        """
         # During interpreter shutdown llama_cpp may already be torn down; freeing then can crash.
         # Bound as a default: module globals (even ``sys``) can already be None by then.
         if _is_finalizing():

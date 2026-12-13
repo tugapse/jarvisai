@@ -13,6 +13,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation based on a key.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"core.llms.jarvis.{key}", **kwargs)
 
 
@@ -84,6 +94,16 @@ class JarvisAiModel(BaseModel):
         """
         Sends the chat to the server, or to the local fallback model while the server cannot be
         reached (only when a relay set ``fallback`` and turned it on). See ``_chat_remote``.
+
+        Args:
+            messages: A list of message dictionaries containing conversation history.
+            images: A list of images to be sent with the last user message.
+            stream: If True, returns a generator for streaming responses; otherwise, returns the full response string.
+            options: Additional options dictionary for request parameters.
+
+        Returns:
+            Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]: 
+            The final text response, a dictionary response, or a generator yielding chunks.
         """
         fallback = self.fallback
         if fallback is None:
@@ -104,11 +124,34 @@ class JarvisAiModel(BaseModel):
 
     @staticmethod
     def _falls_back(fallback, error: LLMAPIError) -> bool:
-        """The server went away between the probe and the call, before any output: answer locally."""
+        """
+        Determines if a fallback should be used after a remote call fails.
+
+        Args:
+            fallback: The RelayFallback instance.
+            error: The LLMAPIError encountered during the remote call.
+
+        Returns:
+            bool: True if the fallback should be engaged.
+        """
         from ai.modules.server.relay_fallback import connect_failure
         return not error.partial and fallback.enabled and bool(fallback.model) and connect_failure(error)
 
     def _stream_with_fallback(self, fallback, remote, original, images, options):
+        """
+        Handles streaming with fallback logic. Attempts remote stream, and if it fails,
+        switches to local fallback stream.
+
+        Args:
+            fallback: The RelayFallback instance.
+            remote: The generator yielding chunks from the remote server.
+            original: The original messages list before potential remote modifications.
+            images: The list of images provided.
+            options: The request options.
+
+        Yields:
+            Union[str, Dict[str, Any]]: Chunks of text content.
+        """
         try:
             yield from remote
         except LLMAPIError as e:
@@ -117,7 +160,21 @@ class JarvisAiModel(BaseModel):
             yield from self._chat_locally(fallback, str(e), original, images, True, options)
 
     def _chat_locally(self, fallback, reason: str, messages, images, stream: bool, options):
-        """Answers with the relay's local fallback model; its events reach this model's listeners."""
+        """
+        Answers with the relay's local fallback model; its events reach this model's listeners.
+
+        Args:
+            fallback: The RelayFallback instance.
+            reason: The reason the fallback was triggered.
+            messages: The messages to send to the local model.
+            images: The images to send to the local model.
+            stream: Whether the response should be streamed.
+            options: The request options.
+
+        Returns:
+            Union[str, Dict[str, Any], Generator[Union[str, Dict[str, Any]], None, None]]: 
+            The final text response, a dictionary response, or a generator yielding chunks.
+        """
         try:
             local = fallback.local_model()
         except Exception as e:
@@ -147,7 +204,16 @@ class JarvisAiModel(BaseModel):
 
     @staticmethod
     def _fit_local_context(local, messages):
-        """The messages cut to the local model's context (usually smaller than the server's)."""
+        """
+        The messages cut to the local model's context (usually smaller than the server's).
+
+        Args:
+            local: The local LLM instance.
+            messages: The list of messages to fit.
+
+        Returns:
+            tuple[List[Dict[str, str]], int]: A tuple containing the fitted messages and the count of dropped messages.
+        """
         from ai.modules.server.relay_fallback import estimate_tokens, fit_messages
         info = getattr(local, "token_info_count", None)
         window = int(getattr(info, "max_context_window", 0) or 0)
@@ -219,7 +285,12 @@ class JarvisAiModel(BaseModel):
 
     @staticmethod
     def client_info() -> Dict[str, str]:
-        """This machine and what this process is doing, shown in the server's activity line."""
+        """
+        This machine and what this process is doing, shown in the server's activity line.
+
+        Returns:
+            Dict[str, str]: A dictionary containing host and activity information.
+        """
         import socket
         info = {"host": socket.gethostname()}
         activity = ProcessManager.get_state("activity")
@@ -236,8 +307,11 @@ class JarvisAiModel(BaseModel):
         This request's sampling settings as server fields (temperature, top_p, top_k, max_tokens);
         the server applies them over its model config for this request only.
 
-        ``options`` holding a whole ModelParams dict (the CLI chat passes the local config, full
-        of defaults) is not an override: nothing is sent, so the server keeps its own settings.
+        Args:
+            options: A dictionary potentially holding sampling parameters.
+
+        Returns:
+            Dict[str, Any]: A dictionary containing request-specific sampling overrides.
         """
         if not options or any(key in options for key in cls._CONFIG_ONLY_KEYS):
             return {}
@@ -255,8 +329,15 @@ class JarvisAiModel(BaseModel):
         A copy of ``messages`` whose last user message carries ``images`` as data URLs (the
         server reads images only from the last message, when it is the user's).
 
+        Args:
+            messages: The original list of message dictionaries.
+            images: The list of image objects/paths to attach.
+
+        Returns:
+            List[Dict[str, Any]]: The modified list of messages with images attached.
+
         Raises:
-            ValueError: More images than the server accepts, or no user message to carry them.
+            ValueError: If more images than the server accepts, or no user message to carry them.
         """
         if len(images) > self.MAX_IMAGES:
             raise ValueError(_t("error.image_limit_exceeded", MAX_IMAGES=self.MAX_IMAGES, images=len(images)))
@@ -275,6 +356,12 @@ class JarvisAiModel(BaseModel):
         Like ``raise_for_status``, but the message carries the server's reason (FastAPI ``detail``)
         instead of only "Client error '404 Not Found' for url ...". Still an HTTPStatusError, so
         retry decisions keep working from its status code.
+
+        Args:
+            response: The httpx.Response object from the server.
+
+        Raises:
+            httpx.HTTPStatusError: If the response status indicates an error.
         """
         if not response.is_error:
             return
@@ -295,11 +382,23 @@ class JarvisAiModel(BaseModel):
         raise httpx.HTTPStatusError(message, request=response.request, response=response)
 
     def _timeout(self) -> httpx.Timeout:
+        """
+        Creates and returns an httpx.Timeout object based on the configured retry policy.
+
+        Returns:
+            httpx.Timeout: The configured timeout object.
+        """
         return httpx.Timeout(self.retry_policy.timeout, connect=self.retry_policy.connect_timeout)
 
     def _run_sync_chat(self, payload: Dict[str, Any]) -> str:
         """
         Sends a non-streaming request and returns the full response text.
+
+        Args:
+            payload: The request payload containing chat parameters.
+
+        Returns:
+            str: The complete text response from the LLM.
 
         Raises:
             LLMAPIError: If the server cannot be reached or answers with an error.
@@ -330,7 +429,18 @@ class JarvisAiModel(BaseModel):
         return final_text
 
     def _open_stream(self, payload: Dict[str, Any]) -> Generator[str, None, None]:
-        """One streaming request: yields content chunks from the server's SSE lines."""
+        """
+        One streaming request: yields content chunks from the server's SSE lines.
+
+        Args:
+            payload: The request payload containing chat parameters.
+
+        Yields:
+            str: A chunk of text content received from the stream.
+
+        Raises:
+            LLMAPIError: If the server reports an error in-band during streaming.
+        """
         with httpx.stream("POST", self.endpoint, json=payload, timeout=self._timeout()) as response:
             self._raise_for_status(response)
             for line in response.iter_lines():
@@ -367,6 +477,12 @@ class JarvisAiModel(BaseModel):
 
     @classmethod
     def _set_waiting(cls, change: int) -> None:
+        """
+        Updates the internal counter tracking if the process is waiting for a server response.
+
+        Args:
+            change: The amount to increment or decrement the waiting count.
+        """
         with cls._waiting_lock:
             cls._waiting = max(0, cls._waiting + change)
             waiting = cls._waiting

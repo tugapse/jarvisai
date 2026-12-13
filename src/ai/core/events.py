@@ -1,7 +1,7 @@
 class Events:
     """
     This class manages events in an AI system.
-    
+
     Attributes:
         terminate (bool): Flag indicating whether the event loop should be terminated.
         running_command (bool): Flag tracking the status of a command being executed.
@@ -12,7 +12,7 @@ class Events:
     def __init__(self):
         """
         Initializes the Events class with default values.
-        
+
         Returns:
             None
         """
@@ -23,10 +23,10 @@ class Events:
     def _register_event(self, event_name: str):
         """
         Registers an event with the system.
-        
+
         Args:
             event_name (str): The name of the event to be registered.
-        
+
         Returns:
             None
         """
@@ -36,10 +36,10 @@ class Events:
     def _unregister_event(self, event_name: str):
         """
         Unregisters an event with the system.
-        
+
         Args:
             event_name (str): The name of the event to be unregistered.
-        
+
         Returns:
             None
         """
@@ -49,11 +49,11 @@ class Events:
     def trigger(self, event_name: str, data=None):
         """
         Triggers an event with the system.
-        
+
         Args:
             event_name (str): The name of the event to be triggered.
             data (any): Optional data to be passed to listeners for this event.
-        
+
         Returns:
             None
         """
@@ -64,11 +64,11 @@ class Events:
     def add_event(self, event_name: str, listener):
         """
         Adds a listener to an event.
-        
+
         Args:
             event_name (str): The name of the event to which the listener should be added.
             listener: A function that will be called when the event is triggered.
-        
+
         Returns:
             None
         """
@@ -78,11 +78,11 @@ class Events:
     def remove_event(self, event_name: str, listener):
         """
         Removes a listener from an event.
-        
+
         Args:
             event_name (str): The name of the event from which the listener should be removed.
             listener: A function that was previously added to this event.
-        
+
         Returns:
             None
         """

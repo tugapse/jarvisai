@@ -10,6 +10,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation based on a key.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.base_llm.{key}", **kwargs)
 
 

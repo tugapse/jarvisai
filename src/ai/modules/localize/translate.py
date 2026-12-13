@@ -14,6 +14,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string value using a specific key.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Keyword arguments to be formatted into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.localize.translate.{key}", **kwargs)
 
 
@@ -21,8 +31,16 @@ _TOKENS_RE = re.compile(r"%\(\w+\)[sdifr]|%[sdifr]|\[/?[a-z][a-z0-9 _#-]*\]")
 
 
 def avoided(translation: str, avoid: Optional[Dict[str, str]]) -> Optional[str]:
-    """The first word of ``avoid`` (profile: word or regex -> what to write instead) found in the
-    translation, as a reason for the model, or None."""
+    """
+    Checks if the translation contains any forbidden words or patterns specified in the 'avoid' dictionary.
+
+    Args:
+        translation: The translated string to check.
+        avoid: A dictionary where keys are words/regex patterns to avoid, and values are suggested replacements.
+
+    Returns:
+        A string describing the violation if found, or None otherwise.
+    """
     for word, instead in (avoid or {}).items():
         match = re.search(r"(?<![\w-])(?:" + word + r")(?!\w)", translation, re.IGNORECASE)
         if match:
@@ -32,6 +50,18 @@ def avoided(translation: str, avoid: Optional[Dict[str, str]]) -> Optional[str]:
 
 def check_translation(key: str, source: str, translation: Any,
                       avoid: Optional[Dict[str, str]] = None) -> Optional[str]:
+    """
+    Validates a translated string against the source string based on structural, formatting, and content rules.
+
+    Args:
+        key: The localization key being checked.
+        source: The original source string.
+        translation: The proposed translated string (can be Any, will be coerced to str if not None).
+        avoid: Optional dictionary specifying words/patterns to avoid in the translation.
+
+    Returns:
+        A string detailing the validation error if any, or None if the translation is valid.
+    """
     if not isinstance(translation, str) or not translation.strip():
         return "missing"
     translation = translation.strip()
@@ -58,7 +88,19 @@ def check_translation(key: str, source: str, translation: Any,
 
 def collect(batch: Dict[str, str], data: Any,
             avoid: Optional[Dict[str, str]] = None) -> Tuple[Dict[str, str], List[Dict[str, str]]]:
-    """Valid translations of a batch (full key -> text) and the rejected ones."""
+    """
+    Processes a batch of source strings to determine which translations are accepted and which are rejected.
+
+    Args:
+        batch: A dictionary mapping localization keys to their source strings.
+        data: The data structure containing potential translations (expected to have a 'translations' key if it's a dict).
+        avoid: Optional dictionary specifying words/patterns to avoid during validation.
+
+    Returns:
+        A tuple containing:
+        - accepted: A dictionary of keys mapped to their validated, stripped translations.
+        - rejected: A list of dictionaries, each detailing a rejected key and the reason for rejection.
+    """
     translations = data.get("translations", data) if isinstance(data, dict) else {}
     if not isinstance(translations, dict):
         translations = {}

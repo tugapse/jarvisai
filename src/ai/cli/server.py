@@ -1,9 +1,16 @@
-"""``ai server``: the Brain Server (models, agents and web UI over HTTP)."""
+"""ai server: the Brain Server (models, agents and web UI over HTTP)."""
 from ai.cli.base import SUPPRESS, add_actions, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localization key into a string, applying provided keyword arguments.
+
+    :param key: The localization key to look up.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.server.{key}", **kwargs)
 
 
@@ -24,6 +31,12 @@ LEGACY = {
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'server' command and its subcommands with the main parser.
+
+    :param subparsers: The subparsers object to register commands against.
+    :param parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s [--relay URL] [--modules ...]  |  %(prog)s ACTION")
     parser.add_argument("--relay", type=str, metavar="URL",
                         help=_t("help.relay_mode"))
@@ -49,6 +62,11 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy command-line arguments to the parser for backward compatibility.
+
+    :param parser: The parser object to add arguments to.
+    """
     parser.add_argument("--server", action="store_true", help=SUPPRESS)
     parser.add_argument("--relay", type=str, metavar="URL", help=SUPPRESS)
     parser.add_argument("--modules", nargs="+", help=SUPPRESS)
@@ -63,7 +81,9 @@ def totp_setup(prog, args, directory_manager) -> None:
     Creates (or replaces) the server's TOTP secret and prints it for an authenticator app.
     Run on the server machine: the secret never travels over the network.
 
+    :param prog: The program object containing configuration.
     :param args: The parsed command-line arguments.
+    :param directory_manager: The service managing configuration directories.
     :raises SystemExit: Always, after printing the secret.
     """
     import sys
@@ -98,10 +118,14 @@ def totp_setup(prog, args, directory_manager) -> None:
 
 def frontend(prog, args, directory_manager) -> None:
     """
-    ``--frontend list``: the bundled, cached and active frontend versions.
-    ``--frontend use <version>|bundled``: pins SERVER_FRONTEND_VERSION in config.json.
+    Manages the server's frontend versions.
 
+    ``--frontend list``: Lists the bundled, cached, and active frontend versions.
+    ``--frontend use <version>|bundled``: Pins SERVER_FRONTEND_VERSION in config.json.
+
+    :param prog: The program object containing configuration.
     :param args: The parsed command-line arguments.
+    :param directory_manager: The service managing configuration directories.
     :raises SystemExit: Always, after the command.
     """
     import os
@@ -162,7 +186,14 @@ def frontend(prog, args, directory_manager) -> None:
 
 
 def _fallback_request(prog, method: str, body=None):
-    """Asks the server running on this machine; None when no server answers there."""
+    """
+    Attempts to communicate with the local server instance to check fallback status.
+
+    :param prog: The program object containing configuration.
+    :param method: The HTTP method to use ("GET" or "PUT").
+    :param body: The JSON body to send with the request.
+    :return: The JSON response data from the server, or None if connection fails.
+    """
     import httpx
     from ai.config import ProgramSetting
     from ai.services.locale_service import language_headers
@@ -184,6 +215,12 @@ def _fallback_request(prog, method: str, body=None):
 
 
 def _print_fallback(status: dict, live: bool) -> None:
+    """
+    Prints the fallback status information to the console.
+
+    :param status: A dictionary containing the fallback status details.
+    :param live: Boolean indicating if the status is live (i.e., received from a running server).
+    """
     import ai.functions as func
     from ai.color import Color
     state = f"{Color.GREEN}on{Color.RESET}" if status.get("enabled") else "off"
@@ -200,10 +237,15 @@ def _print_fallback(status: dict, live: bool) -> None:
 
 def fallback(prog, args, directory_manager) -> None:
     """
-    ``ai server fallback [status | on [MODEL] | off | model MODEL]``: the relay fallback. Applied
-    live to the server running on this machine (it saves config.json); without one, config.json
-    is written for the next start.
+    Manages the server's fallback mechanism.
 
+    ``ai server fallback [status | on [MODEL] | off | model MODEL]``:
+    Checks the local server status via HTTP or configures the fallback state
+    in config.json for the next server start.
+
+    :param prog: The program object containing configuration.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: The service managing configuration directories.
     :raises SystemExit: Always, after the command.
     """
     import sys

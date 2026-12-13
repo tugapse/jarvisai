@@ -1,5 +1,4 @@
-"""
-Device pairing and request authentication for the server's protected routes.
+"""Device pairing and request authentication for the server's protected routes.
 
 A device pairs once: it asks for a pairing, the server prints a 6-digit code in its own
 terminal, and the device sends the code back. The server then issues a random token for that
@@ -42,6 +41,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a key using the LocaleService."""
     return LocaleService.get_instance().get(f"modules.server.services.auth.{key}", **kwargs)
 
 
@@ -69,7 +69,9 @@ DEFAULT_TRUSTED_NETWORKS = [
 
 
 class AuthError(Exception):
-    """A refused request; ``status`` is the HTTP code (401, 403, 404, 410, 429)."""
+    """
+    A refused request; ``status`` is the HTTP code (401, 403, 404, 410, 429).
+    """
 
     def __init__(self, status: int, detail: str):
         super().__init__(detail)
@@ -77,18 +79,34 @@ class AuthError(Exception):
 
 
 def _hash(token: str) -> str:
+    """Hashes a given token using SHA-256."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 class DeviceStore:
-    """Paired devices in a JSON file only the server user can read (mode 600)."""
+    """
+    Manages the persistent storage of paired devices in a JSON file, ensuring file integrity
+    and thread safety.
+    """
 
     def __init__(self, path: str):
+        """
+        Initializes the DeviceStore.
+
+        Args:
+            path: The file path where device data will be stored.
+        """
         self.path = path
         self._lock = threading.Lock()
         self.devices: Dict[str, dict] = self._load()
 
     def _load(self) -> Dict[str, dict]:
+        """
+        Loads the device data from the configured file path.
+
+        Returns:
+            A dictionary containing all stored devices, or an empty dictionary if loading fails.
+        """
         try:
             with open(self.path, encoding="utf-8") as f:
                 data = json.load(f)
@@ -100,6 +118,9 @@ class DeviceStore:
             return {}
 
     def save(self) -> None:
+        """
+        Saves the current state of the devices dictionary to the file atomically.
+        """
         with self._lock:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             tmp = f"{self.path}.tmp"
@@ -109,6 +130,15 @@ class DeviceStore:
             os.replace(tmp, self.path)
 
     def by_token(self, token: str) -> Optional[dict]:
+        """
+        Searches for a device matching the provided token by comparing its hash.
+
+        Args:
+            token: The token string to search for.
+
+        Returns:
+            The device dictionary if found, otherwise None.
+        """
         wanted = _hash(token)
         for device in self.devices.values():
             if hmac.compare_digest(device.get("token_hash", ""), wanted):
@@ -117,10 +147,23 @@ class DeviceStore:
 
 
 class AuthService:
-    """Pairing, token checks, network and rate limits, audit log."""
+    """
+    Handles all authentication logic, including device pairing, token validation,
+    network trust checks, rate limiting, and security auditing.
+    """
 
     def __init__(self, config=None, devices_path: Optional[str] = None, audit_path: Optional[str] = None,
                  clock=time.time, totp_path: Optional[str] = None):
+        """
+        Initializes the AuthService.
+
+        Args:
+            config: Configuration settings object.
+            devices_path: Path to the device storage file.
+            audit_path: Path to the security audit log file.
+            clock: The time function to use (e.g., time.time).
+            totp_path: Path for TOTP secret storage.
+        """
         self.config = config
         self.clock = clock
         directory = DirectoryManager()
@@ -138,6 +181,16 @@ class AuthService:
     # --- settings --------------------------------------------------------------------
 
     def _setting(self, key: ProgramSetting, default):
+        """
+        Retrieves a setting from the configuration, applying a default if necessary.
+
+        Args:
+            key: The ProgramSetting key to look up.
+            default: The value to return if the setting is not found or invalid.
+
+        Returns:
+            The configured value or the default.
+        """
         try:
             value = self.config.get(key) if self.config is not None else None
         except Exception:
@@ -145,12 +198,28 @@ class AuthService:
         return default if value in (None, "", []) else value
 
     def _flag(self, key: ProgramSetting, default: bool) -> bool:
+        """
+        Checks a configuration setting and interprets it as a boolean flag.
+
+        Args:
+            key: The ProgramSetting key.
+            default: The default boolean value.
+
+        Returns:
+            The boolean interpretation of the setting.
+        """
         value = self._setting(key, default)
         if isinstance(value, str):
             return value.strip().lower() not in ("0", "false", "no", "off")
         return bool(value)
 
     def _networks(self) -> List[ipaddress._BaseNetwork]:
+        """
+        Parses the list of trusted network CIDR strings from configuration into ipaddress network objects.
+
+        Returns:
+            A list of ipaddress._BaseNetwork objects representing trusted networks.
+        """
         nets = []
         for cidr in self._setting(ProgramSetting.SERVER_TRUSTED_NETWORKS, DEFAULT_TRUSTED_NETWORKS):
             try:
@@ -162,6 +231,15 @@ class AuthService:
     # --- checks ----------------------------------------------------------------------
 
     def check_network(self, ip: Optional[str]) -> None:
+        """
+        Verifies that the provided IP address belongs to one of the trusted networks.
+
+        Args:
+            ip: The IP address of the request.
+
+        Raises:
+            AuthError: If the IP is unknown or not in a trusted network.
+        """
         try:
             address = ipaddress.ip_address(ip or "")
         except ValueError:
@@ -171,6 +249,15 @@ class AuthService:
             raise AuthError(403, _t("error.untrusted_network"))
 
     def check_rate(self, ip: str) -> None:
+        """
+        Checks if the IP address has exceeded the allowed number of failures within the last minute.
+
+        Args:
+            ip: The IP address to check against rate limits.
+
+        Raises:
+            AuthError: If the request is rate limited (429).
+        """
         with self._lock:
             window = self._failures[ip]
             now = self.clock()
@@ -180,6 +267,18 @@ class AuthService:
                 raise AuthError(429, _t("error.rate_limited"))
 
     def fail(self, ip: str, status: int, detail: str, **audit) -> AuthError:
+        """
+        Records a failed authentication attempt for rate limiting and auditing.
+
+        Args:
+            ip: The IP address of the failed request.
+            status: The HTTP status code to return.
+            detail: The human-readable error detail.
+            **audit: Additional keyword arguments to include in the audit log.
+
+        Returns:
+            An AuthError instance representing the failure.
+        """
         with self._lock:
             self._failures[ip].append(self.clock())
         self.audit("auth_failed", ip=ip, reason=detail, **audit)
@@ -188,6 +287,19 @@ class AuthService:
     # --- pairing ---------------------------------------------------------------------
 
     def start_pairing(self, device_name: str, ip: str) -> dict:
+        """
+        Initiates the device pairing process by generating a temporary code.
+
+        Args:
+            device_name: An optional name for the device.
+            ip: The IP address of the requesting device.
+
+        Returns:
+            A dictionary containing the pairing ID and expiration time.
+
+        Raises:
+            AuthError: If the network check or rate limit check fails.
+        """
         self.check_network(ip)
         self.check_rate(ip)
         name = (device_name or "").strip()[:64] or "device"
@@ -204,12 +316,32 @@ class AuthService:
 
     @staticmethod
     def announce_code(name: str, ip: str, code: str) -> None:
-        """Shows the code on the server's terminal only: whoever reads it there is trusted."""
+        """
+        Prints the pairing code to the server's terminal for manual entry by the client.
+
+        Args:
+            name: The name associated with the pairing.
+            ip: The IP address of the requesting device.
+            code: The 6-digit pairing code.
+        """
         func.out(_t("status.pairing_request_code", name=name, ip=ip, code=code[:3], code1=code[3:], PAIRING_TTL=PAIRING_TTL // 60),
                  level="WARNING")
 
     def finish_pairing(self, pairing_id: str, code: str, ip: str) -> tuple:
-        """Returns (token, device). Raises 401 wrong code, 404 unknown, 410 expired or void."""
+        """
+        Completes the pairing process by validating the code and issuing a permanent token.
+
+        Args:
+            pairing_id: The ID received when starting the pairing.
+            code: The 6-digit code provided by the device.
+            ip: The IP address of the device completing the pairing.
+
+        Returns:
+            A tuple containing the generated token string and the device metadata dictionary.
+
+        Raises:
+            AuthError: If the pairing ID is unknown, expired, the code is wrong, or rate limits are hit.
+        """
         self.check_network(ip)
         self.check_rate(ip)
         with self._lock:
@@ -238,14 +370,29 @@ class AuthService:
     # --- local CLI -------------------------------------------------------------------
 
     def publish_local_token(self, path: str) -> None:
-        """Writes the local token to ``path`` (mode 600) for this machine's CLI to read."""
+        """
+        Writes the server's unique local token to a specified file path, secured with 600 permissions.
+
+        Args:
+            path: The file path where the local token should be written.
+        """
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(self.local_token)
 
     def _local_device(self, ip: str, token: str) -> Optional[dict]:
-        """The ``local-cli`` device when ``token`` is the local token sent from this machine."""
+        """
+        Authenticates a request as the 'local-cli' device if the provided token matches the
+        server's locally published token and the request originates from a loopback address.
+
+        Args:
+            ip: The IP address of the request.
+            token: The token provided in the request.
+
+        Returns:
+            The local-cli device dictionary if authentication succeeds, otherwise None.
+        """
         if not token or not hmac.compare_digest(token, self.local_token):
             return None
         try:
@@ -261,8 +408,18 @@ class AuthService:
 
     def is_local_request(self, ip: Optional[str], host: Optional[str], headers=None) -> bool:
         """
-        True for a request from this machine to a loopback host name, not relayed by a proxy.
-        ``headers`` is any mapping with lowercase-insensitive ``get`` (Starlette headers, a dict).
+        Determines if a request originates from a trusted local browser session on the server machine.
+
+        This requires the request to be loopback-bound, the host header to match a loopback name,
+        and the absence of proxy headers.
+
+        Args:
+            ip: The IP address of the request.
+            host: The Host header value.
+            headers: A dictionary of request headers.
+
+        Returns:
+            True if the request meets all local trust criteria, False otherwise.
         """
         if not self.trust_localhost:
             return False
@@ -276,6 +433,15 @@ class AuthService:
         return not any((headers or {}).get(name) for name in PROXY_HEADERS)
 
     def _local_browser(self, ip: str) -> dict:
+        """
+        Creates a device representation for a local browser session.
+
+        Args:
+            ip: The IP address of the local request.
+
+        Returns:
+            The local browser device dictionary.
+        """
         now = self.clock()
         return {"device_id": LOCAL_BROWSER_ID, "name": _t("label.this_machine"), "local": True, "created": now,
                 "last_used": now, "expires_at": None, "ip": ip}
@@ -285,8 +451,21 @@ class AuthService:
     def authenticate(self, ip: str, method: str, cookie: Optional[str], authorization: Optional[str],
                      client_header: Optional[str], local: bool = False) -> dict:
         """
-        The device a protected request comes from. Raises AuthError otherwise. ``local`` is
-        ``is_local_request`` for this request: without a valid token it is the device ``local``.
+        Authenticates a protected request to determine the associated device.
+
+        Args:
+            ip: The IP address of the request.
+            method: The HTTP method used (e.g., "GET").
+            cookie: The session cookie value.
+            authorization: The Authorization header value (Bearer token).
+            client_header: The X-Jarvis-Client header value.
+            local: Flag indicating if the request should be treated as a local browser request (bypassing token checks).
+
+        Returns:
+            The device dictionary representing the authenticated client.
+
+        Raises:
+            AuthError: If authentication fails due to network issues, rate limits, or invalid credentials.
         """
         self.check_network(ip)
         self.check_rate(ip)
@@ -319,6 +498,20 @@ class AuthService:
         return device
 
     def _local(self, ip: str, safe: bool, client_header: Optional[str]) -> dict:
+        """
+        Handles authentication for requests identified as local browser requests.
+
+        Args:
+            ip: The IP address of the request.
+            safe: Whether the request method is safe (GET, HEAD, OPTIONS).
+            client_header: The X-Jarvis-Client header value.
+
+        Returns:
+            The local browser device dictionary.
+
+        Raises:
+            AuthError: If the request is not safe and lacks the required client header.
+        """
         if not safe and not client_header:
             # Any page open in this machine's browser could send a simple cross-site form.
             raise self.fail(ip, 403, _t("error.missing_client_header"), device_id=LOCAL_BROWSER_ID)
@@ -327,9 +520,15 @@ class AuthService:
     def peek_device(self, cookie: Optional[str], authorization: Optional[str],
                     local: bool = False) -> Optional[dict]:
         """
-        The paired device behind a request, or None — without rate limits, audit or renewal.
-        Used to decide what an open route shows (e.g. all chat sessions vs. this browser's own).
-        ``local`` (see ``is_local_request``) counts as the device ``local`` when no token is valid.
+        Retrieves the device associated with a request without enforcing rate limits or performing token renewal.
+
+        Args:
+            cookie: The session cookie value.
+            authorization: The Authorization header value.
+            local: Flag indicating if the request should be treated as a local browser request.
+
+        Returns:
+            The device dictionary if found and not expired, otherwise None.
         """
         bearer = authorization or ""
         token = bearer[len("Bearer "):].strip() if bearer.startswith("Bearer ") else (cookie or "")
@@ -339,12 +538,32 @@ class AuthService:
         return self._local_browser("") if local else None
 
     def list_devices(self, current_id: Optional[str] = None) -> List[dict]:
+        """
+        Lists all currently known paired devices.
+
+        Args:
+            current_id: Optional ID to mark the currently active device.
+
+        Returns:
+            A list of dictionaries, each representing a device.
+        """
         return [{"device_id": d["device_id"], "name": d["name"], "created": d["created"],
                  "last_used": d["last_used"], "expires_at": d["expires_at"],
                  "current": d["device_id"] == current_id}
                 for d in sorted(self.store.devices.values(), key=lambda d: d["created"])]
 
     def revoke(self, device_id: str, by: Optional[str] = None, ip: Optional[str] = None) -> None:
+        """
+        Removes a device from the store, effectively revoking its access token.
+
+        Args:
+            device_id: The ID of the device to revoke.
+            by: Optional identifier of the entity performing the revocation.
+            ip: Optional IP address of the entity performing the revocation.
+
+        Raises:
+            AuthError: If the device ID is not found in the store.
+        """
         if self.store.devices.pop(device_id, None) is None:
             raise AuthError(404, _t("error.device_not_found", device_id=device_id))
         self.store.save()
@@ -353,7 +572,13 @@ class AuthService:
     # --- audit -----------------------------------------------------------------------
 
     def audit(self, event: str, **data) -> None:
-        """One JSON line per security event (pairing, failures, revokes, agent actions)."""
+        """
+        Writes a security event record to the audit log file as a single JSON line.
+
+        Args:
+            event: A string identifying the type of security event (e.g., "pair_ok", "auth_failed").
+            **data: Arbitrary keyword arguments containing event details (e.g., ip, device_id).
+        """
         record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event,
                   **{k: v for k, v in data.items() if v is not None}}
         try:
@@ -365,7 +590,15 @@ class AuthService:
 
 
 def _is_loopback_host(host: Optional[str]) -> bool:
-    """True for a Host header naming this machine: localhost or a loopback address, any port."""
+    """
+    Checks if a given host string resolves to a local machine identifier (localhost or loopback IP).
+
+    Args:
+        host: The Host header string.
+
+    Returns:
+        True if the host is considered local, False otherwise.
+    """
     host = (host or "").strip().lower()
     if not host:
         return False
@@ -385,5 +618,13 @@ def _is_loopback_host(host: Optional[str]) -> bool:
 
 
 def owner_key(client_id: Optional[str]) -> Optional[str]:
-    """What a session file stores for the browser that created it (a hash of its client id)."""
+    """
+    Generates a short, fixed-length hash key derived from a client ID, used for session file ownership.
+
+    Args:
+        client_id: The unique identifier for the browser session.
+
+    Returns:
+        A 32-character SHA-256 hash prefix, or None if client_id is None.
+    """
     return hashlib.sha256(client_id.encode()).hexdigest()[:32] if client_id else None

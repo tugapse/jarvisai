@@ -18,6 +18,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"chat.chat.{key}", **kwargs)
 
 
@@ -174,6 +184,10 @@ class Chat(Events):
     def update_suggestions(self, commands: Optional[list[str]] = None, agents: Optional[list[str]] = None):
         """
         Updates the command and agent lists dynamically.
+
+        Args:
+            commands: Optional list of new commands.
+            agents: Optional list of new agents.
         """
         if commands is not None:
             self.commands = commands
@@ -182,12 +196,21 @@ class Chat(Events):
 
 
     def _setup_key_bindings(self):
+        """
+        Sets up keyboard shortcuts for the chat session, specifically toggling multiline mode.
+        """
         @self.kb.add('escape', 'enter')
         def _(event):
             self.multiline_mode = not self.multiline_mode
 
 
     def _get_prompt_text(self):
+        """
+        Generates the text displayed in the input prompt, incorporating status indicators.
+
+        Returns:
+            ANSI formatted string representing the current prompt state.
+        """
         file_status = (" " + _t("label.file_pending_status", pending_files=len(self.pending_files))) if self.pending_files else ""
 
         if self.agent_mode_active:
@@ -199,6 +222,12 @@ class Chat(Events):
 
 
     def _get_bottom_toolbar(self):
+        """
+        Generates the content for the bottom toolbar, indicating the current operational status.
+
+        Returns:
+            ANSI formatted string representing the status bar.
+        """
         if self.waiting_for_response:
             return ANSI(format_text(("  " + _t("status.processing") + " "), Color.YELLOW))
         if self.running_command:
@@ -210,24 +239,45 @@ class Chat(Events):
         return ANSI(format_text(("  " + _t("status.ready_prompt", pending_display=pending_display)), Color.WHITE))
 
     def _add_message(self, message_dict: dict):
+        """
+        Adds a message to the chat log, respecting the maximum log size.
+
+        Args:
+            message_dict: The message dictionary to add.
+        """
         if self.cache_messages:
             self.messages.append(message_dict)
             self._check_messages_size(self.max_chat_log)
 
     def _reset_chat(self):
+        """
+        Resets the entire chat session state, clearing messages and pending files.
+        """
         self.messages = []
         self.pending_files = {} # Clear pending files on chat reset
         self.top_bar_content = [] # Clear top bar on chat reset
 
     def _check_messages_size(self, max_messages):
+        """
+        Ensures the chat log does not exceed the maximum allowed number of messages.
+
+        Args:
+            max_messages: The maximum number of messages to retain.
+        """
         if len(self.messages) > max_messages:
             self.messages.pop(0)
 
     def loop(self):
+        """
+        The main execution loop for the chat interface. Continues until termination is signaled.
+        """
         while not self.terminate:
             self.process_loop_frame()
 
     def process_loop_frame(self):
+        """
+        Processes a single frame of the chat loop: prompts for input, handles input, and updates state.
+        """
         if not self.running_command and not self.waiting_for_response:
             try:
                 user_input = self.prompt_session.prompt(
@@ -291,6 +341,12 @@ class Chat(Events):
 
 
     def _handle_file_attachment(self, input_text: str):
+        """
+        Handles file attachment requests starting with '@'. Reads the file content and stages it.
+
+        Args:
+            input_text: The full input string starting with '@'.
+        """
         file_path = input_text[1:].strip()
         if os.path.isfile(file_path):
             try:
@@ -306,18 +362,42 @@ class Chat(Events):
 
 
     def send_chat(self, message_content: str):
+        """
+        Sends the user's message to the assistant, updating the UI state.
+
+        Args:
+            message_content: The content of the message to send.
+        """
         self.waiting_for_response = True
         self._add_message(BaseModel.create_message(ChatRoles.USER, message_content))
         func.out(format_text(self.assistant_prompt, Color.GREEN), end="", flush=True)
         self.trigger(self.EVENT_CHAT_SENT, message_content)
 
     def output_requested(self, message):
+        """
+        Handles an event requesting output from the system.
+
+        Args:
+            message: The message object containing the requested output.
+        """
         self.trigger(self.EVENT_OUTPUT_REQUESTED, message)
 
     def start_command(self, message):
+        """
+        Triggers the start of a command execution process.
+
+        Args:
+            message: The command string received.
+        """
         self.trigger(self.EVENT_COMMAND_STARTED, message)
 
     def run_command(self, message):
+        """
+        Executes predefined commands based on the input string.
+
+        Args:
+            message: The command string to execute.
+        """
         if message == "/clear":
             self._reset_chat()
             func.out(format_text(_t("status.chat_cleared"), Color.BLUE))
@@ -336,13 +416,22 @@ class Chat(Events):
             self.running_command = False
 
     def terminate_chat(self):
+        """
+        Sets the termination flag for the chat loop.
+        """
         self.terminate = True
         func.out(format_text(("\n" + _t("status.chat_terminated")), Color.BLUE))
 
     def terminate_command(self):
+        """
+        Resets the running command state.
+        """
         self.running_command = False
 
     def chat_finished(self):
+        """
+        Called when the assistant has finished generating a response. Updates state and logs the final message.
+        """
         self.waiting_for_response = False  
         self._add_message(
             BaseModel.create_message(ChatRoles.ASSISTANT, self.current_message.strip())
@@ -350,4 +439,7 @@ class Chat(Events):
         self.current_message = ""  
 
     def save_chat_history(self, chat_log_folder=None):
+        """
+        Saves the current chat history to a specified folder.
+        """
         pass

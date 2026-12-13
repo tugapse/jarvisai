@@ -24,6 +24,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.llms.gemini.{key}", **kwargs)
 
 
@@ -36,6 +46,22 @@ class GeminiAPIModel(BaseModel):
     chat and generation requests against the Gemini models.
     """
     def __init__(self, model_name="gemini-2.5-flash", system_prompt="", api_key=None, use_vertex=False, project_id=None, location="global", **kargs):
+        """
+        Initializes the GeminiAPIModel.
+
+        Args:
+            model_name: The name of the Gemini model to use (e.g., "gemini-2.5-flash").
+            system_prompt: The initial system instruction for the model.
+            api_key: The direct Gemini API key to use. If None, it checks environment variables.
+            use_vertex: If True, uses Google Vertex AI instead of the standard Gemini API.
+            project_id: The GCP project ID when using Vertex AI.
+            location: The geographical location for Vertex AI endpoints.
+            **kargs: Additional keyword arguments, including 'model_params' for configuration.
+        
+        Raises:
+            PermissionError: If Vertex AI is requested but GCP authentication is missing.
+            ValueError: If the API key is required but not provided or found in environment variables.
+        """
         func.log(f"Initializing GeminiAPIModel for model: {model_name}")
         super().__init__(model_name, system_prompt, **kargs)
         self.supports_vision = True
@@ -89,6 +115,12 @@ class GeminiAPIModel(BaseModel):
         """
         Converts the internal message format into the format required by the Google GenAI API,
         remaining completely agnostic to the upper-layer prompting protocol.
+
+        Args:
+            messages: A list of internal message dictionaries.
+
+        Returns:
+            A list of google.genai.types.Content objects formatted for the API.
         """
         if not messages:
             return []
@@ -130,6 +162,18 @@ class GeminiAPIModel(BaseModel):
         return api_messages
 
     def chat(self, messages: list, images: list = [], stream: bool = True, options: dict = None):
+        """
+        Initiates a chat session with the Gemini model.
+
+        Args:
+            messages: The list of conversation messages.
+            images: A list of image paths or objects to include in the prompt.
+            stream: If True, returns a generator for streaming responses; otherwise, returns the full response synchronously.
+            options: A dictionary of runtime options (e.g., max_tokens, temperature).
+
+        Returns:
+            A generator yielding response chunks if stream is True, or the final response text/action if stream is False.
+        """
         self.stop_generation_event.clear()
         
         # 1. Garantir que o self.system_prompt NUNCA é descartado
@@ -171,6 +215,16 @@ class GeminiAPIModel(BaseModel):
         return self._generate_response_sync(contents, config)
 
     def _stream_generator(self, contents, config):
+        """
+        Generator method to stream the response from the Gemini API.
+
+        Args:
+            contents: The API-formatted message contents.
+            config: The generation configuration.
+
+        Yields:
+            The token content or action dictionary as it is received.
+        """
         full_content = ""
         sentinel_buffer = ""
         is_intercepting = False
@@ -240,6 +294,16 @@ class GeminiAPIModel(BaseModel):
             self.trigger(BaseModel.STREAMING_FINISHED_EVENT, full_content)
 
     def _generate_response_sync(self, contents, config):
+        """
+        Synchronously generates a response from the Gemini API.
+
+        Args:
+            contents: The API-formatted message contents.
+            config: The generation configuration.
+
+        Returns:
+            The response text or a tool action dictionary if parsing succeeds.
+        """
         resp = call_with_retry(
             lambda: self.client.models.generate_content(
                 model=self.model_name,
@@ -253,6 +317,12 @@ class GeminiAPIModel(BaseModel):
         return action if action else text
 
     def _check_gcp_auth(self) -> bool:
+        """
+        Checks for valid Google Cloud authentication credentials.
+
+        Returns:
+            True if credentials are found or successfully verified, False otherwise.
+        """
         if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
             return True
         paths = [
@@ -267,6 +337,15 @@ class GeminiAPIModel(BaseModel):
             return False
 
     def load_images(self, images: list) -> list:
+        """
+        Loads image files from paths or PIL objects and converts them into API-compatible byte parts.
+
+        Args:
+            images: A list of image paths (str) or PIL Image objects.
+
+        Returns:
+            A list of google.genai.types.Part objects containing image data.
+        """
         image_parts = []
         for img in images:
             try:
@@ -280,6 +359,13 @@ class GeminiAPIModel(BaseModel):
         return image_parts
 
     def _append_images_to_history(self, contents, images):
+        """
+        Attaches loaded images to the first user message in the conversation history.
+
+        Args:
+            contents: The list of API-formatted message contents.
+            images: The list of image sources provided to the chat method.
+        """
         if not images or not contents:
             return
         image_parts = self.load_images(images)
@@ -289,7 +375,16 @@ class GeminiAPIModel(BaseModel):
                 break
 
     def is_gpu_available(self) -> bool:
+        """
+        Checks if a GPU is available for accelerated processing.
+
+        Returns:
+            False, as this implementation does not check for GPU availability.
+        """
         return False
 
     def clean_cache(self):
+        """
+        Cleans up Python's garbage collector memory.
+        """
         gc.collect()

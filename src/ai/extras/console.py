@@ -8,6 +8,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation based on a key.
+
+    Args:
+        key (str): The translation key to look up.
+        **kwargs: Optional keyword arguments to format the string.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"extras.console.{key}", **kwargs)
 
 
@@ -33,7 +43,7 @@ class ConsoleChatReader:
 
     def load(self): 
         """
-        Loads the chat history from the configured JSON file.
+        Loads the chat history from the configured JSON file and prints it.
 
         Raises:
             FileNotFoundError: If the specified file does not exist.

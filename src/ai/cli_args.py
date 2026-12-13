@@ -37,11 +37,24 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli_args.{key}", **kwargs)
 
 
 def _local_endpoint(host: str, port) -> str:
-    """URL a client on this machine uses to reach the server (a wildcard bind is reachable on loopback)."""
+    """
+    Generates a URL representing the local endpoint for a client to reach the server.
+
+    :param host: The host address.
+    :param port: The port number.
+    :return: The formatted local endpoint URL.
+    """
     if host in ("", "0.0.0.0", "::"):
         host = "127.0.0.1"
     if ":" in host and not host.startswith("["):
@@ -248,7 +261,12 @@ class CliArgs:
 
     @classmethod
     def agent_exit_code(cls, reason: str) -> int:
-        """The exit code of a one-shot agent run that ended with ``reason``."""
+        """
+        The exit code of a one-shot agent run that ended with ``reason``.
+
+        :param reason: The reason the agent run terminated.
+        :return: The corresponding exit code.
+        """
         return cls.AGENT_EXIT_CODES.get(reason, 1)
 
     def _resolve_resume_session(self, args) -> Optional[str]:
@@ -467,8 +485,3 @@ class CliArgs:
                 images=list(prog.chat.images) or None,
             )
             sys.exit(0)
-            
-
-
-
-

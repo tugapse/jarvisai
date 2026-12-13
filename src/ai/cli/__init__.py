@@ -29,6 +29,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to pass to the translation function.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.main.{key}", **kwargs)
 
 
@@ -37,6 +44,11 @@ COMMAND_MODULES = [agent, voice, image, sprite, sessions, ps, knowledge, localiz
 
 
 def all_defaults() -> dict:
+    """
+    Aggregates default arguments from all registered command modules.
+
+    :return: A dictionary containing all combined default arguments.
+    """
     defaults = dict(DEFAULTS)
     for module in COMMAND_MODULES:
         defaults.update(module.DEFAULTS)
@@ -44,6 +56,11 @@ def all_defaults() -> dict:
 
 
 def legacy_flags() -> dict:
+    """
+    Aggregates all legacy top-level flags from all registered command modules.
+
+    :return: A dictionary containing all legacy flags.
+    """
     flags = {}
     for module in COMMAND_MODULES:
         flags.update(module.LEGACY)
@@ -51,6 +68,13 @@ def legacy_flags() -> dict:
 
 
 def build_parser(version: str = "", description: str = "") -> argparse.ArgumentParser:
+    """
+    Constructs the main argument parser for the CLI application.
+
+    :param version: The version string to display in the help message.
+    :param description: A high-level description of the application.
+    :return: An initialized argparse.ArgumentParser instance.
+    """
     parser = argparse.ArgumentParser(
         prog="ai",
         description=description,
@@ -81,7 +105,13 @@ def build_parser(version: str = "", description: str = "") -> argparse.ArgumentP
 
 
 def _legacy_used(argv: Sequence[str], command: Optional[str]) -> List[str]:
-    """Old top-level flags typed before the sub-command (or anywhere, when there is none)."""
+    """
+    Determines which legacy top-level flags were used in the provided arguments.
+
+    :param argv: The list of command-line arguments passed to the script.
+    :param command: The name of the subcommand being executed, if any.
+    :return: A list of names of the legacy flags that were used.
+    """
     flags = legacy_flags()
     stop = len(argv)
     if command:
@@ -98,6 +128,12 @@ def _legacy_used(argv: Sequence[str], command: Optional[str]) -> List[str]:
 
 
 def warn_legacy(used: List[str], stream=None) -> None:
+    """
+    Prints a warning message if any legacy flags were detected and used.
+
+    :param used: A list of legacy flag names that were used.
+    :param stream: The stream to write the warning to (defaults to sys.stderr).
+    """
     if not used:
         return
     flags = legacy_flags()
@@ -111,7 +147,17 @@ def warn_legacy(used: List[str], stream=None) -> None:
 
 def parse_args(argv: Optional[Sequence[str]] = None, version: str = "", description: str = "",
                warn: bool = True) -> Tuple[argparse.ArgumentParser, argparse.Namespace]:
-    """Parses the command line into the ``args`` the rest of JARVIS expects."""
+    """
+    Parses the command line arguments into a structured namespace object.
+
+    It builds the parser, parses the arguments, and ensures all module defaults are applied.
+
+    :param argv: Optional list of arguments to parse instead of sys.argv[1:].
+    :param version: The version string for the help message.
+    :param description: The description for the help message.
+    :param warn: Whether to issue a warning about legacy flag usage.
+    :return: A tuple containing the configured ArgumentParser and the parsed Namespace object.
+    """
     argv = list(sys.argv[1:] if argv is None else argv)
     parser = build_parser(version, description)
     args = parser.parse_args(argv)
@@ -124,14 +170,28 @@ def parse_args(argv: Optional[Sequence[str]] = None, version: str = "", descript
 
 
 def run_maintenance(prog, args, directory_manager) -> None:
-    """Runs the command handlers that don't need a model (each exits when it handled the run)."""
+    """
+    Executes maintenance handlers that do not require a loaded model.
+
+    Each handler runs, and if it handles the run (i.e., doesn't return early), it exits.
+
+    :param prog: The program object.
+    :param args: The parsed arguments namespace.
+    :param directory_manager: The directory management utility.
+    """
     for module in COMMAND_MODULES:
         for handler in getattr(module, "MAINTENANCE", ()):
             handler(prog, args, directory_manager)
 
 
 def run_after_model(prog, args, directory_manager) -> None:
-    """Runs the command handlers that need the loaded model."""
+    """
+    Executes maintenance handlers that require the model to be loaded.
+
+    :param prog: The program object.
+    :param args: The parsed arguments namespace.
+    :param directory_manager: The directory management utility.
+    """
     for module in COMMAND_MODULES:
         for handler in getattr(module, "AFTER_MODEL", ()):
             handler(prog, args, directory_manager)

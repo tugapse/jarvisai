@@ -10,6 +10,7 @@ from ai.tools.category import ToolCategory
 
 
 def _ellipsis(text: str, size: int) -> str:
+    """Truncates text to a specified size, appending '...' if truncated."""
     text = " ".join((text or "").split())
     return text if len(text) <= size else text[:size - 3].rstrip() + "..."
 
@@ -26,11 +27,25 @@ class KnowledgeTools(ToolCategory):
     description = "Project knowledge base: what each file does, where symbols are, dependencies and docs."
 
     def __init__(self, store: Any):
+        """
+        Initializes the KnowledgeTools with a specific KnowledgeStore instance.
+
+        Args:
+            store: The KnowledgeStore object to bind the tools to.
+        """
         self.store = store
         self._scope = threading.local()
 
     def get_category_tools(self) -> List[Callable]:
-        """Build tools always; query tools once at least one source is loaded."""
+        """
+        Builds and returns the list of available tools.
+
+        Build tools are always available. Query tools are only included if at least one
+        source has been loaded into the knowledge base.
+
+        Returns:
+            A list of callable tools.
+        """
         tools = dict(self.get_build_tools())
         has_sources = getattr(self.store, "has_sources", None)
         if has_sources is None or has_sources():
@@ -39,22 +54,50 @@ class KnowledgeTools(ToolCategory):
 
     # --- scope ---
     def set_scope(self, sources: Optional[List[str]]) -> None:
+        """
+        Sets the scope for the current thread, limiting which knowledge sources the tools can access.
+
+        Args:
+            sources: An optional list of source identifiers to restrict the scope to.
+        """
         self._scope.sources = sources
 
     @property
     def scope(self) -> Optional[List[str]]:
+        """
+        Gets the current thread's knowledge source scope.
+
+        Returns:
+            The list of sources in scope, or None if not set.
+        """
         return getattr(self._scope, "sources", None)
 
     def set_llm(self, llm: Any) -> None:
-        """LLM used by update_knowledge in this thread (the agent's model)."""
+        """
+        Sets the Language Model instance to be used by knowledge updating functions in this thread.
+
+        Args:
+            llm: The LLM object to use for generation tasks.
+        """
         self._scope.llm = llm
 
     @property
     def llm(self) -> Any:
+        """
+        Gets the Language Model instance currently set for this thread.
+
+        Returns:
+            The LLM object, or None if not set.
+        """
         return getattr(self._scope, "llm", None)
 
     def get_tools(self) -> Dict[str, Callable]:
-        """Tools that read the knowledge base (offered when at least one source is loaded)."""
+        """
+        Returns a dictionary of tools that read from the knowledge base.
+
+        Returns:
+            A dictionary mapping tool names to their callable functions.
+        """
         return {
             "search_knowledge": self.search_knowledge,
             "get_component": self.get_component,
@@ -64,7 +107,12 @@ class KnowledgeTools(ToolCategory):
         }
 
     def get_build_tools(self) -> Dict[str, Callable]:
-        """Tools that create or load knowledge (offered whenever the module is active)."""
+        """
+        Returns a dictionary of tools used to create or load knowledge into the base.
+
+        Returns:
+            A dictionary mapping tool names to their callable functions.
+        """
         return {
             "knowledge_status": self.knowledge_status,
             "update_knowledge": self.update_knowledge,
@@ -223,9 +271,7 @@ class KnowledgeTools(ToolCategory):
         and/or Markdown documentation. Afterwards search_knowledge and the other knowledge tools can use it.
 
         Args:
-            path (string): Folder (or file) inside the project, e.g. '@ROOT/docs'.
-            id (string, optional): Name for this source. Default: the folder name.
-            kind (string, optional): auto, knowledge (component JSON), symbols (symbol JSON) or docs (Markdown). Default auto.
+            **kwargs: Arguments including 'path' (the folder/file to ingest), optional 'id' (source name), and optional 'kind' (type of content).
 
         Returns:
             Number of components and docs loaded.
@@ -298,7 +344,8 @@ class KnowledgeTools(ToolCategory):
             kinds (list, optional): Only these kinds: docs, knowledge, symbols. Default: all three.
 
         Returns:
-            done / failed files and how many are still remaining; call again to continue.
+            A dictionary indicating the completion status of the batch job (SUCCESS, PARTIAL, or FAILED),
+            along with counts of done, failed, and remaining files.
         """
         from ai.tools.base import get_project_root, ensure_list
         service = getattr(self.store, "service", None)

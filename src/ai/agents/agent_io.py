@@ -1,5 +1,4 @@
-"""
-I/O abstraction for the agent orchestrator.
+"""I/O abstraction for the agent orchestrator.
 
 The orchestrator never talks to the terminal directly. It emits ``AgentEvent``
 objects and asks for permission / user input through an ``AgentIO`` instance.
@@ -21,6 +20,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a locale key into a localized string.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"agents.agent_io.{key}", **kwargs)
 
 
@@ -63,6 +72,8 @@ class AgentIO:
             False, the loop ends the turn and returns ``awaiting_user`` so the
             caller can collect the answer as the next chat message. An empty
             answer ends the turn too.
+        one_shot: If True, the pipeline uses the one-shot tools when available.
+        can_ask_permission: Determines if permission requests can reach a person.
     """
     blocking_user_input: bool = True
     # One-shot runs (``ai agent -m``/``-t``) use the pipeline's ``oneshot_hil_tools`` when it has one.
@@ -71,22 +82,55 @@ class AgentIO:
     can_ask_permission: bool = True
 
     def emit(self, event: AgentEvent) -> None:
-        """Receives an orchestrator event."""
+        """
+        Receives an orchestrator event and handles its display/logging.
+
+        Args:
+            event: The AgentEvent object emitted by the orchestrator.
+        """
+        pass
 
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
-        """Asks whether a gated tool may run. Returns 'y', 'n' or 'a'."""
+        """
+        Asks whether a gated tool may run.
+
+        Args:
+            tool: The name of the tool being requested.
+            params: The parameters for the tool call.
+
+        Returns:
+            A string representing the user's choice: 'y', 'n', or 'a'.
+        """
         return PERMISSION_NO
 
     def request_user_input(self, agent: str, prompt: str) -> str:
-        """Asks the user a question and returns the answer (blocking mode only). An empty answer ends the turn."""
+        """
+        Asks the user a question and returns the answer (blocking mode only).
+
+        Args:
+            agent: The agent asking the question.
+            prompt: The question text to display to the user.
+
+        Returns:
+            The user's response as a string. An empty string ends the turn.
+        """
         return ""
 
 
 class ConsoleIO(AgentIO):
-    """Classic terminal behaviour used by one-shot ``--agent`` runs."""
+    """
+    Implements I/O for classic terminal behaviour, typically used by one-shot
+    ``--agent`` runs.
+    """
     blocking_user_input = True
 
     def emit(self, event: AgentEvent) -> None:
+        """
+        Handles the display of an AgentEvent in the console using TerminalUI.
+
+        Args:
+            event: The AgentEvent object to emit.
+        """
         t = event.type
         if t == AgentEventType.HEADER:
             TerminalUI.header(event.text, event.data.get("subtitle", ""))
@@ -112,6 +156,16 @@ class ConsoleIO(AgentIO):
         # LLM_REQUEST / TOOL_RESULT: silent in classic mode
 
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
+        """
+        Prompts the user via the console to authorize a gated tool call.
+
+        Args:
+            tool: The name of the tool.
+            params: The parameters for the tool.
+
+        Returns:
+            The user's choice ('y', 'n', or 'a').
+        """
         from ai.agents.tool_preview import describe_tool_request
 
         func.out(f"\n{Color.BLUE} {Color.YELLOW}AUTHORIZATION REQUIRED{Color.RESET} ")
@@ -126,4 +180,14 @@ class ConsoleIO(AgentIO):
         return PERMISSION_NO
 
     def request_user_input(self, agent: str, prompt: str) -> str:
+        """
+        Prompts the user for input via the console.
+
+        Args:
+            agent: The agent asking the question.
+            prompt: The prompt text to display.
+
+        Returns:
+            The stripped input provided by the user.
+        """
         return input(f"{Color.BLUE} {Color.RESET}").strip()

@@ -1,19 +1,6 @@
 """
-Child process that holds one stable-diffusion.cpp model: ``python -m ai.core.images.sd_worker``.
-
-Protocol: one JSON object per line. The parent writes requests to stdin; the worker answers on
-its original stdout, which it keeps for itself: the C++ library prints its logs to fd 1, so fd 1
-is pointed at stderr before anything is loaded.
-
-  -> {"op": "load", "config": {name, files, engine_options}}
-  <- {"event": "loading", "detail": "..."} ... {"event": "ready", "load_s": 12.3}
-  -> {"op": "generate", "job": {prompt, negative_prompt, n, width, height, steps, cfg_scale, seed, sample_method?}}
-  <- {"event": "progress", "image": 1, "step": 3, "steps": 8} ...
-     {"event": "images", "images": [{"png_b64": "...", "seed": 42}], "generate_s": 15.2}
-  -> {"op": "quit"}
-  Any failure: {"event": "error", "message": "..."} (the worker stays up for the next request).
+This script runs as a dedicated worker process for Stable Diffusion inference. It listens for JSON requests on standard input (stdin) to load models, generate images, and handle control commands. It communicates results and progress back to its parent process via its standard output (stdout).
 """
-
 import base64
 import io
 import json
@@ -30,17 +17,41 @@ PARENT_PID_ENV = "JARVIS_SD_PARENT_PID"
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Additional arguments to pass to the locale service.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.images.sd_worker.{key}", **kwargs)
 
 
 def open_b64_image(data: str):
+    """
+    Decodes a base64 encoded string and opens it as a PIL Image object, ensuring it is in RGB format.
+
+    Args:
+        data: The base64 encoded string representing the image data.
+
+    Returns:
+        A PIL Image object converted to RGB mode.
+    """
     from PIL import Image
     image = Image.open(io.BytesIO(base64.b64decode(data)))
     return image.convert("RGB")
 
 
 def free_vram_mb():
-    """Free memory of the first NVIDIA GPU in MB (nvidia-smi), or None when it cannot be read."""
+    """
+    Queries nvidia-smi to determine the free memory on the first NVIDIA GPU.
+
+    Returns:
+        The free memory in MB as an integer, or None if the command fails or cannot be read.
+    """
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=10, check=False).stdout.split()
@@ -50,7 +61,16 @@ def free_vram_mb():
 
 
 def use_vae_tiling(job: dict, free_mb=None) -> bool:
-    """True/False as asked; "auto": tiles when the GPU has less free memory than the job's threshold."""
+    """
+    Determines if VAE tiling should be used based on job settings and current GPU memory.
+
+    Args:
+        job: The job dictionary containing configuration parameters.
+        free_mb: Optional pre-fetched free VRAM in MB.
+
+    Returns:
+        True if VAE tiling should be used, False otherwise.
+    """
     setting = job.get("vae_tiling", "auto")
     if setting != "auto":
         return bool(setting)
@@ -59,17 +79,41 @@ def use_vae_tiling(job: dict, free_mb=None) -> bool:
 
 
 class Worker:
+    """
+    Manages the lifecycle and execution of Stable Diffusion tasks within a single process.
+
+    This class handles loading models, processing generation requests, and reporting progress.
+    """
     def __init__(self, out):
+        """
+        Initializes the Worker instance.
+
+        Args:
+            out: The file-like object used for sending protocol messages (stdout).
+        """
         self._out = out
         self.sd = None
         self.lora_tags = ""  # "<lora:/path:1.0> ..." appended to every prompt
         self.image_index = 0
 
     def send(self, event: str, **data) -> None:
+        """
+        Sends a structured event message to the parent process via the output stream.
+
+        Args:
+            event: The type of event being reported (e.g., "loading", "images").
+            **data: Arbitrary keyword arguments containing event-specific data.
+        """
         self._out.write(json.dumps({"event": event, **data}) + "\n")
         self._out.flush()
 
     def load(self, config: dict) -> None:
+        """
+        Loads the Stable Diffusion model and associated assets based on the provided configuration.
+
+        Args:
+            config: A dictionary containing model paths, engine options, and lora definitions.
+        """
         from ai.core.images.image_config import resolve_file
         from stable_diffusion_cpp import StableDiffusion
 
@@ -91,6 +135,15 @@ class Worker:
         self.send("ready", load_s=round(time.time() - start, 1))
 
     def generate(self, job: dict) -> None:
+        """
+        Executes the image generation process based on the job parameters.
+
+        Args:
+            job: A dictionary containing generation parameters (prompt, width, steps, etc.).
+
+        Raises:
+            RuntimeError: If the model has not been loaded before generation is attempted.
+        """
         if self.sd is None:
             raise RuntimeError(_t("error.no_model_loaded"))
         start = time.time()
@@ -119,12 +172,26 @@ class Worker:
         self.send("images", images=results, generate_s=round(time.time() - start, 1), vae_tiling=tiling)
 
     def _progress(self, step: int, steps: int, _time: float) -> None:
+        """
+        Callback function used by the StableDiffusion engine to report generation progress.
+
+        Args:
+            step: The current step in the generation process.
+            steps: The total number of steps configured for the generation.
+            _time: The time elapsed during the current step (unused in this implementation).
+        """
         try:
             self.send("progress", image=self.image_index, step=int(step), steps=int(steps))
         except Exception:
             pass  # progress is informative only
 
     def serve(self, lines) -> None:
+        """
+        Processes incoming lines (JSON requests) from stdin until a 'quit' command is received.
+
+        Args:
+            lines: An iterable of strings, where each string is a JSON request line.
+        """
         for line in lines:
             line = line.strip()
             if not line:
@@ -146,9 +213,9 @@ class Worker:
 
 def die_with_parent() -> None:
     """
-    Linux: the kernel kills this worker when the server dies, even abruptly (SIGKILL, crash) and in
-    the middle of a generation, so a dead server never leaves GBs of VRAM held. Elsewhere the worker
-    still exits on stdin EOF once its current job ends.
+    Sets up process death signals on Linux. This ensures that if the parent server
+    dies (even abruptly), the worker process is killed by the kernel, preventing
+    VRAM leaks.
     """
     if not sys.platform.startswith("linux"):
         return
@@ -165,9 +232,14 @@ def die_with_parent() -> None:
 
 def parent_gone(ppid: int, expected: Optional[str]) -> bool:
     """
-    True when the server died before prctl took effect, so this worker was re-parented. It compares
-    with the pid the server recorded at spawn time, not with 1: in a container the server itself
-    can be PID 1.
+    Checks if the parent process has died before the process death signal handler could take effect.
+
+    Args:
+        ppid: The current process's parent PID.
+        expected: The PID the server recorded at spawn time, expected to match the parent.
+
+    Returns:
+        True if the current parent PID does not match the expected PID, suggesting the server died early.
     """
     if not expected:
         return False
@@ -178,6 +250,12 @@ def parent_gone(ppid: int, expected: Optional[str]) -> bool:
 
 
 def main() -> None:
+    """
+    The main entry point for the worker process.
+
+    It configures file descriptors to ensure protocol communication uses stdout/stderr correctly,
+    sets up the death signal handler, and starts the Worker to process stdin requests.
+    """
     die_with_parent()
     # Keep the real stdout for the protocol; everything else printed to fd 1 goes to stderr.
     protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)

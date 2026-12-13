@@ -1,5 +1,4 @@
-"""
-Full-screen terminal handling for the chat UIs.
+"""Full-screen terminal handling for the chat UIs.
 
 - ``alt_screen()`` switches the terminal to its alternate screen (``ESC[?1049h``, which also saves
   the cursor) and always switches back (``ESC[?1049l``) when the block ends, even on an error or
@@ -28,7 +27,16 @@ MOUSE_OFF = "\x1b[?1000l\x1b[?1003l\x1b[?1006l\x1b[?1015l"
 
 
 def is_interactive(stdin: Optional[TextIO] = None, stdout: Optional[TextIO] = None) -> bool:
-    """Both ends are a terminal: full-screen mode makes sense."""
+    """
+    Checks if both standard input and standard output are connected to a terminal.
+
+    Args:
+        stdin: The input stream to check. Defaults to sys.stdin.
+        stdout: The output stream to check. Defaults to sys.stdout.
+
+    Returns:
+        bool: True if both streams are TTYs, False otherwise.
+    """
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
     try:
@@ -39,13 +47,12 @@ def is_interactive(stdin: Optional[TextIO] = None, stdout: Optional[TextIO] = No
 
 def pin_console_output() -> None:
     """
-    Windows: gives prompt_toolkit a console handle of its own for the whole run.
+    Windows: Gives prompt_toolkit a console handle of its own for the whole run.
 
-    prompt_toolkit keeps the standard output handle it finds when it creates its output. llama.cpp's
-    quiet loads swap file descriptor 1 with ``dup2``, which on Windows closes the handle behind it:
-    after a few model loads the chat would draw on a closed handle ("No Windows console found") or,
-    once Windows reuses the number, on some other handle. A duplicate that no descriptor owns is
-    never closed. Call it before anything uses prompt_toolkit; elsewhere it does nothing.
+    This function is necessary on Windows when using libraries like llama.cpp that
+    might duplicate file descriptors, preventing prompt_toolkit from drawing correctly
+    on the standard output handle. It duplicates the original stdout handle to ensure
+    prompt_toolkit uses a persistent, owned handle.
     """
     if sys.platform != "win32" or not is_interactive():
         return
@@ -78,7 +85,15 @@ def pin_console_output() -> None:
 
 
 def fullscreen_setting(config) -> bool:
-    """The TUI_FULLSCREEN setting of ``config`` (default true)."""
+    """
+    Determines the fullscreen setting from a configuration object.
+
+    Args:
+        config: The configuration object containing program settings.
+
+    Returns:
+        bool: True if fullscreen mode is enabled, False otherwise.
+    """
     from ai.config import ProgramSetting
 
     try:
@@ -94,7 +109,19 @@ def fullscreen_setting(config) -> bool:
 
 @contextmanager
 def alt_screen(stream: Optional[TextIO] = None, enabled: bool = True) -> Iterator[None]:
-    """Runs the block on the terminal's alternate screen and restores the original one afterwards."""
+    """
+    Context manager that runs a block of code on the terminal's alternate screen.
+
+    This ensures the terminal state is restored exactly as it was before the block
+    executes, even if errors occur.
+
+    Args:
+        stream: The stream to write to. Defaults to sys.__stdout__.
+        enabled: If False, the context manager yields immediately without changing the screen state.
+
+    Yields:
+        None: Execution continues within the alternate screen context.
+    """
     if not enabled:
         yield
         return
@@ -123,9 +150,21 @@ def alt_screen(stream: Optional[TextIO] = None, enabled: bool = True) -> Iterato
 
 
 class LineWriter(io.TextIOBase):
-    """A text stream that hands each complete line to ``callback`` (thread-safe)."""
+    """
+    A text stream wrapper that directs every complete line written to a provided callback.
+
+    This class buffers output internally and emits lines only when a newline character
+    is encountered, ensuring the callback receives clean, complete lines.
+    """
 
     def __init__(self, callback: Callable[[str], None]):
+        """
+        Initializes the LineWriter.
+
+        Args:
+            callback: A callable function that accepts a single string (the line)
+                      to be processed.
+        """
         super().__init__()
         self._callback = callback
         self._pending = ""
@@ -133,15 +172,31 @@ class LineWriter(io.TextIOBase):
 
     @property
     def encoding(self) -> str:  # some libraries read it
+        """Returns the encoding used by this stream."""
         return "utf-8"
 
     def isatty(self) -> bool:
+        """
+        Returns True, indicating that this stream behaves like a terminal, which is
+        necessary for certain drawing logic.
+        """
         return True  # keep colors: the text ends up on a terminal
 
     def writable(self) -> bool:
+        """Returns True, indicating that the stream can accept data."""
         return True
 
     def write(self, text) -> int:
+        """
+        Writes text to the stream, buffering it until a newline is found, and then
+        calling the callback for each complete line.
+
+        Args:
+            text: The string content to write.
+
+        Returns:
+            int: The number of characters written.
+        """
         if not isinstance(text, str):
             text = str(text)
         with self._lock:
@@ -152,25 +207,53 @@ class LineWriter(io.TextIOBase):
         return len(text)
 
     def flush(self) -> None:
+        """
+        Flushes the stream. In this implementation, flushing does nothing as line
+        emission is handled by the newline logic.
+        """
         pass
 
     def close_line(self) -> None:
-        """Emits a last line still waiting for its newline."""
+        """
+        Emits any remaining text in the internal buffer that was not terminated by a newline.
+        """
         with self._lock:
             rest, self._pending = self._pending, ""
         if rest:
             self._emit(rest)
 
     def _emit(self, line: str) -> None:
+        """
+        Internal method to process and emit a line to the callback.
+
+        It strips carriage returns and ensures only the last segment of a line
+        (if multiple carriage returns exist) is passed to the callback.
+
+        Args:
+            line: The line string to emit.
+        """
         # A carriage return redraws the line in place: only the last version is kept.
         line = line.rstrip("\r").rsplit("\r", 1)[-1]
         self._callback(line)
 
 
 class _FdCapture:
-    """Points file descriptor ``fd`` at a pipe whose lines go to ``callback``."""
+    """
+    Manages capturing output from a specific file descriptor (fd) by redirecting it
+    to a pipe and reading from that pipe in a background thread.
+
+    This allows capturing low-level output (like from llama.cpp) without interfering
+    with the main application's stdout/stderr redirection.
+    """
 
     def __init__(self, fd: int, callback: Callable[[str], None]):
+        """
+        Initializes the FD capture mechanism.
+
+        Args:
+            fd: The file descriptor number to capture output from.
+            callback: The function to call when a line of output is captured.
+        """
         self.fd = fd
         self.writer = LineWriter(callback)
         self._saved = os.dup(fd)
@@ -182,6 +265,10 @@ class _FdCapture:
         self._thread.start()
 
     def _pump(self) -> None:
+        """
+        The background thread function that continuously reads data from the pipe
+        and passes it to the LineWriter for callback emission.
+        """
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         try:
             while True:
@@ -197,6 +284,12 @@ class _FdCapture:
         self.writer.close_line()
 
     def stop(self) -> None:
+        """
+        Stops the background capture thread and restores the original file descriptor.
+
+        This is achieved by duplicating the saved descriptor back onto the original FD,
+        which signals EOF to the reading thread.
+        """
         # Restoring the descriptor closes the pipe's last write end: the pump sees EOF and ends.
         os.dup2(self._saved, self.fd)
         os.close(self._saved)
@@ -206,12 +299,20 @@ class _FdCapture:
 @contextmanager
 def capture_output(callback: Callable[[str], None], enabled: bool = True, native_stderr: bool = True) -> Iterator[None]:
     """
-    Redirects printed output to ``callback`` (one call per line) for the duration of the block.
+    Context manager that redirects standard output (stdout) and standard error (stderr)
+    to a callback function for the duration of the block.
+
+    This allows capturing all printed output into a callback instead of displaying it
+    on the terminal, which is necessary for full-screen UI drawing.
 
     Args:
-        callback: Receives each line, from any thread.
-        enabled: False leaves the streams alone.
-        native_stderr: Also capture file descriptor 2 (output of native libraries).
+        callback: The function that receives each line of output.
+        enabled: If False, the streams are left untouched.
+        native_stderr: If True, file descriptor 2 (stderr) is also captured using
+                       a low-level file descriptor capture mechanism.
+
+    Yields:
+        None: Execution continues with stdout/stderr redirected.
     """
     if not enabled:
         yield
@@ -239,21 +340,43 @@ def capture_output(callback: Callable[[str], None], enabled: bool = True, native
 
 class KeepScreenOutput:
     """
-    A prompt_toolkit output that ignores requests to switch screens.
+    A wrapper for a prompt_toolkit output object that prevents it from attempting to
+    switch the terminal screen.
 
-    ``alt_screen()`` owns the alternate screen for the whole session (model switches, the final
-    close), so the application must not leave it when it stops drawing. Everything else is
-    delegated to the wrapped output.
+    This is used when the main application (controlled by ``alt_screen()``) is responsible
+    for managing the alternate screen state, ensuring that the wrapped output does not
+    conflict with the main UI's screen management.
     """
 
     def __init__(self, inner):
+        """
+        Initializes the wrapper with the inner output object.
+
+        Args:
+            inner: The original prompt_toolkit output object.
+        """
         self._inner = inner
 
     def enter_alternate_screen(self) -> None:
+        """
+        Passes the call through to the inner object, effectively ignoring the screen switch request.
+        """
         pass
 
     def quit_alternate_screen(self) -> None:
+        """
+        Passes the call through to the inner object, effectively ignoring the screen switch request.
+        """
         pass
 
     def __getattr__(self, name):
+        """
+        Delegates attribute access to the wrapped inner object.
+
+        Args:
+            name: The name of the attribute being accessed.
+
+        Returns:
+            The attribute from the inner object.
+        """
         return getattr(self._inner, name)

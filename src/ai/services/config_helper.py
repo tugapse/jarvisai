@@ -12,6 +12,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string using the locale service.
+
+    :param key: The translation key to look up.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"services.config_helper.{key}", **kwargs)
 
 

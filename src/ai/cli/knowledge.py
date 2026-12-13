@@ -1,4 +1,4 @@
-"""``ai knowledge``: build and manage the project knowledge used by the agents, or ask about it."""
+"""ai knowledge: build and manage the project knowledge used by the agents, or ask about it."""
 import argparse
 
 from ai.cli.base import SUPPRESS, add_actions, add_command
@@ -6,6 +6,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.knowledge.{key}", **kwargs)
 
 
@@ -37,6 +47,13 @@ LEGACY = {
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'knowledge' command group with the argument parser.
+
+    Args:
+        subparsers: The subparsers object to add the command to.
+        parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION [OPTIONS]")
     actions = add_actions(parser, "knowledge_command")
 
@@ -93,7 +110,11 @@ def register(subparsers, parent):
 
 
 class _JoinMessage(argparse.Action):
-    """The words after ``ai knowledge query`` become the message (-m), so the agent run picks them up."""
+    """
+    Action that joins multiple positional arguments into a single message string.
+
+    This is used for the 'query' command to capture all subsequent words as the prompt.
+    """
 
     def __call__(self, parser, namespace, values, option_string=None):
         text = " ".join(values or []).strip()
@@ -102,7 +123,18 @@ class _JoinMessage(argparse.Action):
 
 
 def _kinds_arg(value: str):
-    """--only docs,knowledge -> ['docs', 'knowledge'] (argparse reports an unknown kind)."""
+    """
+    Custom type checker for argparse to parse kind strings (e.g., "docs,knowledge").
+
+    Args:
+        value: The string input from the command line.
+
+    Returns:
+        A list of parsed kinds (e.g., ['docs', 'knowledge']).
+
+    Raises:
+        argparse.ArgumentTypeError: If the string cannot be parsed into valid kinds.
+    """
     from ai.modules.knowledge.builder import parse_kinds
     try:
         return parse_kinds(value)
@@ -111,6 +143,12 @@ def _kinds_arg(value: str):
 
 
 def add_legacy(parser):
+    """
+    Adds arguments corresponding to legacy command-line flags to the parser.
+
+    Args:
+        parser: The argument parser object to modify.
+    """
     parser.add_argument("--build-knowledge", nargs="?", const="", metavar="SRC", help=SUPPRESS)
     parser.add_argument("--kb-mode", metavar="MODE", help=SUPPRESS)
     parser.add_argument("--kb-only", type=_kinds_arg, help=SUPPRESS)
@@ -126,8 +164,16 @@ def add_legacy(parser):
 
 def registry_command(prog, args, directory_manager) -> None:
     """
-    ``ai knowledge list [all]``: this folder's knowledge (or every project's, one line each).
-    ``ai knowledge forget ID``: removes a registered source for the current folder.
+    Handles knowledge listing and forgetting operations.
+
+    If 'knowledge_list' is true, it lists project knowledge (either for the current
+    folder or all registered projects). If 'knowledge_forget' is provided, it removes
+    a registered source ID from the current folder's knowledge registry.
+
+    Args:
+        prog: The program object.
+        args: The parsed arguments.
+        directory_manager: The directory manager instance.
     """
     import os
     import sys
@@ -160,7 +206,19 @@ def registry_command(prog, args, directory_manager) -> None:
 
 
 def _build_status(registry, project: str, entry: dict):
-    """KnowledgeBuilder.status for a project built by the app, else None."""
+    """
+    Determines the build status for a specific project entry.
+
+    Checks if the entry contains build information and if the project directory exists.
+
+    Args:
+        registry: The KnowledgeRegistry instance.
+        project: The path to the project directory.
+        entry: The knowledge entry dictionary for the project.
+
+    Returns:
+        A dictionary representing the build status, or None if status cannot be determined.
+    """
     import os
     if not (entry or {}).get("build") or not os.path.isdir(project):
         return None
@@ -169,7 +227,16 @@ def _build_status(registry, project: str, entry: dict):
 
 
 def project_details(registry, project: str) -> dict:
-    """What ``ai knowledge list`` shows for one project."""
+    """
+    Gathers detailed information about a single project's knowledge.
+
+    Args:
+        registry: The KnowledgeRegistry instance.
+        project: The path to the project directory.
+
+    Returns:
+        A dictionary containing project details, including status, export path, and source list.
+    """
     import os
     from ai.modules.knowledge.builder import resolve_build_config
     entry = registry.get(project)
@@ -181,7 +248,17 @@ def project_details(registry, project: str) -> dict:
 
 
 def project_summary(registry, project: str, entry: dict) -> dict:
-    """One line of ``ai knowledge list all``."""
+    """
+    Generates a concise summary for a single project.
+
+    Args:
+        registry: The KnowledgeRegistry instance.
+        project: The path to the project directory.
+        entry: The knowledge entry dictionary for the project.
+
+    Returns:
+        A dictionary containing the project path, existence status, build status, source count, and last updated time.
+    """
     import os
     return {"project": project, "exists": os.path.isdir(project), "status": _build_status(registry, project, entry),
             "sources": len(entry.get("sources") or []), "updated_at": entry.get("updated_at")}
@@ -189,9 +266,15 @@ def project_summary(registry, project: str, entry: dict) -> dict:
 
 def build(prog, args, directory_manager) -> None:
     """
-    --build-knowledge [SRC]: shows the files the build will touch, asks for confirmation (unless
-    --yes), then generates docs and component knowledge with the model, registers the output as
-    this folder's knowledge and exits. The model is loaded only after the answer.
+    Builds the project knowledge for the current directory.
+
+    This function previews the files that will be touched, prompts the user for confirmation
+    if necessary, generates the knowledge using the loaded LLM, and registers the output.
+
+    Args:
+        prog: The program object containing configuration and LLM instance.
+        args: The parsed command-line arguments.
+        directory_manager: The directory manager instance.
     """
     import os
     import sys
@@ -269,6 +352,12 @@ def build(prog, args, directory_manager) -> None:
     last = {}
 
     def progress(event):
+        """
+        Callback function to update the progress display during the build process.
+
+        Args:
+            event: A dictionary containing progress event data.
+        """
         if event["event"] != "start":
             last["step"] = run.finish(event.get("seconds", 0))
         ProcessManager.set_state("activity", view.render_activity(event, last.get("step")))
@@ -294,7 +383,19 @@ def build(prog, args, directory_manager) -> None:
 
 
 def confirm(question: str, ask=input, interactive=None) -> bool:
-    """Shows ``question`` and reads y/n; without a terminal nobody can answer, so it is a no."""
+    """
+    Prompts the user with a question and waits for a 'y' or 'n' response.
+
+    If running in a non-interactive environment, it defaults to returning False.
+
+    Args:
+        question: The question string to display to the user.
+        ask: The function used to read input (defaults to built-in input).
+        interactive: Boolean indicating if the environment is interactive.
+
+    Returns:
+        True if the user confirms (y/yes/s/sim), False otherwise.
+    """
     import sys
     import ai.functions as func
     from ai.agents.chat_ui import renderer as R
@@ -315,7 +416,17 @@ def confirm(question: str, ask=input, interactive=None) -> bool:
 
 
 def sync_command(prog, args, directory_manager) -> None:
-    """``ai knowledge sync SERVER``: exchanges the current folder's knowledge with another server."""
+    """
+    Synchronizes the current folder's knowledge with a remote server.
+
+    This operation can be a pull (downloading remote knowledge), a push (uploading
+    local knowledge), or both, optionally running in dry-run mode.
+
+    Args:
+        prog: The program object containing configuration.
+        args: The parsed command-line arguments specifying the server and sync direction.
+        directory_manager: The directory manager instance.
+    """
     import os
     import sys
     import ai.functions as func
@@ -336,6 +447,15 @@ def sync_command(prog, args, directory_manager) -> None:
         sys.exit(1)
 
     def line(counts):
+        """
+        Formats the counts dictionary into a human-readable string.
+
+        Args:
+            counts: A dictionary mapping kind to file count.
+
+        Returns:
+            A formatted string summarizing the counts.
+        """
         total = sum(counts.values())
         return f"{total} file{'' if total == 1 else 's'}" + (f" ({', '.join(f'{k} {counts[k]}' for k in KINDS if counts[k])})" if total else "")
 

@@ -21,6 +21,7 @@ def _notify_command(title: str, message: str, urgency: str) -> Optional[List[str
 
 
 def _applescript_str(value: str) -> str:
+    """Escapes a string value for safe inclusion in AppleScript."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
@@ -36,7 +37,7 @@ def send_notification(**kwargs) -> Dict[str, Any]:
         urgency (string, optional): 'low', 'normal' or 'critical'. Default 'normal'.
 
     Returns:
-        status SUCCESS and method (how it was shown), or status FAILED with the reason.
+        Dict[str, Any]: A dictionary containing the status ('SUCCESS' or 'FAILED') and relevant details.
     """
     message = str(kwargs.get("message") or kwargs.get("text") or "").strip()
     if not message:

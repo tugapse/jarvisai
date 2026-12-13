@@ -1,5 +1,4 @@
-"""
-Voice input for ``ai voice``: "hey jarvis" → what you say → the chat → the answer, spoken.
+"""Voice input for ``ai voice``: "hey jarvis" → what you say → the chat → the answer, spoken.
 
 The wake word, the microphone and the end-of-speech detection come from the ``jarvis-wake``
 package (light: onnxruntime, sounddevice, numpy). The transcription is done by a ``jarvis-stt``
@@ -18,6 +17,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a localized string from the LocaleService."""
     return LocaleService.get_instance().get(f"modules.voice.voice_input.{key}", **kwargs)
 
 
@@ -30,7 +30,7 @@ DEFAULT_FOLLOW_UP = 8.0
 TARGETS = ("chat", "router")  # router: rules, then the model, pick the chat or the agent
 ROUTER_SESSION = "voice-router"  # the JARVIS server keeps the router's calls out of the chat's session
 
-# "agente, cria um ficheiro…" goes straight to the agent, "conversa, …" to the chat (word, then the rest)
+# "agente, cria um ficheiro..." goes straight to the agent, "conversa, ..." to the chat (word, then the rest)
 _PREFIXES = {"agente": "agent", "agent": "agent", "conversa": "chat", "chat": "chat"}
 _PREFIX_RE = re.compile(r"^\s*(?:(?:hey|ei|olá|ola)?\s*,?\s*jarvis\s*[,.!]?\s*)?(\w+)\s*[,.:!]?\s*(.*)$",
                         re.IGNORECASE | re.DOTALL)
@@ -44,11 +44,13 @@ ROUTER_PROMPT = (
 
 
 class VoiceInputUnavailable(RuntimeError):
-    """jarvis-wake isn't installed or the jarvis-stt service can't be reached."""
+    """Exception raised when jarvis-wake isn't installed or the jarvis-stt service can't be reached."""
+    pass
 
 
 @dataclass
 class VoiceSettings:
+    """Holds all configuration settings for voice input."""
     url: str = DEFAULT_URL
     token: Optional[str] = None
     language: str = DEFAULT_LANGUAGE
@@ -63,8 +65,15 @@ class VoiceSettings:
 
     @classmethod
     def from_config(cls, config: ProgramConfig, args=None) -> "VoiceSettings":
-        """Config keys, then the ``ai voice`` options that were given."""
+        """
+        Constructs VoiceSettings from ProgramConfig and optional command-line arguments.
+
+        :param config: The main program configuration object.
+        :param args: Optional arguments passed to the script.
+        :return: An initialized VoiceSettings instance.
+        """
         def get(key, default, allow_empty=False):
+            """Helper to safely retrieve configuration values."""
             value = config.get(key)
             if value is None or (value == "" and not allow_empty):
                 return default
@@ -99,12 +108,19 @@ class VoiceSettings:
 
 
 def _as_bool(value) -> bool:
+    """Converts various inputs (string, int, bool) into a strict boolean."""
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _import_wake():
+    """
+    Imports necessary components from jarvis-wake.
+
+    :raises VoiceInputUnavailable: If jarvis-wake or its dependencies cannot be imported.
+    :return: A tuple containing (WakeListener, SttClient, SttError).
+    """
     try:
         from jarvis_wake.listener import WakeListener
         from jarvis_wake.stt import SttClient, SttError
@@ -123,7 +139,12 @@ _STATUS = {
 
 
 def prefixed_route(text: str) -> Optional[tuple]:
-    """("agent" | "chat", the rest) when the request starts with a routing word, else None."""
+    """
+    Checks if the input text starts with a known routing prefix (e.g., "agent, ...").
+
+    :param text: The transcribed text utterance.
+    :return: A tuple (route, content) if a prefix is matched, otherwise None.
+    """
     m = _PREFIX_RE.match(text or "")
     if not m:
         return None
@@ -134,7 +155,13 @@ def prefixed_route(text: str) -> Optional[tuple]:
 
 
 def _reply_text(reply) -> str:
-    """The text of a non-streamed reply: a str, a dict (OpenAI-like or ours) or an iterable of either."""
+    """
+    Recursively extracts the plain text content from various reply structures
+    (string, dictionary, or iterable of these).
+
+    :param reply: The response object from the LLM or service.
+    :return: The extracted string content.
+    """
     if isinstance(reply, str):
         return reply
     if isinstance(reply, dict):
@@ -154,20 +181,39 @@ def _reply_text(reply) -> str:
 
 
 def parse_route(reply: str) -> str:
-    """'agent' or 'chat' from the model's answer (thinking dropped); 'chat' when unclear."""
+    """
+    Analyzes the LLM's reply to determine if the intent was 'agent' or 'chat'.
+
+    :param reply: The raw text response from the LLM.
+    :return: 'agent' or 'chat'. Defaults to 'chat' if ambiguous.
+    """
     text = re.sub(r"<think>.*?(</think>|$)", " ", reply or "", flags=re.DOTALL | re.IGNORECASE).lower()
     m = re.search(r"\b(agent|agente|chat)\b", text)
     return "agent" if m and m.group(1) in ("agent", "agente") else "chat"
 
 
 class Router:
-    """Picks where a spoken request goes: a routing word first, then one short call to the model."""
+    """
+    Manages routing decisions for voice requests. It first checks for explicit
+    prefixes, and if none are found, it queries the LLM to classify the intent
+    as 'agent' or 'chat'.
+    """
 
     def __init__(self, llm):
+        """
+        Initializes the Router.
+
+        :param llm: The LLM instance or a callable that returns it.
+        """
         self._llm = llm  # the model, or a function that returns it (the program loads it lazily)
 
     def choose(self, text: str) -> tuple:
-        """(route, text to send). Any failure means the chat."""
+        """
+        Determines the destination for the transcribed text.
+
+        :param text: The transcribed text utterance.
+        :return: A tuple containing (route, text_to_send).
+        """
         forced = prefixed_route(text)
         if forced:
             return forced[0], forced[1]
@@ -178,6 +224,12 @@ class Router:
             return "chat", text
 
     def classify(self, text: str) -> str:
+        """
+        Uses the LLM to classify the user's intent into 'agent' or 'chat'.
+
+        :param text: The transcribed text utterance.
+        :return: The determined route ('agent' or 'chat').
+        """
         llm = self._llm() if callable(self._llm) else self._llm
         if llm is None:
             return "chat"
@@ -200,10 +252,22 @@ class Router:
 
 
 class VoiceLoop:
-    """Listens, sends each utterance to the chat (or, with the router, the agent), listens again."""
+    """
+    Manages the continuous loop of voice interaction: listening for wake words,
+    transcribing utterances, and dispatching them to the appropriate handler
+    (chat or agent).
+    """
 
     def __init__(self, settings: VoiceSettings, out: Callable[[str], None] = None,
                  router: Optional[Router] = None, run_agent: Optional[Callable[..., str]] = None):
+        """
+        Initializes the VoiceLoop.
+
+        :param settings: The configuration settings for voice input.
+        :param out: A callback function to output status messages.
+        :param router: An optional Router instance for intent classification.
+        :param run_agent: An optional function to execute agent-specific logic.
+        """
         self.settings = settings
         self._out = out or (lambda text: func.out(text))
         self.router = router
@@ -214,12 +278,24 @@ class VoiceLoop:
         self._WakeListener = WakeListener
 
     def check_service(self) -> dict:
+        """
+        Checks the health status of the connected STT service.
+
+        :raises VoiceInputUnavailable: If the STT service cannot be reached or is unhealthy.
+        :return: A dictionary containing service health information.
+        """
         try:
             return self.stt.health()
         except self._SttError as e:
             raise VoiceInputUnavailable(str(e)) from None
 
     def _status(self, name: str, info: dict) -> None:
+        """
+        Outputs status messages based on the event name received from the wake listener.
+
+        :param name: The name of the status event (e.g., 'listening', 'recording').
+        :param info: Additional information related to the event.
+        """
         if name == "wake":
             text = _t("status.wake_yes")
         elif name == "transcribing":
@@ -232,6 +308,12 @@ class VoiceLoop:
             self._out(f"{Color.DIM}[ 🎙 ] {text}{Color.RESET}")
 
     def __call__(self, chat) -> None:
+        """
+        The main execution method for the voice loop. It initializes the listener,
+        checks service health, and enters the listening/dispatching cycle.
+
+        :param chat: The chat interface object to send messages to.
+        """
         health = self.check_service()
         s = self.settings
         self._out(_t("status.stt_status_info", DIM=Color.DIM, url=s.url, health=health.get('device', '?'), language=s.language, wake_model=s.wake_model, threshold=s.threshold, RESET=Color.RESET))
@@ -263,8 +345,13 @@ class VoiceLoop:
                 follow_up = s.follow_up
 
     def dispatch(self, chat, text: str) -> None:
-        """Hands the text to its target: the chat, or what the router picks (chat or agent).
-        On either target a leading "agente, ..." sends the rest to the agent."""
+        """
+        Routes the transcribed text to the appropriate handler based on configuration
+        and context (router, agent waiting state, or direct chat).
+
+        :param chat: The chat interface object.
+        :param text: The transcribed text utterance.
+        """
         if self.run_agent is None:
             chat.send_chat(text)
             return
@@ -287,7 +374,13 @@ class VoiceLoop:
 
 
 def run(prog, args) -> None:
-    """``ai voice``: checks what voice input needs, then runs the chat by voice."""
+    """
+    Entry point for running the voice module. It configures settings, initializes
+    the router if necessary, and starts the VoiceLoop.
+
+    :param prog: The main program instance containing configuration and LLM access.
+    :param args: The command-line arguments.
+    """
     settings = VoiceSettings.from_config(prog.config, args)
     router = Router(lambda: prog.llm) if settings.target == "router" else None
     try:

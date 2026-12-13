@@ -1,13 +1,12 @@
-"""
-Interactive agent chat built on prompt_toolkit.
+"""Interactive agent chat built on prompt_toolkit.
 
 Full-screen layout (default on a terminal): the terminal switches to its alternate screen while
 the chat runs and is restored as it was on exit. The header stays at the top, the input and the
 status bar at the bottom, and the conversation scrolls in between (pgup/pgdn, mouse wheel):
 
     ╭─ ✻ JARVIS agent ─────────────────────────────╮
-    │  model · pipeline · session · cwd     [robot] │                    <- header
-    │  › what the bot says                          │
+    │  model · pipeline · session · cwd     [robot]│                    <- header
+    │  › what the bot says                         │
     ╰──────────────────────────────────────────────╯
     ...conversation (messages, tool calls)...                            <- transcript
     ✻ MASTER thinking… (12s · step 3/300)                                <- live area
@@ -68,6 +67,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a key from the locale service."""
     return LocaleService.get_instance().get(f"agents.chat_ui.app.{key}", **kwargs)
 
 
@@ -84,10 +84,26 @@ class AgentChatCompleter(Completer):
     """Completes /commands at the start of the input and @file mentions anywhere."""
 
     def __init__(self, commands: Dict[str, Any]):
+        """
+        Initializes the completer.
+
+        Args:
+            commands: A dictionary of available commands.
+        """
         self.commands = commands
         self._files = PrefixCompleter([])
 
     def get_completions(self, document: Document, complete_event) -> Iterable[Completion]:
+        """
+        Generates completions based on the current text in the input buffer.
+
+        Args:
+            document: The current document in the input area.
+            complete_event: The event indicating completion is requested.
+
+        Yields:
+            Completion objects for matching commands or files.
+        """
         text = document.text_before_cursor
         if not text.strip() and complete_event.completion_requested:
             # Ctrl+Space on an empty prompt: show the commands.
@@ -105,7 +121,16 @@ class AgentChatCompleter(Completer):
 
 
 def expand_mentions(text: str, max_bytes: int = MAX_ATTACHMENT_BYTES) -> str:
-    """Appends the contents of @mentioned files that exist on disk."""
+    """
+    Appends the contents of @mentioned files that exist on disk.
+
+    Args:
+        text: The input string potentially containing file mentions.
+        max_bytes: The maximum size in bytes for a file to be attached.
+
+    Returns:
+        The original text appended with file contents if any files were found and attached.
+    """
     blocks: List[str] = []
     seen = set()
     for match in _MENTION_RE.finditer(text):
@@ -133,6 +158,19 @@ class AgentChatApp:
     def __init__(self, prog, pipeline: str = "default.json", session_id: Optional[str] = None,
                  directory_manager=None, history: Optional[History] = None, full_access: bool = False,
                  fullscreen: Optional[bool] = None, share: bool = False):
+        """
+        Initializes the AgentChatApp.
+
+        Args:
+            prog: The program object containing configuration.
+            pipeline: The name of the pipeline configuration file.
+            session_id: Optional unique identifier for the chat session.
+            directory_manager: Manager for file system operations.
+            history: Optional history object for the input area.
+            full_access: Whether the agent has full system access.
+            fullscreen: Whether the UI should run in full-screen mode.
+            share: Whether to enable sharing with a web UI.
+        """
         self.prog = prog
         self.fullscreen = fullscreen_enabled(prog) if fullscreen is None else bool(fullscreen)
         self.transcript = Transcript()
@@ -192,6 +230,15 @@ class AgentChatApp:
     # ---------------------------------------------------------------- setup
 
     def _build_orchestrator(self, pipeline: str):
+        """
+        Builds and configures the agent orchestrator based on the specified pipeline.
+
+        Args:
+            pipeline: The name of the pipeline configuration.
+
+        Returns:
+            The initialized orchestrator instance.
+        """
         from ai.agents.agent import build_orchestrator
 
         orchestrator = build_orchestrator(self.prog, pipeline, io=self.io, directory_manager=self.directory_manager)
@@ -200,6 +247,13 @@ class AgentChatApp:
         return orchestrator
 
     def _make_history(self) -> History:
+        """
+        Creates a history object, preferring FileHistory if a directory manager is available,
+        otherwise falling back to InMemoryHistory.
+
+        Returns:
+            A History object.
+        """
         try:
             from ai.services.directory_manager import DirectoryManager
             dm = self.directory_manager or DirectoryManager()
@@ -210,12 +264,24 @@ class AgentChatApp:
             return InMemoryHistory()
 
     def _input_height(self) -> Dimension:
+        """
+        Determines the minimum and maximum height for the input area based on completion state.
+
+        Returns:
+            A Dimension object specifying height constraints.
+        """
         # Leave room for the completion menu below the cursor while completing.
         if self.input.buffer.complete_state:
             return Dimension(min=8, max=12)
         return Dimension(min=1, max=10)
 
     def _build_application(self) -> Application:
+        """
+        Constructs the prompt_toolkit Application instance defining the layout, controls, and key bindings.
+
+        Returns:
+            The configured prompt_toolkit Application.
+        """
         busy = Condition(lambda: self.state.busy)
         in_permission = Condition(lambda: self.permission is not None)
 
@@ -279,11 +345,22 @@ class AgentChatApp:
         return app
 
     def _key_bindings(self, busy, in_permission) -> KeyBindings:
+        """
+        Defines the key bindings for the chat interface.
+
+        Args:
+            busy: Condition checking if the agent is busy.
+            in_permission: Condition checking if a permission prompt is active.
+
+        Returns:
+            A KeyBindings object.
+        """
         kb = KeyBindings()
         typing = ~in_permission
 
         @kb.add("enter", filter=typing)
         def _submit(event):
+            """Submits the text in the input buffer."""
             buf = self.input.buffer
             if buf.complete_state and buf.complete_state.current_completion:
                 self._apply_completion(buf, buf.complete_state.current_completion)
@@ -297,6 +374,7 @@ class AgentChatApp:
 
         @kb.add("c-space", filter=typing)
         def _complete(event):
+            """Triggers completion suggestions (Ctrl+Space)."""
             # Ctrl+Space opens the suggestions (prompt_toolkit's default starts an emacs
             # selection instead, which looks like the prompt froze).
             buf = self.input.buffer
@@ -307,6 +385,7 @@ class AgentChatApp:
 
         @kb.add("tab", filter=typing & Condition(lambda: self.input.buffer.complete_state is not None))
         def _tab(event):
+            """Applies the currently selected completion using Tab."""
             buf = self.input.buffer
             state = buf.complete_state
             completion = state.current_completion or (state.completions[0] if state.completions else None)
@@ -316,14 +395,17 @@ class AgentChatApp:
         @kb.add("c-j", filter=typing)
         @kb.add("escape", "enter", filter=typing)
         def _newline(event):
+            """Inserts a newline character."""
             self.input.buffer.insert_text("\n")
 
         @kb.add("escape", filter=busy & typing)
         def _interrupt(event):
+            """Interrupts the currently running agent turn."""
             self.interrupt()
 
         @kb.add("c-c")
         def _ctrl_c(event):
+            """Handles Ctrl+C: answers permission denial or interrupts busy state, or exits if idle."""
             if self.permission is not None:
                 self._answer_permission(PERMISSION_NO)
                 self.interrupt()
@@ -337,6 +419,7 @@ class AgentChatApp:
 
         @kb.add("c-d", filter=typing)
         def _ctrl_d(event):
+            """Clears the input buffer (Ctrl+D)."""
             if not self.input.buffer.text:
                 self.exit()
             else:
@@ -345,29 +428,35 @@ class AgentChatApp:
         # Permission prompt
         @kb.add("y", filter=in_permission)
         def _yes(event):
+            """Approves the permission request with 'yes'."""
             self._answer_permission(PERMISSION_YES)
 
         @kb.add("a", filter=in_permission)
         def _always(event):
+            """Approves the permission request with 'always'."""
             self._answer_permission(PERMISSION_ALWAYS)
 
         @kb.add("n", filter=in_permission)
         @kb.add("escape", filter=in_permission)
         def _no(event):
+            """Approves the permission request with 'no'."""
             self._answer_permission(PERMISSION_NO)
 
         @kb.add("left", filter=in_permission)
         @kb.add("s-tab", filter=in_permission)
         def _prev_choice(event):
+            """Moves selection to the previous choice in the permission panel."""
             self._permission_selected = max(0, self._permission_selected - 1)
 
         @kb.add("right", filter=in_permission)
         @kb.add("tab", filter=in_permission)
         def _next_choice(event):
+            """Moves selection to the next choice in the permission panel."""
             self._permission_selected = min(len(self._permission_choices()) - 1, self._permission_selected + 1)
 
         @kb.add("enter", filter=in_permission)
         def _pick_choice(event):
+            """Submits the currently selected choice in the permission panel."""
             choices = self._permission_choices()
             if choices:
                 self._answer_permission(choices[min(self._permission_selected, len(choices) - 1)][2])
@@ -378,34 +467,47 @@ class AgentChatApp:
 
             @kb.add("pageup", eager=True)
             def _page_up(event):
+                """Scrolls the transcript up one page."""
                 self.transcript.page(-1)
 
             @kb.add("pagedown", eager=True)
             def _page_down(event):
+                """Scrolls the transcript down one page."""
                 self.transcript.page(1)
 
             @kb.add("s-up", eager=True)
             def _line_up(event):
+                """Scrolls the transcript up one line."""
                 self.transcript.scroll(-1)
 
             @kb.add("s-down", eager=True)
             def _line_down(event):
+                """Scrolls the transcript down one line."""
                 self.transcript.scroll(1)
 
             @kb.add("c-home", eager=True)
             @kb.add("home", filter=empty_input & typing)
             def _to_start(event):
+                """Scrolls the transcript to the beginning."""
                 self.transcript.to_start()
 
             @kb.add("c-end", eager=True)
             @kb.add("end", filter=empty_input & typing)
             def _to_end(event):
+                """Scrolls the transcript to the end."""
                 self.transcript.to_end()
 
         return kb
 
     @staticmethod
     def _apply_completion(buf, completion) -> None:
+        """
+        Applies a completion to the buffer and handles directory navigation if a path is selected.
+
+        Args:
+            buf: The TextArea buffer.
+            completion: The selected Completion object.
+        """
         buf.apply_completion(completion)
         if completion.text.endswith(os.sep):
             # Picked a folder: keep browsing inside it.
@@ -414,6 +516,12 @@ class AgentChatApp:
     # ---------------------------------------------------------------- rendering
 
     def _terminal_size(self):
+        """
+        Retrieves the current terminal size, falling back to a default size if retrieval fails.
+
+        Returns:
+            A Size object representing terminal dimensions.
+        """
         try:
             return self.app.output.get_size()
         except Exception:
@@ -421,9 +529,21 @@ class AgentChatApp:
             return Size(rows=24, columns=R.terminal_width())
 
     def _header_height(self) -> int:
+        """
+        Calculates the required height for the header based on terminal size.
+
+        Returns:
+            The calculated header height.
+        """
         return self.header.height(self._terminal_size().rows)
 
     def _header_text(self):
+        """
+        Renders the content for the header bar, including model, pipeline, session ID, and CWD.
+
+        Returns:
+            FormattedText object containing the header content.
+        """
         size = self._terminal_size()
         model = getattr(self.orchestrator.llm_connector.llm, "model_name", "") or "?"
         cwd = os.getcwd()
@@ -435,6 +555,12 @@ class AgentChatApp:
         return ANSI(self.header.render(size.columns, size.rows, info, self._header_status()))
 
     def _header_status(self) -> HeaderStatus:
+        """
+        Generates the HeaderStatus object containing dynamic state information for the header.
+
+        Returns:
+            A HeaderStatus object.
+        """
         s = self.state
         return HeaderStatus(
             busy=s.busy, phase=s.phase, task=s.task, agent=s.agent,
@@ -445,12 +571,24 @@ class AgentChatApp:
         )
 
     def _permission_choices(self):
+        """
+        Retrieves the list of choices for the current permission request.
+
+        Returns:
+            A list of tuples representing permission choices.
+        """
         if self.permission is None:
             return []
         tool, params = self.permission
         return R.permission_choices(tool, params)
 
     def _permission_text(self):
+        """
+        Renders the panel displaying the current permission request.
+
+        Returns:
+            FormattedText object containing the permission panel.
+        """
         if self.permission is None:
             return ""
         tool, params = self.permission
@@ -458,12 +596,24 @@ class AgentChatApp:
                                               self._permission_selected))
 
     def _live_text(self):
+        """
+        Renders the live output area, showing either the permission prompt or the agent's thinking process.
+
+        Returns:
+            FormattedText object containing the live output.
+        """
         if self.permission is not None:
             tool, params = self.permission
             return ANSI(R.render_permission(tool, params))
         return ANSI(R.render_live_line(self.state, int(time.monotonic() * 10)))
 
     def _status_text(self):
+        """
+        Renders the status bar at the bottom of the UI.
+
+        Returns:
+            FormattedText object containing the status bar information.
+        """
         hint = self._hint if time.monotonic() < self._hint_until else ""
         if not hint and self.state.busy:
             hint = _t("status.hint")
@@ -471,7 +621,12 @@ class AgentChatApp:
         return ANSI(R.render_status_bar(str(model), self.session_id, self.pipeline.replace(".json", ""), self.state, hint))
 
     def write(self, text: str) -> None:
-        """Adds committed output to the conversation (safe from any thread)."""
+        """
+        Adds committed output to the conversation transcript.
+
+        Args:
+            text: The text content to append.
+        """
         if self.fullscreen:
             self.transcript.append(text)
             self.invalidate()
@@ -479,17 +634,33 @@ class AgentChatApp:
             print(text, flush=True)
 
     def _captured_line(self, line: str) -> None:
-        """A line printed by other code (logs, libraries) while the full-screen chat runs."""
+        """
+        Handles lines printed by external code (like stderr) when running in fullscreen mode,
+        appending them to the transcript.
+
+        Args:
+            line: The captured line of output.
+        """
         self.transcript.append(line)
         self.invalidate()
 
     def invalidate(self) -> None:
+        """
+        Triggers a redraw of the application UI.
+        """
         try:
             self.app.invalidate()
         except Exception:
             pass
 
     def flash(self, hint: str, seconds: float = 2.0) -> None:
+        """
+        Displays a temporary hint message in the status bar.
+
+        Args:
+            hint: The message to display.
+            seconds: How long the hint should be visible.
+        """
         self._hint = hint
         self._hint_until = time.monotonic() + seconds
         self.invalidate()
@@ -497,6 +668,12 @@ class AgentChatApp:
     # ---------------------------------------------------------------- actions
 
     def submit(self, text: str) -> None:
+        """
+        Processes user input, either executing a command or starting a new agent turn.
+
+        Args:
+            text: The text submitted by the user.
+        """
         stripped = text.strip()
         if self._loading_model is not None:
             self.flash(_t("status.loading_model", _loading_model=self._loading_model))
@@ -524,6 +701,12 @@ class AgentChatApp:
         self._start_turn(stripped)
 
     def _start_turn(self, text: str) -> None:
+        """
+        Initiates a new agent turn sequence.
+
+        Args:
+            text: The user message to process.
+        """
         # An interrupted model call may still be running in the background: never run two
         # turns on the same orchestrator at once. Start as soon as it returns.
         if self._detached is not None and self._detached.is_alive():
@@ -550,6 +733,13 @@ class AgentChatApp:
         self.worker.start()
 
     def _run_turn(self, prompt: str, turn_id: int) -> None:
+        """
+        Executes the main loop of the agent orchestrator in a separate thread.
+
+        Args:
+            prompt: The processed user prompt.
+            turn_id: The ID of the current turn.
+        """
         result = None
         try:
             result = self.orchestrator.run_loop(prompt, self.session_id)
@@ -565,6 +755,13 @@ class AgentChatApp:
                     pass  # UI loop already closed (app exited)
 
     def _turn_finished(self, result, turn_id: Optional[int] = None) -> None:
+        """
+        Handles the completion of a turn, updating state and queuing the next action.
+
+        Args:
+            result: The result object from the orchestrator run_loop.
+            turn_id: The ID of the turn that finished.
+        """
         if turn_id is not None and turn_id != self._active_turn:
             # A detached (interrupted) turn finally returned: discard it, unblock waiting input.
             self._detached = None
@@ -580,6 +777,12 @@ class AgentChatApp:
         self.invalidate()
 
     def _end_turn(self, reason: str) -> None:
+        """
+        Finalizes the current turn, updating state variables and notifying the UI.
+
+        Args:
+            reason: The reason the turn concluded (e.g., 'success', 'cancelled').
+        """
         self._turn_reason = reason
         self._turn_ended = time.monotonic()
         self._turn_elapsed = self.state.elapsed()
@@ -596,7 +799,8 @@ class AgentChatApp:
         self._mirror({"type": "done", "reason": reason})
 
     def interrupt(self) -> None:
-        """Stops the running turn and gives control back immediately.
+        """
+        Stops the running turn and gives control back immediately.
 
         The model call may not be abortable right away (e.g. a remote API waiting for its
         first token), so the worker is detached: its result is discarded when it returns.
@@ -612,6 +816,9 @@ class AgentChatApp:
         self.invalidate()
 
     def exit(self) -> None:
+        """
+        Exits the application, ensuring the orchestrator is cancelled if busy.
+        """
         if self.state.busy:
             self.orchestrator.cancel()
             self.io.cancel_pending()
@@ -621,6 +828,16 @@ class AgentChatApp:
     # ---------------------------------------------------------------- permission
 
     async def _ask_permission(self, tool: str, params: Dict[str, Any]) -> str:
+        """
+        Asks the user for permission regarding a tool execution.
+
+        Args:
+            tool: The name of the tool requiring permission.
+            params: The parameters for the tool.
+
+        Returns:
+            The user's decision ('yes', 'no', or 'always').
+        """
         self._permission_future = asyncio.get_running_loop().create_future()
         self._permission_selected = 0
         self._permission_shown = time.monotonic()
@@ -645,7 +862,13 @@ class AgentChatApp:
             self.invalidate()
 
     def _answer_permission(self, choice: str) -> None:
-        # A key meant for the input (enter, y…) pressed just as the panel opens must not approve
+        """
+        Sets the result for the pending permission future, provided the grace period has passed.
+
+        Args:
+            choice: The decision made ('yes', 'no', or 'always').
+        """
+        # A key meant for the input (enter, y...) pressed just as the panel opens must not approve
         # anything. A denial is always taken.
         if choice != PERMISSION_NO and time.monotonic() - self._permission_shown < PERMISSION_GRACE_SECONDS:
             return
@@ -656,6 +879,9 @@ class AgentChatApp:
     # ---------------------------------------------------------------- session control
 
     def new_session(self) -> None:
+        """
+        Starts a new chat session by generating a new session ID and resetting the orchestrator state.
+        """
         self.session_id = str(uuid.uuid4())
         self.orchestrator.reset_state()
         self.state.context_pressure = None
@@ -663,6 +889,12 @@ class AgentChatApp:
             self.link.update(session_id=self.session_id, pipeline=self.pipeline.removesuffix(".json"))
 
     def switch_session(self, session_id: str) -> None:
+        """
+        Switches the current chat session to a specified session ID and resets the orchestrator state.
+
+        Args:
+            session_id: The ID of the session to switch to.
+        """
         self.session_id = session_id
         self.orchestrator.reset_state()
         self.state.context_pressure = None
@@ -672,17 +904,37 @@ class AgentChatApp:
     # ---------------------------------------------------------------- web UI (server link)
 
     def _model_name(self) -> str:
+        """
+        Retrieves the name of the currently loaded LLM model.
+
+        Returns:
+            The model name string, or an empty string if unavailable.
+        """
         try:
             return str(getattr(self.orchestrator.llm_connector.llm, "model_name", "") or "")
         except Exception:
             return ""
 
     def _mirror(self, event: Dict[str, Any]) -> None:
+        """
+        Sends an event dictionary to the connected web UI link, if one exists.
+
+        Args:
+            event: The dictionary containing the event data.
+        """
         link = self.link
         if link is not None:
             link.emit(event)
 
     def _mirror_permission(self, request_id: str, tool: str, params: Dict[str, Any]) -> None:
+        """
+        Sends a permission request preview to the web UI link.
+
+        Args:
+            request_id: Unique ID for the permission request.
+            tool: The name of the tool.
+            params: The tool parameters.
+        """
         if self.link is None:
             return
         try:
@@ -694,7 +946,10 @@ class AgentChatApp:
                       "preview": preview})
 
     def _connect_link(self) -> None:
-        """Shares this chat with the server running here (in a thread: finding it takes a moment)."""
+        """
+        Attempts to establish a connection link with the remote server UI.
+        This runs in a separate thread.
+        """
         from ai.agents.chat_ui.server_link import ServerLink
 
         info = {"session_id": self.session_id, "cwd": os.getcwd(),
@@ -712,7 +967,12 @@ class AgentChatApp:
         self.write(_t("status.shared_with_web_ui", GREY=R.GREY, endpoint=link.endpoint, RESET=R.RESET))
 
     def _on_remote_command(self, command: Dict[str, Any]) -> None:
-        """A command from the web (link thread): run it on the UI loop."""
+        """
+        Receives a command from the web UI and schedules it to run safely on the UI loop.
+
+        Args:
+            command: The command dictionary received from the remote link.
+        """
         if self.loop is not None:
             try:
                 self.loop.call_soon_threadsafe(self._remote_command, command)
@@ -720,6 +980,12 @@ class AgentChatApp:
                 pass
 
     def _remote_command(self, command: Dict[str, Any]) -> None:
+        """
+        Processes a command received from the web UI.
+
+        Args:
+            command: The command dictionary.
+        """
         kind = command.get("type")
         if kind == "message":
             self._remote_message(str(command.get("text") or ""))
@@ -733,7 +999,12 @@ class AgentChatApp:
             self.interrupt()
 
     def _remote_message(self, text: str) -> None:
-        """A message typed in the web UI: the next turn, as if typed here (never a /command)."""
+        """
+        Handles a message originating from the web UI, treating it as the next turn.
+
+        Args:
+            text: The text content of the message.
+        """
         text = text.strip()
         if not text:
             return
@@ -751,11 +1022,13 @@ class AgentChatApp:
         self._start_turn(text)
 
     def switch_model(self, model_name: str) -> None:
-        """Loads another model config and rebuilds the orchestrator on it (same session).
+        """
+        Loads a different LLM model configuration while maintaining the current session.
 
-        Like the first load, a local model goes to the JARVIS server on this machine when it can
-        serve it (asking it to switch when idle), unless USE_LOCAL_SERVER is ``never``/--local.
-        Loading can take a while, so it runs in a thread; input is held until it finishes.
+        This operation runs in a thread to prevent UI freezing.
+
+        Args:
+            model_name: The name or path of the model configuration.
         """
         from ai.services.model_orchestrator import ModelOrchestrator
 
@@ -770,6 +1043,12 @@ class AgentChatApp:
         threading.Thread(target=self._load_model, args=(name,), daemon=True, name="model-switch").start()
 
     def _load_model(self, name: str) -> None:
+        """
+        Internal method executed in a thread to load a new model configuration.
+
+        Args:
+            name: The name of the model to load.
+        """
         from ai.config import ProgramSetting
         from ai.services.local_server import AUTO, server_mode
         from ai.services.prompt_loader import PromptLoader
@@ -793,6 +1072,7 @@ class AgentChatApp:
             new_orchestrator = None
 
         def finish():
+            """Callback executed in the main UI thread upon model loading completion."""
             self._loading_model = None
             self.flash("", seconds=0)
             if error is not None:
@@ -811,20 +1091,30 @@ class AgentChatApp:
                 pass
 
     def compact(self) -> None:
-        """Compacts the current session: the agents' context is compressed (heavy tool results
-        distilled into long-term memory, history pruned) and a reflection consolidates memory.
+        """
+        Compacts the current session by distilling context into long-term memory and pruning history.
 
-        It makes LLM calls, so it runs in a thread; input is held until it finishes.
+        This runs in a thread to prevent UI blocking.
+
+        Args:
+            None
         """
         if self._detached is not None and self._detached.is_alive():
             self.flash(_t("status.waiting_for_compact"))
             return
         self._compacting = True
-        self.flash("compacting context and memory…", seconds=600)
+        self.flash("compacting context and memory...", seconds=600)
         threading.Thread(target=self._run_compact, args=(self.orchestrator, self.session_id),
                          daemon=True, name="compact").start()
 
     def _run_compact(self, orchestrator, session_id: str) -> None:
+        """
+        Internal method executed in a thread to perform session compaction.
+
+        Args:
+            orchestrator: The agent orchestrator instance.
+            session_id: The ID of the session to compact.
+        """
         report, error = None, None
         try:
             report = orchestrator.compact_session(session_id)
@@ -833,6 +1123,7 @@ class AgentChatApp:
             func.debug(traceback.format_exc())
 
         def finish():
+            """Callback executed in the main UI thread upon compaction completion."""
             self._compacting = False
             self.flash("", seconds=0)
             if error is not None:
@@ -850,6 +1141,15 @@ class AgentChatApp:
 
     @staticmethod
     def _compact_summary(report: Dict[str, Any]) -> str:
+        """
+        Generates a summary string based on the compaction report.
+
+        Args:
+            report: The dictionary returned by the orchestrator's compact_session method.
+
+        Returns:
+            A formatted summary string.
+        """
         if not report.get("session"):
             context = _t("status.context_nothing_saved", GREY=R.GREY, RESET=R.RESET)
         elif report.get("summarized") or report.get("pruned"):
@@ -869,7 +1169,15 @@ class AgentChatApp:
         return f"{context}\n{memory}"
 
     def show_history(self, limit: int = 8) -> bool:
-        """Prints the recent conversation of the current session. Returns False if there is none."""
+        """
+        Prints the recent conversation history for the current session to the transcript.
+
+        Args:
+            limit: The maximum number of entries to display.
+
+        Returns:
+            True if history was found and displayed, False otherwise.
+        """
         from ai.agents.session_manager import AgentSessionManager
 
         state = AgentSessionManager(self.session_id).get_session()
@@ -880,6 +1188,12 @@ class AgentChatApp:
         return True
 
     def switch_pipeline(self, pipeline: str) -> None:
+        """
+        Switches the active pipeline configuration, creating a new session in the process.
+
+        Args:
+            pipeline: The name of the new pipeline configuration.
+        """
         new_orchestrator = self._build_orchestrator(pipeline)
         self.orchestrator.close()
         self.orchestrator = new_orchestrator
@@ -889,10 +1203,24 @@ class AgentChatApp:
     # ---------------------------------------------------------------- run
 
     def banner(self) -> str:
+        """
+        Generates the initial banner message displayed when the chat starts.
+
+        Returns:
+            A string containing the rendered banner.
+        """
         model = getattr(self.orchestrator.llm_connector.llm, "model_name", "") or "?"
         return R.render_banner(str(model), self.pipeline.replace(".json", ""), self.session_id, os.getcwd())
 
     async def run_async(self, initial_message: Optional[str] = None) -> None:
+        """
+        Runs the chat application asynchronously.
+
+        If fullscreen, it runs in an alternate screen. Otherwise, it runs inline, patching stdout.
+
+        Args:
+            initial_message: An optional message to submit immediately upon startup.
+        """
         self.loop = asyncio.get_running_loop()
         self.io.loop = self.loop
         if self.share and self.link is None:
@@ -912,7 +1240,12 @@ class AgentChatApp:
         print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     async def _run_fullscreen(self, initial_message: Optional[str]) -> None:
-        """Runs on the alternate screen; afterwards the terminal is as it was, plus a short recap."""
+        """
+        Runs the chat application within the terminal's alternate screen.
+
+        Args:
+            initial_message: An optional message to submit immediately upon startup.
+        """
         with alt_screen(self.screen_stream), \
                 capture_output(self._captured_line, native_stderr=self.capture_native_stderr):
             if self.full_access:
@@ -927,6 +1260,12 @@ class AgentChatApp:
         print(_t("status.session_saved_resume", GREY=R.GREY, session_id=self.session_id, RESET=R.RESET))
 
     def run(self, initial_message: Optional[str] = None) -> None:
+        """
+        Entry point to run the chat application, managing the asyncio event loop.
+
+        Args:
+            initial_message: An optional message to submit immediately upon startup.
+        """
         try:
             asyncio.run(self.run_async(initial_message))
         finally:
@@ -936,14 +1275,37 @@ class AgentChatApp:
 
 
 def fullscreen_enabled(prog) -> bool:
-    """Full screen unless TUI_FULLSCREEN is false or there is no terminal to draw on."""
+    """
+    Checks if the application should run in full-screen mode.
+
+    Full screen is enabled if the configuration allows it and the environment is interactive.
+
+    Args:
+        prog: The program object containing configuration.
+
+    Returns:
+        True if fullscreen mode is enabled, False otherwise.
+    """
     return fullscreen_setting(getattr(prog, "config", None)) and is_interactive()
 
 
 def run_agent_chat(prog, pipeline: str = "default.json", session_id: Optional[str] = None,
                    directory_manager=None, initial_message: Optional[str] = None, full_access: bool = False,
                    share: bool = True) -> None:
-    """Entry point used by the CLI (``ai agent`` on an interactive terminal)."""
+    """
+    Entry point used by the CLI (``ai agent`` on an interactive terminal).
+
+    This function initializes and runs the interactive chat interface.
+
+    Args:
+        prog: The program object containing configuration.
+        pipeline: The pipeline configuration to use.
+        session_id: Optional unique identifier for the chat session.
+        directory_manager: Optional directory manager instance.
+        initial_message: An optional message to start the conversation with.
+        full_access: Whether the agent should have full system access.
+        share: Whether to enable sharing with the web UI.
+    """
     from ai.agents.chat_ui.server_link import share_enabled
 
     app = AgentChatApp(prog, pipeline=pipeline, session_id=session_id, directory_manager=directory_manager,

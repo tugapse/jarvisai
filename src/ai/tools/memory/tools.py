@@ -70,6 +70,9 @@ class MemoryTools(ToolCategory):
     description = "Long-term memory: recall and store facts and decisions, also from earlier sessions."
 
     def get_category_tools(self) -> List[Callable]:
+        """
+        Returns a list of all tools available within this memory category.
+        """
         return list(self.get_tools().values())
 
     def get_tools(self) -> Dict[str, Callable]:

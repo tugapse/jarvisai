@@ -142,20 +142,35 @@ class AgentOrchestrator(Events):
 
     @staticmethod
     def _t(key: str, /, **kwargs: object) -> str:
+        """Translates a key using the LocaleService."""
         return LocaleService.get_instance().get(f"orchestrator.{key}", **kwargs)
 
     def emit(self, event_type: AgentEventType, agent: Optional[str] = None, text: str = "", **data):
+        """
+        Emits an event through the IO channel and handles status updates internally.
+
+        Args:
+            event_type: The type of event being emitted.
+            agent: The agent associated with the event.
+            text: The primary text content of the event.
+            **data: Additional contextual data for the event.
+        """
         if event_type == AgentEventType.STATUS:
             self._publish_activity(agent, text, data)
         self.io.emit(AgentEvent(type=event_type, agent=agent, text=text, data=data))
 
     def _publish_activity(self, agent: Optional[str], text: str, data: dict) -> None:
+        """Updates the global process state to reflect current activity."""
         if "iteration" in data:
             self._activity_progress = f"[{data['iteration']}/{data.get('max_iterations', '?')}] "
         progress = getattr(self, "_activity_progress", "")
         ProcessManager.set_state("activity", f"{progress}{agent or 'agent'}: {text}".strip())
 
     def cancel(self):
+        """
+        Stops the current generation stream by setting the internal cancellation event
+        and calling any available stop generation methods on the LLM connector.
+        """
         self.cancel_event.set()
         # Only stop the current generation stream; do not call request_shutdown()
         # because some engines (GGUF) unload the model there.
@@ -182,9 +197,13 @@ class AgentOrchestrator(Events):
 
     @property
     def all_projects(self) -> bool:
+        """Checks if the pipeline is configured to run across all available projects."""
         return str(self.pipeline_config.get("scope") or "").strip().lower() == "all"
 
     def close(self):
+        """
+        Gracefully shuts down the MCP bridge if it was initialized.
+        """
         bridge = getattr(self, "mcp_bridge", None)
         if bridge is not None and hasattr(bridge, "close"):
             try:
@@ -193,6 +212,7 @@ class AgentOrchestrator(Events):
                 func.debug(f"Orchestrator: MCP shutdown failed: {e}")
 
     def reset_state(self):
+        """Resets the orchestrator's internal state variables for a fresh run."""
         self.memory = MemoryManager(list(self.agents.keys()))
         self.auto_authorized_tools = set()
         self.format_error_count = 0
@@ -338,6 +358,18 @@ class AgentOrchestrator(Events):
         return self._finish("max_iterations", current_agent, executed)
 
     def _finish(self, reason: str, agent: Optional[str], executed: int, message: Optional[str] = None) -> TurnResult:
+        """
+        Finalizes the run loop, updates process state, records the episode, and returns the result.
+
+        Args:
+            reason: The reason the loop terminated ('done', 'awaiting_user', etc.).
+            agent: The agent that was active upon termination.
+            executed: The total number of LLM calls made.
+            message: The final message or question to return.
+
+        Returns:
+            A TurnResult object summarizing the execution.
+        """
         ProcessManager.set_state("activity", f"agent {reason}" + (f" ({agent})" if agent and agent != STOP_SIGNAL else ""))
         self._activity_progress = ""
         if executed > 0 and reason in ("done", "awaiting_user", "max_iterations"):
@@ -468,6 +500,12 @@ class AgentOrchestrator(Events):
         return report
 
     def _consolidate_memory(self) -> Dict[str, Any]:
+        """
+        Triggers memory consolidation within the vector memory system.
+
+        Returns:
+            A dictionary containing consolidation statistics.
+        """
         ltm = self.vector_memory
         if ltm is None or not hasattr(ltm, "consolidate") or getattr(ltm, "llm", None) is None:
             return {}
@@ -544,23 +582,45 @@ class AgentOrchestrator(Events):
         return {n: f for n, f in tool_pool.items() if n in allowed}
 
     def _categories_enabled(self) -> bool:
+        """Checks if tool categories are enabled in the pipeline configuration."""
         own = (self.pipeline_config or {}).get("tool_categories")
         if isinstance(own, bool):
             return own
         return bool(self._setting(self._current_config(), ProgramSetting.AGENT_TOOL_CATEGORIES, True))
 
     def _uses_categories(self, active_tools: Dict[str, Callable]) -> bool:
+        """Determines if any of the active tools belong to a defined category."""
         if not self._categories_enabled():
             return False
         catalog = ToolCatalog(self.tool_registry)
         return any(catalog.category_for(name) for name in active_tools)
 
     def _tool_descriptions(self, active_tools: Dict[str, Callable], agent_mem: AgentMemory) -> str:
+        """
+        Generates the descriptive string for the LLM, either listing tools or using category descriptions.
+
+        Args:
+            active_tools: Dictionary of tools available to the agent.
+            agent_mem: The agent's memory object.
+
+        Returns:
+            A string containing tool descriptions.
+        """
         if not self._uses_categories(active_tools):
             return "\n".join(self.tool_registry.get_tool_info(name) for name in active_tools)
         return ToolCatalog(self.tool_registry).describe(active_tools, agent_mem.open_categories)
 
     def _open_tools(self, agent: str, params: Dict[str, Any]) -> bool:
+        """
+        Executes a tool category operation (like opening a file) and records the result.
+
+        Args:
+            agent: The agent performing the action.
+            params: The parameters for the tool operation.
+
+        Returns:
+            True if the operation succeeded, False otherwise.
+        """
         mem = self.memory.get_agent_memory(agent)
         result = ToolCatalog(self.tool_registry).open(params, self._assemble_agent_tools(agent), mem.open_categories)
         self.memory.record_tool_result(agent, OPEN_TOOLS, params, result)
@@ -568,6 +628,13 @@ class AgentOrchestrator(Events):
         return result.get("status") == "SUCCESS"
 
     def _open_category_of(self, agent: str, tool_name: str) -> None:
+        """
+        Adds a tool's category to the agent's open categories if it hasn't been opened yet.
+
+        Args:
+            agent: The agent whose memory is being updated.
+            tool_name: The name of the tool whose category should be opened.
+        """
         category = ToolCatalog(self.tool_registry).category_for(tool_name)
         mem = self.memory.get_agent_memory(agent)
         if category and mem is not None and category not in mem.open_categories:
@@ -623,6 +690,16 @@ class AgentOrchestrator(Events):
     RESULT_PROMPT_SHARE = 0.6
 
     def _capped_history(self, history: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Caps the conversation history, prioritizing recent tool results while respecting overall limits.
+
+        Args:
+            history: The full conversation history.
+            current: The messages received in the current turn.
+
+        Returns:
+            A list of capped messages.
+        """
         in_turn = sum(1 for m in current if isinstance(m, dict) and "result" in m)
         still_needed = max(0, self.KEEP_RECENT_RESULTS - in_turn)
         result_idx = [i for i, m in enumerate(history) if isinstance(m, dict) and "result" in m]
@@ -633,6 +710,16 @@ class AgentOrchestrator(Events):
         return [full_by_idx.get(i, short[i]) for i in range(len(history))]
 
     def _capped_messages(self, messages: List[Dict[str, Any]], limit: Optional[int] = None) -> List[Dict[str, Any]]:
+        """
+        Caps the results within messages based on a character limit, adjusting dynamically based on context pressure.
+
+        Args:
+            messages: The list of messages to cap.
+            limit: An optional hard character limit.
+
+        Returns:
+            A list of messages with capped results.
+        """
         if limit is not None:
             return [({**m, "result": cap_tool_result(m["result"], limit)} if isinstance(m, dict) and "result" in m else m)
                     for m in messages]
@@ -655,6 +742,15 @@ class AgentOrchestrator(Events):
         return out
 
     def _prompt_overhead(self, agent_config: Dict[str, Any]) -> int:
+        """
+        Calculates the estimated token overhead contributed by the agent's prompt files and descriptions.
+
+        Args:
+            agent_config: The configuration dictionary for the agent.
+
+        Returns:
+            The estimated size in characters/tokens.
+        """
         cache = self.__dict__.setdefault("_prompt_sizes", {})
         size = len(agent_config.get("tool_descriptions") or "")
         paths = [agent_config.get("prompt_file_path")]
@@ -675,6 +771,15 @@ class AgentOrchestrator(Events):
 
     @staticmethod
     def _labor_objective(mem: AgentMemory) -> str:
+        """
+        Determines the current objective or task for the agent based on its recent messages.
+
+        Args:
+            mem: The agent's memory object.
+
+        Returns:
+            A string representing the agent's current goal.
+        """
         for msg in reversed(mem.messages_received):
             if msg.get("from") != "SYSTEM" and (msg.get("message") or msg.get("task")):
                 return msg.get("message") or msg.get("task")
@@ -831,6 +936,15 @@ class AgentOrchestrator(Events):
         return agent
 
     def _mcp_server_of_command(self, name: str) -> Optional[str]:
+        """
+        Finds which MCP server a given command name belongs to.
+
+        Args:
+            name: The command name.
+
+        Returns:
+            The name of the server hosting the command, or None if not found.
+        """
         bridge = getattr(self, "mcp_bridge", None)
         schemas = getattr(bridge, "server_schemas", None)
         if not isinstance(schemas, dict) or not isinstance(name, str):
@@ -970,6 +1084,7 @@ class AgentOrchestrator(Events):
 
     @staticmethod
     def _current_config() -> Any:
+        """Retrieves the current program configuration."""
         try:
             return ProgramConfig.get_current()
         except Exception:
@@ -977,6 +1092,7 @@ class AgentOrchestrator(Events):
 
     @staticmethod
     def _setting(config: Any, key: ProgramSetting, default: Any) -> Any:
+        """Safely retrieves a setting value from the configuration."""
         try:
             value = config.get(key, default) if config is not None else default
         except Exception:
@@ -985,12 +1101,20 @@ class AgentOrchestrator(Events):
 
     @classmethod
     def _int_setting(cls, config: Any, key: ProgramSetting, default: int) -> int:
+        """Safely retrieves and casts a setting value to an integer."""
         try:
             return int(cls._setting(config, key, default))
         except (TypeError, ValueError):
             return default
 
     def _initialize_ltm(self, mod: Any, config: Any) -> None:
+        """
+        Initializes the Long-Term Memory (Vector Memory) based on project scope.
+
+        Args:
+            mod: The vector memory module instance.
+            config: The current program configuration.
+        """
         if self.all_projects:
             self._initialize_all_ltm(mod)
             return
@@ -1009,6 +1133,7 @@ class AgentOrchestrator(Events):
         func.log(f"VectorMemory: {'CONNECTED' if self.vector_memory else 'DISABLED'}")
 
     def _initialize_all_ltm(self, mod: Any) -> None:
+        """Initializes MultiScopeMemory for running across all projects."""
         if getattr(self, "_all_ltm", None) is None:
             try:
                 from ai.modules.vector_memory.multi_scope import MultiScopeMemory
@@ -1023,6 +1148,7 @@ class AgentOrchestrator(Events):
         func.log(f"VectorMemory (all projects): {'CONNECTED' if self.vector_memory else 'DISABLED'}")
 
     def _initialize_all_knowledge(self, mod: Any) -> None:
+        """Initializes MultiProjectKnowledge for running across all projects."""
         if getattr(self, "_all_knowledge", None) is None:
             try:
                 from ai.modules.knowledge.multi import MultiProjectKnowledge
@@ -1040,6 +1166,9 @@ class AgentOrchestrator(Events):
         """
         Loads the knowledge registered for this project and the pipeline's sources, and registers
         the knowledge tools: build tools always, query tools when at least one source is loaded.
+
+        Args:
+            mod: The knowledge module instance.
         """
         if self.all_projects:
             self._initialize_all_knowledge(mod)
@@ -1070,6 +1199,12 @@ class AgentOrchestrator(Events):
         """
         The knowledge sources an agent step may see: ``allowed`` (None: all) without the sources of
         other projects, which a long-running server has loaded into the same store.
+
+        Args:
+            allowed: A list of allowed source IDs, or None for all.
+
+        Returns:
+            A filtered list of source IDs visible to the agent.
         """
         mod = getattr(self, "_knowledge_module", None)
         root = getattr(self, "_knowledge_root", None)
@@ -1086,6 +1221,13 @@ class AgentOrchestrator(Events):
         return [s for s in ids if s not in foreign]
 
     def _register_tool_provider(self, module_name: str, provider: Any) -> None:
+        """
+        Registers tools from a module provider (either a ToolCategory or a direct tool provider).
+
+        Args:
+            module_name: The name of the module providing the tools.
+            provider: The object containing the tools.
+        """
         if isinstance(provider, ToolCategory) and hasattr(self.tool_registry, "register_category"):
             try:
                 tools = self.tool_registry.register_category(provider)
@@ -1101,6 +1243,9 @@ class AgentOrchestrator(Events):
             func.log(f"Registered tool '{tool_name}' from module '{module_name}'.")
 
     def _register_knowledge_query_tools(self) -> None:
+        """
+        Registers knowledge querying tools (build and query) from the knowledge store.
+        """
         store = self.knowledge
         if store is None:
             return
@@ -1117,7 +1262,14 @@ class AgentOrchestrator(Events):
             func.log(f"Knowledge: {store.stats()}")
 
     def _mark_knowledge_stale(self, tool_name: str, params: Dict[str, Any], result: Any) -> None:
-        """Flags knowledge of files the agent changed, so it is shown as possibly outdated."""
+        """
+        Flags knowledge of files the agent changed, so it is shown as possibly outdated.
+
+        Args:
+            tool_name: The name of the tool that ran.
+            params: The parameters used for the tool call.
+            result: The result of the tool execution.
+        """
         if tool_name not in FILE_TOOLS_WRITE:
             return
         if isinstance(result, dict) and str(result.get("status", "")).upper() not in ("SUCCESS", "OK"):
@@ -1175,6 +1327,10 @@ class AgentOrchestrator(Events):
         """
         Stores what this turn was about and how it ended as an 'episode' memory (no LLM call),
         and consolidates memory with a reflection once enough new memories piled up.
+
+        Args:
+            reason: The termination reason of the run loop.
+            message: The final message or question.
         """
         ltm = self.vector_memory
         if ltm is None:

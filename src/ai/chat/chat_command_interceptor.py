@@ -9,6 +9,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"chat.chat_command_interceptor.{key}", **kwargs)
 
 
@@ -27,8 +37,8 @@ class ChatCommandInterceptor:
         Initializes the ChatCommandInterceptor with a chat object and a root folder.
 
         Args:
-            - chat (Chat): The chat object to attach this interceptor to.
-            - root_folder (str): The root folder where chat sessions are stored.
+            chat (Chat): The chat object to attach this interceptor to.
+            root_folder (str): The root folder where chat sessions are stored.
         """
         self.chat = chat
         self.root_folder = root_folder
@@ -40,7 +50,7 @@ class ChatCommandInterceptor:
         Handles a command by splitting it into parts and determining what action to take.
 
         Args:
-            - command_text (str): The text of the command to handle.
+            command_text (str): The text of the command to handle.
         """
         parts = command_text.split()
         command = parts[0] if parts else ""
@@ -68,7 +78,15 @@ class ChatCommandInterceptor:
 
     @staticmethod
     def _session_name(raw: str) -> str:
-        """A file name inside the sessions folder: no folders ('../x' -> 'x'), '.json' added."""
+        """
+        A file name inside the sessions folder: no folders ('../x' -> 'x'), '.json' added.
+
+        Args:
+            raw (str): The raw input string potentially containing a path.
+
+        Returns:
+            str: The sanitized and formatted filename.
+        """
         name = os.path.basename((raw or "").strip().replace("\\", "/"))
         if not name or name in (".", ".."):
             return ""
@@ -79,7 +97,7 @@ class ChatCommandInterceptor:
         Placeholder method for handling custom, extra commands.
 
         Args:
-            - command: The full command string to handle.
+            command (str): The full command string to handle.
 
         Raises:
             NotImplementedError: If the specific command handler is not implemented.
@@ -91,7 +109,7 @@ class ChatCommandInterceptor:
         Saves the current chat session to a file.
 
         Args:
-            - filename (str): The name of the file to save the session to.
+            filename (str): The name of the file to save the session to.
         """
         os.makedirs(self.root_folder, exist_ok=True)
 
@@ -104,7 +122,7 @@ class ChatCommandInterceptor:
         Loads a chat session from a file.
 
         Args:
-            - filename (str): The name of the file to load the session from.
+            filename (str): The name of the file to load the session from.
         """
 
         if not os.path.exists(os.path.join(self.root_folder, filename)):

@@ -1,5 +1,4 @@
-"""
-How `ai knowledge build` looks in the terminal: the agent TUI's card, bullets and closing rule.
+"""How `ai knowledge build` looks in the terminal: the agent TUI's card, bullets and closing rule.
 Pure functions returning ANSI strings, so they can be tested without a terminal.
 """
 
@@ -15,16 +14,33 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string from the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.knowledge_view.{key}", **kwargs)
 
 
 class Busy:
     """
-    An animated one-line status ("✻ Preparing the knowledge build…") while there is nothing else
+    An animated one-line status ("✻ Preparing the knowledge build...") while there is nothing else
     to show. Only on a terminal; stop() clears the line so the next output starts clean.
     """
 
     def __init__(self, stream=None, interval: float = 0.1):
+        """
+        Initializes the Busy indicator.
+
+        Args:
+            stream: The stream to write output to (defaults to sys.stdout).
+            interval: The delay between animation frames in seconds.
+        """
         self.stream = stream
         self.interval = interval
         self.text = ""
@@ -34,12 +50,30 @@ class Busy:
 
     @property
     def active(self) -> bool:
+        """
+        Checks if the busy indicator thread is currently running.
+
+        Returns:
+            True if the thread is active, False otherwise.
+        """
         return self._thread is not None
 
     def _out(self):
+        """
+        Returns the output stream used by this instance.
+
+        Returns:
+            The stream object (sys.stdout or provided stream).
+        """
         return self.stream or sys.stdout
 
     def start(self, text: str) -> None:
+        """
+        Starts the animated busy indicator.
+
+        Args:
+            text: The base text to display in the animation.
+        """
         self.text = text
         if self.active or not self._out().isatty():
             return
@@ -49,9 +83,18 @@ class Busy:
         atexit.register(self.stop)
 
     def update(self, text: str) -> None:
+        """
+        Updates the text displayed by the busy indicator.
+
+        Args:
+            text: The new text to display.
+        """
         self.text = text
 
     def _spin(self) -> None:
+        """
+        The main loop for the animation thread. Writes animated frames to the output stream.
+        """
         frame = 0
         while not self._stop.is_set():
             with self._lock:
@@ -59,12 +102,15 @@ class Busy:
                     break
                 spinner = R.SPINNER_FRAMES[frame % len(R.SPINNER_FRAMES)]
                 out = self._out()
-                out.write(f"\r\033[2K  {TerminalUI.PRIMARY}{spinner}{R.RESET} {R.GREY}{self.text}…{R.RESET}")
+                out.write(f"\r\033[2K  {TerminalUI.PRIMARY}{spinner}{R.RESET} {R.GREY}{self.text}...{R.RESET}")
                 out.flush()
             frame += 1
             self._stop.wait(self.interval)
 
     def stop(self) -> None:
+        """
+        Stops the busy indicator animation and clears the line in the terminal.
+        """
         if not self.active:
             return
         with self._lock:
@@ -83,21 +129,58 @@ STATUS_LABEL = {"missing": "new", "outdated": "changed", "error": _t("status.fai
 
 
 def _home(path: str) -> str:
+    """
+    Converts a path string to use the tilde (~) notation if it is within the user's home directory.
+
+    Args:
+        path: The path string to process.
+
+    Returns:
+        The path string, potentially starting with '~'.
+    """
     home = os.path.expanduser("~")
     return "~" + path[len(home):] if path and path.startswith(home) else path
 
 
 def _tail(text: str, limit: int) -> str:
-    """Long paths keep their end, the part that tells them apart."""
-    return text if len(text) <= limit else "…" + text[-(limit - 1):]
+    """
+    Truncates a string, ensuring that if the string is longer than the limit,
+    it is shortened while preserving the end portion for identification.
+
+    Args:
+        text: The string to potentially truncate.
+        limit: The maximum allowed length.
+
+    Returns:
+        The truncated or original string.
+    """
+    return text if len(text) <= limit else "..." + text[-(limit - 1):]
 
 
 def _plural(n: int, word: str) -> str:
+    """
+    Returns the pluralized form of a word based on the count.
+
+    Args:
+        n: The number.
+        word: The singular form of the word.
+
+    Returns:
+        The correctly pluralized string.
+    """
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
 def _reason(item: Dict[str, Any]) -> str:
-    """Why a file is planned: the status of the kinds it gets (new, changed, failed before)."""
+    """
+    Determines the reason(s) why a file is included in the build process based on its status kinds.
+
+    Args:
+        item: A dictionary representing a file, containing 'kinds' and 'status'.
+
+    Returns:
+        A comma-separated string listing the reasons (e.g., "new, changed").
+    """
     labels = []
     for kind in item["kinds"]:
         status = item["status"].get(kind, "")
@@ -108,7 +191,20 @@ def _reason(item: Dict[str, Any]) -> str:
 
 
 def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Optional[int] = None) -> str:
-    """The card with where the build reads and writes, then the files it will touch."""
+    """
+    Renders the main summary card for the knowledge build process.
+
+    This card displays project details, source/output paths, file counts, and a list of files being processed.
+
+    Args:
+        preview: A dictionary containing build preview data (files, source_root, output, etc.).
+        project: The name of the project.
+        mode: The current build mode (e.g., 'build', 'check').
+        width: Optional maximum width for rendering.
+
+    Returns:
+        A string containing the fully formatted ANSI-colored summary.
+    """
     inner = min((width or R.terminal_width()) - 2, 76) - 2
     title = (" " + _t("status.knowledge_build_title", PRIMARY=TerminalUI.PRIMARY, RESET=R.RESET, BOLD=R.BOLD, GREY=R.GREY) + " ")
     source = os.path.relpath(preview["source_root"], project) if preview.get("source_root") else "."
@@ -144,7 +240,15 @@ def render_summary(preview: Dict[str, Any], project: str, mode: str, width: Opti
 
 
 def _render_orphans(orphans: List[Dict[str, Any]]) -> str:
-    """One line on the outputs of deleted or moved sources the build removes (also when there are none)."""
+    """
+    Renders a single line summarizing outputs that are being removed because their source files are gone.
+
+    Args:
+        orphans: A list of dictionaries representing orphaned outputs.
+
+    Returns:
+        A string containing the orphan summary line, or a message indicating none exist.
+    """
     if not orphans:
         return ("\n" + _t("status.no_orphans_to_remove", GREY=R.GREY, BULLET=R.BULLET, RESET=R.RESET))
     sources = len({os.path.splitext(item["file"])[0] for item in orphans})
@@ -152,7 +256,15 @@ def _render_orphans(orphans: List[Dict[str, Any]]) -> str:
 
 
 def render_pruned(removed: List[Dict[str, Any]]) -> str:
-    """One line about the outputs removed because their source is gone."""
+    """
+    Renders a summary line detailing outputs that were pruned (removed) because their source was deleted or moved.
+
+    Args:
+        removed: A list of dictionaries representing pruned outputs.
+
+    Returns:
+        A string containing the pruned output summary, or an empty string if none were removed.
+    """
     if not removed:
         return ""
     kinds: Dict[str, int] = {}
@@ -163,11 +275,28 @@ def render_pruned(removed: List[Dict[str, Any]]) -> str:
 
 
 def render_nothing_to_do(preview: Dict[str, Any]) -> str:
+    """
+    Renders the message indicating that the knowledge base is already up to date.
+
+    Args:
+        preview: A dictionary containing build preview data.
+
+    Returns:
+        A string containing the "up to date" message.
+    """
     return (("\n" + _t("status.knowledge_up_to_date_message", GREEN=R.GREEN, RESET=R.RESET, GREY=R.GREY, preview=_home(preview.get('output') or ''))))
 
 
 def render_question(preview: Dict[str, Any]) -> str:
-    """The approval box's look: what will happen, then the keys."""
+    """
+    Renders the prompt/question box displayed to the user, asking for confirmation on actions.
+
+    Args:
+        preview: A dictionary containing build preview data (files and orphans).
+
+    Returns:
+        A string containing the prompt, including options for confirmation.
+    """
     files = len(preview["files"])
     removed = len(preview.get("orphans") or [])
     if not files:
@@ -179,8 +308,16 @@ def render_question(preview: Dict[str, Any]) -> str:
 
 
 def render_progress(event: Dict[str, Any], step=None) -> Optional[str]:
-    """One line per finished file and kind (the start of each one is shown by the live line).
-    ``step``: the run's progress_eta.Step for this file (its time, elapsed, time left)."""
+    """
+    Renders the progress line for a single file during the build process.
+
+    Args:
+        event: A dictionary containing the current build event data (index, total, kind, file, event type).
+        step: The progress_eta.Step object for time tracking.
+
+    Returns:
+        An optional string representing the formatted progress line, or None if the event is not 'done' or 'failed'.
+    """
     from ai.services import progress_eta
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
     label = f"{event['kind']:<9} {event['file']}"
@@ -194,7 +331,16 @@ def render_progress(event: Dict[str, Any], step=None) -> Optional[str]:
 
 
 def render_activity(event: Dict[str, Any], step=None) -> str:
-    """The build's progress as one plain line for the process registry (``ai ps``)."""
+    """
+    Renders the build's progress as a single line suitable for process registries (e.g., 'ai ps').
+
+    Args:
+        event: A dictionary containing the current build event data.
+        step: The progress_eta.Step object for time tracking.
+
+    Returns:
+        A string representing the activity line.
+    """
     from ai.services import progress_eta
     text = f"[{event['index']}/{event['total']}] {event['kind']} {event['file']}"
     if event["event"] == "failed":
@@ -204,13 +350,32 @@ def render_activity(event: Dict[str, Any], step=None) -> str:
 
 
 def render_live(event: Dict[str, Any]) -> str:
-    """The line shown while a file is being generated."""
-    return (f"{TerminalUI.PRIMARY}{R.SPINNER_FRAMES[0]} {event['kind']} {event['file']}…{R.RESET} "
+    """
+    Renders the line shown while a specific file is actively being generated (live feedback).
+
+    Args:
+        event: A dictionary containing the current build event data.
+
+    Returns:
+        A string showing the spinner, kind, file, and progress count.
+    """
+    return (f"{TerminalUI.PRIMARY}{R.SPINNER_FRAMES[0]} {event['kind']} {event['file']}...{R.RESET} "
             f"{R.GREY}({event['index']}/{event['total']}){R.RESET}")
 
 
 def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:
-    """The closing rule, like the end of an agent turn."""
+    """
+    Renders the final closing rule/summary line after a knowledge build completes.
+
+    This includes status indicators (success, failure, cancelled), duration, and output paths.
+
+    Args:
+        report: A dictionary containing the final build report (seconds, done, failed, cancelled, etc.).
+        width: Optional maximum width for rendering.
+
+    Returns:
+        A string containing the final summary and any subsequent details (pruned, export).
+    """
     failed = len(report["failed"])
     sep = " · "
     if report.get("cancelled"):
@@ -235,7 +400,15 @@ def render_done(report: Dict[str, Any], width: Optional[int] = None) -> str:
 
 
 def render_export(export: Dict[str, Any]) -> str:
-    """One line about the copy of the knowledge into the project."""
+    """
+    Renders a summary line detailing the export of knowledge to a project path.
+
+    Args:
+        export: A dictionary containing export details (path, copied, error).
+
+    Returns:
+        A string describing the export action or failure.
+    """
     path = _home(export.get("path") or "")
     if export.get("error"):
         return ("  " + _t("error.export_failed", RED=R.RED, path=path, export=export['error'], RESET=R.RESET))
@@ -248,24 +421,65 @@ KIND_ORDER = ("docs", "knowledge", "symbols")
 
 
 def _coverage_color(ok: int, total: int) -> str:
+    """
+    Determines the ANSI color based on coverage percentage.
+
+    Args:
+        ok: The number of items covered.
+        total: The total number of items expected.
+
+    Returns:
+        The appropriate ANSI color constant (R.GREEN, R.RED, or TerminalUI.PRIMARY).
+    """
     if total and ok >= total:
         return R.GREEN
     return R.RED if not ok else TerminalUI.PRIMARY
 
 
 def coverage_bar(ok: int, total: int, width: int = 16) -> str:
-    """``████░░░░`` coloured by coverage: green when complete, amber when partial, red when empty."""
+    """
+    Generates a visual coverage bar string.
+
+    The bar is colored green if fully covered, amber (primary) if partially covered, and red if empty.
+
+    Args:
+        ok: The number of items covered.
+        total: The total number of items.
+        width: The width of the bar visualization.
+
+    Returns:
+        A string representing the colored coverage bar.
+    """
     filled = round(width * ok / total) if total else 0
     filled = min(width, max(filled, 1 if ok else 0))
     return f"{_coverage_color(ok, total)}{'█' * filled}{R.GREY}{'░' * (width - filled)}{R.RESET}"
 
 
 def _pct(ok: int, total: int) -> int:
+    """
+    Calculates the percentage coverage.
+
+    Args:
+        ok: The number of items covered.
+        total: The total number of items.
+
+    Returns:
+        The percentage as an integer (0-100).
+    """
     return int(100 * ok / total) if total else 0
 
 
 def _ago(timestamp: Optional[float], now: Optional[float] = None) -> str:
-    """``just now``, ``5m ago``, ``3h ago``, ``2d ago``; empty without a time."""
+    """
+    Converts a Unix timestamp into a human-readable 'time ago' string.
+
+    Args:
+        timestamp: The time of the event in seconds since the epoch.
+        now: The current time in seconds since the epoch (defaults to time.time()).
+
+    Returns:
+        A localized string indicating how long ago the event occurred.
+    """
     if not timestamp:
         return ""
     import time
@@ -280,6 +494,15 @@ def _ago(timestamp: Optional[float], now: Optional[float] = None) -> str:
 
 
 def _gaps(kind_status: Dict[str, Any]) -> str:
+    """
+    Generates a summary string of missing, outdated, or failed statuses for a given kind.
+
+    Args:
+        kind_status: A dictionary containing counts for different statuses ('missing', 'outdated', 'error').
+
+    Returns:
+        A string listing the gaps found (e.g., "missing 2 · outdated 1").
+    """
     parts = [f"{kind_status.get(key, 0)} {label}" for key, label in
              (("missing", "missing"), ("outdated", "outdated"), ("error", "failed")) if kind_status.get(key)]
     return " · ".join(parts)
@@ -287,9 +510,16 @@ def _gaps(kind_status: Dict[str, Any]) -> str:
 
 def render_project(info: Dict[str, Any], width: Optional[int] = None) -> str:
     """
-    ``ai knowledge list``: one project's build settings in a card, coverage bars per kind, and the
-    sources agents load. ``info``: {"project", "status" (KnowledgeBuilder.status or None),
-    "export", "sources": [{"id", "kind", "path", "exists"}]}.
+    Renders the detailed view for a single project in the knowledge list.
+
+    This includes the project card, coverage bars for each knowledge kind, and a list of sources loaded by agents.
+
+    Args:
+        info: A dictionary containing project metadata, status, export info, and sources.
+        width: Optional maximum width for rendering.
+
+    Returns:
+        A string containing the fully formatted project summary.
     """
     inner = min((width or R.terminal_width()) - 2, 76) - 2
     title = (" " + _t("status.knowledge_title", PRIMARY=TerminalUI.PRIMARY, RESET=R.RESET, BOLD=R.BOLD, GREY=R.GREY) + " ")
@@ -344,8 +574,17 @@ def render_project(info: Dict[str, Any], width: Optional[int] = None) -> str:
 
 def render_projects(projects: List[Dict[str, Any]], width: Optional[int] = None, now: Optional[float] = None) -> str:
     """
-    ``ai knowledge list all``: one compact line per project with its coverage per kind.
-    Each item: {"project", "status" (or None), "sources": n, "exists", "updated_at"}.
+    Renders the compact list view of all projects.
+
+    Each project is shown on a single line, displaying its name, coverage per kind, and last updated time.
+
+    Args:
+        projects: A list of dictionaries, each representing a project's metadata.
+        width: Optional maximum width for rendering.
+        now: The current time timestamp for calculating 'time ago'.
+
+    Returns:
+        A string containing the formatted list of all projects.
     """
     width = width or R.terminal_width()
     if not projects:
@@ -359,6 +598,7 @@ def render_projects(projects: List[Dict[str, Any]], width: Optional[int] = None,
     show_path = fixed + path_w + 2 <= width
 
     def cell(ok: int, total: int) -> str:
+        """Helper function to render a single coverage cell for the compact list."""
         filled = round(5 * ok / total) if total else 0
         filled = min(5, max(filled, 1 if ok else 0))
         bar = f"{_coverage_color(ok, total)}{'▰' * filled}{R.GREY}{'▱' * (5 - filled)}{R.RESET}"

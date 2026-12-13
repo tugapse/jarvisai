@@ -1,5 +1,4 @@
-"""
-KnowledgeStore: the agent's structural knowledge of a code base.
+"""KnowledgeStore: the agent's structural knowledge of a code base.
 
 It loads three kinds of sources (see sources.py):
 - component JSON (``extract-knowledge`` contract, schema.py): summaries, symbols, dependency edges;
@@ -35,6 +34,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a localized string key."""
     return LocaleService.get_instance().get(f"modules.knowledge.store.{key}", **kwargs)
 
 
@@ -50,6 +50,7 @@ VECTOR_CANDIDATES = 40
 
 @dataclass
 class Component:
+    """Represents a structural component extracted from a source file (e.g., a module or class definition)."""
     key: str
     source_id: str
     source_path: str
@@ -67,6 +68,7 @@ class Component:
 
 @dataclass
 class DocRecord:
+    """Represents a document loaded from Markdown, containing structured chunks."""
     key: str
     source_id: str
     rel_path: str
@@ -78,6 +80,7 @@ class DocRecord:
 
     @property
     def headings(self) -> List[str]:
+        """Returns a list of unique headings found in the document chunks, in order of appearance."""
         seen, out = set(), []
         for c in self.chunks:
             if c.heading not in seen:
@@ -97,12 +100,13 @@ class SymbolSet:
 
 
 def symbol_text(sym: Symbol, source_path: str) -> str:
-    """The searchable text of one symbol."""
+    """Generates the searchable text representation for a single symbol."""
     kind = f" ({sym.label})" if sym.label else ""
     return f"{sym.name}{kind} in {source_path}\n{sym.signature}\n{sym.description}".strip()
 
 
 def first_sentence(text: str, size: int = 160) -> str:
+    """Extracts the first complete sentence from a text, truncating if necessary."""
     text = " ".join((text or "").split())
     m = re.match(r"(.+?[.!?])(\s|$)", text)
     out = m.group(1) if m else text
@@ -123,6 +127,7 @@ class Item:
 
 @dataclass
 class SourceState:
+    """Holds the complete state of knowledge extracted from a single source."""
     spec: SourceSpec
     components: Dict[str, Component] = field(default_factory=dict)
     docs: Dict[str, DocRecord] = field(default_factory=dict)
@@ -135,6 +140,7 @@ class SourceState:
     vector_ready: bool = False
 
     def items(self) -> List[Item]:
+        """Generates a list of all searchable Item objects from the current state."""
         out: List[Item] = []
         for c in self.components.values():
             symbols = ", ".join(n.name for n in c.nodes if n.name)[:600]
@@ -155,6 +161,7 @@ class SourceState:
 
 
 def _hash(text: str) -> str:
+    """Computes the SHA1 hash of a given string."""
     return hashlib.sha1(text.encode("utf-8", "ignore")).hexdigest()
 
 
@@ -178,7 +185,9 @@ def _stem(word: str) -> str:
 
 
 def tokenize(text: str) -> List[str]:
-    """Lower-case word tokens; camelCase and snake_case identifiers are split into words too."""
+    """
+    Tokenizes text into lower-case words. Splits camelCase and snake_case identifiers into individual words.
+    """
     tokens: List[str] = []
     for raw in re.findall(r"[A-Za-z0-9_]+", text or ""):
         low = raw.lower()
@@ -192,9 +201,16 @@ def tokenize(text: str) -> List[str]:
 
 
 class LexicalIndex:
-    """Small BM25 index over item texts."""
+    """Small BM25 index over item texts for keyword searching."""
 
     def __init__(self, k1: float = 1.4, b: float = 0.75):
+        """
+        Initializes the LexicalIndex with BM25 parameters.
+
+        Args:
+            k1: The k1 parameter for BM25.
+            b: The b parameter for BM25.
+        """
         self.k1, self.b = k1, b
         self.items: List[Item] = []
         self._tf: List[Counter] = []
@@ -203,6 +219,13 @@ class LexicalIndex:
         self._avg = 1.0
 
     def build(self, items: List[Item]) -> None:
+        """
+        Builds the index structures (Term Frequency, Document Frequency, Average Length)
+        from a list of Item objects.
+
+        Args:
+            items: The list of Item objects to index.
+        """
         self.items = items
         self._tf = [Counter(tokenize(it.text)) for it in items]
         self._len = [sum(tf.values()) for tf in self._tf]
@@ -212,6 +235,17 @@ class LexicalIndex:
         self._avg = (sum(self._len) / len(self._len)) if self._len else 1.0
 
     def search(self, query: str, allowed: Optional[Set[str]] = None, limit: int = 50) -> List[Tuple[int, float]]:
+        """
+        Searches the index using the BM25 algorithm.
+
+        Args:
+            query: The search string.
+            allowed: Optional set of source IDs to restrict the search to.
+            limit: The maximum number of results to return.
+
+        Returns:
+            A list of tuples containing (item_index, score), sorted by score descending.
+        """
         terms = set(tokenize(query))
         if not terms or not self.items:
             return []
@@ -236,15 +270,36 @@ class LexicalIndex:
 # --------------------------------------------------------------------------- vector search
 
 class VectorIndex:
-    """One ChromaDB collection per source; synced incrementally by content hash."""
+    """
+    Manages the semantic search index (ChromaDB collection) for a single source.
+    It handles incremental synchronization based on content hashes.
+    """
 
     def __init__(self, db_path: str, spec: SourceSpec):
+        """
+        Initializes the VectorIndex, setting up the ChromaDB connection.
+
+        Args:
+            db_path: The directory path where ChromaDB collections are stored.
+            spec: The SourceSpec defining the source.
+        """
         from ai.modules.vector_memory.vector_memory import ChromaDBProvider, get_embedder
         name = "kb_" + hashlib.md5(f"{spec.id}|{spec.path}".encode()).hexdigest()[:20]
         self.db = ChromaDBProvider(path=db_path, collection_name=name)
         self.embedder = get_embedder()
 
     def sync(self, items: List[Item]) -> Tuple[int, int]:
+        """
+        Synchronizes the local items with the vector database.
+
+        It deletes stale entries and upserts/updates items whose content hash has changed.
+
+        Args:
+            items: The current list of Item objects for this source.
+
+        Returns:
+            A tuple containing (number of items updated/added, number of items deleted).
+        """
         existing = self.db.get()
         wanted = {it.id: it for it in items}
         stale = [i for i in existing if i not in wanted]
@@ -262,6 +317,16 @@ class VectorIndex:
         return len(todo), len(stale)
 
     def query(self, vector: List[float], top_k: int) -> List[Tuple[str, float]]:
+        """
+        Queries the vector database with a given embedding vector.
+
+        Args:
+            vector: The embedding vector of the query.
+            top_k: The number of nearest neighbors to retrieve.
+
+        Returns:
+            A list of tuples containing (item_id, score).
+        """
         return [(r["id"], r["score"]) for r in self.db.query(vector, top_k)]
 
 
@@ -275,10 +340,12 @@ class KnowledgeStore:
 
     def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False, background: bool = True):
         """
+        Initializes the KnowledgeStore.
+
         Args:
             db_path: Directory for the ChromaDB collections (required when use_vectors is True).
-            use_vectors: Build semantic (embedding) indexes in addition to the lexical one.
-            background: Sync the vector indexes in a background thread (False: synchronously, for tests).
+            use_vectors: If True, semantic (embedding) indexes are built in addition to the lexical one.
+            background: If True, vector indexes are synced in a background thread (False: synchronously, for tests).
         """
         from ai.tools.knowledge.tools import KnowledgeTools
 
@@ -309,14 +376,23 @@ class KnowledgeStore:
     # ------------------------------------------------------------------ sources
 
     def has_sources(self) -> bool:
+        """Checks if any sources have been loaded into the store."""
         with self._lock:
             return bool(self._sources)
 
     def source_ids(self) -> List[str]:
+        """Returns a list of all currently loaded source IDs."""
         with self._lock:
             return list(self._sources)
 
     def list_sources(self) -> List[Dict[str, Any]]:
+        """
+        Provides a summary list of all loaded sources, including counts of components, docs,
+        and semantic index readiness.
+
+        Returns:
+            A list of dictionaries, each summarizing a source.
+        """
         with self._lock:
             return [{
                 "id": s.spec.id,
@@ -332,19 +408,24 @@ class KnowledgeStore:
             } for s in self._sources.values()]
 
     def has_source_path(self, path: str) -> bool:
+        """Checks if any loaded source corresponds to the given absolute path."""
         path = os.path.normpath(os.path.abspath(path))
         with self._lock:
             return any(s.spec.path == path for s in self._sources.values())
 
     def add_source(self, spec: SourceSpec, reload: bool = False) -> Dict[str, Any]:
         """
-        Loads (or reloads) a source directory or file.
+        Loads (or reloads) a source directory or file based on the provided SourceSpec.
+
+        Args:
+            spec: The SourceSpec defining the source ID, path, and kind.
+            reload: If True, forces a reload even if the source exists.
 
         Returns:
-            {"id", "components", "docs", "errors"} for the loaded source.
+            A summary dictionary for the loaded source.
 
         Raises:
-            FileNotFoundError: If the path does not exist.
+            FileNotFoundError: If the specified path does not exist.
         """
         if not os.path.exists(spec.path):
             raise FileNotFoundError(_t("error.knowledge_source_not_found", path=spec.path))
@@ -370,10 +451,16 @@ class KnowledgeStore:
 
     def ingest_documents(self, source_id: str, documents: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Feeds documents directly (server API / tools), merging them into ``source_id``.
+        Feeds documents directly (e.g., from a server API or tool output), merging them into ``source_id``.
 
-        Each document is a component JSON object (extract-knowledge contract), a symbol JSON
-        object (extract-symbols contract) or a Markdown document ``{"path": "ai/x.md", "content": "..."}``.
+        Each document must conform to one of the known contracts: component JSON, symbol JSON, or Markdown.
+
+        Args:
+            source_id: The ID of the source state to ingest into.
+            documents: An iterable of document dictionaries.
+
+        Returns:
+            A summary dictionary of the changes made to the source.
         """
         with self._lock:
             state = self._sources.get(source_id)
@@ -402,6 +489,15 @@ class KnowledgeStore:
         return self._source_summary(state)
 
     def remove_source(self, source_id: str) -> bool:
+        """
+        Removes a source entirely from the knowledge base and its vector index.
+
+        Args:
+            source_id: The ID of the source to remove.
+
+        Returns:
+            True if the source was found and removed, False otherwise.
+        """
         with self._lock:
             if source_id not in self._sources:
                 return False
@@ -412,11 +508,21 @@ class KnowledgeStore:
 
     @staticmethod
     def _source_summary(state: SourceState) -> Dict[str, Any]:
+        """Generates a summary dictionary for a given SourceState."""
         return {"id": state.spec.id, "components": len(state.components), "docs": len(state.docs),
                 "symbols": sum(len(ss.symbols) for ss in state.symbols.values()), "errors": len(state.errors)}
 
     @staticmethod
     def _walk(root: str) -> List[str]:
+        """
+        Recursively walks a directory, collecting paths to JSON and Markdown files.
+
+        Args:
+            root: The starting directory path.
+
+        Returns:
+            A list of full file paths found.
+        """
         out = []
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
@@ -426,6 +532,14 @@ class KnowledgeStore:
         return out
 
     def _load_file(self, state: SourceState, file_path: str, root: str) -> None:
+        """
+        Loads content from a single file path and processes it based on the source kind.
+
+        Args:
+            state: The SourceState object to update.
+            file_path: The absolute path of the file.
+            root: The root directory of the source.
+        """
         kind = state.spec.kind
         lower = file_path.lower()
         try:
@@ -449,6 +563,7 @@ class KnowledgeStore:
             func.debug(f"Knowledge: skipped {file_path}: {e}")
 
     def _add_component(self, state: SourceState, data: Dict[str, Any], origin: str) -> None:
+        """Processes JSON data into a Component object and adds it to the state."""
         try:
             doc: ComponentDoc = parse_component(data)
         except Exception as e:
@@ -477,6 +592,7 @@ class KnowledgeStore:
 
     @staticmethod
     def _add_symbols(state: SourceState, data: Dict[str, Any], origin: str) -> None:
+        """Processes JSON data into SymbolSet objects and adds them to the state."""
         try:
             doc = parse_symbols(data)
         except Exception as e:
@@ -497,9 +613,17 @@ class KnowledgeStore:
     @staticmethod
     def _component_key(state: SourceState, source_path: str) -> str:
         """
-        The key for a component: its path without extension, or its full path when another file of
-        the source shares that name (card.component.ts / card.component.html). The first file of a
-        clash, already stored under the short key, moves to its full key.
+        Determines the canonical key for a component based on path conventions, handling name clashes.
+
+        If a bare name (e.g., 'card.component') is shared across multiple files (e.g., .ts and .html),
+        the first file encountered is keyed by the bare name, and subsequent files are keyed by their full file_key.
+
+        Args:
+            state: The current SourceState.
+            source_path: The path of the component being processed.
+
+        Returns:
+            The unique key for the component.
         """
         base, full = path_key(source_path), file_key(source_path)
         if not base:
@@ -517,6 +641,7 @@ class KnowledgeStore:
 
     @staticmethod
     def _add_doc(state: SourceState, text: str, key: str, rel_path: str) -> None:
+        """Processes raw Markdown text into a DocRecord and adds it to the state."""
         if not key:
             return
         parsed = parse_markdown(text, doc_key=key)
@@ -531,7 +656,11 @@ class KnowledgeStore:
     # ------------------------------------------------------------------ indexes
 
     def _rebuild(self) -> None:
-        """Rebuilds graph, doc links and lexical index from all sources (caller holds the lock)."""
+        """
+        Rebuilds all internal knowledge structures: the KnowledgeGraph, lexical index,
+        and internal mapping dictionaries, based on the current state of all sources.
+        (Must be called while holding the lock).
+        """
         graph = KnowledgeGraph()
         components: Dict[str, Component] = {}
         for state in self._sources.values():
@@ -634,8 +763,17 @@ class KnowledgeStore:
     @staticmethod
     def _match(key: Optional[str], names: Dict[str, str]) -> Optional[str]:
         """
-        The component a doc key or link points to: by its full name first, then without the
-        extension (a single one: 'web/app.module' must not become 'web/app'), exact before suffix.
+        Attempts to resolve a key (path or bare name) to a canonical component key.
+
+        It prioritizes matching the full key, then the path-only key, and finally
+        checks for partial matches based on name structure.
+
+        Args:
+            key: The key to resolve.
+            names: The dictionary mapping bare/path names to canonical keys.
+
+        Returns:
+            The canonical key if found, otherwise None.
         """
         if not key:
             return None
@@ -652,6 +790,7 @@ class KnowledgeStore:
         return None
 
     def _schedule_vector_sync(self, source_id: str) -> None:
+        """Schedules the vector index synchronization, either in a background thread or synchronously."""
         if not self.use_vectors:
             return
         if self.background:
@@ -661,6 +800,9 @@ class KnowledgeStore:
             self._vector_sync(source_id)
 
     def _vector_sync(self, source_id: str) -> None:
+        """
+        Performs the actual synchronization of the vector index for a given source ID.
+        """
         with self._lock:
             state = self._sources.get(source_id)
             if state is None:
@@ -685,20 +827,30 @@ class KnowledgeStore:
     # ------------------------------------------------------------------ lookups
 
     def _allowed(self, sources: Optional[Iterable[str]]) -> Optional[Set[str]]:
+        """Returns the set of allowed source IDs, or None if no restriction is applied."""
         return None if sources is None else set(sources)
 
     def _visible_components(self, allowed: Optional[Set[str]]) -> Dict[str, Component]:
+        """Filters components based on the allowed source IDs."""
         if allowed is None:
             return self._components
         return {k: c for k, c in self._components.items() if c.source_id in allowed}
 
     def _visible_docs(self, docs: List[DocRecord], allowed: Optional[Set[str]]) -> List[DocRecord]:
+        """Filters documents based on the allowed source IDs."""
         return [d for d in docs if allowed is None or d.source_id in allowed]
 
     def resolve_key(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[str]:
         """
-        Maps a user/agent path ('src/ai/agents/memory_manager.py', '@ROOT/...', 'memory_manager')
-        to the key of a known component or doc.
+        Maps a user/agent path (e.g., 'src/ai/agents/memory_manager.py', '@ROOT/...', 'memory_manager')
+        to the canonical key of a known component or doc.
+
+        Args:
+            path: The input path string.
+            sources: Optional list of source IDs to restrict the search.
+
+        Returns:
+            The canonical key string, or None if no match is found.
         """
         full = file_key(path)
         if not full:
@@ -723,10 +875,12 @@ class KnowledgeStore:
             return None
 
     def _component_view(self, comp: Component) -> Dict[str, Any]:
+        """Generates a basic view dictionary for a Component object."""
         return {"path": comp.source_path, "name": comp.name, "type": comp.type, "source": comp.source_id,
                 "stale": comp.key in self._stale}
 
     def _display(self, key: str) -> str:
+        """Retrieves the human-readable path associated with a canonical key."""
         comp = self._components.get(key)
         if comp:
             return comp.source_path
@@ -734,7 +888,15 @@ class KnowledgeStore:
         return node.get("path") or key
 
     def _symbol_cards(self, key: str) -> List[Dict[str, Any]]:
-        """The symbols of a component for its card: name, kind, signature and a one-sentence description."""
+        """
+        Generates a list of summary cards for all symbols defined within a component.
+
+        Args:
+            key: The canonical key of the component.
+
+        Returns:
+            A list of symbol summary dictionaries.
+        """
         out = []
         for sid in self.graph.get_neighbors(key, STRUCTURAL):
             attrs = self.graph.get_node(sid) or {}
@@ -747,7 +909,19 @@ class KnowledgeStore:
         return out
 
     def get_component(self, path: str, sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]:
-        """Full record of a component: symbols, dependencies both ways, metadata, linked doc."""
+        """
+        Retrieves the full knowledge record for a component or document identified by a path.
+
+        If the path resolves to a document, it returns document details; otherwise, it returns
+        the full component structure including symbols and dependencies.
+
+        Args:
+            path: The path to resolve.
+            sources: Optional list of source IDs to restrict visibility.
+
+        Returns:
+            A dictionary containing the full knowledge record, or None if not found.
+        """
         key = self.resolve_key(path, sources)
         if not key:
             return None
@@ -783,8 +957,17 @@ class KnowledgeStore:
 
     def find_symbol(self, name: str, sources: Optional[Iterable[str]] = None, limit: int = 10) -> List[Dict[str, Any]]:
         """
-        Where a class/function/method/variable is defined (exact name first, then case-insensitive/partial),
-        with what it does when a symbol reference was loaded (description, params, returns, raises, ...).
+        Searches for a specific symbol (class, function, method) across all indexed sources.
+
+        The search prioritizes exact matches, then case-insensitive/partial matches.
+
+        Args:
+            name: The name of the symbol to find.
+            sources: Optional list of source IDs to restrict the search.
+            limit: The maximum number of results to return.
+
+        Returns:
+            A list of dictionaries, each describing a found symbol.
         """
         name = (name or "").strip()
         if not name:
@@ -817,7 +1000,18 @@ class KnowledgeStore:
 
     def neighbors(self, path: str, direction: str = "both", relation: Optional[str] = None,
                   sources: Optional[Iterable[str]] = None) -> Optional[Dict[str, Any]]:
-        """Graph neighbours of a component/doc: what it uses (out) and what uses it (in)."""
+        """
+        Retrieves graph neighbors (dependencies or dependents) for a given component or document.
+
+        Args:
+            path: The path to resolve the key for.
+            direction: 'out' (uses), 'in' (used_by), or 'both'.
+            relation: Optional specific relation type to filter by (e.g., 'depends_on').
+            sources: Optional list of source IDs to restrict visibility.
+
+        Returns:
+            A dictionary containing 'uses' and/or 'used_by' lists, or None if the key is not found.
+        """
         key = self.resolve_key(path, sources)
         if not key:
             return None
@@ -833,7 +1027,18 @@ class KnowledgeStore:
 
     def read_doc(self, path: str, section: Optional[str] = None, sources: Optional[Iterable[str]] = None,
                  max_chars: int = 4000) -> Optional[Dict[str, Any]]:
-        """Documentation of a component: index of sections, or the text of one section."""
+        """
+        Reads documentation for a component, either providing an overview or the text of a specific section.
+
+        Args:
+            path: The path to resolve the key for.
+            section: The heading of the section to retrieve. If None, returns an overview.
+            sources: Optional list of source IDs to restrict visibility.
+            max_chars: The maximum number of characters to return for the section text.
+
+        Returns:
+            A dictionary containing path, title, sections, and either 'overview' or 'text'.
+        """
         key = self.resolve_key(path, sources)
         if not key:
             return None
@@ -861,7 +1066,15 @@ class KnowledgeStore:
                     "truncated": len(text) > max_chars}
 
     def mark_stale(self, path: str) -> bool:
-        """Flags a component as possibly outdated (its file was changed by the agent)."""
+        """
+        Flags a component as possibly outdated because its source file was modified by the agent.
+
+        Args:
+            path: The path to the component.
+
+        Returns:
+            True if the component was successfully flagged as stale, False otherwise.
+        """
         key = self.resolve_key(path)
         if not key:
             return False
@@ -870,7 +1083,15 @@ class KnowledgeStore:
         return True
 
     def clear_stale(self, path: str) -> bool:
-        """Removes the outdated flag of a component (its knowledge was regenerated)."""
+        """
+        Removes the outdated flag from a component, indicating its knowledge has been regenerated.
+
+        Args:
+            path: The path to the component.
+
+        Returns:
+            True if the component was found and its stale flag was removed, False otherwise.
+        """
         key = self.resolve_key(path)
         if not key:
             return False
@@ -880,15 +1101,27 @@ class KnowledgeStore:
         return found
 
     def stale_keys(self) -> List[str]:
+        """Returns a sorted list of all keys currently marked as stale."""
         with self._stale_lock:
             return sorted(self._stale)
 
     def is_stale(self, key: str) -> bool:
+        """Checks if a specific component key is marked as stale."""
         return key in self._stale
 
     # ------------------------------------------------------------------ search
 
     def _vector_hits(self, query: str, allowed: Optional[Set[str]]) -> List[Item]:
+        """
+        Queries all available vector indexes for the given query embedding and aggregates results.
+
+        Args:
+            query: The text query to embed and search against.
+            allowed: Optional set of source IDs to restrict the search.
+
+        Returns:
+            A list of Item objects sorted by semantic relevance score.
+        """
         with self._lock:
             ready = [(sid, idx) for sid, idx in self._vectors.items()
                      if self._sources.get(sid) and self._sources[sid].vector_ready and (allowed is None or sid in allowed)]
@@ -912,6 +1145,7 @@ class KnowledgeStore:
         return [it for _, it in hits]
 
     def _group_key(self, it: Item) -> str:
+        """Determines the canonical key (component, file, or doc) associated with an Item."""
         if it.kind == "component":
             return it.key
         if it.kind == "symbol":
@@ -920,6 +1154,17 @@ class KnowledgeStore:
 
     @staticmethod
     def _snippet(text: str, query: str, size: int = 240) -> str:
+        """
+        Generates a short, context-aware snippet from the text based on query term locations.
+
+        Args:
+            text: The source text.
+            query: The search query.
+            size: The desired length of the snippet.
+
+        Returns:
+            A formatted snippet string.
+        """
         terms = [t for t in tokenize(query) if len(t) > 2]
         low = text.lower()
         pos = min([p for p in (low.find(t) for t in terms) if p >= 0], default=0)
@@ -929,12 +1174,18 @@ class KnowledgeStore:
 
     def search(self, query: str, top_k: int = 5, sources: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]:
         """
-        Hybrid search (keyword BM25 + embeddings when ready, fused by reciprocal rank) over
-        component summaries, doc sections and symbol descriptions, grouped by component.
+        Performs a hybrid search combining keyword (BM25) and semantic (Vector) retrieval.
+
+        Results are fused using Reciprocal Rank Fusion (RRF) and then grouped by the
+        containing component/file/document, providing a holistic view of the best matches.
+
+        Args:
+            query: The search query string.
+            top_k: The maximum number of top-level groups to return.
+            sources: Optional list of source IDs to restrict the search.
 
         Returns:
-            Best-first list of {path, kind, name, type, summary, sections[{heading, snippet}],
-            symbols[{name, kind, description}], source, stale, score}.
+            A list of dictionaries, each representing a top-ranked knowledge unit.
         """
         if not query or not query.strip():
             return []
@@ -999,6 +1250,7 @@ class KnowledgeStore:
         return ranked
 
     def stats(self) -> Dict[str, Any]:
+        """Returns a dictionary containing current statistics about the knowledge base contents."""
         with self._lock:
             return {"sources": len(self._sources), "components": len(self._components),
                     "docs": sum(len(v) for v in self._docs_by_key.values()),

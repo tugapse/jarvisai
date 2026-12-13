@@ -1,5 +1,4 @@
-"""
-Unloading chat models for the HTTP API: ``POST /api/v1/model/unload`` (``ai models unload``) and
+"""Unloading chat models for the HTTP API: ``POST /api/v1/model/unload`` (``ai models unload``) and
 ``POST /api/v1/brain/unload`` (the web System page). Both free one loaded model or all of them,
 and refuse while what they would free is in use.
 """
@@ -12,19 +11,28 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string using a locale service.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.services.model_control.{key}", **kwargs)
 
 
 def unload(hub: Any, agent_service: Any = None, model: Optional[str] = None) -> Dict[str, Any]:
     """
-    Frees ``model`` (a loaded config key), or every loaded model when it is empty. Blocking: run
-    it off the event loop (unloading joins the generation thread and frees memory).
+    Frees a specified model or all loaded models.
 
-    Returns:
-        ``{"status": "unloaded", "model": <what was unloaded, or null>, "models": <still loaded>}``.
+    This function must be run off the event loop as unloading joins the generation thread and frees memory.
 
-    Raises:
-        HTTPException: 404 ``model`` is not loaded; 409 what would be freed is in use.
+    :param hub: The hub object managing loaded models and state.
+    :param agent_service: The agent service object, used to check for running processes.
+    :param model: The specific model key to unload, or None to unload all.
+    :return: A dictionary containing the status of the unload operation, the unloaded model (or null), and the list of models still loaded.
+    :raises HTTPException: 404 if the specified model is not loaded.
+    :raises HTTPException: 409 if the model or system is currently in use.
     """
     if model and model.strip():
         key = hub.model_key(model)

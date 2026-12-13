@@ -18,6 +18,7 @@ MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 
 
 def _requests():
+    """Lazily imports and returns the requests module."""
     import requests  # imported lazily so the module loads even without network deps
     return requests
 
@@ -25,7 +26,9 @@ def _requests():
 # ------------------------------------------------------------------ search
 
 class _DuckDuckGoParser(HTMLParser):
-    """Extracts results from DuckDuckGo's HTML endpoint."""
+    """
+    Extracts search results from DuckDuckGo's HTML endpoint by parsing the raw HTML.
+    """
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -36,6 +39,9 @@ class _DuckDuckGoParser(HTMLParser):
         self._depth = 0
 
     def handle_starttag(self, tag, attrs):
+        """
+        Handles the start of an HTML tag, tracking result structure and identifying fields.
+        """
         attrs = dict(attrs)
         classes = (attrs.get("class") or "").split()
         if tag == "div" and "result" in classes:
@@ -52,14 +58,23 @@ class _DuckDuckGoParser(HTMLParser):
             self._field = "snippet"
 
     def handle_endtag(self, tag):
+        """
+        Handles the end of an HTML tag, resetting the current field context.
+        """
         if tag in ("a", "td", "div") and self._field:
             self._field = None
 
     def handle_data(self, data):
+        """
+        Handles text content within tags, appending it to the current field.
+        """
         if self._current is not None and self._field:
             self._current[self._field] += data
 
     def close(self):
+        """
+        Finalizes parsing, cleans up results, and filters out non-valid entries.
+        """
         super().close()
         if self._current and self._current.get("url"):
             self.results.append(self._current)
@@ -72,7 +87,9 @@ class _DuckDuckGoParser(HTMLParser):
 
 
 def _clean_result_url(href: str) -> str:
-    """DuckDuckGo wraps results as //duckduckgo.com/l/?uddg=<encoded url>."""
+    """
+    Cleans and normalizes URLs extracted from DuckDuckGo results, handling internal redirects.
+    """
     if href.startswith("//"):
         href = "https:" + href
     parsed = urlparse(href)
@@ -83,6 +100,16 @@ def _clean_result_url(href: str) -> str:
 
 
 def parse_search_results(html: str, max_results: int) -> List[Dict[str, str]]:
+    """
+    Parses the raw HTML content from a search engine response to extract structured results.
+
+    Args:
+        html: The raw HTML string received from the search provider.
+        max_results: The maximum number of unique results to return.
+
+    Returns:
+        A list of dictionaries, where each dictionary contains 'title', 'url', and 'snippet'.
+    """
     parser = _DuckDuckGoParser()
     parser.feed(html)
     parser.close()
@@ -167,9 +194,13 @@ class _TextExtractor(HTMLParser):
         self._in_title = False
 
     def _skipping(self) -> bool:
+        """Checks if the parser is currently in a skipped section."""
         return self._skip_depth is not None
 
     def handle_starttag(self, tag, attrs):
+        """
+        Handles the start of an HTML tag, managing state for content extraction and skipping logic.
+        """
         attrs = dict(attrs)
         if tag == "title":
             self._in_title = True
@@ -206,6 +237,9 @@ class _TextExtractor(HTMLParser):
             self.parts.append("\n")
 
     def handle_endtag(self, tag):
+        """
+        Handles the end of an HTML tag, managing stack depth and determining if main content ends.
+        """
         if tag == "title":
             self._in_title = False
         if tag in self.VOID or tag not in self._stack:
@@ -226,6 +260,9 @@ class _TextExtractor(HTMLParser):
             self.parts.append("\n")
 
     def handle_data(self, data):
+        """
+        Handles text data found between tags, appending it to the title or content parts.
+        """
         if self._in_title:
             self.title += data
             return
@@ -234,6 +271,9 @@ class _TextExtractor(HTMLParser):
 
     @staticmethod
     def _tidy(raw: str) -> str:
+        """
+        Cleans up raw text by normalizing whitespace and removing excessive blank lines.
+        """
         lines = [" ".join(line.split()) for line in raw.splitlines()]
         out, blank = [], False
         for line in lines:
@@ -247,6 +287,9 @@ class _TextExtractor(HTMLParser):
         return "\n".join(out).strip()
 
     def text(self) -> str:
+        """
+        Returns the extracted, cleaned text content. Prioritizes content within <main> or <article> tags.
+        """
         if self._main_span is not None:
             start, end = self._main_span
             main = self._tidy("".join(self.parts[start:end if end != -1 else None]))
@@ -256,7 +299,15 @@ class _TextExtractor(HTMLParser):
 
 
 def html_to_text(html: str):
-    """Returns (title, text) for an HTML document."""
+    """
+    Processes raw HTML content to return a tuple containing the page title and the cleaned, readable text.
+
+    Args:
+        html: The raw HTML string.
+
+    Returns:
+        A tuple containing (title: str, text: str).
+    """
     extractor = _TextExtractor()
     extractor.feed(html)
     extractor.close()

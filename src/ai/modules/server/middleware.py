@@ -74,7 +74,18 @@ class MIMETypeFixerMiddleware:
             return 'application/octet-stream'  # Default fallback
 
 def request_language(header: str | None) -> str | None:
-    """The server's locale for an Accept-Language header: the first tag it has catalogs for, or None."""
+    """
+    Determines the server's locale based on the provided Accept-Language header.
+
+    It iterates through the accepted language tags and returns the first one
+    that matches a known locale configuration in the system.
+
+    Args:
+        header: The raw string value of the Accept-Language header.
+
+    Returns:
+        The matched locale identifier string, or None if no match is found.
+    """
     from ai.modules.server.routers.locale import accepted_languages
     from ai.services.locale_service import LocaleService
     service = LocaleService.get_instance()
@@ -93,9 +104,26 @@ class RequestLocaleMiddleware:
     for, the server's own language applies.
     """
     def __init__(self, app):
+        """
+        Initializes the RequestLocaleMiddleware.
+
+        Args:
+            app: The next application or middleware in the stack.
+        """
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        """
+        The main entry point for the middleware, handling the request flow.
+
+        It checks for the Accept-Language header, determines the locale, and wraps the
+        application call within the context of the determined locale if one is found.
+
+        Args:
+            scope: The ASGI scope dictionary containing request details.
+            receive: The ASGI receive callable.
+            send: The ASGI send callable.
+        """
         if scope.get("type") not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return

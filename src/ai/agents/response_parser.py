@@ -207,6 +207,21 @@ class PlainAgentParser(ResponseParser):
     _TOOL_INLINE_RE = re.compile(r"____@tool:([A-Za-z0-9_]+)")
 
     def parse(self, raw_string: str) -> Dict[str, Any]:
+        """
+        Parses a raw string response using the PlainAgentParser logic.
+
+        This method cleans the input string by removing markdown fences and <think> tags,
+        then delegates to the base ResponseParser. It further adjusts the output
+        to handle specific PlainAgentParser conventions, such as empty TARGET fields
+        and extracting messages for other agents.
+
+        Args:
+            raw_string: The complete, unstructured text response from the AI model.
+
+        Returns:
+            A dictionary containing the parsed components of the response,
+            or an error dictionary if parsing fails.
+        """
         raw_string = raw_string or ""
         text = self._THINK_RE.sub("", raw_string)
         text = self._FENCE_RE.sub("", text.strip())
@@ -244,7 +259,17 @@ class PlainAgentParser(ResponseParser):
         return parsed
 
     def _token_text(self, text: str, token: str) -> str:
-        """The text after ``token`` up to the next ``____@`` token."""
+        """
+        The text content immediately following a specific token (e.g., "____@message")
+        up to the next token boundary.
+
+        Args:
+            text: The full text string containing tokens.
+            token: The specific token string to search for.
+
+        Returns:
+            The content following the token, or an empty string if not found.
+        """
         segments = self.token_pattern.split(text)
         for i in range(1, len(segments), 2):
             if segments[i].strip() == token:

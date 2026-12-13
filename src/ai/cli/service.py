@@ -1,9 +1,16 @@
-"""``ai service``: run the Brain Server in the background (systemd on Linux, Task Scheduler on Windows)."""
+"""ai service: run the Brain Server in the background (systemd on Linux, Task Scheduler on Windows)."""
 from ai.cli.base import SUPPRESS, JarvisHelpFormatter, add_actions, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key into a string, applying provided keyword arguments.
+
+    :param key: The localization key string.
+    :param kwargs: Keyword arguments to format the translated string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.service.{key}", **kwargs)
 
 
@@ -29,6 +36,12 @@ ACTIONS = (
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'service' command group with the main parser.
+
+    :param subparsers: The subparsers object to register the command under.
+    :param parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "service_command")
 
@@ -61,13 +74,25 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy service commands to the parser.
+
+    :param parser: The parser object to add legacy commands to.
+    """
     pass
 
 
 # --- helpers ------------------------------------------------------------------------
 
-def server_endpoint(root: str):
-    """``(url, port)`` a client on this machine uses to reach the configured Brain Server."""
+def server_endpoint(root: str) -> tuple[str, int]:
+    """
+    Determines the network endpoint (URL and port) where the Brain Server is expected to run.
+
+    It reads configuration from config.json within the specified root directory.
+
+    :param root: The root directory containing the service configuration.
+    :return: A tuple containing the full URL string and the port number.
+    """
     import json
     import os
     host, port = "0.0.0.0", 9999
@@ -83,8 +108,14 @@ def server_endpoint(root: str):
     return f"http://{host}:{port}", port
 
 
-def probe(url: str, timeout: float = 2.0):
-    """The server's ``/api/health`` answer, or None when nothing answers."""
+def probe(url: str, timeout: float = 2.0) -> dict | None:
+    """
+    Attempts to connect to the server's health endpoint to check if the service is running.
+
+    :param url: The base URL of the server.
+    :param timeout: The maximum time to wait for a response in seconds.
+    :return: A dictionary containing the health status if successful, or None if the connection fails.
+    """
     import json
     import urllib.request
     try:
@@ -95,6 +126,12 @@ def probe(url: str, timeout: float = 2.0):
 
 
 def describe_health(health) -> str:
+    """
+    Translates the raw health dictionary from the server into a human-readable status string.
+
+    :param health: The dictionary returned by the probe function.
+    :return: A localized string describing the server's health state.
+    """
     if not health:
         return _t("status.not_answering")
     if health.get("relay"):
@@ -105,6 +142,11 @@ def describe_health(health) -> str:
 
 
 def server_engine_missing() -> bool:
+    """
+    Checks if the necessary Python libraries (fastapi or uvicorn) required for the server engine are installed.
+
+    :return: True if required engines are missing, False otherwise.
+    """
     import importlib.util
     return any(importlib.util.find_spec(name) is None for name in ("fastapi", "uvicorn"))
 
@@ -112,7 +154,16 @@ def server_engine_missing() -> bool:
 # --- handlers -----------------------------------------------------------------------
 
 def service_command(prog, args, directory_manager) -> None:
-    """``ai service <action>``: manages the service definition and exits."""
+    """
+    Manages the lifecycle and status of the AI service.
+
+    This function acts as the main entry point for service operations (install, start, stop, status, etc.).
+
+    :param prog: The program name.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: An object managing the service root directory.
+    :raises ServiceError: If any service management operation fails.
+    """
     action = getattr(args, "service_action", None)
     if not action:
         return
@@ -175,6 +226,21 @@ def service_command(prog, args, directory_manager) -> None:
 
 
 def _install(func, Color, backend, status, args, root, url, port, missing_env_vars, service_launch, runner):
+    """
+    Handles the installation process for the AI service.
+
+    :param func: The function used for outputting messages.
+    :param Color: The color utility object.
+    :param backend: The service backend instance.
+    :param status: The current service status object.
+    :param args: The parsed command-line arguments.
+    :param root: The service root directory.
+    :param url: The server endpoint URL.
+    :param port: The server endpoint port.
+    :param missing_env_vars: A function to retrieve missing environment variables.
+    :param service_launch: A function to generate the service launch configuration.
+    :param runner: The runner object for environment file handling.
+    """
     import os
     import sys
     if status.installed and not args.service_force:
@@ -209,6 +275,15 @@ def _install(func, Color, backend, status, args, root, url, port, missing_env_va
 
 
 def _print_status(func, Color, backend, status, url):
+    """
+    Prints a detailed, formatted status report of the AI service.
+
+    :param func: The function used for outputting messages.
+    :param Color: The color utility object.
+    :param backend: The service backend instance.
+    :param status: The current service status object.
+    :param url: The server endpoint URL.
+    """
     if not status.installed:
         func.out(_t("status.service_not_installed_prompt", DIM=Color.DIM, RESET=Color.RESET))
         health = probe(url)

@@ -14,11 +14,30 @@ except ImportError:  # Windows: no flock; liveness is checked through the PID on
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a key using the LocaleService.
+
+    Args:
+        key (str): The translation key.
+        **kwargs: Additional arguments to pass to the locale service.
+
+    Returns:
+        str: The translated string.
+    """
     return LocaleService.get_instance().get(f"services.process_manager.{key}", **kwargs)
 
 
 def _try_lock(handle, exclusive: bool) -> bool:
-    """Non-blocking flock on an open file. True when taken (always True where flock is unavailable)."""
+    """
+    Attempts to acquire a non-blocking flock on an open file handle.
+
+    Args:
+        handle: The open file handle.
+        exclusive (bool): If True, attempts an exclusive lock (LOCK_EX); otherwise, a shared lock (LOCK_SH).
+
+    Returns:
+        bool: True if the lock was successfully taken, False if it was blocked.
+    """
     if fcntl is None:
         return True
     try:
@@ -29,12 +48,26 @@ def _try_lock(handle, exclusive: bool) -> bool:
 
 
 def _unlock(handle) -> None:
+    """
+    Releases the flock on an open file handle if fcntl is available.
+
+    Args:
+        handle: The open file handle.
+    """
     if fcntl is not None:
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def _windows_process_running(pid: int) -> bool:
-    """Process liveness on Windows without os.kill (which would terminate the process there)."""
+    """
+    Checks if a process with the given PID is currently running on Windows without terminating it.
+
+    Args:
+        pid (int): The Process ID to check.
+
+    Returns:
+        bool: True if the process is still active, False otherwise.
+    """
     import ctypes
     from ctypes import wintypes
 
@@ -122,22 +155,46 @@ class ProcessManager:
 
     @staticmethod
     def _clean_value(value) -> str:
-        """Collapses a value to one line of bounded length so it can never break the file format."""
+        """
+        Collapses a value to one line of bounded length so it can never break the file format.
+
+        Args:
+            value: The value to clean.
+
+        Returns:
+            str: The cleaned and truncated string.
+        """
         text = " ".join(str(value if value is not None else "").split())
         if len(text) > ProcessManager.MAX_VALUE_LENGTH:
-            text = text[:ProcessManager.MAX_VALUE_LENGTH - 1] + "…"
+            text = text[:ProcessManager.MAX_VALUE_LENGTH - 1] + "..."
         return text
 
     @staticmethod
     def serialize(state: Dict[str, str]) -> str:
-        """Renders a state dict as aligned ``key: value`` lines, in FIELDS order."""
+        """
+        Renders a state dict as aligned ``key: value`` lines, in FIELDS order.
+
+        Args:
+            state (Dict[str, str]): The state dictionary to serialize.
+
+        Returns:
+            str: The serialized string content.
+        """
         width = max(len(k) for k in ProcessManager.FIELDS) + 1
         lines = [f"{(key + ':').ljust(width)} {state[key]}" for key in ProcessManager.FIELDS if key in state]
         return "\n".join(lines) + "\n"
 
     @staticmethod
     def parse(text: str) -> Dict[str, str]:
-        """Parses ``key: value`` lines, splitting on the first colon only (values may contain colons)."""
+        """
+        Parses ``key: value`` lines, splitting on the first colon only (values may contain colons).
+
+        Args:
+            text (str): The raw text content from the PID file.
+
+        Returns:
+            Dict[str, str]: A dictionary representing the parsed state.
+        """
         state = {}
         for line in text.splitlines():
             key, sep, value = line.partition(":")
@@ -168,7 +225,16 @@ class ProcessManager:
 
     @staticmethod
     def get_state(key, default: str = "") -> str:
-        """The value of one status field of this process (``default`` when not set)."""
+        """
+        The value of one status field of this process (``default`` when not set).
+
+        Args:
+            key (str): The field key to retrieve.
+            default (str): The value to return if the key is not found.
+
+        Returns:
+            str: The stored value for the key.
+        """
         return ProcessManager._state.get(key, default)
 
     @staticmethod
@@ -193,7 +259,7 @@ class ProcessManager:
             pid_directory: The directory holding the ``<pid>.pid`` files.
 
         Returns:
-            One state dict per live instance, sorted by PID.
+            List[Dict[str, str]]: One state dict per live instance, sorted by PID.
         """
         instances = []
         if not os.path.isdir(pid_directory):

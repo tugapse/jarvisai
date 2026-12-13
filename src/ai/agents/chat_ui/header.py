@@ -19,6 +19,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string from the LocaleService using the provided key and keyword arguments.
+
+    :param key: The localization key (e.g., "help.greeting_1").
+    :param kwargs: Keyword arguments to format the string (e.g., permission_tool="tool_name").
+    :return: The localized string.
+    """
     return LocaleService.get_instance().get(f"agents.chat_ui.header.{key}", **kwargs)
 
 
@@ -59,7 +66,9 @@ TIPS = [
 
 @dataclass
 class HeaderStatus:
-    """What the header reacts to (a snapshot taken by the app at each frame)."""
+    """
+    Represents a snapshot of the current state of the chat session that the header reacts to.
+    """
     busy: bool = False
     phase: str = ""
     task: str = ""
@@ -74,6 +83,12 @@ class HeaderStatus:
 
 
 def greeting_for(hour: int) -> str:
+    """
+    Determines the appropriate greeting based on the current hour of the day.
+
+    :param hour: The current hour (0-23).
+    :return: The localized greeting string for the time of day.
+    """
     if 5 <= hour < 12:
         return _t("help.greeting_morning")
     if 12 <= hour < 19:
@@ -84,7 +99,13 @@ def greeting_for(hour: int) -> str:
 # ---------------------------------------------------------------- robot
 
 def robot_face(mood: str, t: float) -> Tuple[str, str, str, str]:
-    """(antenna, eyes, mouth, color) for ``mood`` at time ``t`` (seconds)."""
+    """
+    Calculates the visual components (antenna, eyes, mouth, color) for the robot based on its mood and current time.
+
+    :param mood: The current state mood (e.g., BUSY, DONE, IDLE).
+    :param t: The current time in seconds, used for animation timing.
+    :return: A tuple containing (antenna_symbol, eyes_string, mouth_string, color_code).
+    """
     color = TerminalUI.PRIMARY
     antenna = "╷"
     mouth = " ╶─╴ "
@@ -118,6 +139,13 @@ def robot_face(mood: str, t: float) -> Tuple[str, str, str, str]:
 
 
 def robot_rows(mood: str, t: float) -> List[str]:
+    """
+    Generates the list of strings representing the full robot art for the header.
+
+    :param mood: The current state mood.
+    :param t: The current time in seconds for animation.
+    :return: A list of strings, where each string is a line of the robot art.
+    """
     antenna, eyes, mouth, color = robot_face(mood, t)
     eye_color = {PERMISSION: TerminalUI.WARN, ERROR: RED, DONE: GREEN}.get(mood, CYAN)
     painted_eyes = "".join(f"{eye_color}{c}{color}" if c not in " " else c for c in eyes)
@@ -130,7 +158,13 @@ def robot_rows(mood: str, t: float) -> List[str]:
 
 
 def mini_face(mood: str, t: float) -> str:
-    """The robot in three cells, for the compact header."""
+    """
+    Generates the simplified, three-cell robot face for the compact header view.
+
+    :param mood: The current state mood.
+    :param t: The current time in seconds for animation.
+    :return: A string representing the mini robot face.
+    """
     _, eyes, _, color = robot_face(mood, t)
     eye = eyes.strip()[0] if eyes.strip() else "◉"
     return f"{color}[{eye}{eye}]{RESET}"
@@ -139,10 +173,21 @@ def mini_face(mood: str, t: float) -> str:
 # ---------------------------------------------------------------- header
 
 class Header:
-    """Keeps the timing state of the header (typewriter, rotation) between frames."""
+    """
+    Manages the state and rendering logic for the chat header. It tracks timing information
+    (like typewriter progress and idle duration) between frames to ensure smooth, animated updates.
+    """
 
     def __init__(self, title: str, clock: Callable[[], float] = time.monotonic,
                  now: Callable[[], datetime] = datetime.now, seed: Optional[int] = None):
+        """
+        Initializes the Header instance.
+
+        :param title: The primary title displayed in the header.
+        :param clock: A callable function to get the current monotonic time. Defaults to time.monotonic.
+        :param now: A callable function to get the current datetime. Defaults to datetime.now.
+        :param seed: Optional seed for the random number generator used for greetings/tips.
+        """
         self.title = title
         self.clock = clock
         rng = random.Random(seed)
@@ -158,6 +203,14 @@ class Header:
     # -------------------------------------------------------- what to say
 
     def mood_and_message(self, status: HeaderStatus, t: Optional[float] = None) -> Tuple[str, str]:
+        """
+        Determines the current mood (IDLE, BUSY, etc.) and the corresponding message text
+        based on the provided HeaderStatus snapshot and current time.
+
+        :param status: The HeaderStatus snapshot.
+        :param t: Optional current time; if None, self.clock() is used.
+        :return: A tuple containing (mood_string, message_string).
+        """
         t = self.clock() if t is None else t
         if status.permission_tool:
             return PERMISSION, _t("error.permission_required", permission_tool=status.permission_tool)
@@ -171,7 +224,7 @@ class Header:
                 return BUSY, _t("status.running", status=status.phase[len('running '):])
             if status.task:
                 return BUSY, status.task
-            return BUSY, _t("status.thinking") if status.phase in ("", "thinking", "starting") else f"{status.phase.capitalize()}…"
+            return BUSY, _t("status.thinking") if status.phase in ("", "thinking", "starting") else f"{status.phase.capitalize()}..."
 
         if not self._was_idle:
             self._was_idle = True
@@ -192,7 +245,14 @@ class Header:
         return IDLE, self.tips[index % len(self.tips)]
 
     def _typed(self, text: str, t: float) -> str:
-        """The part of ``text`` already typed out (restarts when the text changes)."""
+        """
+        Calculates the portion of the given text that should appear as if being typed out.
+        If the text changes, the typing progress resets.
+
+        :param text: The full message text.
+        :param t: The current time in seconds.
+        :return: The string representing the currently typed portion of the text.
+        """
         if text != self._text:
             self._text = text
             self._since = t
@@ -202,13 +262,25 @@ class Header:
     # -------------------------------------------------------- drawing
 
     def height(self, rows: int) -> int:
+        """
+        Determines the required height of the header based on the available terminal rows.
+
+        :param rows: The total number of rows available in the terminal.
+        :return: FULL_HEIGHT if enough rows are available, otherwise COMPACT_HEIGHT.
+        """
         return FULL_HEIGHT if rows >= MIN_ROWS_FOR_FULL else COMPACT_HEIGHT
 
     def render(self, width: int, rows: int, info: Sequence[Tuple[str, str]], status: HeaderStatus,
                animate: bool = True) -> str:
         """
-        The header for a ``width`` x ``rows`` terminal; ``info`` is (label, value) pairs.
-        ``animate=False`` draws a still frame with the whole message (printed once, not redrawn).
+        Renders the entire header content for the given terminal dimensions and status.
+
+        :param width: The width of the terminal.
+        :param rows: The height of the terminal.
+        :param info: A sequence of (label, value) tuples for displaying status details.
+        :param status: The HeaderStatus snapshot to base the content on.
+        :param animate: If True, the message is typed out over time; if False, the full message is shown instantly.
+        :return: A multi-line string representing the rendered header.
         """
         t = self.clock()
         mood, message = self.mood_and_message(status, t)
@@ -222,9 +294,24 @@ class Header:
         return self._full(width, info, mood, typed, t)
 
     def _title(self) -> str:
+        """
+        Generates the standardized title bar string for the header.
+
+        :return: The formatted title string.
+        """
         return f" {TerminalUI.PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}{self.title}{RESET} "
 
     def _full(self, width: int, info, mood: str, typed: str, t: float) -> str:
+        """
+        Renders the header in its full, multi-line format.
+
+        :param width: Terminal width.
+        :param info: Status information tuples.
+        :param mood: Current mood string.
+        :param typed: The message currently being displayed (typed or full).
+        :param t: Current time for animation.
+        :return: The full header string.
+        """
         inner = max(20, width - 2)
         with_robot = inner >= ROBOT_MIN_INNER
         text_width = inner - (ROBOT_WIDTH + 4 if with_robot else 0)
@@ -248,6 +335,16 @@ class Header:
         return "\n".join([top, *body, bottom])
 
     def _compact(self, width: int, info, mood: str, typed: str, t: float) -> str:
+        """
+        Renders the header in its compact, single-line format.
+
+        :param width: Terminal width.
+        :param info: Status information tuples.
+        :param mood: Current mood string.
+        :param typed: The message currently being displayed (typed or full).
+        :param t: Current time for animation.
+        :return: The compact header string.
+        """
         details = " · ".join(str(value) for _, value in list(info)[:3])
         head = f"{TerminalUI.PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}{self.title} · {details}{RESET}"
         face = mini_face(mood, t)

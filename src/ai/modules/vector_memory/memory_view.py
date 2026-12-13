@@ -1,5 +1,4 @@
-"""
-Text views of long-term memory for people (``ai memory`` and the agent chat's ``/memory``).
+"""Text views of long-term memory for people (``ai memory`` and the agent chat's ``/memory``).
 
 Pure functions over the records of VectorMemory.list_memories / get_memory / conflict_groups /
 consolidate; they return ANSI strings.
@@ -12,6 +11,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.vector_memory.memory_view.{key}", **kwargs)
 
 
@@ -27,12 +36,32 @@ STATUS_COLORS = {"active": GREEN, "superseded": YELLOW, "expired": GREY, "forgot
 
 
 def _clip(text: str, width: int) -> str:
+    """
+    Clips a string to a specified width, ensuring it ends with '...' if truncated.
+
+    Args:
+        text: The string to clip.
+        width: The maximum allowed width.
+
+    Returns:
+        The clipped string.
+    """
     text = " ".join(str(text or "").split())
-    return text if len(text) <= width else text[: width - 1] + "…"
+    return text if len(text) <= width else text[: width - 1] + "..."
 
 
 def render_row(record: Dict[str, Any], width: int = 100, show_status: bool = False) -> str:
-    """'m-1a2b3c4d  2026-11-14  decision         text' (status and staleness when relevant)."""
+    """
+    Renders a single memory record as a formatted ANSI string row.
+
+    Args:
+        record: A dictionary containing the memory record data.
+        width: The total width allocated for the row output.
+        show_status: If True, displays the memory status tag.
+
+    Returns:
+        A string representing the formatted row.
+    """
     status = record.get("status") or STATUS_ACTIVE
     head = f"{CYAN}{short_id(record['id'])}{RESET}  {GREY}{memory_date(record.get('created_at')) or '          '}{RESET}  " \
            f"{record.get('type', ''):<21}"
@@ -48,6 +77,18 @@ def render_row(record: Dict[str, Any], width: int = 100, show_status: bool = Fal
 
 def render_list(records: List[Dict[str, Any]], title: str = "Memories", width: int = 100,
                 show_status: bool = False) -> str:
+    """
+    Renders a list of memory records as a formatted output block.
+
+    Args:
+        records: A list of memory record dictionaries.
+        title: The title to display above the list.
+        width: The total width allocated for the list output.
+        show_status: If True, displays the memory status tag for each row.
+
+    Returns:
+        A string containing the title and all rendered rows.
+    """
     if not records:
         return f"{GREY}No memories.{RESET}"
     lines = [f"{BOLD}{title}{RESET} {GREY}({len(records)}){RESET}"]
@@ -56,6 +97,15 @@ def render_list(records: List[Dict[str, Any]], title: str = "Memories", width: i
 
 
 def render_detail(record: Dict[str, Any]) -> str:
+    """
+    Renders the detailed view of a single memory record.
+
+    Args:
+        record: A dictionary containing the memory record data.
+
+    Returns:
+        A string representing the detailed view, including metadata and content.
+    """
     rows = [
         ("id", f"{short_id(record['id'])}  {GREY}{record['id']}{RESET}"),
         ("kind", record.get("type", "")),
@@ -74,7 +124,16 @@ def render_detail(record: Dict[str, Any]) -> str:
 
 
 def render_groups(groups: List[List[Dict[str, Any]]], width: int = 100) -> str:
-    """Groups of similar memories (possible conflicts), oldest first in each group."""
+    """
+    Renders groups of similar memories, typically indicating potential conflicts.
+
+    Args:
+        groups: A list where each element is a list of similar memory records.
+        width: The total width allocated for the rendering.
+
+    Returns:
+        A string representing the grouped memories, ordered oldest first within each group.
+    """
     if not groups:
         return _t("status.no_groups", GREY=GREY, RESET=RESET)
     lines = [_t("group.similar_memories", BOLD=BOLD, RESET=RESET, GREY=GREY, groups=len(groups))]
@@ -85,6 +144,16 @@ def render_groups(groups: List[List[Dict[str, Any]]], width: int = 100) -> str:
 
 
 def render_consolidation(report: Dict[str, Any], dry_run: bool = False) -> str:
+    """
+    Renders a report detailing memory consolidation actions (changes, merges, etc.).
+
+    Args:
+        report: A dictionary containing the consolidation report data, including groups, changes, etc.
+        dry_run: If True, displays a dry-run status instead of final consolidation status.
+
+    Returns:
+        A string detailing the consolidation process.
+    """
     if not report.get("groups"):
         return _t("status.no_groups", GREY=GREY, RESET=RESET)
     if not report.get("changed"):

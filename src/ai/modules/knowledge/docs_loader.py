@@ -1,5 +1,4 @@
-"""
-Markdown documentation loader: splits a document into heading sections (and word chunks)
+"""Markdown documentation loader: splits a document into heading sections (and word chunks)
 for semantic search, and extracts the metadata that links it to code components.
 
 Works with any Markdown. Docs produced by the ``code/create-code-documentation`` task
@@ -23,6 +22,7 @@ _MD_LINK_TEXT_RE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
 
 @dataclass
 class DocChunk:
+    """Represents a chunk of text extracted from a document section."""
     heading: str
     level: int
     text: str
@@ -31,6 +31,9 @@ class DocChunk:
 
 @dataclass
 class ParsedDoc:
+    """
+    Holds the parsed structure of a Markdown document, including sections, links, and metadata.
+    """
     title: str
     chunks: List[DocChunk] = field(default_factory=list)
     links: List[str] = field(default_factory=list)          # path keys of internal links
@@ -38,6 +41,9 @@ class ParsedDoc:
 
     @property
     def headings(self) -> List[str]:
+        """
+        Returns a list of unique headings present in the document, in order of appearance.
+        """
         seen, out = set(), []
         for c in self.chunks:
             if c.heading not in seen:
@@ -74,6 +80,9 @@ def chunk_text(text: str, chunk_size: int = SECTION_WORDS, overlap: int = SECTIO
 
 
 def _strip_link_syntax(cell: str) -> str:
+    """
+    Strips Markdown link syntax from a cell string, returning the target path or the link text.
+    """
     m = _MD_LINK_TEXT_RE.search(cell)
     if m:
         target = m.group(2).strip()
@@ -82,7 +91,16 @@ def _strip_link_syntax(cell: str) -> str:
 
 
 def _overview_source(lines: List[str]) -> Optional[str]:
-    """Second cell of the first data row of the table under an 'Overview' heading."""
+    """
+    Scans lines to find the source file key from the second cell of the first data row
+    under an 'Overview' heading in a Markdown table.
+
+    Args:
+        lines: A list of lines from the document.
+
+    Returns:
+        The file key if found, otherwise None.
+    """
     in_overview = False
     for line in lines:
         h = _HEADING_RE.match(line)

@@ -1,4 +1,9 @@
-"""``ai ps``: the JARVIS instances running on this machine (also ``ai sessions running``)."""
+"""ai ps: the JARVIS instances running on this machine (also ai sessions running).
+
+This module provides the command-line interface for listing all currently active JARVIS instances
+and sessions running on the system. It displays detailed information such as PID, mode,
+uptime, model, and current activity in a readable table format, or as JSON if requested.
+"""
 import os
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -8,6 +13,15 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a translated string from the LocaleService using a given key.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.ps.{key}", **kwargs)
 
 
@@ -24,22 +38,31 @@ COLUMNS = ("PID", "MODE", "FOLDER", "UP", "MODEL", "ACTIVITY")
 
 
 def add_json_option(parser) -> None:
+    """Adds the --json option to the command parser, enabling JSON output."""
     parser.add_argument("--json", dest="ps_json", action="store_true", help=_t("help.json_option"))
 
 
 def register(subparsers, parent):
+    """Registers the 'ps' command with the command parser structure.
+
+    Args:
+        subparsers: The subparsers object to register the command against.
+        parent: The parent object (likely the main CLI parser).
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s [--json]")
     add_json_option(parser)
     parser.set_defaults(list_running=True)
 
 
 def add_legacy(parser):
+    """Placeholder for adding legacy command support."""
     pass
 
 
 # --- rendering ----------------------------------------------------------------------
 
 def _home(path: str) -> str:
+    """Converts a full path to a path relative to the user's home directory, using '~' for the home directory."""
     home = os.path.expanduser("~")
     if path == home:
         return "~"
@@ -47,7 +70,16 @@ def _home(path: str) -> str:
 
 
 def format_uptime(started: str, now: Optional[datetime] = None) -> str:
-    """'2026-12-05 22:11:42' -> '5m', '3h12m', '2d4h'; '?' when it can't be read."""
+    """
+    Calculates the duration since a given start time and formats it into a human-readable string.
+
+    Args:
+        started: The start time string in "%Y-%m-%d %H:%M:%S" format.
+        now: The current datetime object to use for calculation; defaults to datetime.now().
+
+    Returns:
+        A formatted string representing the duration (e.g., '5m', '2d4h'), or '?' if parsing fails.
+    """
     try:
         seconds = int(((now or datetime.now()) - datetime.strptime(started, "%Y-%m-%d %H:%M:%S")).total_seconds())
     except (TypeError, ValueError):
@@ -64,18 +96,37 @@ def format_uptime(started: str, now: Optional[datetime] = None) -> str:
 
 
 def _truncate(text: str, width: int) -> str:
+    """Truncates a string to a specified width, appending '...' if truncation occurs."""
     if width <= 0:
         return ""
-    return text if len(text) <= width else text[:max(0, width - 1)] + "…"
+    return text if len(text) <= width else text[:max(0, width - 1)] + "..."
 
 
 def _truncate_left(text: str, width: int) -> str:
-    """Keeps the end of a path, which tells folders apart."""
-    return text if len(text) <= width else "…" + text[-(width - 1):]
+    """
+    Truncates a string from the left, ensuring the end of the string is preserved.
+    This is typically used for file paths.
+
+    Args:
+        text: The string to truncate.
+        width: The maximum allowed width.
+
+    Returns:
+        The truncated string, preserving the end characters.
+    """
+    return text if len(text) <= width else "..." + text[-(width - 1):]
 
 
 def activity_text(inst: Dict[str, str]) -> str:
-    """The ACTIVITY cell: a client whose request has no first token yet shows that it waits."""
+    """
+    Generates the text for the ACTIVITY cell based on the instance's state.
+
+    Args:
+        inst: A dictionary representing a running instance.
+
+    Returns:
+        A string describing the current activity, or "-" if no activity is present.
+    """
     activity = inst.get("activity") or ""
     waiting = inst.get("waiting")
     if waiting and inst.get("mode") != "server":
@@ -85,7 +136,16 @@ def activity_text(inst: Dict[str, str]) -> str:
 
 
 def rows(instances: List[Dict[str, str]], now: Optional[datetime] = None) -> List[List[str]]:
-    """One row of plain cells per instance, in COLUMNS order."""
+    """
+    Converts a list of instance dictionaries into a list of rows, where each row is a list of cell strings.
+
+    Args:
+        instances: A list of dictionaries, each representing a running instance.
+        now: An optional datetime object to use for uptime calculation.
+
+    Returns:
+        A list of lists, where each inner list represents a row of data.
+    """
     result = []
     for inst in instances:
         folder = _home(inst.get("cwd", "")) or "-"
@@ -104,8 +164,18 @@ def rows(instances: List[Dict[str, str]], now: Optional[datetime] = None) -> Lis
 
 def render_table(instances: List[Dict[str, str]], width: int = 120, color: bool = True,
                  now: Optional[datetime] = None) -> str:
-    """The instances as an aligned table fitting ``width`` columns; the detail line under each
-    row shows the command and, for an agent, its session id."""
+    """
+    Renders the list of instances into a formatted, aligned table string.
+
+    Args:
+        instances: The list of instance dictionaries to display.
+        width: The total width of the terminal/output area.
+        color: Whether to apply ANSI color codes to the output.
+        now: An optional datetime object for uptime calculation.
+
+    Returns:
+        A string containing the fully formatted table.
+    """
     from ai.color import Color
     cyan, dim, reset = (Color.CYAN, Color.DIM, Color.RESET) if color else ("", "", "")
 
@@ -117,6 +187,7 @@ def render_table(instances: List[Dict[str, str]], width: int = 120, color: bool 
     widths[-1] = max(10, min(widths[-1], width - fixed))
 
     def line(cells):
+        """Helper function to format a single row of cells with padding and truncation."""
         out = []
         for i, cell in enumerate(cells):
             cell = _truncate_left(cell, widths[i]) if i == 2 else _truncate(cell, widths[i])
@@ -136,7 +207,18 @@ def render_table(instances: List[Dict[str, str]], width: int = 120, color: bool 
 
 
 def running_instances(exclude_pid: Optional[int] = None) -> List[Dict[str, str]]:
-    """The live instances of the registry, without ``exclude_pid`` (this ``ai ps`` itself)."""
+    """
+    Retrieves a list of all currently running JARVIS instances.
+
+    It queries the ProcessManager and attempts to resolve the CWD for instances
+    that do not explicitly record it by reading the /proc filesystem on Linux.
+
+    Args:
+        exclude_pid: An optional PID to exclude from the results (e.g., the current process).
+
+    Returns:
+        A list of dictionaries, each describing a running instance.
+    """
     from ai.services.directory_manager import DirectoryManager
     from ai.services.process_manager import ProcessManager
     instances = ProcessManager.list_instances(DirectoryManager().get_pid_directory())
@@ -153,7 +235,17 @@ def running_instances(exclude_pid: Optional[int] = None) -> List[Dict[str, str]]
 # --- handlers -----------------------------------------------------------------------
 
 def list_running(prog, args, directory_manager) -> None:
-    """``ai ps`` / ``ai sessions running``: prints the running instances and exits."""
+    """
+    Handles the execution of the 'ai ps' command.
+
+    If --json is set, it prints the instances as a JSON array to stdout.
+    Otherwise, it prints a formatted table to stdout, or an error message if no instances are found.
+
+    Args:
+        prog: The program object.
+        args: The parsed command-line arguments.
+        directory_manager: The directory manager service instance.
+    """
     import json
     import shutil
     import sys

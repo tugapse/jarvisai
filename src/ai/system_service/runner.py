@@ -24,6 +24,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a key using the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to pass to the translation function.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"system_service.runner.{key}", **kwargs)
 
 
@@ -39,22 +49,63 @@ CRASH_WINDOW = 120
 
 
 def ai_root(root: Optional[str] = None, environ: Optional[Dict[str, str]] = None) -> str:
-    """The AI folder, resolved like ProgramConfig does (AI_ASSISTANT_DIRECTORY, else ~/Ai)."""
+    """
+    Determines the root directory for the AI service.
+
+    It resolves the path based on provided arguments, environment variables (AI_ASSISTANT_DIRECTORY),
+    or defaults to the user's home directory under 'Ai'.
+
+    Args:
+        root: An optional explicit root path.
+        environ: An optional dictionary of environment variables.
+
+    Returns:
+        The absolute path to the AI root directory.
+    """
     environ = os.environ if environ is None else environ
     root = root or environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
     return os.path.abspath(os.path.expanduser(root))
 
 
 def env_file(root: str) -> str:
+    """
+    Constructs the full path to the service environment file.
+
+    Args:
+        root: The AI service root directory.
+
+    Returns:
+        The path to the service.env file.
+    """
     return os.path.join(root, "user", "config", "service.env")
 
 
 def logs_dir(root: str) -> str:
+    """
+    Constructs the full path to the system logs directory.
+
+    Args:
+        root: The AI service root directory.
+
+    Returns:
+        The path to the system/logs directory.
+    """
     return os.path.join(root, "system", "logs")
 
 
 def read_env_file(path: str) -> Dict[str, str]:
-    """``KEY=VALUE`` lines (``#`` comments, optional ``export`` and quotes). Missing file: empty."""
+    """
+    Reads environment variables from a KEY=VALUE file.
+
+    It handles comments (#), optional 'export' prefixes, and quoted values.
+
+    Args:
+        path: The path to the environment file.
+
+    Returns:
+        A dictionary containing the parsed environment variables. Returns an empty
+        dictionary if the file cannot be read.
+    """
     values = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -78,7 +129,20 @@ def read_env_file(path: str) -> Dict[str, str]:
 
 
 def prepare(args, environ=None) -> None:
-    """Sets up the service environment; on Windows runs the supervisor and exits."""
+    """
+    Prepares the service environment before launching the server.
+
+    This function sets up the AI root, merges runtime environment variables,
+    and loads settings from the service.env file. On Windows, it immediately
+    calls supervise() to start the supervisor process.
+
+    Args:
+        args: Arguments object containing service configuration (e.g., service_root).
+        environ: Optional dictionary of initial environment variables.
+
+    Raises:
+        SystemExit: If running on Windows and the supervisor exits.
+    """
     environ = os.environ if environ is None else environ
     root = ai_root(getattr(args, "service_root", None), environ)
     environ["AI_ASSISTANT_DIRECTORY"] = root
@@ -92,7 +156,15 @@ def prepare(args, environ=None) -> None:
 # --- Windows supervisor -------------------------------------------------------------
 
 def rotate_log(path: str, max_bytes: int = LOG_MAX_BYTES) -> None:
-    """Keeps one previous log (``service.log.1``) once the log passes ``max_bytes``."""
+    """
+    Rotates the log file if it exceeds the maximum allowed size.
+
+    It renames the current log to include a '.1' suffix if the size limit is breached.
+
+    Args:
+        path: The path to the log file.
+        max_bytes: The maximum size before rotation occurs.
+    """
     try:
         if os.path.getsize(path) > max_bytes:
             os.replace(path, path + ".1")
@@ -101,12 +173,31 @@ def rotate_log(path: str, max_bytes: int = LOG_MAX_BYTES) -> None:
 
 
 def should_give_up(crash_times: List[float], now: float) -> bool:
-    """True after MAX_CRASHES crashes within the last CRASH_WINDOW seconds."""
+    """
+    Determines if the service should stop due to excessive crashes.
+
+    It checks if the number of crashes within the CRASH_WINDOW exceeds MAX_CRASHES.
+
+    Args:
+        crash_times: A list of timestamps when crashes occurred.
+        now: The current time (monotonic clock value).
+
+    Returns:
+        True if the crash threshold has been met, False otherwise.
+    """
     return len([t for t in crash_times if now - t <= CRASH_WINDOW]) >= MAX_CRASHES
 
 
 def write_state(root: str, **state) -> None:
-    """``<AI>/system/logs/service.json``: supervisor and server PIDs, for ``ai service status``."""
+    """
+    Writes the current operational state of the service to a JSON file.
+
+    This file is used by status commands to check PIDs and restart counts.
+
+    Args:
+        root: The AI service root directory.
+        **state: Keyword arguments representing the state data (e.g., supervisor_pid, server_pid).
+    """
     try:
         path = os.path.join(logs_dir(root), STATE_NAME)
         with open(path, "w", encoding="utf-8") as f:
@@ -116,6 +207,15 @@ def write_state(root: str, **state) -> None:
 
 
 def read_state(root: str) -> dict:
+    """
+    Reads the service operational state from the JSON state file.
+
+    Args:
+        root: The AI service root directory.
+
+    Returns:
+        A dictionary containing the loaded state, or an empty dictionary if reading fails.
+    """
     try:
         with open(os.path.join(logs_dir(root), STATE_NAME), encoding="utf-8") as f:
             return json.load(f)
@@ -124,7 +224,14 @@ def read_state(root: str) -> dict:
 
 
 def _kill_on_close_job():
-    """A Windows job object that kills its processes when the supervisor's handle closes."""
+    """
+    Creates a Windows Job Object that automatically terminates child processes
+    when the supervisor process handle closes.
+
+    Returns:
+        A function that, when called with a PID, assigns the process to the job object,
+        or None if creation fails.
+    """
     try:
         import ctypes
         from ctypes import wintypes
@@ -170,7 +277,9 @@ def _kill_on_close_job():
 
 
 def _hide_console() -> None:
-    """The frozen ai.exe is a console program: drop the window it opened at logon."""
+    """
+    Hides the console window associated with the running executable on Windows.
+    """
     try:
         import ctypes
         ctypes.windll.kernel32.FreeConsole()
@@ -181,8 +290,21 @@ def _hide_console() -> None:
 def supervise(root: str, command: Optional[List[str]] = None, popen=subprocess.Popen,
               sleep=time.sleep, clock=time.monotonic, max_runs: Optional[int] = None) -> int:
     """
-    Runs ``ai server`` until it stops cleanly (exit 0: ``/api/v1/shutdown``, Ctrl+C) and restarts
-    it after a crash, unless it keeps crashing. Returns the exit code for the task.
+    Runs the AI server process in a supervisory loop on Windows.
+
+    This function ensures the server restarts automatically upon crashing,
+    unless the crash rate exceeds predefined limits or a maximum run count is reached.
+
+    Args:
+        root: The AI service root directory.
+        command: The command and arguments to execute for the server. Defaults to launcher.server_command().
+        popen: The subprocess.Popen constructor to use.
+        sleep: The time.sleep function to use.
+        clock: The time.monotonic function to use for timing.
+        max_runs: An optional maximum number of times to attempt running the server.
+
+    Returns:
+        The exit code of the server process, or 0 if it shut down cleanly.
     """
     os.makedirs(logs_dir(root), exist_ok=True)
     log_path = os.path.join(logs_dir(root), LOG_NAME)

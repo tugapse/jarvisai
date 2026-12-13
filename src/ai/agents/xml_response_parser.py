@@ -11,6 +11,12 @@ class ResponseParser:
     in <response> tags and structured either as XML or JSON within its content.
     """
     def __init__(self, parameter_mode: str = "xml"):
+        """
+        Initializes the ResponseParser.
+
+        Args:
+            parameter_mode: Specifies the expected format for tool parameters ("xml" or "json").
+        """
         self.parameter_mode = parameter_mode
 
     # Parameters whose value is code/text where leading whitespace is meaningful.
@@ -22,6 +28,13 @@ class ResponseParser:
         Cleans a tool parameter value without touching its indentation (patch_file search blocks
         must match the file exactly): a value written as a block (with line breaks) only loses its
         blank first/last lines. Inline values (paths, numbers, names) are fully stripped.
+
+        Args:
+            text: The raw text content of the parameter.
+            keep_indent: If True, preserves internal indentation for block content.
+
+        Returns:
+            The cleaned string value.
         """
         text = (text or "").replace("\r\n", "\n")
         if not keep_indent or "\n" not in text:
@@ -35,7 +48,16 @@ class ResponseParser:
 
     @classmethod
     def _param_value(cls, raw: str, tag: str = "content") -> str:
-        """A tool parameter from raw response text: CDATA unwrapped (or entities unescaped), then _trim_block."""
+        """
+        A tool parameter from raw response text: CDATA unwrapped (or entities unescaped), then _trim_block.
+
+        Args:
+            raw: The raw string content of the parameter tag.
+            tag: The name of the tag, used to determine if indentation should be kept during trimming.
+
+        Returns:
+            The processed parameter value.
+        """
         value = raw.strip()
         if "<![CDATA[" in value:
             value = re.sub(r"<!\[CDATA\[(.*?)(?:\]\]>|$)", r"\1", value, flags=re.DOTALL)
@@ -44,6 +66,15 @@ class ResponseParser:
         return cls._trim_block(value, keep_indent=tag in cls.CODE_PARAMS)
 
     def _extract_params(self, element: Optional[ET.Element]) -> Dict[str, Any]:
+        """
+        Extracts parameters from an XML element based on the configured parameter_mode.
+
+        Args:
+            element: The XML element containing the parameters.
+
+        Returns:
+            A dictionary containing the extracted parameters. Returns an error dictionary if JSON parsing fails.
+        """
         if element is None:
             return {}
 
@@ -73,6 +104,12 @@ class ResponseParser:
         """
         Cleans common LLM XML formatting errors and safely strips CDATA wrappers
         before attempting standard XML parsing.
+
+        Args:
+            xml_string: The raw XML string from the response.
+
+        Returns:
+            The cleaned XML string ready for ElementTree parsing.
         """
         xml_string = xml_string.replace('\xa0', ' ')
         xml_string = re.sub(r'</\s*([a-zA-Z0-9_]+)\s*>', r'</\1>', xml_string)
@@ -88,6 +125,17 @@ class ResponseParser:
         return xml_string
 
     def _sanitize_block(self, xml_string: str, tag: str) -> str:
+        """
+        Escapes rogue < and > characters within a specific tag's content to prevent
+        XML parsing errors caused by unescaped markup inside text fields.
+
+        Args:
+            xml_string: The full XML string.
+            tag: The tag name whose content needs sanitization.
+
+        Returns:
+            The XML string with the specified tag's content escaped.
+        """
         pattern = re.compile(f"<{tag}>(.*?)</{tag}>", re.DOTALL)
         match = pattern.search(xml_string)
         
@@ -102,8 +150,13 @@ class ResponseParser:
     def _sanitize_tool_params(self, xml_string: str) -> str:
         """
         Escapes rogue < and > characters inside individual <tool_parameters> child tags
-        (e.g., bash redirects like 2>/dev/null or code snippets in patch parameters)
         when the model forgets to wrap them in CDATA.
+
+        Args:
+            xml_string: The XML string.
+
+        Returns:
+            The XML string with sanitized tool parameters.
         """
         if self.parameter_mode == "json":
             return self._sanitize_block(xml_string, "tool_parameters")
@@ -131,13 +184,16 @@ class ResponseParser:
         """
         Parses an agent response.
 
-        1. Strict: a complete <response>...</response> block (with CDATA/escaping salvage).
-        2. Re-wrap: the wrapper is missing or truncated; wrap the known tags and parse again.
-        3. Field extraction: pull each known field out individually (tolerates code fences,
-           a missing <action> wrapper, a truncated last tag, rogue markup).
+        It attempts parsing in three stages:
+        1. Strict: Parses a complete <response>...</response> block.
+        2. Re-wrap: If boundaries are missing, it wraps known tags and attempts parsing again.
+        3. Field extraction: If re-wrapping fails, it extracts known fields individually, tolerating broken structure.
 
-        Only fails when no usable instruction is found: no tool call, no agent target
-        and no response_to_user.
+        Args:
+            raw_string: The raw string output from the AI.
+
+        Returns:
+            A dictionary containing the parsed result, status, and any warnings encountered.
         """
         try:
             raw_string = raw_string or ""
@@ -182,7 +238,16 @@ class ResponseParser:
     # ------------------------------------------------------------------ strict XML
 
     def _parse_xml_block(self, xml_block: str):
-        """Parses a <response> block with ElementTree. Returns (result | None, error)."""
+        """
+        Parses a <response> block with ElementTree. Attempts multiple sanitization steps
+        if initial parsing fails.
+
+        Args:
+            xml_block: The content inside the <response> tags.
+
+        Returns:
+            A tuple containing (parsed_result | None, error_message).
+        """
         xml_block = self._preprocess_xml(xml_block.strip())
         try:
             root = ET.fromstring(xml_block)
@@ -227,13 +292,29 @@ class ResponseParser:
 
     @staticmethod
     def _strip_noise(text: str) -> str:
-        """Removes markdown code fences and leaked <think> blocks around the payload."""
+        """
+        Removes markdown code fences and leaked <think> blocks around the payload.
+
+        Args:
+            text: The raw input string.
+
+        Returns:
+            The string with noise elements removed.
+        """
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
         text = re.sub(r"```[a-zA-Z]*[ \t]*\n?", "", text)
         return text.replace("\ufeff", "")
 
     def _candidate_block(self, text: str) -> str:
-        """Wraps everything from the first known top-level tag in a <response> element."""
+        """
+        Wraps everything from the first known top-level tag in a <response> element.
+
+        Args:
+            text: The raw text input.
+
+        Returns:
+            A string containing the text wrapped in <response> tags, or an empty string if no tags are found.
+        """
         positions = [m.start() for m in re.finditer(r"<\s*(?:response|%s)\s*>" % "|".join(self.TOP_LEVEL_TAGS), text)]
         if not positions:
             return ""
@@ -246,7 +327,15 @@ class ResponseParser:
 
     @staticmethod
     def _clean_value(value: str) -> str:
-        """Strips CDATA wrappers (or unescapes entities when there is no CDATA)."""
+        """
+        Strips CDATA wrappers (or unescapes entities when there is no CDATA).
+
+        Args:
+            value: The raw string value.
+
+        Returns:
+            The cleaned and unescaped string.
+        """
         value = value.strip()
         if "<![CDATA[" in value:
             value = re.sub(r"<!\[CDATA\[(.*?)(?:\]\]>|$)", r"\1", value, flags=re.DOTALL)
@@ -257,6 +346,14 @@ class ResponseParser:
         """
         Finds <tag>...</tag>. If the closing tag is missing (truncated output), the
         content runs until the next stop tag or the end of the text.
+
+        Args:
+            text: The text to search within.
+            tag: The name of the tag to find.
+            stop_tags: A tuple of tags that should terminate the search if the closing tag is missing.
+
+        Returns:
+            A regex match object if found, otherwise None.
         """
         match = re.search(rf"<\s*{tag}\s*>(.*?)<\s*/\s*{tag}\s*>", text, flags=re.DOTALL)
         if match:
@@ -266,7 +363,17 @@ class ResponseParser:
         return re.search(pattern, text, flags=re.DOTALL)
 
     def _extract_fields(self, text: str) -> Dict[str, Any]:
-        """Regex-based extraction of every known field, tolerant to broken structure."""
+        """
+        Regex-based extraction of every known field, tolerant to broken structure.
+
+        This method uses masking to prevent CDATA content from interfering with tag matching.
+
+        Args:
+            text: The raw text input.
+
+        Returns:
+            A dictionary containing extracted fields (thought, notes, manifest, action, etc.).
+        """
         # Hide CDATA payloads so tags quoted inside them are never matched.
         cdata: list = []
 
@@ -315,7 +422,16 @@ class ResponseParser:
         }
 
     def _extract_params_text(self, inner: str) -> Dict[str, Any]:
-        """tool_parameters children from raw text (same shape as _extract_params)."""
+        """
+        Extracts tool parameters from raw text content within <tool_parameters> tags,
+        handling both JSON and XML formats based on parameter_mode.
+
+        Args:
+            inner: The raw string content of the tool_parameters tag.
+
+        Returns:
+            A dictionary of parameters.
+        """
         if self.parameter_mode == "json":
             try:
                 body = self._clean_value(inner)
@@ -335,7 +451,17 @@ class ResponseParser:
 
     @staticmethod
     def _merge(primary: Dict[str, Any], fallback: Dict[str, Any]) -> Dict[str, Any]:
-        """Fills fields left empty by the XML parse with the regex-extracted ones."""
+        """
+        Fills fields left empty by the primary (strict XML) parse with the values
+        extracted by the fallback (regex) parser.
+
+        Args:
+            primary: The result from the strict XML parsing attempt.
+            fallback: The result from the regex field extraction attempt.
+
+        Returns:
+            A merged dictionary containing all available data.
+        """
         merged = dict(primary)
         for key in ("thought", "notes", "response_to_user"):
             if not merged.get(key) and fallback.get(key):
@@ -350,7 +476,16 @@ class ResponseParser:
         return merged
 
     def _has_instruction(self, result: Dict[str, Any]) -> bool:
-        """Critical info: a real tool call, an agent target, or a reply to the user."""
+        """
+        Checks if the parsed result contains any actionable instruction: a tool call,
+        an agent target, or a direct response to the user.
+
+        Args:
+            result: The parsed result dictionary.
+
+        Returns:
+            True if an instruction is present, False otherwise.
+        """
         action = result.get("action") or {}
         tool = str(action.get("tool_name") or "").strip().lower()
         target = str(action.get("agent_target") or "").strip()

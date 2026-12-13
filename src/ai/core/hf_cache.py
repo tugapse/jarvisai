@@ -1,10 +1,8 @@
-"""
-Local-first resolution of Hugging Face models.
+"""Local-first resolution of Hugging Face models.
 
 Before any ``from_pretrained`` call, look for the model on disk (explicit path or a complete
 snapshot in the local HF hub cache). When found, the snapshot path is loaded with
-``local_files_only=True`` so ``huggingface.co`` is never contacted. The network is only used
-when nothing usable exists locally and offline mode (``HF_HUB_OFFLINE`` / ``TRANSFORMERS_OFFLINE``)
+``local_files_only=True`` so ``huggingface.co`` is never contacted. The network is only used when nothing usable exists locally and offline mode (``HF_HUB_OFFLINE`` / ``TRANSFORMERS_OFFLINE``)
 is not forced.
 """
 import json
@@ -18,6 +16,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a key using the configured LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Additional keyword arguments to pass to the translation.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"core.hf_cache.{key}", **kwargs)
 
 
@@ -33,12 +38,22 @@ SOURCE_REMOTE = "remote"
 
 
 class ModelNotCachedError(OSError):
-    """Raised when offline mode is forced and the model is not available locally."""
+    """
+    Raised when offline mode is forced and the model is not available locally.
+    """
+    pass
 
 
 @dataclass(frozen=True)
 class ResolvedModel:
-    """Where to load a model from and whether the hub may be contacted."""
+    """
+    Represents the resolved location and loading constraints for a model.
+
+    :param model_id: The original identifier of the model.
+    :param name_or_path: The absolute path or model ID to load from.
+    :param local_files_only: Whether loading should strictly use local files.
+    :param source: Where the model was found (SOURCE_PATH, SOURCE_CACHE, or SOURCE_REMOTE).
+    """
     model_id: str
     name_or_path: str
     local_files_only: bool
@@ -46,16 +61,32 @@ class ResolvedModel:
 
     @property
     def is_local(self) -> bool:
+        """
+        Checks if the model is sourced from a local path or cache.
+        :return: True if the source is not remote.
+        """
         return self.source != SOURCE_REMOTE
 
 
 def offline_forced() -> bool:
-    """True when HF_HUB_OFFLINE or TRANSFORMERS_OFFLINE is set to a truthy value."""
+    """
+    Checks if offline mode is enforced via environment variables.
+
+    :return: True if HF_HUB_OFFLINE or TRANSFORMERS_OFFLINE is set to a truthy value.
+    """
     return any(os.environ.get(var, "").strip().lower() in _TRUTHY for var in OFFLINE_ENV_VARS)
 
 
 def hub_cache_dirs(extra_dirs: Optional[Iterable[os.PathLike]] = None) -> List[Path]:
-    """Candidate HF hub cache directories, most specific first, without duplicates."""
+    """
+    Determines candidate Hugging Face hub cache directories.
+
+    It checks environment variables (HF_HUB_CACHE, HUGGINGFACE_HUB_CACHE, HF_HOME, XDG_CACHE_HOME)
+    and defaults to ~/.cache/huggingface/hub, prioritizing specific paths first.
+
+    :param extra_dirs: An optional iterable of additional directories to check.
+    :return: A list of unique Path objects representing potential cache locations.
+    """
     candidates: List[Path] = [Path(d) for d in (extra_dirs or [])]
     for var in ("HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE"):
         if os.environ.get(var):
@@ -75,7 +106,15 @@ def hub_cache_dirs(extra_dirs: Optional[Iterable[os.PathLike]] = None) -> List[P
 
 
 def repo_folder_names(model_id: str, default_org: Optional[str] = None) -> List[str]:
-    """Cache folder names (``models--org--repo``) a model id may be stored under."""
+    """
+    Generates possible cache folder names for a given model ID.
+
+    These names follow the pattern ``models--org--repo`` or ``models--repo``.
+
+    :param model_id: The identifier of the model (e.g., "bert-base-uncased").
+    :param default_org: An optional default organization name.
+    :return: A list of potential folder names.
+    """
     repo_id = model_id.strip().strip("/")
     if not repo_id:
         return []
@@ -87,6 +126,15 @@ def repo_folder_names(model_id: str, default_org: Optional[str] = None) -> List[
 
 
 def _has_weights(snapshot: Path) -> bool:
+    """
+    Checks if a snapshot directory contains usable weight files.
+
+    It checks for index files (which require checking for corresponding shards)
+    or any non-empty weight files.
+
+    :param snapshot: The Path object pointing to the model snapshot directory.
+    :return: True if usable weights are found, False otherwise.
+    """
     for pattern in WEIGHT_INDEX_PATTERNS:
         for index_file in snapshot.rglob(pattern):
             try:
@@ -108,8 +156,12 @@ def is_complete_snapshot(snapshot: Path, required_files: Optional[Sequence[str]]
     """
     Checks that a snapshot directory is usable offline.
 
-    With ``required_files`` every listed file must exist (dangling blob symlinks count as missing).
-    Without it, a model snapshot needs ``config.json`` plus complete weights (all shards of an index).
+    If ``required_files`` is provided, every listed file must exist. Otherwise,
+    it requires ``config.json`` and complete weights (including all shards of an index).
+
+    :param snapshot: The Path object of the snapshot directory.
+    :param required_files: Optional sequence of specific files that must exist.
+    :return: True if the snapshot is complete and usable offline.
     """
     if not snapshot.is_dir() or not any(snapshot.iterdir()):
         return False
@@ -119,6 +171,16 @@ def is_complete_snapshot(snapshot: Path, required_files: Optional[Sequence[str]]
 
 
 def _ordered_snapshots(repo_dir: Path) -> List[Path]:
+    """
+    Finds all snapshots within a repository directory and orders them.
+
+    Snapshots are primarily ordered by modification time (newest first).
+    If a 'main' reference file exists, the snapshot pointed to by 'main' is
+    moved to the front of the list.
+
+    :param repo_dir: The path to the repository directory (containing 'snapshots').
+    :return: A list of Path objects pointing to snapshots, ordered by preference.
+    """
     snapshots_dir = repo_dir / "snapshots"
     if not snapshots_dir.is_dir():
         return []
@@ -142,7 +204,18 @@ def find_local_snapshot(
     default_org: Optional[str] = None,
     cache_dirs: Optional[Iterable[os.PathLike]] = None,
 ) -> Optional[Path]:
-    """Absolute path of a complete cached snapshot for ``model_id``, or None."""
+    """
+    Searches all configured cache directories for a complete local snapshot of the model.
+
+    It iterates through cache directories, then possible repository folder names,
+    and finally checks ordered snapshots for completeness.
+
+    :param model_id: The ID of the model to find.
+    :param required_files: Optional list of files that must be present for the snapshot to be considered complete.
+    :param default_org: Optional default organization name.
+    :param cache_dirs: Optional list of specific cache directories to check.
+    :return: The absolute Path to the complete snapshot, or None if not found.
+    """
     for cache_dir in hub_cache_dirs(cache_dirs):
         for folder in repo_folder_names(model_id, default_org):
             for snapshot in _ordered_snapshots(cache_dir / folder):
@@ -158,9 +231,18 @@ def resolve_model(
     cache_dirs: Optional[Iterable[os.PathLike]] = None,
 ) -> ResolvedModel:
     """
-    Resolves a model id or path local-first.
+    Resolves a model ID or path to a concrete loading location, prioritizing local sources.
 
-    :raises ModelNotCachedError: offline mode is forced and no local copy exists.
+    If the path exists directly, it is treated as local. Otherwise, it searches the
+    local HF cache. If offline mode is forced and no local copy is found, it raises
+    ModelNotCachedError.
+
+    :param model_id_or_path: The model identifier string or a local file path.
+    :param required_files: Optional sequence of files required for offline completeness.
+    :param default_org: Optional default organization name.
+    :param cache_dirs: Optional list of specific cache directories to check.
+    :raises ModelNotCachedError: If offline mode is active and no local copy is found.
+    :return: A ResolvedModel object detailing where and how to load the model.
     """
     model_id = str(model_id_or_path)
     direct = Path(model_id).expanduser()
@@ -188,10 +270,20 @@ def load_pretrained(
     **kwargs: Any,
 ) -> Any:
     """
-    Calls ``loader(name_or_path, *args, local_files_only=..., **kwargs)`` local-first.
+    Calls the provided loader function, ensuring local-first loading behavior.
 
-    If a cached snapshot turns out to be unloadable (OSError) and the network is allowed,
-    retries once against the hub so a stale cache can be repaired.
+    If ``local_files_only=True`` is explicitly requested, it forces a local search.
+    If the initial load from a cached snapshot fails (OSError) and the network
+    is permitted, it retries the load against the remote hub to repair a stale cache.
+
+    :param loader: The function responsible for loading the model (e.g., from transformers).
+    :param model_id_or_path: The model identifier or path.
+    :param args: Positional arguments to pass to the loader.
+    :param required_files: Optional files required for offline completeness.
+    :param default_org: Optional default organization name.
+    :param kwargs: Keyword arguments to pass to the loader.
+    :return: The loaded model object returned by the loader.
+    :raises OSError: If loading fails and retries are not possible or permitted.
     """
     if kwargs.pop("local_files_only", False):
         snapshot = find_local_snapshot(str(model_id_or_path), required_files, default_org)

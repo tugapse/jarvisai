@@ -26,6 +26,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    :param key: The translation key to look up.
+    :param kwargs: Keyword arguments to format the translation string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"main.{key}", **kwargs)
 
 
@@ -113,6 +120,12 @@ class _TorchPytreeEnumNoise(logging.Filter):
     """Drops torch's 'register_constant() on Enum subclasses is deprecated' warning (not ours to fix)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """
+        Filters out specific deprecation messages from PyTorch's pytree utility.
+
+        :param record: The log record to check.
+        :return: True if the record should pass, False otherwise.
+        """
         return "register_constant()" not in record.getMessage()
 
 def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
@@ -120,7 +133,8 @@ def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     Parses the command line (see ``ai.cli``: one module per command group, each with its own
     ``--help``; the old top-level flags still work).
 
-    :return: The ArgumentParser and the parsed Namespace.
+    :return: A tuple containing the ArgumentParser instance and the parsed Namespace object.
+    :rtype: tuple[argparse.ArgumentParser, argparse.Namespace]
     """
     description = ("\n  " + _t("help.program_description", __version__=__version__, CYAN=Color.CYAN, RESET=Color.RESET) + "\n")
     if '-h' in sys.argv or '--help' in sys.argv:
@@ -132,7 +146,13 @@ def load_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
 
 
 def _instance_mode(args, maintenance_keys) -> str:
-    """What this instance is, as shown in the process registry."""
+    """
+    Determines the operational mode of the current instance based on command-line arguments.
+
+    :param args: The parsed command-line arguments namespace.
+    :param maintenance_keys: A list of argument keys that indicate maintenance mode.
+    :return: A string identifying the instance mode (e.g., "server", "chat").
+    """
     if getattr(args, 'server', False):
         return "server"
     if getattr(args, 'build_knowledge', None) is not None:
@@ -145,16 +165,27 @@ def _instance_mode(args, maintenance_keys) -> str:
 
 
 def _instance_command(argv) -> str:
-    """The command line of this instance as shown in the process registry (``ai`` + its arguments)."""
+    """
+    Constructs the full command line string for the current instance.
+
+    :param argv: The list of command-line arguments passed to the script.
+    :return: A string representing the full command (e.g., "ai chat --mode=test").
+    :rtype: str
+    """
     import shlex
     return shlex.join(["ai", *argv])
 
 
 def signal_exit_code(signum: int, serving: bool = False) -> int:
     """
-    The exit code after a graceful shutdown on ``signum``: 128 + the signal number (130 for
-    SIGINT, 143 for SIGTERM), the shell convention for "interrupted", so scripts can tell an
-    interrupted run from a finished one. A server (or relay) exits 0: stopping it is its normal end.
+    Calculates the appropriate exit code upon receiving a signal.
+
+    For non-serving processes, it returns 128 + signal number (standard Unix convention for interrupted).
+    For serving processes, it returns 0, as stopping a service is considered a normal termination.
+
+    :param signum: The signal number received (e.g., SIGINT=2).
+    :param serving: Boolean indicating if the process is running as a server/relay.
+    :return: The calculated exit code.
     """
     return 0 if serving else 128 + int(signum)
 

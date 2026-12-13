@@ -128,6 +128,9 @@ class DirectoryManager:
         """
         Path of an agent prompt file (relative to system-prompt/, e.g. "agents/default.md"):
         <root>/user/system-prompt/ first, then <root>/system/system-prompt/. None when neither has it.
+
+        :param prompt_file: The relative path to the prompt file.
+        :return: str or None: The absolute path to the prompt file, or None if not found.
         """
         for base in (os.path.join(self.user_directory, "system-prompt"),
                      self.get_system_prompts_templates_directory()):
@@ -161,7 +164,11 @@ class DirectoryManager:
         return logs_directory
 
     def get_agent_sessions_directory(self):
-        """``<root>/sessions/agents``: agent sessions, one folder per working directory."""
+        """
+        Gets the path to the agent sessions directory.
+
+        :return: str: The path to the agent sessions directory, structured as <root>/sessions/agents.
+        """
         return os.path.join(self.root_directory, "sessions", "agents")
 
     def get_system_agents_directory(self):
@@ -257,4 +264,3 @@ class DirectoryManager:
             os.makedirs(pipelines_directory)
             func.debug(f"{Color.GREEN}System Pipelines directory created at: {pipelines_directory}{Color.RESET}")
         return pipelines_directory
-

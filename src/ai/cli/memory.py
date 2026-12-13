@@ -1,9 +1,19 @@
-"""``ai memory``: look at, clean up and consolidate the long-term memory of this folder."""
+"""ai memory: look at, clean up and consolidate the long-term memory of this folder."""
 from ai.cli.base import add_actions, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string from the LocaleService.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.memory.{key}", **kwargs)
 
 
@@ -21,6 +31,13 @@ LEGACY = {}
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'memory' command and its subcommands with the parser.
+
+    Args:
+        subparsers: The subparsers object to register the command under.
+        parent: The parent object (likely the main CLI parser).
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION [OPTIONS]")
     actions = add_actions(parser, "memory_action")
 
@@ -61,13 +78,32 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds legacy memory functionality to the parser if necessary.
+
+    Args:
+        parser: The parser object to add legacy commands to.
+    """
     pass
 
 
 # --- handlers -----------------------------------------------------------------------
 
 def memory_command(prog, args, directory_manager) -> None:
-    """``ai memory ACTION``: runs once the program (and its memory, opened for this folder) is set up."""
+    """
+    Entry point for the 'ai memory' command.
+
+    This function executes the specified memory action after ensuring the vector memory
+    system is initialized for the current directory.
+
+    Args:
+        prog: The program object, expected to contain the vector_memory instance.
+        args: The parsed arguments containing the memory action and options.
+        directory_manager: The manager responsible for directory operations.
+
+    Returns:
+        None. Exits the program with the appropriate status code.
+    """
     import sys
     import ai.functions as func
     action = getattr(args, "memory_action", None)
@@ -86,7 +122,17 @@ def memory_command(prog, args, directory_manager) -> None:
 
 
 def run_action(ltm, args, out) -> int:
-    """Does one ``ai memory`` action on ``ltm`` and prints with ``out``; returns the exit code."""
+    """
+    Executes a specific memory action on the provided Long-Term Memory (LTM) instance.
+
+    Args:
+        ltm: The initialized vector_memory object.
+        args: The parsed command-line arguments.
+        out: The output stream object.
+
+    Returns:
+        int: The exit code of the executed action (0 for success, non-zero for failure).
+    """
     from ai.agents.chat_ui.renderer import terminal_width
     from ai.modules.vector_memory import memory_view as view
     from ai.modules.vector_memory.vector_memory import short_id

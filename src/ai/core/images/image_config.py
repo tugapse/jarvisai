@@ -35,6 +35,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key.
+
+    Args:
+        key: The localization key.
+        **kwargs: Additional arguments to pass to the translation service.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"core.images.image_config.{key}", **kwargs)
 
 
@@ -67,9 +77,19 @@ VAE_TILING_VALUES = (True, False, "auto")
 
 class ImageConfigError(ValueError):
     """An image config or request that cannot be used; the message is meant for the user."""
+    pass
 
 
 def is_image_config(config_data: dict) -> bool:
+    """
+    Checks if the provided configuration dictionary corresponds to an image model type.
+
+    Args:
+        config_data: The dictionary containing the model configuration.
+
+    Returns:
+        True if the model type is recognized as an image model, False otherwise.
+    """
     return str((config_data or {}).get("model_type", "")).lower() in IMAGE_MODEL_TYPES
 
 
@@ -78,6 +98,12 @@ FileSpec = Union[str, Dict[str, str]]
 
 @dataclass
 class ImageModelConfig:
+    """
+    Represents the configuration for a specific image generation model.
+
+    This class holds metadata about the model, including file paths, engine settings,
+    default generation parameters, and optional templates/loras.
+    """
     name: str
     files: Dict[str, FileSpec]
     engine_options: Dict[str, Any] = field(default_factory=dict)
@@ -88,6 +114,21 @@ class ImageModelConfig:
 
     @classmethod
     def from_dict(cls, data: dict, key: str = "") -> "ImageModelConfig":
+        """
+        Constructs an ImageModelConfig instance from a raw dictionary.
+
+        Performs extensive validation on the input data structure and contents.
+
+        Args:
+            data: The raw dictionary containing the model configuration.
+            key: An optional key used for error reporting.
+
+        Returns:
+            An initialized ImageModelConfig instance.
+
+        Raises:
+            ImageConfigError: If the data fails any validation checks (e.g., missing paths, invalid keys).
+        """
         if not is_image_config(data):
             raise ImageConfigError(_t("error.model_not_image", key=key or data.get('model_name'), IMAGE_MODEL_TYPES=', '.join(IMAGE_MODEL_TYPES)))
         props = data.get("model_properties") or {}
@@ -129,13 +170,29 @@ class ImageModelConfig:
                    loras=list(loras), prompt_template=template, ref_prompt_template=ref_template)
 
     def to_worker(self) -> dict:
-        """What the worker process needs to load the model (plain JSON)."""
+        """
+        Serializes the configuration into a dictionary suitable for sending to a worker process.
+
+        Returns:
+            A dictionary containing the necessary model identification and loading parameters.
+        """
         return {"name": self.name, "files": self.files, "engine_options": self.engine_options,
                 "loras": self.loras}
 
 
 def parse_size(size: Optional[str]) -> Optional[tuple]:
-    """'1024x768' -> (1024, 768); None for None/''/'auto'."""
+    """
+    Parses a size string (e.g., '1024x768') into a (width, height) tuple.
+
+    Args:
+        size: The size string, which can be None, '', or 'auto'.
+
+    Returns:
+        A tuple (width, height) if parsing is successful, or None if the input is None, '', or 'auto'.
+
+    Raises:
+        ImageConfigError: If the size string is present but cannot be parsed into two integers.
+    """
     if size is None or str(size).strip().lower() in ("", "auto"):
         return None
     try:
@@ -146,6 +203,19 @@ def parse_size(size: Optional[str]) -> Optional[tuple]:
 
 
 def _side(value: Any, name: str) -> int:
+    """
+    Validates and adjusts a side dimension (width or height) to be a multiple of SIDE_STEP.
+
+    Args:
+        value: The input value for the side dimension.
+        name: The name of the dimension being validated (e.g., "width").
+
+    Returns:
+        The validated and adjusted side dimension (a multiple of 16).
+
+    Raises:
+        ImageConfigError: If the value cannot be converted to an integer or if it falls outside the allowed range [MIN_SIDE, MAX_SIDE].
+    """
     try:
         side = int(value)
     except (TypeError, ValueError):
@@ -157,11 +227,21 @@ def _side(value: Any, name: str) -> int:
 
 def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     """
-    The generation parameters for the worker: the request, with the config's defaults for what it
-    leaves out, checked against the limits above.
+    Constructs the final job dictionary for the worker process.
 
-    Request keys: prompt, negative_prompt, n, size or width/height, steps, cfg_scale, seed,
-    sample_method, vae_tiling (true, false or "auto": tiles when the GPU is short of memory).
+    This function merges the request parameters with the model configuration's defaults,
+    applies prompt templating, validates against system limits, and ensures all necessary
+    parameters are correctly formatted for the underlying diffusion engine.
+
+    Args:
+        config: The ImageModelConfig object defining the model settings.
+        request: The user's generation request dictionary.
+
+    Returns:
+        A dictionary containing all parameters required by the worker to execute the image generation job.
+
+    Raises:
+        ImageConfigError: If the request is invalid, missing required fields, or exceeds configured limits.
     """
     prompt = str(request.get("prompt") or "").strip()
     if not prompt:
@@ -173,6 +253,7 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
         raise ImageConfigError(_t("error.prompt_too_long", MAX_PROMPT_CHARS=MAX_PROMPT_CHARS))
 
     def pick(name, fallback=None):
+        """Helper to select a value from request or config defaults."""
         value = request.get(name)
         return config.defaults.get(name, fallback) if value is None else value
 
@@ -209,7 +290,20 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
 
 
 def check_ref_images(refs) -> list:
-    """Reference images as base64 PNG/JPEG/WebP strings: at most MAX_REF_IMAGES, each a real image."""
+    """
+    Validates a list of reference images provided as base64 encoded strings.
+
+    Checks for correct list length, valid base64 encoding, maximum size, and recognized image formats (PNG, JPEG, WebP).
+
+    Args:
+        refs: A list of base64 encoded image strings.
+
+    Returns:
+        A list of the validated base64 strings.
+
+    Raises:
+        ImageConfigError: If the list is too long, encoding is invalid, size exceeds limits, or format is incorrect.
+    """
     import base64
     import binascii
     if not isinstance(refs, list) or len(refs) > MAX_REF_IMAGES:
@@ -232,7 +326,22 @@ def check_ref_images(refs) -> list:
 
 
 def resolve_file(spec: FileSpec, download=None) -> str:
-    """A config file spec as a local path: a path as it is, a HF file downloaded (cached) first."""
+    """
+    Resolves a file specification (FileSpec) into a concrete local file path.
+
+    If the spec is a string, it attempts to resolve it as a local path. If it is a dictionary,
+    it attempts to download the file from Hugging Face Hub into the cache.
+
+    Args:
+        spec: The file specification, which can be a string path or a dict containing repo_id/filename.
+        download: An optional function reference for downloading from Hugging Face Hub.
+
+    Returns:
+        The absolute local path to the resolved file.
+
+    Raises:
+        ImageConfigError: If the spec is a string path that does not exist locally.
+    """
     if isinstance(spec, str):
         path = os.path.expanduser(spec)
         if not os.path.isfile(path):

@@ -16,6 +16,15 @@ class MCPServerCategory(ToolCategory):
     """One MCP server as a tool category: its gateway tool, and its command list once opened."""
 
     def __init__(self, bridge: "MCPBridge", server_name: str, description: str, gateway):
+        """
+        Initializes the MCPServerCategory.
+
+        Args:
+            bridge: The MCPBridge instance managing the connection.
+            server_name: The unique name of the MCP server.
+            description: A high-level description of the server's capabilities.
+            gateway: The wrapper function exposed to the AI agent.
+        """
         self.bridge = bridge
         self.server_name = server_name
         self.name = self.category_name(server_name)
@@ -27,15 +36,36 @@ class MCPServerCategory(ToolCategory):
 
     @staticmethod
     def category_name(server_name: str) -> str:
+        """
+        Generates a standardized, safe name for the server category from its name.
+
+        Args:
+            server_name: The original name of the server.
+
+        Returns:
+            A sanitized string suitable for use as a tool category name.
+        """
         name = re.sub(r"[^a-z0-9_]+", "_", str(server_name).lower()).strip("_")
         if not name or not name[0].isalpha():
             name = f"mcp_{name}"
         return name[:40] if len(name) > 1 else f"mcp_{name}"
 
-    def get_category_tools(self):
+    def get_category_tools(self) -> List[Any]:
+        """
+        Returns the list of tools associated with this category (the gateway tool).
+
+        Returns:
+            A list containing the gateway tool.
+        """
         return [self._gateway]
 
-    def describe_open(self):
+    def describe_open(self) -> str:
+        """
+        Provides a description of the available commands once the server is active.
+
+        Returns:
+            A formatted string listing all commands available on the server.
+        """
         return self.bridge._format_tools_list(self.server_name)
 
 class MCPBridge:
@@ -104,6 +134,12 @@ class MCPBridge:
         return future.result()
 
     def _get_log_dir(self) -> str:
+        """
+        Determines the appropriate directory for storing server log files.
+
+        Returns:
+            The resolved log directory path.
+        """
         if not self.log_dir:
             try:
                 from ai.services.directory_manager import DirectoryManager
@@ -114,7 +150,15 @@ class MCPBridge:
         return self.log_dir
 
     def get_log_path(self, server_name: str) -> str:
-        """Path of the file receiving a server's stderr."""
+        """
+        Path of the file receiving a server's stderr.
+
+        Args:
+            server_name: The name of the server.
+
+        Returns:
+            The full path to the server's log file.
+        """
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in server_name)
         return os.path.join(self._get_log_dir(), f"{safe}.log")
 
@@ -123,6 +167,12 @@ class MCPBridge:
         Opens the stderr sink for a server process. Servers often log to stderr
         (e.g. "GitHub MCP Server running on stdio"); inheriting the terminal's stderr
         would write straight over the interactive chat UI.
+
+        Args:
+            server_name: The name of the server.
+
+        Returns:
+            An open file handle for logging.
         """
         try:
             path = self.get_log_path(server_name)
@@ -135,6 +185,9 @@ class MCPBridge:
         """
         Loads several config files as one: servers are merged by name, later files win (so a user
         config can add a server, or override/disable one, without copying the others).
+
+        Args:
+            filepaths: A list of paths to configuration files.
         """
         from ai.tools.mcp.config import merge
         self.configured = merge(filepaths, on_error=lambda path, e: func.log(
@@ -145,6 +198,12 @@ class MCPBridge:
         """
         Starts a configured server now (it was disabled when the run began). Its gateway tool is
         usable from the next step.
+
+        Args:
+            name: The name of the server to enable.
+
+        Returns:
+            A dictionary indicating the status of the enablement attempt.
         """
         details = dict(getattr(self, "configured", {}).get(name) or {})
         if not details:
@@ -177,7 +236,12 @@ class MCPBridge:
             func.log(f"[MCP] Error loading config: {str(e)}", level="ERROR")
 
     def _load_servers(self, servers: Dict[str, Any]):
-        """Connects every enabled server of a {name: details} mapping."""
+        """
+        Connects every enabled server of a {name: details} mapping.
+
+        Args:
+            servers: A dictionary mapping server names to their configuration details.
+        """
         for server_name, details in servers.items():
             if not details.get("enabled", True):
                 func.log(f"[MCP] Skipping '{server_name}' (Disabled in config).", level="INFO")
@@ -195,7 +259,15 @@ class MCPBridge:
             self.connect_server(server_name, command, args, description, env=details.get("env"))
 
     def requires_approval(self, tool_name: str) -> bool:
-        """True when ``tool_name`` is the gateway of a server configured with ``"auto_allow": false``."""
+        """
+        Checks if a specific tool requires explicit user approval before execution.
+
+        Args:
+            tool_name: The name of the tool (gateway) to check.
+
+        Returns:
+            True if the server associated with the tool requires approval, False otherwise.
+        """
         return tool_name in self.approval_required and tool_name in self.server_schemas
 
     def connect_server(self, server_name: str, command: str, args: List[str], description: str, env: Optional[Dict[str, str]] = None):
@@ -252,6 +324,12 @@ class MCPBridge:
         """
         Owns one server connection for its whole life: connects, publishes the gateway,
         then holds the connection open until the server's stop event is set.
+
+        Args:
+            server_name: The name of the server.
+            server_params: The parameters defining how to run the server process.
+            description: The description used for the gateway tool.
+            ready: A future used to signal successful initialization.
         """
         try:
             async with AsyncExitStack() as stack:
@@ -280,6 +358,9 @@ class MCPBridge:
         """
         Shuts down every server (closing sessions and terminating the processes),
         unregisters their gateways and stops the background loop. Safe to call twice.
+
+        Args:
+            timeout: The maximum time to wait for tasks to finish during shutdown.
         """
         if self._closed:
             return
@@ -500,6 +581,13 @@ class MCPBridge:
         Converts one MCP content block into text for the agent. Binary payloads
         (images, audio, blobs) are summarized: a single screenshot is hundreds of KB
         of base64 and would flood the agent's context window.
+
+        Args:
+            item: The content block object from the MCP response.
+            max_len: The maximum length of the resulting text summary.
+
+        Returns:
+            A string representation of the content block.
         """
         kind = getattr(item, "type", None)
         text = getattr(item, "text", None)
@@ -521,4 +609,4 @@ class MCPBridge:
         if kind == "resource_link":
             return f"[resource link: {getattr(item, 'uri', '')} {getattr(item, 'name', '') or ''}]".strip()
         rendered = str(item)
-        return rendered if len(rendered) <= max_len else rendered[:max_len] + "…"
+        return rendered if len(rendered) <= max_len else rendered[:max_len] + "..."

@@ -1,5 +1,4 @@
-"""
-Shares an ``ai agent`` chat with the JARVIS server running on this machine, so the web client can
+"""Shares an ``ai agent`` chat with the JARVIS server running on this machine, so the web client can
 watch it live and drive it (see modules/server/services/attached_sessions.py).
 
 The chat keeps running every turn itself. ``ServerLink`` registers the session, pushes the events
@@ -24,7 +23,15 @@ MAX_BATCH = 400
 
 
 def jsonable(value: Any) -> Any:
-    """``value`` with everything JSON cannot hold turned into strings."""
+    """
+    Converts a value, recursively, ensuring that everything JSON cannot hold is turned into strings.
+
+    Args:
+        value: The value to process.
+
+    Returns:
+        The processed value suitable for JSON serialization.
+    """
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, dict):
@@ -35,7 +42,15 @@ def jsonable(value: Any) -> Any:
 
 
 def share_enabled(prog) -> bool:
-    """AGENT_SHARE_SESSION: true (default) shares the chat with the local server."""
+    """
+    Checks if the agent session sharing is enabled based on the program's configuration.
+
+    Args:
+        prog: The program object containing configuration settings.
+
+    Returns:
+        True if sharing is enabled, False otherwise.
+    """
     from ai.config import ProgramSetting
     config = getattr(prog, "config", None)
     value = config.get(ProgramSetting.AGENT_SHARE_SESSION) if config is not None else None
@@ -46,13 +61,21 @@ def share_enabled(prog) -> bool:
 
 class ServerLink:
     """
-    Args:
-        control: A ServerControl for the local server (endpoint + local token).
-        info: ``{session_id, cwd, pipeline, model}`` to register with.
-        on_command: Called (from a background thread) with each command from the web.
+    Manages the connection and synchronization between the local AI agent session and a remote JARVIS server.
+
+    This class handles registering the session, pushing chat events to the server, and long-polling
+    the server's inbox for commands originating from the web client.
     """
 
-    def __init__(self, control, info: Dict[str, Any], on_command: Callable[[dict], None]):
+    def __init__(self, control: Any, info: Dict[str, Any], on_command: Callable[[dict], None]):
+        """
+        Initializes the ServerLink instance.
+
+        Args:
+            control: A ServerControl object providing endpoint and local token for the server.
+            info: A dictionary containing session metadata (e.g., session_id, cwd, pipeline, model).
+            on_command: A callable function that processes commands received from the web client.
+        """
         self.control = control
         self.info = dict(info, pid=os.getpid())
         self.on_command = on_command
@@ -65,11 +88,29 @@ class ServerLink:
 
     @property
     def endpoint(self) -> str:
+        """
+        Gets the endpoint URL of the connected server.
+
+        Returns:
+            The server endpoint string.
+        """
         return self.control.endpoint
 
     @classmethod
     def connect(cls, info: Dict[str, Any], on_command: Callable[[dict], None]) -> Optional["ServerLink"]:
-        """A started link to the local server, or None when there is none (or it refuses)."""
+        """
+        Attempts to find and connect to a local JARVIS server.
+
+        It iterates through available local servers, attempts to establish a connection,
+        and returns the ServerLink instance if successful.
+
+        Args:
+            info: Session metadata to register with the server.
+            on_command: The callback function for incoming commands.
+
+        Returns:
+            An initialized ServerLink instance, or None if no suitable server is found or connects.
+        """
         from ai.services.local_server import LocalServerFinder
         from ai.services.server_control import ServerControl
 
@@ -86,10 +127,30 @@ class ServerLink:
 
     # --- requests ----------------------------------------------------------------------
 
-    def _call(self, method: str, path: str, body: Optional[dict] = None, timeout: Optional[float] = 10.0):
+    def _call(self, method: str, path: str, body: Optional[dict] = None, timeout: Optional[float] = 10.0) -> Any:
+        """
+        Performs a generic API call to the connected server.
+
+        Args:
+            method: The HTTP method (e.g., "POST", "GET").
+            path: The specific API path segment.
+            body: Optional dictionary payload for the request.
+            timeout: The request timeout in seconds.
+
+        Returns:
+            The response from the server.
+        """
         return self.control._call(method, f"/api/v1/agent{path}", body, timeout=timeout, protected=True)
 
     def _register(self) -> bool:
+        """
+        Registers the current session information with the server.
+
+        If successful, it sets the internal attach_id and signals that the link is registered.
+
+        Returns:
+            True if registration was successful, False otherwise.
+        """
         try:
             answer = self._call("POST", "/attached", {k: self.info.get(k) for k in
                                                       ("session_id", "cwd", "pipeline", "model", "pid")})
@@ -104,8 +165,14 @@ class ServerLink:
 
     def _lost(self, error: Exception, attach_id: Optional[str]) -> None:
         """
-        A request failed. ``not found``: the server restarted or expired us, so the push loop
-        registers again (once, whichever thread saw it first). Anything else: wait and retry.
+        Handles connection loss or server expiration.
+
+        If the error indicates the server is gone ("not found"), it clears the registration state
+        to allow the push loop to attempt re-registration. Otherwise, it waits and retries.
+
+        Args:
+            error: The exception encountered during a server call.
+            attach_id: The attach ID associated with the failed call.
         """
         func.debug(f"ServerLink: {error}")
         if "not found" in str(error).lower():
@@ -120,13 +187,20 @@ class ServerLink:
     # --- lifecycle ---------------------------------------------------------------------
 
     def start(self) -> None:
+        """
+        Starts the background threads responsible for pushing events and polling the inbox.
+        """
         for target, name in ((self._push_loop, "server-link-push"), (self._inbox_loop, "server-link-inbox")):
             thread = threading.Thread(target=target, daemon=True, name=name)
             thread.start()
             self._threads.append(thread)
 
     def close(self) -> None:
-        """Sends what is left, then detaches."""
+        """
+        Gracefully shuts down the link.
+
+        It flushes any remaining queued events and attempts to detach the session from the server.
+        """
         self._flush()
         self._stop.set()
         attach_id = self.attach_id
@@ -139,12 +213,27 @@ class ServerLink:
     # --- what the chat tells us ----------------------------------------------------------
 
     def emit(self, event: Dict[str, Any]) -> None:
-        """Queues an event for the web (never blocks, safe from any thread)."""
+        """
+        Queues a chat event to be sent to the server.
+
+        This method is thread-safe and never blocks.
+
+        Args:
+            event: The event dictionary to queue.
+        """
         if not self._stop.is_set():
             self._events.put(jsonable(event))
 
-    def update(self, **changes) -> None:
-        """The session, pipeline or model changed."""
+    def update(self, **changes: Any) -> None:
+        """
+        Updates the session metadata (e.g., pipeline, model) on the server.
+
+        If the session is registered and changes are provided, it spawns a thread to send
+        a PATCH request to the server.
+
+        Args:
+            **changes: Keyword arguments representing the metadata fields to update.
+        """
         changes = {k: v for k, v in changes.items() if v}
         self.info.update(changes)
         attach_id = self.attach_id
@@ -161,7 +250,12 @@ class ServerLink:
     # --- background ------------------------------------------------------------------
 
     def _drain(self) -> List[dict]:
-        """Queued events, consecutive tokens merged into one."""
+        """
+        Drains all queued events, merging consecutive 'token' events into a single entry.
+
+        Returns:
+            A list of batched and processed event dictionaries.
+        """
         batch: List[dict] = []
         while len(batch) < MAX_BATCH:
             try:
@@ -175,6 +269,12 @@ class ServerLink:
         return batch
 
     def _flush(self) -> bool:
+        """
+        Sends the currently queued events to the server in a batch.
+
+        Returns:
+            True if the flush was successful, False otherwise.
+        """
         batch = self._drain()
         attach_id = self.attach_id
         if not attach_id or not self._registered.is_set():
@@ -187,6 +287,11 @@ class ServerLink:
             return False
 
     def _push_loop(self) -> None:
+        """
+        The background loop responsible for periodically pushing queued events to the server.
+
+        It respects PUSH_INTERVAL and HEARTBEAT timing.
+        """
         last = time.monotonic()
         while not self._stop.is_set():
             self._stop.wait(PUSH_INTERVAL)
@@ -201,6 +306,11 @@ class ServerLink:
                 last = time.monotonic()
 
     def _inbox_loop(self) -> None:
+        """
+        The background loop responsible for long-polling the server's inbox for incoming commands.
+
+        It waits for commands and passes them to the user-defined on_command callback.
+        """
         while not self._stop.is_set():
             attach_id = self.attach_id
             if not attach_id or not self._registered.is_set():

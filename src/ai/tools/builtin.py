@@ -26,13 +26,28 @@ MODULE_PREFIX = "tools_"
 
 
 def module_name(category: str) -> str:
-    """'web' -> 'tools_web' (the module name, and the TOOLS_WEB_ENABLED setting)."""
+    """
+    Constructs the full module name used for loading tools from a given category.
+
+    Args:
+        category: The category name (e.g., 'web').
+
+    Returns:
+        The fully qualified module name (e.g., 'tools_web').
+    """
     return f"{MODULE_PREFIX}{category}"
 
 
 @lru_cache(maxsize=1)
 def categories() -> Tuple[str, ...]:
-    """The built-in category packages, in ORDER (then by name)."""
+    """
+    Discovers and returns a tuple of all built-in tool category names.
+
+    Categories are sorted first by their defined ORDER, and then alphabetically by name.
+
+    Returns:
+        A tuple containing the names of the discovered tool categories.
+    """
     import ai.tools as package
     found = []
     for info in pkgutil.iter_modules(package.__path__):
@@ -46,11 +61,28 @@ def categories() -> Tuple[str, ...]:
 
 
 def module_names() -> List[str]:
+    """
+    Generates a list of module names corresponding to all available built-in tool categories.
+
+    Returns:
+        A list of strings, where each string is the module name (e.g., 'tools_web').
+    """
     return [module_name(c) for c in categories()]
 
 
 def create_module(category: str):
-    """The ToolModule of the built-in category ``category`` ('web' or 'tools_web')."""
+    """
+    Creates a ToolModule instance for a specified built-in tool category.
+
+    This function dynamically loads the category package, extracts its tools,
+    and initializes the ToolModule wrapper.
+
+    Args:
+        category: The name of the category (e.g., 'web').
+
+    Returns:
+        A ToolModule instance representing the category's tools.
+    """
     from ai.modules.base_module import ToolModule
     category = category.removeprefix(MODULE_PREFIX)
     package = importlib.import_module(f"ai.tools.{category}")

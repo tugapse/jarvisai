@@ -13,11 +13,24 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localization key into a string using the LocaleService.
+
+    Args:
+        key: The localization key string.
+        **kwargs: Additional keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get("modules.server.hub_configs." + key, **kwargs)
 
 
 class HubConfigsMixin:
-    """Lists model configs and builds relay client configs."""
+    """
+    Provides methods for listing and managing model configurations, supporting both local
+    file-based models and remote models served by a Brain Server via a relay.
+    """
 
     RELAY_TIMEOUT = 5.0          # seconds for the Brain Server's model list / health
     RELAY_CACHE_SECONDS = 10.0   # the remote model list is reused this long
@@ -26,36 +39,53 @@ class HubConfigsMixin:
     @staticmethod
     def is_loadable(config_data: dict) -> bool:
         """
-        Whether a config is a chat model the server can load: any engine except ``jarvis`` (a client
-        of this server) and image models (they go through generate_image).
+        Determines if a given configuration dictionary represents a chat model that the
+        server can load directly.
+
+        A model is loadable if its model_type is not 'jarvis' and it is not an image model.
+
+        Args:
+            config_data: A dictionary containing the model configuration.
+
+        Returns:
+            True if the config is a loadable chat model, False otherwise.
         """
         from ai.core.images.image_config import is_image_config
         return str(config_data.get("model_type", "")).lower() != "jarvis" and not is_image_config(config_data)
 
     @staticmethod
     def has_vision(config_data: dict) -> bool:
-        """Whether a config's model can read images: Gemini, or GGUF with a vision projector."""
+        """
+        Checks if a model configuration supports vision capabilities (image reading).
+
+        Vision is supported if the model type is 'gemini' or if it is a 'gguf' model
+        that possesses a vision projector configuration.
+
+        Args:
+            config_data: A dictionary containing the model configuration.
+
+        Returns:
+            True if the model supports vision, False otherwise.
+        """
         model_type = str(config_data.get("model_type", "")).lower()
         properties = config_data.get("model_properties") or {}
         return model_type == "gemini" or (model_type == "gguf" and bool(properties.get("mmproj_filename")))
 
     def list_model_configs(self, folder: Optional[str] = None) -> list:
         """
-        Every model config the server knows, subfolders included, loadable or not.
+        Retrieves a comprehensive list of all known model configurations.
+
+        If a relay URL is configured, it prioritizes remote (Brain Server) models first,
+        followed by local models. If no relay is configured, only local models are returned.
 
         Args:
-            folder: Optional subfolder of the models folder ("chat"); only configs under it are
-                    listed. Keys stay full paths ("chat/small"), so they can be sent as ``model``.
+            folder: An optional subfolder path (e.g., "chat"). Only configs within this
+                    folder are listed. Keys returned will maintain full path structure.
 
         Returns:
-            Dicts: ``key`` (what a request sends as ``model``), ``origin``, ``source`` and
-            ``has_default`` (see services/model_configs.py), ``model_name`` (display name),
-            ``model_type``, ``vision`` (reads images) and ``loadable`` (False for ``jarvis`` client
-            configs and for files that are not valid JSON, which also carry ``error``).
-            ``origin`` is ``local`` for this machine's files, ``brain`` for the Brain Server's. A
-            relay lists the Brain Server's models first (the ones it serves), then its own files,
-            all ``loadable: false`` (it sends every request to the Brain Server); the same key may
-            be in both.
+            A list of dictionaries, where each dictionary describes a model configuration.
+            Each entry includes keys like 'key', 'origin' ('local' or 'brain'),
+            'model_name', 'model_type', 'vision', and 'loadable'.
         """
         prefix = ""
         if folder:
@@ -69,7 +99,16 @@ class HubConfigsMixin:
         return remote + [dict(c, loadable=False) for c in local]
 
     def _local_model_configs(self, prefix: str = "") -> list:
-        """This machine's config files (user and system folders) under ``prefix``, sorted by key."""
+        """
+        Scans this machine's local configuration files (user and system folders)
+        under the specified prefix and compiles their metadata.
+
+        Args:
+            prefix: The directory prefix to filter local configuration files by.
+
+        Returns:
+            A list of dictionaries, each representing a local model configuration.
+        """
         from ai.modules.server.services import model_configs
         configs = []
         for key, path in self.orchestrator.list_config_files().items():
@@ -100,20 +139,47 @@ class HubConfigsMixin:
         return configs
 
     def _relay_get(self, path: str, params: Optional[dict] = None):
+        """
+        Performs a GET request to the configured relay URL.
+
+        Args:
+            path: The API endpoint path relative to the relay URL.
+            params: Optional dictionary of query parameters to send with the request.
+
+        Returns:
+            The JSON response body from the relay server.
+
+        Raises:
+            httpx.HTTPStatusError: If the response status code indicates an error.
+        """
         import httpx
         response = httpx.get(f"{self.relay_url}{path}", params=params, timeout=self.RELAY_TIMEOUT)
         response.raise_for_status()
         return response.json()
 
     def relay_health(self) -> dict:
-        """The Brain Server's ``/api/health``. Raises on a network or HTTP error."""
+        """
+        Checks the health status of the connected Brain Server by calling its /api/health endpoint.
+
+        Returns:
+            A dictionary containing the health status response from the server.
+
+        Raises:
+            Any exception raised by _relay_get if the network or HTTP request fails.
+        """
         return self._relay_get("/api/health")
 
     def _remote_model_configs(self, refresh: bool = False) -> list:
         """
-        The Brain Server's model configs (cached RELAY_CACHE_SECONDS), keys unchanged so a client
-        sends exactly what the Brain Server knows; ``vision`` is the Brain Server's (images are
-        forwarded). An unreachable Brain Server gives an empty list.
+        Fetches the list of model configurations from the Brain Server, utilizing a cache
+        if the cache is fresh.
+
+        Args:
+            refresh: If True, forces a fresh API call to the Brain Server, ignoring the cache.
+
+        Returns:
+            A list of dictionaries representing the remote model configurations. Returns an
+            empty list if the Brain Server is unreachable or the request fails.
         """
         import time
         cached = self._relay_cache
@@ -142,8 +208,13 @@ class HubConfigsMixin:
 
     def _fallback_model_configs(self) -> list:
         """
-        While the Brain Server cannot list its models: the local fallback model, when turned on, so
-        a client still has a model to choose (its calls are answered locally until the server is back).
+        Provides a list containing a single fallback model configuration if the Brain Server
+        is unreachable. This allows clients to continue making requests locally until
+        the server connection is restored.
+
+        Returns:
+            A list containing the fallback model configuration, or an empty list if
+            the fallback mechanism is disabled or misconfigured.
         """
         fallback = self.fallback
         if fallback is None or not fallback.enabled or not fallback.model:
@@ -153,10 +224,19 @@ class HubConfigsMixin:
 
     def _relay_config(self, key: str, on_busy: str) -> dict:
         """
-        A ``jarvis`` config that sends inference for ``key`` to the Brain Server.
+        Constructs a specific configuration dictionary for a 'jarvis' client model that
+        routes inference requests to the Brain Server for the given key.
+
+        Args:
+            key: The model key identifying the desired remote model on the Brain Server.
+            on_busy: A string indicating how to handle the model when it is busy.
+
+        Returns:
+            A dictionary containing the necessary properties for the client to connect to the remote model.
 
         Raises:
-            ModelNotFoundError: The Brain Server has no loadable model ``key``.
+            ModelNotFoundError: If the Brain Server does not have a loadable model matching the key,
+                                or if the listing failed and the model cannot be assumed available.
         """
         entry = next((c for c in self._remote_model_configs() if c["key"] == key), None)
         if entry is None:  # maybe added on the Brain Server since the last listing
@@ -183,9 +263,12 @@ class HubConfigsMixin:
 
     def list_available_models(self) -> list:
         """
-        The model keys a request may ask for: loadable configs only, subfolders included.
+        Retrieves a list of model keys that are currently loadable by the server.
+
+        This list is filtered to include only models marked as loadable, regardless of
+        whether they are local or remote.
 
         Returns:
-            Sorted model keys ("small", "agents/lite").
+            A sorted list of model keys (e.g., "small", "agents/lite") that can be requested.
         """
         return [c["key"] for c in self.list_model_configs() if c["loadable"]]

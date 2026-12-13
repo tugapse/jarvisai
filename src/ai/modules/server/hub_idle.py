@@ -1,7 +1,5 @@
-"""
-BrainHub's idle unload (SERVER_IDLE_UNLOAD_MINUTES): models nothing uses for a while are
-unloaded, each on its own, by a background thread. Mixed into BrainHub.
-"""
+"""BrainHub's idle unload (SERVER_IDLE_UNLOAD_MINUTES): models nothing uses for a while are
+unloaded, each on its own, by a background thread. Mixed into BrainHub."""
 
 import threading
 from typing import Optional
@@ -12,19 +10,40 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get("modules.server.hub_idle." + key, **kwargs)
 
 
 class HubIdleMixin:
-    """Frees GPU memory nothing uses: per chat model, and the image model."""
+    """
+    Provides methods for automatically unloading models that have been idle for a specified duration.
+
+    This mixin manages the background thread responsible for checking model usage and freeing
+    GPU memory when models are not in use.
+    """
 
     IDLE_UNLOAD_DEFAULT_MINUTES = 10  # SERVER_IDLE_UNLOAD_MINUTES when unset
     IDLE_CHECK_SECONDS = 30.0         # how often the idle unloader looks
 
     def idle_unload_seconds(self) -> float:
         """
-        Idle time after which the loaded model is unloaded (SERVER_IDLE_UNLOAD_MINUTES,
-        default 10). 0 = never. Always 0 in relay mode: there is no local model to free.
+        Determines the idle time threshold in seconds after which a loaded model should be unloaded.
+
+        If the system is running in relay mode, the threshold is 0 (never unload).
+        It reads the setting from the configuration, defaulting to IDLE_UNLOAD_DEFAULT_MINUTES
+        if the setting is missing, invalid, or if the configuration object is unavailable.
+
+        Returns:
+            The idle time threshold in seconds (0.0 if never to unload).
         """
         if self.relay_url:
             return 0.0
@@ -44,12 +63,19 @@ class HubIdleMixin:
 
     def unload_if_idle(self, idle_seconds: Optional[float] = None) -> Optional[str]:
         """
-        Unloads each model nothing has used for ``idle_seconds`` (default: the setting); the
-        others stay. Never a model in use, nor anything while a swap or a load is pending or
-        knowledge is being built; the next request loads it again.
+        Checks all managed models and the image engine to unload those that have been idle
+        for at least the specified duration.
+
+        Models currently in use, or those undergoing loading/swapping/knowledge building,
+        are never unloaded.
+
+        Args:
+            idle_seconds: The specific idle time threshold in seconds to use. If None,
+                          the value from idle_unload_seconds() is used.
 
         Returns:
-            The keys of the unloaded models (joined by ", "), or None when nothing was unloaded.
+            A string containing the keys of the unloaded models, joined by ", ", or None
+            if no models were unloaded.
         """
         limit = self.idle_unload_seconds() if idle_seconds is None else idle_seconds
         if limit <= 0:
@@ -76,7 +102,13 @@ class HubIdleMixin:
             return ", ".join(unloaded)
 
     def _write_default_settings(self) -> None:
-        """A config.json without the server's memory settings gets their defaults, so they are easy to find."""
+        """
+        Ensures that default memory settings (like SERVER_IDLE_UNLOAD_MINUTES) exist in the
+        configuration file if they are missing, making them easily discoverable.
+
+        This method only runs if the system is not in relay mode and the config object
+        supports adding missing keys to the file.
+        """
         if self.relay_url or self.config is None or not hasattr(self.config, "add_missing_to_file"):
             return
         defaults = {ProgramSetting.SERVER_IDLE_UNLOAD_MINUTES: self.IDLE_UNLOAD_DEFAULT_MINUTES,
@@ -90,12 +122,14 @@ class HubIdleMixin:
 
     def start_idle_unloader(self) -> bool:
         """
-        Starts the background thread that calls ``unload_if_idle`` every IDLE_CHECK_SECONDS.
-        Does nothing when the setting is 0, in relay mode, or when it already runs.
-        A config.json without the setting gets it written with the default, so it is easy to find.
+        Initiates the background thread responsible for periodically calling unload_if_idle.
+
+        The thread runs at the interval defined by IDLE_CHECK_SECONDS, provided the idle
+        unload time limit is greater than zero. It first ensures default settings are
+        present in the configuration file.
 
         Returns:
-            True when the thread runs.
+            True if the background thread was successfully started, False otherwise.
         """
         self._write_default_settings()
         limit = self.idle_unload_seconds()
@@ -106,6 +140,7 @@ class HubIdleMixin:
         self._idle_stop.clear()
 
         def loop():
+            """The main loop executed by the background thread."""
             while not self._idle_stop.wait(self.IDLE_CHECK_SECONDS):
                 try:
                     self.unload_if_idle(limit)
@@ -118,6 +153,11 @@ class HubIdleMixin:
         return True
 
     def stop_idle_unloader(self) -> None:
+        """
+        Signals the background idle unloader thread to stop gracefully.
+
+        If a fallback mechanism exists, it is also stopped.
+        """
         self._idle_stop.set()
         if self.fallback is not None:
             self.fallback.stop()

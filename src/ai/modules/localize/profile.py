@@ -1,5 +1,4 @@
-"""
-The localization profile of a project: ``<project>/.agents/locale.json``.
+"""The localization profile of a project: ``<project>/.agents/locale.json``.
 
 It holds everything that is specific to one project, so the tool and its prompts stay generic:
 which sources to scan, where the catalogs live, how a lookup is written in the code (accessor,
@@ -16,6 +15,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a specific key from the LocaleService.
+
+    Args:
+        key: The localization key to look up (e.g., "error.agent_not_found").
+        **kwargs: Optional keyword arguments to pass to the underlying service.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"modules.localize.profile.{key}", **kwargs)
 
 
@@ -27,11 +36,19 @@ DEFAULT_KEY_STYLE = ("group.name in lowercase snake_case, grouped by role: help.
 
 
 class ProfileError(Exception):
+    """Custom exception raised when an error occurs while loading or accessing the locale profile."""
     pass
 
 
 @dataclass
 class LocaleProfile:
+    """
+    Represents the complete localization profile for a specific project.
+
+    This class encapsulates all configuration details regarding how localization
+    should be handled within a project, including source file scanning, catalog
+    locations, and specific lookup syntax.
+    """
     project: str
     name: str = "generic"
     source_lang: str = DEFAULT_SOURCE_LANG
@@ -70,6 +87,18 @@ class LocaleProfile:
     # ------------------------------------------------------------------ loading
     @classmethod
     def load(cls, project: str) -> "LocaleProfile":
+        """
+        Loads the LocaleProfile from the project's locale.json file.
+
+        Args:
+            project: The root directory of the project.
+
+        Returns:
+            An initialized LocaleProfile instance.
+
+        Raises:
+            ProfileError: If the profile file is missing or if reading/parsing fails.
+        """
         path = os.path.join(project, PROFILE_FILE)
         if not os.path.isfile(path):
             raise ProfileError(_t("error.no_profile", path=path))
@@ -82,6 +111,16 @@ class LocaleProfile:
 
     @classmethod
     def from_dict(cls, project: str, data: Dict[str, Any]) -> "LocaleProfile":
+        """
+        Constructs a LocaleProfile instance from a loaded dictionary structure.
+
+        Args:
+            project: The root directory of the project.
+            data: The dictionary loaded from locale.json.
+
+        Returns:
+            A fully constructed LocaleProfile instance.
+        """
         catalog = data.get("catalog") or {}
         accessor = data.get("accessor") or {}
         helper = data.get("helper") or {}
@@ -128,21 +167,56 @@ class LocaleProfile:
     # ------------------------------------------------------------------ paths
     @property
     def source_root(self) -> str:
+        """
+        Returns the absolute path to the source root directory of the project.
+
+        Returns:
+            str: The normalized path to the source root.
+        """
         return os.path.normpath(os.path.join(self.project, self.src))
 
     def state_path(self, *parts: str) -> str:
+        """
+        Constructs a path within the project's state directory.
+
+        Args:
+            *parts: Additional path components relative to the state directory.
+
+        Returns:
+            str: The full path to the requested state location.
+        """
         return os.path.join(self.project, self.state_dir, *parts)
 
     def wanted(self, rel: str) -> bool:
-        """A source file (relative to the source root) the tool works on."""
+        """
+        Determines if a given source file (relative to the source root) should be processed.
+
+        Checks if the file extension is included in `ext` and if it does not match any pattern in `exclude`.
+
+        Args:
+            rel: The relative path to the file.
+
+        Returns:
+            bool: True if the file should be processed, False otherwise.
+        """
         if os.path.splitext(rel)[1].lstrip(".").lower() not in self.ext:
             return False
         return not any(fnmatch.fnmatch(rel, pattern) for pattern in self.exclude)
 
     def namespace(self, rel: str) -> str:
-        """'cli/memory.py' -> 'cli.memory'; 'modules/knowledge/__init__.py' -> 'modules.knowledge'.
-        ``namespace_rules`` rewrite the path without its extension first, in order
-        (``["^components/", ""]``, ``["-", "_"]``...), so a template and its code share one."""
+        """
+        Converts a file path into a dotted namespace string.
+
+        This function first checks for explicit overrides. It then applies regex rules
+        to rewrite the path before splitting it into parts. It handles '__init__' files
+        by removing them from the namespace.
+
+        Args:
+            rel: The relative file path (e.g., 'cli/memory.py').
+
+        Returns:
+            str: The resulting dotted namespace (e.g., 'cli.memory').
+        """
         if rel in self.namespace_overrides:
             return self.namespace_overrides[rel]
         path = os.path.splitext(rel.replace("\\", "/"))[0]
@@ -154,12 +228,33 @@ class LocaleProfile:
         return ".".join(parts)
 
     def catalog_path(self, namespace: str, lang: Optional[str] = None) -> str:
+        """
+        Calculates the expected file path for a language catalog.
+
+        Args:
+            namespace: The dotted namespace of the content.
+            lang: The specific language code to use; defaults to source_lang if None.
+
+        Returns:
+            str: The full path to the language catalog file.
+        """
         return os.path.join(self.project, self.catalog_dir, lang or self.source_lang,
                             *namespace.split(".")) + ".lang"
 
     # ------------------------------------------------------------------ code
     def accessor(self, key: str, placeholders: Optional[Dict[str, str]] = None) -> str:
-        """The lookup expression: _t("help.model") or _t("error.x", agent=agent_name)."""
+        """
+        Generates the code snippet for a localization lookup call.
+
+        If placeholders are provided, it constructs a call with arguments; otherwise, it uses the plain form.
+
+        Args:
+            key: The localization key string.
+            placeholders: A dictionary mapping argument names to their expression strings.
+
+        Returns:
+            str: The formatted code string for the lookup.
+        """
         if not placeholders:
             return self.accessor_plain.replace("{key}", key)
         args = ", ".join(self.accessor_arg.replace("{name}", name).replace("{expr}", expr)
@@ -167,15 +262,40 @@ class LocaleProfile:
         return self.accessor_with_args.replace("{key}", key).replace("{args}", args)
 
     def accessor_description(self) -> str:
+        """
+        Generates a descriptive string detailing the available accessor formats.
+
+        Returns:
+            str: A string showing examples for plain and argument-based lookups.
+        """
         return (f"- No placeholders: `{self.accessor('group.key')}`\n"
                 f"- With placeholders: `{self.accessor('group.key', {'name': 'expression'})}`")
 
     def helper_for(self, namespace: str) -> str:
+        """
+        Generates the code snippet for the localization helper function, injecting the namespace.
+
+        Args:
+            namespace: The namespace of the code where the helper is needed.
+
+        Returns:
+            str: The formatted helper code string.
+        """
         return self.helper_code.replace("{namespace}", namespace)
 
     def import_for(self, rel: str) -> str:
-        """The helper's import for the file ``rel``: ``{rel:src/i18n/i18n}`` becomes that path
-        (from the project root) relative to the file, as an ES module path (``../../i18n/i18n``)."""
+        """
+        Generates the necessary import statement for the localization helper in a specific file.
+
+        It converts a placeholder like `{rel:src/i18n/i18n}` into a correct relative ES module path
+        from the location of `rel` to the location of the helper module.
+
+        Args:
+            rel: The relative path of the file that needs the import.
+
+        Returns:
+            str: The calculated relative import path string.
+        """
         def relative(match: "re.Match[str]") -> str:
             here = os.path.dirname(os.path.join(self.source_root, rel))
             path = os.path.relpath(os.path.join(self.project, match.group(1)), here).replace(os.sep, "/")
@@ -183,16 +303,40 @@ class LocaleProfile:
         return re.sub(r"\{rel:([^}]+)\}", relative, self.helper_import)
 
     def is_template(self, rel: str) -> bool:
+        """
+        Checks if a given file path corresponds to a template file based on configured extensions.
+
+        Args:
+            rel: The relative path to the file.
+
+        Returns:
+            bool: True if the file extension matches a template extension.
+        """
         return os.path.splitext(rel)[1].lstrip(".").lower() in self.template_ext
 
     def companion(self, rel: str) -> str:
-        """The code file of a template: 'chat/x.component.html' -> 'chat/x.component.ts'."""
+        """
+        Determines the path to the companion code file associated with a template.
+
+        Args:
+            rel: The relative path to the template file.
+
+        Returns:
+            str: The path to the corresponding code file (e.g., .ts).
+        """
         folder, name = os.path.split(rel)
         stem = os.path.splitext(name)[0]
         return os.path.join(folder, self.template_companion.replace("{stem}", stem)).replace(os.sep, "/")
 
     def accessor_calls(self) -> List[str]:
-        """The names of the lookup calls (``_t`` for ``_t("{key}")``): their strings are keys, not text."""
+        """
+        Extracts all unique function names used for localization lookups (e.g., '_t').
+
+        These names represent the keys used in the lookup calls, not the text content itself.
+
+        Returns:
+            List[str]: A list of unique accessor function names found in the defined accessors.
+        """
         names = []
         for template in (self.accessor_plain, self.accessor_with_args):
             match = re.match(r"\s*([A-Za-z_][\w.]*)\s*\(", template or "")
@@ -201,4 +345,13 @@ class LocaleProfile:
         return names
 
     def has_helper(self, source: str) -> bool:
+        """
+        Checks if the provided source code string contains the configured helper detection string.
+
+        Args:
+            source: The content of the source file to check.
+
+        Returns:
+            bool: True if the helper detection string is found in the source.
+        """
         return bool(self.helper_detect) and self.helper_detect in source

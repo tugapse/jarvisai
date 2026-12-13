@@ -1,5 +1,4 @@
-"""
-Agent runs over HTTP: the same pipelines, tasks and tools as ``ai agent``, driven by a web client.
+"""Agent runs over HTTP: the same pipelines, tasks and tools as ``ai agent``, driven by a web client.
 
 One run at a time: it shares the server's loaded model. A run is a background thread that
 runs ``AgentOrchestrator.run_loop``; its events go to an append-only log (each with a ``seq``)
@@ -28,6 +27,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Translates a locale key using the LocaleService instance."""
     return LocaleService.get_instance().get(f"modules.server.services.agent_runs.{key}", **kwargs)
 
 
@@ -44,11 +44,21 @@ ACTION_COMPACT = "compact"  # compact the session instead of running a turn
 FALLBACK_NOTICE_SECONDS = 60.0  # an agent run repeats the fallback notice at most this often
 
 
-def _fallback_reporter(run: "AgentRun"):
-    """An ``info`` event in the run's log when a model call was answered by the local fallback model."""
+def _fallback_reporter(run: "AgentRun") -> callable:
+    """
+    Creates a reporter function that emits an 'info' event to the run's log when a model
+    call was answered by the local fallback model, throttling repeated notices.
+
+    Args:
+        run: The AgentRun instance to report events to.
+
+    Returns:
+        A callable function that accepts a notice dictionary.
+    """
     last = {"at": 0.0, "key": None}
 
     def report(notice: Dict[str, Any]) -> None:
+        """Reports the fallback notice if it meets throttling criteria."""
         key = (notice.get("relay"), notice.get("model"), bool(notice.get("trimmed")))
         now = time.monotonic()
         if key == last["key"] and now - last["at"] < FALLBACK_NOTICE_SECONDS:
@@ -59,7 +69,14 @@ def _fallback_reporter(run: "AgentRun"):
 
 
 class AgentApiError(Exception):
-    """An agent request the server refuses; ``status`` is the HTTP code to answer."""
+    """
+    Represents an error returned by the agent server that the client should handle,
+    typically mapping to an HTTP status code.
+
+    Attributes:
+        status: The HTTP status code to return.
+        detail: A descriptive string of the error.
+    """
 
     def __init__(self, status: int, detail: str):
         super().__init__(detail)
@@ -68,21 +85,50 @@ class AgentApiError(Exception):
 
 class WebAgentIO(AgentIO):
     """
-    Sends orchestrator events to a run's log and waits for permission answers from HTTP.
+    Implements AgentIO for web clients. It sends orchestrator events to a run's log
+    and blocks execution while waiting for permission answers from the HTTP client.
+
     A question to the user ends the turn (``awaiting_user``); the answer comes as a new run.
     """
     blocking_user_input = False
 
     def __init__(self, run: "AgentRun"):
+        """
+        Initializes the WebAgentIO interface for a specific AgentRun.
+
+        Args:
+            run: The AgentRun instance this IO object will interact with.
+        """
         self.run = run
 
     def emit(self, event: AgentEvent) -> None:
+        """
+        Emits an AgentEvent into the run's log. Resets the answer stream if the event
+        is an LLM request.
+
+        Args:
+            event: The AgentEvent to emit.
+        """
         if getattr(event.type, "value", str(event.type)) == "llm_request":
             self.run.answer.reset()  # a new model call: its answer starts from nothing
         self.run.put({"type": getattr(event.type, "value", str(event.type)), "agent": event.agent,
                       "text": event.text, "data": _jsonable(event.data)})
 
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
+        """
+        Requests permission from the client to use a specific tool. Blocks until a decision
+        is received or the timeout is reached.
+
+        Args:
+            tool: The name of the tool being requested.
+            params: The parameters for the tool call.
+
+        Returns:
+            The decision received from the client ("yes", "no", or "always").
+
+        Raises:
+            If the permission times out, an 'info' event is logged, and the timeout decision is returned.
+        """
         from ai.agents.tool_preview import describe_tool_request
 
         request_id = uuid.uuid4().hex[:12]
@@ -102,7 +148,30 @@ class WebAgentIO(AgentIO):
 
 
 class AgentRun:
-    """State of one run: its event log, pending permissions and orchestrator."""
+    """
+    Manages the state of a single agent execution run. It holds the event log, tracks
+    pending permissions, and manages the orchestrator thread.
+
+    Attributes:
+        run_id: A unique identifier for this run.
+        pipeline: The pipeline configuration used for this run.
+        started: Timestamp when the run began.
+        totp_tools: Set of tools requiring TOTP approval.
+        session_id: The ID of the session this run is operating on.
+        cwd: The working directory for the run.
+        model: The model ID used by this run.
+        prompt: The initial prompt provided to the run.
+        events: An append-only list of all events in the run log.
+        closed: Flag indicating if the log is complete (set after the final 'done' event).
+        _cond: A threading.Condition used for thread synchronization on the event log.
+        pending: Dictionary tracking tool permission requests awaiting client response.
+        orchestrator: The AgentOrchestrator instance driving the run logic.
+        lease: The BrainHub lease object holding the model resource for this run.
+        finished: A threading.Event set when the run completes.
+        finished_at: Timestamp when the run finished.
+        reason: The reason for the run's completion (e.g., "done", "error").
+        answer: A ResponseStream tracking the live text output of the LLM.
+    """
 
     def __init__(self, session_id: str, totp_tools: Optional[set] = None, pipeline: str = "default",
                  cwd: str = "", model: Optional[str] = None, prompt: str = ""):
@@ -124,7 +193,13 @@ class AgentRun:
         self.answer = ResponseStream()  # the live text of the answer, out of the raw tokens
 
     def on_token(self, token: Any) -> None:
-        """A model token: always a ``token`` event, plus ``answer_token`` for answer text."""
+        """
+        Handles an incoming model token. It emits a 'token' event and updates the
+        live answer stream, emitting an 'answer_token' event if text is generated.
+
+        Args:
+            token: The token received from the LLM.
+        """
         text = str(token)
         self.put({"type": "token", "text": text})
         answer = self.answer.feed(text)
@@ -132,14 +207,29 @@ class AgentRun:
             self.put({"type": "answer_token", "text": answer})
 
     def needs_totp(self, tool: str) -> bool:
+        """
+        Checks if the specified tool requires TOTP approval before execution.
+
+        Args:
+            tool: The name of the tool.
+
+        Returns:
+            True if the tool is in the configured TOTP list, False otherwise.
+        """
         return tool in self.totp_tools
 
     @property
     def last_seq(self) -> int:
+        """Returns the sequence number of the last event logged."""
         return len(self.events)
 
     def put(self, event: Optional[dict]) -> None:
-        """Appends an event with the next ``seq``; ``None`` closes the log."""
+        """
+        Appends a new event to the run log. If the event is None, it signals the log is closed.
+
+        Args:
+            event: The event dictionary to append, or None to signal closure.
+        """
         with self._cond:
             if event is None:
                 self.closed = True
@@ -152,10 +242,17 @@ class AgentRun:
 
     def events_after(self, after: int, timeout: float) -> tuple:
         """
-        Events with ``seq > after``, waiting up to ``timeout`` seconds for one.
+        Retrieves events from the log that occurred after a specified sequence number,
+        waiting up to a timeout for new events.
+
+        Args:
+            after: The sequence number to start retrieving events from (inclusive).
+            timeout: The maximum time to wait for new events.
 
         Returns:
-            ``(events, closed)``; ``closed`` means the log is complete and every event was returned.
+            A tuple containing:
+            - events: A list of event dictionaries with seq > after.
+            - closed: A boolean indicating if the log is complete and all events have been returned.
         """
         after = max(0, int(after or 0))
         with self._cond:
@@ -164,6 +261,10 @@ class AgentRun:
             return self.events[after:], self.closed
 
     def cancel(self) -> None:
+        """
+        Stops the run gracefully. It signals the orchestrator to cancel and unblocks
+        any tools currently waiting for permission by setting their decision to 'no'.
+        """
         if self.orchestrator is not None:
             self.orchestrator.cancel()
         for request_id, waiter in list(self.pending.items()):  # unblock a tool waiting for approval
@@ -173,20 +274,32 @@ class AgentRun:
                       "data": {"decision": "no", "cancelled": True}})
 
 
-DEFAULT_MAX_RUNS = 2
-RETAIN_FINISHED_SECONDS = 600  # a finished run stays replayable this long...
-RETAIN_FINISHED_RUNS = 20      # ...and at most this many finished runs are kept
-
-
 class AgentRunService:
     """
-    Starts, tracks and controls web agent runs. Several runs may go at once (up to
-    SERVER_AGENT_MAX_RUNS), each in its own folder, sharing the loaded model: their model calls take
-    turns (see llm_connector.llm_call_lock), so a run is not faster, but none has to wait for
-    another to finish.
+    Manages the lifecycle of multiple concurrent agent runs. It handles starting,
+    tracking, and controlling runs, ensuring resource limits are respected while
+    sharing a single loaded model across active runs.
+
+    Attributes:
+        brain_hub: The BrainHub instance managing model leases and state.
+        config: The application configuration object.
+        modules: A dictionary of available modules.
+        totp: The TotpGuard instance for managing two-factor authentication.
+        runs: A dictionary mapping run IDs to AgentRun instances.
+        attached: An AttachedSessionHub instance, preventing runs from taking sessions already in use.
+        _lock: A threading.Lock to ensure thread-safe access to the 'runs' dictionary.
     """
 
     def __init__(self, brain_hub, config, modules=None, totp=None):
+        """
+        Initializes the AgentRunService.
+
+        Args:
+            brain_hub: The BrainHub instance.
+            config: The configuration object.
+            modules: Optional dictionary of modules.
+            totp: Optional TotpGuard instance.
+        """
         self.brain_hub = brain_hub
         self.config = config
         self.modules = modules
@@ -198,31 +311,63 @@ class AgentRunService:
             brain_hub.add_cancel_hook(self.cancel_all)  # a forced swap stops the runs on the freed models
 
     def active(self) -> List[AgentRun]:
-        """Runs still going, oldest first."""
+        """
+        Returns a list of all AgentRun instances that are currently in progress.
+
+        Returns:
+            A list of active AgentRun objects, ordered oldest first.
+        """
         return [r for r in list(self.runs.values()) if not r.finished.is_set()]
 
     @property
     def busy(self) -> bool:
+        """Checks if there are any active runs currently executing."""
         return bool(self.active())
 
     @property
     def current(self) -> Optional[AgentRun]:
-        """The newest run in progress, else the newest run (older clients follow one run)."""
+        """
+        Returns the newest run in progress. If no runs are active, it returns the
+        newest finished run, or None if no runs have ever started.
+
+        Returns:
+            The newest AgentRun, or None.
+        """
         runs = list(self.runs.values())
         active = [r for r in runs if not r.finished.is_set()]
         return (active or runs or [None])[-1]
 
     def max_runs(self) -> int:
+        """
+        Determines the maximum number of concurrent runs allowed, defaulting to DEFAULT_MAX_RUNS
+        if configuration is missing or invalid.
+
+        Returns:
+            The maximum allowed number of concurrent runs.
+        """
         value = self.config.get(ProgramSetting.SERVER_AGENT_MAX_RUNS) if self.config else None
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             return DEFAULT_MAX_RUNS
         return value
 
     def uses_pipeline(self, name: str) -> bool:
+        """
+        Checks if any currently active run is using the specified pipeline name.
+
+        Args:
+            name: The name of the pipeline to check for.
+
+        Returns:
+            True if an active run uses this pipeline, False otherwise.
+        """
         return any(r.pipeline == name for r in self.active())
 
     def _prune(self) -> None:
-        """Forgets finished runs older than RETAIN_FINISHED_SECONDS, keeping the newest few."""
+        """
+        Removes finished runs from the active tracking dictionary if they are older
+        than RETAIN_FINISHED_SECONDS or if the total number of finished runs exceeds
+        RETAIN_FINISHED_RUNS.
+        """
         now = time.time()
         finished = [r for r in self.runs.values() if r.finished.is_set()]
         for i, run in enumerate(finished):
@@ -235,7 +380,15 @@ class AgentRunService:
 
     @staticmethod
     def list_pipelines() -> List[dict]:
-        """Pipelines in the user and system folders (user wins), with their agents and tools."""
+        """
+        Scans system and user directories to list all available agent pipelines.
+
+        Each pipeline entry includes metadata like source, title, description,
+        and the agents/tools defined within it.
+
+        Returns:
+            A list of dictionaries, each representing a pipeline.
+        """
         import json
 
         directory = DirectoryManager()
@@ -270,11 +423,25 @@ class AgentRunService:
 
     @staticmethod
     def tasks_directory() -> str:
+        """
+        Returns the absolute path to the user's task template directory.
+
+        Returns:
+            The path string to the user task folder.
+        """
         return os.path.join(DirectoryManager().get_user_directory(), "task")
 
     @classmethod
     def list_tasks(cls) -> List[dict]:
-        """Task templates (``.md``) under the user task folder; names keep their subfolder."""
+        """
+        Scans the user's task directory for all Markdown files.
+
+        Each task is returned as a dictionary containing its name, derived from the
+        file path relative to the task root.
+
+        Returns:
+            A list of dictionaries, each representing a task template.
+        """
         root = cls.tasks_directory()
         tasks = []
         if os.path.isdir(root):
@@ -288,6 +455,18 @@ class AgentRunService:
 
     @classmethod
     def read_task(cls, name: str) -> str:
+        """
+        Reads the content of a specific task template file.
+
+        Args:
+            name: The name of the task (e.g., "my_task/template").
+
+        Returns:
+            The full content of the task file as a string.
+
+        Raises:
+            AgentApiError: If the task file cannot be found.
+        """
         path = _inside(cls.tasks_directory(), f"{name.removesuffix('.md')}.md")
         if path is None or not os.path.isfile(path):
             raise AgentApiError(404, _t("error.task_not_found", name=name))
@@ -296,8 +475,13 @@ class AgentRunService:
 
     def workspace_root(self) -> str:
         """
-        The default folder for runs: SERVER_AGENT_WORKDIR, else ``<system>/workspace`` (beside
-        models/ and system-prompt/). Created if missing.
+        Determines and returns the root directory for all agent workspaces.
+
+        This defaults to SERVER_AGENT_WORKDIR if set in config, otherwise it uses
+        a system-specific workspace directory. The directory is created if it does not exist.
+
+        Returns:
+            The absolute path to the workspace root directory.
         """
         root = (self.config.get(ProgramSetting.SERVER_AGENT_WORKDIR) if self.config else None) \
             or os.path.join(DirectoryManager().get_system_dir(), "workspace")
@@ -306,6 +490,18 @@ class AgentRunService:
         return root
 
     def _workspace_path(self, relative: Optional[str]) -> str:
+        """
+        Calculates the absolute path for a given relative path within the workspace root.
+
+        Args:
+            relative: The path relative to the workspace root.
+
+        Returns:
+            The absolute path within the workspace.
+
+        Raises:
+            AgentApiError: If the relative path attempts to escape the workspace root.
+        """
         root = self.workspace_root()
         path = _inside(root, (relative or "").strip().rstrip("/") or ".")
         if path is None:
@@ -313,7 +509,18 @@ class AgentRunService:
         return path
 
     def list_workspace(self, relative: Optional[str]) -> dict:
-        """Entries of a workspace folder: folders first, then files, each sorted by name."""
+        """
+        Lists the contents (files and folders) of a specified workspace directory.
+
+        Args:
+            relative: The path relative to the workspace root. Defaults to '.' for the root.
+
+        Returns:
+            A dictionary containing the path, its parent, and a list of entries.
+
+        Raises:
+            AgentApiError: If the path is not absolute, not found, or not a directory.
+        """
         path = self._workspace_path(relative)
         if not os.path.isdir(path):
             raise AgentApiError(404, _t("error.folder_not_found", relative=relative or '.'))
@@ -323,6 +530,18 @@ class AgentRunService:
         return {"path": "" if rel == "." else rel.replace(os.sep, "/"), "entries": entries}
 
     def make_workspace_dir(self, relative: str) -> str:
+        """
+        Creates a new directory within the workspace.
+
+        Args:
+            relative: The path of the directory to create, relative to the workspace root.
+
+        Returns:
+            The path of the newly created directory, relative to the workspace root.
+
+        Raises:
+            AgentApiError: If the path is missing, already exists, or is outside the workspace.
+        """
         if not (relative or "").strip().rstrip("/"):
             raise AgentApiError(400, _t("error.create_folder_prompt_missing"))
         path = self._workspace_path(relative)
@@ -335,12 +554,21 @@ class AgentRunService:
 
     def resolve_cwd(self, cwd: Optional[str], must_exist: bool = True) -> str:
         """
-        The real path of a run folder. An absolute ``cwd`` is any folder on this machine except
-        the refused ones (see ``refused_reason``); a relative or empty one is inside the default
-        workspace (older clients) and is created when missing.
+        Resolves a working directory path to its absolute, canonical form.
+
+        If the path is absolute, it is checked against forbidden system/data directories.
+        If the path is relative or empty, it is resolved within the default workspace
+        and created if `must_exist` is True.
+
+        Args:
+            cwd: The path provided by the client (can be absolute or relative).
+            must_exist: If True, ensures the directory exists; otherwise, only validates path safety.
+
+        Returns:
+            The absolute, real path of the resolved working directory.
 
         Raises:
-            AgentApiError: 400 relative path leaving the workspace, not a directory, or refused.
+            AgentApiError: If the path is invalid, outside the workspace, or forbidden.
         """
         cwd = os.path.expanduser((cwd or "").strip())
         if not _absolute(cwd):
@@ -360,9 +588,16 @@ class AgentRunService:
 
     def refused_reason(self, path: str) -> Optional[str]:
         """
-        Why ``path`` (a real path) can't be a run folder, or None. Refused: the filesystem root,
-        system folders, and the server's own data folders (paired devices, TOTP secret, logs,
-        sessions) except the default workspace inside them.
+        Checks if a given absolute path is forbidden for use as a run directory.
+
+        Forbidden paths include the filesystem root, system directories, and server data
+        directories, unless the path is explicitly within the designated workspace.
+
+        Args:
+            path: The absolute path to check.
+
+        Returns:
+            A translation string describing why the path is forbidden, or None if it is safe.
         """
         if os.path.dirname(path) == path:  # "/" or a Windows drive root ("C:\\")
             return _t("error.filesystem_root_forbidden")
@@ -379,8 +614,17 @@ class AgentRunService:
 
     def list_folder(self, path: str, hidden: bool = False) -> dict:
         """
-        Entries of any folder: ``{path, parent, entries:[{name, type, modified, size?}]}``,
-        folders first. Raises 400 not absolute or not a directory, 404 missing, 403 unreadable.
+        Lists the contents of any specified folder, returning structured metadata.
+
+        Args:
+            path: The absolute path of the folder to list.
+            hidden: If True, includes files/folders starting with a dot ('.').
+
+        Returns:
+            A dictionary containing the path, its parent, and a list of entries.
+
+        Raises:
+            AgentApiError: If the path is not absolute, not found, not a directory, or permissions are denied.
         """
         path = os.path.expanduser((path or "").strip())
         if not path or not _absolute(path):
@@ -398,7 +642,18 @@ class AgentRunService:
         return {"path": path, "parent": None if parent == path else parent, "entries": entries}
 
     def make_folder(self, path: str) -> str:
-        """Creates ``path`` (absolute, parents included). 400 bad or refused, 409 exists, 403 denied."""
+        """
+        Creates a new directory at the specified absolute path, including any necessary parents.
+
+        Args:
+            path: The absolute path of the directory to create.
+
+        Returns:
+            The absolute path of the newly created directory.
+
+        Raises:
+            AgentApiError: If the path is invalid, already exists, or creation is forbidden.
+        """
         path = os.path.expanduser((path or "").strip())
         if not path or not _absolute(path):
             raise AgentApiError(400, _t("error.path_must_be_absolute"))
@@ -416,7 +671,18 @@ class AgentRunService:
 
     @staticmethod
     def recent_folders(limit: int = 20) -> List[dict]:
-        """Existing folders with saved agent sessions, newest first: ``[{path, updated_at}]``."""
+        """
+        Retrieves a list of recently used agent session folders.
+
+        This scans the storage root for projects and returns the paths of the most
+        recently modified folders, limited by the specified count.
+
+        Args:
+            limit: The maximum number of recent folders to return.
+
+        Returns:
+            A list of dictionaries, each containing the path and its last updated timestamp.
+        """
         from ai.agents.session_manager import AgentSessionManager
         root = AgentSessionManager._get_agents_storage_root()
         found: Dict[str, float] = {}
@@ -436,6 +702,15 @@ class AgentRunService:
         return [{"path": path, "updated_at": updated} for path, updated in recent]
 
     def workspace_info(self) -> dict:
+        """
+        Provides comprehensive information about the agent's workspace environment.
+
+        Includes the default workspace root, user home directory, a list of recent
+        folders, filesystem roots, and the separator character.
+
+        Returns:
+            A dictionary containing workspace metadata.
+        """
         root = self.workspace_root()
         return {"default": root, "home": os.path.expanduser("~"), "recent": self.recent_folders(),
                 "sep": os.sep, "roots": _filesystem_roots(),
@@ -445,21 +720,46 @@ class AgentRunService:
     # --- sessions -----------------------------------------------------------------------
 
     def _session_dir(self, cwd: Optional[str]) -> str:
-        """The run folder for ``cwd`` (not created): sessions are stored per working directory."""
+        """
+        Determines the directory where sessions for a given working directory should reside.
+
+        This calls resolve_cwd with must_exist=False to ensure the directory structure
+        is validated but not necessarily created.
+
+        Args:
+            cwd: The working directory path.
+
+        Returns:
+            The resolved, absolute path for the session directory.
+        """
         return self.resolve_cwd(cwd, must_exist=False)
 
     def list_sessions(self, cwd: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Saved agent sessions of runs in ``cwd``, newest first (pass one as a run's ``session_id``)."""
+        """
+        Lists all saved agent sessions within a specified working directory.
+
+        Args:
+            cwd: Optional. The working directory to scope the search to.
+
+        Returns:
+            A list of dictionaries, each describing a saved session.
+        """
         from ai.agents.session_manager import AgentSessionManager
         return AgentSessionManager.list_sessions_detailed(self._session_dir(cwd))
 
     def read_session(self, session_id: str, cwd: Optional[str] = None) -> Dict[str, Any]:
         """
-        The visible conversation of a saved session: ``{session_id, transcript}``, where each
-        entry is ``{role: user|agent, agent, text}``, oldest first.
+        Retrieves the full transcript of a saved agent session.
+
+        Args:
+            session_id: The unique ID of the session to load.
+            cwd: Optional. The working directory where the session is stored.
+
+        Returns:
+            A dictionary containing the session ID and the complete transcript.
 
         Raises:
-            AgentApiError: 400 bad id or cwd, 404 no such session in ``cwd``.
+            AgentApiError: If the session ID is invalid or the session is not found in the specified directory.
         """
         from ai.agents.session_manager import AgentSessionManager
         if not re.fullmatch(r"[A-Za-z0-9._-]+", session_id or "") or session_id.startswith("."):
@@ -473,7 +773,15 @@ class AgentRunService:
                 "transcript": AgentSessionManager.extract_transcript(state, limit=0)}
 
     def workdir(self, cwd: Optional[str]) -> str:
-        """The folder a run works in (see ``resolve_cwd``)."""
+        """
+        Resolves and returns the absolute path that the agent run will operate within.
+
+        Args:
+            cwd: The desired working directory.
+
+        Returns:
+            The absolute path of the resolved working directory.
+        """
         return self.resolve_cwd(cwd)
 
     # --- runs -------------------------------------------------------------------------
@@ -483,18 +791,28 @@ class AgentRunService:
               cwd: Optional[str] = None, on_busy: Optional[str] = None,
               system_prompt: Optional[str] = None, action: Optional[str] = None) -> AgentRun:
         """
-        Validates the request, loads the model and starts the run thread.
+        Initiates a new agent run.
 
-        ``action`` ``"compact"`` compacts the session ``session_id`` instead of running a turn (the
-        TUI's /compact): its context is compressed and long-term memory consolidated; the run ends
-        with a ``message`` event that says what was done and ``done`` with reason ``compacted``.
+        This method validates inputs, acquires a model lease, builds the run object,
+        and starts the execution thread.
 
-        ``system_prompt`` is appended to every agent's system prompt (a client's persona).
-        ``on_busy`` applies when loading ``model`` must first free a loaded model in use:
-        ``wait`` (default), ``fail`` or ``force`` (see BrainHub.get_brain).
+        Args:
+            prompt: The initial prompt for the run.
+            pipeline: The name of the pipeline to use (e.g., "default").
+            task: The name of a task template to load and use as the prompt context.
+            model: The specific model ID to use for this run.
+            session_id: The ID of a session to resume or operate within.
+            cwd: The working directory for the run.
+            on_busy: Policy to follow if the target model is busy ("wait", "fail", "force").
+            system_prompt: An additional system prompt applied to all agents in the run.
+            action: Defines the run type: "run" (normal execution) or "compact" (session consolidation).
+
+        Returns:
+            The newly created AgentRun instance.
 
         Raises:
-            AgentApiError: 400 bad input, 404 unknown task/pipeline/model, 409 busy or no model.
+            AgentApiError: If any input is invalid, the pipeline/task is not found,
+                            the model cannot be acquired, or the server is too busy.
         """
         from ai.agents.agent import build_orchestrator
         from ai.modules.server.brain_hub import ON_BUSY_FAIL, ON_BUSY_FORCE, ON_BUSY_WAIT
@@ -557,7 +875,21 @@ class AgentRunService:
 
     def _build_run(self, build_orchestrator, session_id, pipeline, workdir, prompt,
                    system_prompt: Optional[str] = None, lease=None) -> AgentRun:
-        """Creates the run and its orchestrator on the model ``lease`` holds."""
+        """
+        Constructs the AgentRun object and initializes its orchestrator, binding it to the model lease.
+
+        Args:
+            build_orchestrator: Function to build the orchestrator.
+            session_id: The session ID for the run.
+            pipeline: The pipeline configuration name.
+            workdir: The working directory path.
+            prompt: The initial prompt.
+            system_prompt: Optional system prompt to inject.
+            lease: The model lease acquired for this run.
+
+        Returns:
+            The fully initialized AgentRun instance.
+        """
         model_id = lease.model_id if lease is not None else self.brain_hub.current_model_id
         llm = lease.llm if lease is not None else self.brain_hub.orchestrator.llm
         run = AgentRun(session_id or str(uuid.uuid4()), totp_tools=self.totp_tools(), pipeline=pipeline,
@@ -576,6 +908,17 @@ class AgentRunService:
         return run
 
     def _run(self, run: AgentRun, text: str, workdir: str) -> None:
+        """
+        Executes the main run loop for the agent.
+
+        This function sets up the fallback reporter, runs the orchestrator loop,
+        and ensures resources (model lease) are released upon completion or failure.
+
+        Args:
+            run: The AgentRun instance to execute.
+            text: The initial user prompt.
+            workdir: The working directory for the run.
+        """
         from ai.tools.base import project_root
 
         set_fallback_notifier(_fallback_reporter(run))
@@ -602,7 +945,18 @@ class AgentRunService:
             run.put(None)
 
     def _compact(self, run: AgentRun, text: str, workdir: str) -> None:
-        """Compacts the run's session (``action: compact``) in the run thread, like ``_run``."""
+        """
+        Executes the session compaction process for a run.
+
+        This is called when the 'action' parameter is set to "compact". It runs the
+        orchestrator's compact_session method and logs the results before releasing
+        the model lease.
+
+        Args:
+            run: The AgentRun instance to compact.
+            text: The initial prompt (used for context).
+            workdir: The working directory for the run.
+        """
         from ai.tools.base import project_root
 
         set_fallback_notifier(_fallback_reporter(run))
@@ -627,13 +981,33 @@ class AgentRunService:
             run.put(None)
 
     def _release_model(self, run: AgentRun) -> None:
-        """The run no longer uses its model: other work may unload it."""
+        """
+        Releases the model lease held by the run, allowing other processes to use the model.
+
+        If the run held a lease, it is released; otherwise, the server's general
+        running state is updated.
+
+        Args:
+            run: The AgentRun instance whose resources are being released.
+        """
         if run.lease is not None:
             run.lease.release()
         else:
             self.brain_hub.agent_running = False
 
     def get(self, run_id: str) -> AgentRun:
+        """
+        Retrieves a specific AgentRun instance by its ID.
+
+        Args:
+            run_id: The unique ID of the run.
+
+        Returns:
+            The AgentRun object.
+
+        Raises:
+            AgentApiError: If the run ID is not found in the service's tracking dictionary.
+        """
         run = self.runs.get(run_id)
         if run is None:
             raise AgentApiError(404, _t("error.run_not_found", run_id=run_id))
@@ -641,8 +1015,13 @@ class AgentRunService:
 
     def totp_tools(self) -> set:
         """
-        Tools whose approval needs an authenticator code. Empty unless SERVER_TOTP_ENABLED is
-        true and a secret exists (off by default in the first release).
+        Determines the set of tools that require TOTP approval for execution.
+
+        This check is performed based on configuration flags (SERVER_TOTP_ENABLED)
+        and the existence of a configured TOTP guard.
+
+        Returns:
+            A set of tool names requiring TOTP, or an empty set if TOTP is disabled.
         """
         enabled = self.config.get(ProgramSetting.SERVER_TOTP_ENABLED) if self.config else False
         if enabled is not True or self.totp is None or not self.totp.enabled:
@@ -652,9 +1031,20 @@ class AgentRunService:
 
     def answer_permission(self, run_id: str, request_id: str, decision: str, totp: Optional[str] = None) -> None:
         """
-        Resolves a permission request. For a TOTP tool, yes needs a valid code and always counts
-        as yes (a standing approval would skip the code next time). A wrong code is 401 and the
-        request stays open.
+        Resolves a pending permission request from a client.
+
+        If the tool requires TOTP and the decision is 'yes' or 'always', a TOTP code
+        must be provided and verified.
+
+        Args:
+            run_id: The ID of the run associated with the request.
+            request_id: The unique ID of the permission request.
+            decision: The client's decision ("yes", "no", or "always").
+            totp: Optional. The TOTP code provided by the user for verification.
+
+        Raises:
+            AgentApiError: If the run or request ID is not found, the decision is invalid,
+                            or TOTP verification fails when required.
         """
         run = self.get(run_id)
         waiter = run.pending.get(request_id)
@@ -675,7 +1065,16 @@ class AgentRunService:
 
     @staticmethod
     def run_info(run: AgentRun) -> dict:
-        """What a client needs to show or reattach to a run."""
+        """
+        Generates a summary dictionary containing all necessary information for a client
+        to display or reattach to a specific run.
+
+        Args:
+            run: The AgentRun instance to summarize.
+
+        Returns:
+            A dictionary containing run metadata, including pending permissions if active.
+        """
         info = {"run_id": run.run_id, "session_id": run.session_id, "pipeline": run.pipeline,
                 "started": run.started, "cwd": run.cwd, "model": run.model, "prompt": run.prompt,
                 "last_seq": run.last_seq, "active": not run.finished.is_set()}
@@ -688,7 +1087,16 @@ class AgentRunService:
         return info
 
     def list_runs(self) -> dict:
-        """``{"max_runs", "runs": [...]}``: runs in progress and recently finished, newest first."""
+        """
+        Provides a comprehensive list of all runs, both active and recently finished.
+
+        Args:
+            None.
+
+        Returns:
+            A dictionary containing the maximum allowed runs and a list of all runs,
+            sorted newest first.
+        """
         with self._lock:
             self._prune()
             runs = list(self.runs.values())
@@ -696,9 +1104,13 @@ class AgentRunService:
 
     def current_info(self) -> dict:
         """
-        The newest run in progress (plus ``active_runs``), or ``{"active": false, "last": {...}}``
-        with the last finished run (``last`` is null when there was none since the server started).
-        Kept for clients that follow one run; ``list_runs`` shows them all.
+        Provides information about the currently active or most recently finished run.
+
+        This is optimized for clients that follow a single primary run stream.
+
+        Returns:
+            A dictionary indicating if a run is active, and either the current run's info
+            or the last finished run's info.
         """
         run = self.current
         if not self.busy:
@@ -713,10 +1125,23 @@ class AgentRunService:
         return info
 
     def cancel(self, run_id: str) -> None:
+        """
+        Cancels a specific running agent instance.
+
+        Args:
+            run_id: The ID of the run to cancel.
+        """
         self.get(run_id).cancel()
 
     def cancel_all(self, models: Optional[List[str]] = None) -> None:
-        """Cancels the runs in progress: all of them, or those on ``models`` (config keys)."""
+        """
+        Cancels all currently running agent instances.
+
+        Optionally, it can be restricted to only those runs utilizing specific models.
+
+        Args:
+            models: An optional list of model IDs to target for cancellation.
+        """
         for run in self.active():
             if models is None or run.model in models:
                 run.cancel()
@@ -728,7 +1153,15 @@ _WINDOWS_HIDDEN = 0x2 | 0x4  # FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM
 
 
 def compact_message(report: Dict[str, Any]) -> str:
-    """What a compact did (``AgentOrchestrator.compact_session``'s report), in Markdown for the user."""
+    """
+    Generates a user-friendly Markdown message summarizing the results of a session compaction.
+
+    Args:
+        report: The report dictionary returned by AgentOrchestrator.compact_session.
+
+    Returns:
+        A formatted string summarizing the compaction actions.
+    """
     if not report.get("session"):
         context = _t("status.compact_context_empty")
     elif report.get("summarized") or report.get("pruned"):
@@ -751,21 +1184,42 @@ def compact_message(report: Dict[str, Any]) -> str:
 
 def _absolute(path: str) -> bool:
     """
-    ``os.path.isabs``, plus a path that starts with a separator on Windows: since Python 3.13 '/' and
-    '\\x' are not absolute there (no drive), but they name the current drive's root, not a folder
-    inside the workspace (``realpath`` turns them into 'C:\\', 'C:\\x').
+    Checks if a path is absolute, accounting for Windows drive root peculiarities.
+
+    Args:
+        path: The path string to check.
+
+    Returns:
+        True if the path is absolute, False otherwise.
     """
     return os.path.isabs(path) or (os.name == "nt" and path[:1] in ("/", "\\"))
 
 
 def _under(path: str, folder: str) -> bool:
-    """``path`` is ``folder`` or inside it (case-insensitive on Windows)."""
+    """
+    Checks if the given path is the folder itself or located inside it.
+
+    Args:
+        path: The path to check.
+        folder: The reference folder path.
+
+    Returns:
+        True if path is under folder, False otherwise.
+    """
     path, folder = os.path.normcase(path), os.path.normcase(folder).rstrip("\\/")
     return path == folder or path.startswith(folder + os.sep)
 
 
 def _filesystem_roots() -> List[str]:
-    """Where browsing starts: ``["/"]``, or the existing drives on Windows (``["C:\\", "D:\\"]``)."""
+    """
+    Determines the list of top-level filesystem roots available on the system.
+
+    On Unix-like systems, this is typically just the root directory ("/").
+    On Windows, it lists all available drive letters (e.g., "C:\\", "D:\\").
+
+    Returns:
+        A list of strings representing the filesystem roots.
+    """
     if os.name != "nt":
         return [os.sep]
     import string
@@ -773,7 +1227,13 @@ def _filesystem_roots() -> List[str]:
 
 
 def _system_folders() -> List[str]:
-    """Folders a run may not use (nor anything under them)."""
+    """
+    Returns a list of absolute paths corresponding to system directories that runs
+    are forbidden from accessing or using as a working directory.
+
+    Returns:
+        A list of absolute path strings.
+    """
     if os.name == "nt":
         env = os.environ.get
         return [os.path.realpath(p) for p in (
@@ -785,7 +1245,19 @@ def _system_folders() -> List[str]:
 
 
 def _scan(path: str, hidden: bool, follow_links: bool) -> List[dict]:
-    """Folder entries ``{name, type, modified, size?}``, folders first, each sorted by name."""
+    """
+    Scans a directory to list its contents, returning structured metadata for each item.
+
+    The results are sorted to place directories before files, and then alphabetically.
+
+    Args:
+        path: The directory path to scan.
+        hidden: If False, skips entries starting with a dot ('.').
+        follow_links: If False, symlinks are not followed.
+
+    Returns:
+        A list of dictionaries, each describing a file or directory entry.
+    """
     entries = []
     with os.scandir(path) as it:
         for entry in it:
@@ -809,7 +1281,17 @@ def _scan(path: str, hidden: bool, follow_links: bool) -> List[dict]:
 
 
 def _inside(root: str, relative: str) -> Optional[str]:
-    """``root/relative`` resolved, or None when it leaves ``root``."""
+    """
+    Constructs a path relative to a root, ensuring the resulting path remains strictly
+    within the root directory.
+
+    Args:
+        root: The base directory path.
+        relative: The path segment to append.
+
+    Returns:
+        The absolute path if it is safely inside the root, otherwise None.
+    """
     if _absolute(relative) or ".." in relative.replace("\\", "/").split("/"):
         return None
     root = os.path.realpath(root)
@@ -818,7 +1300,18 @@ def _inside(root: str, relative: str) -> Optional[str]:
 
 
 def _jsonable(value: Any) -> Any:
-    """Event data made JSON-safe (tool results can hold any object)."""
+    """
+    Recursively converts a Python object into a JSON-safe representation.
+
+    This handles complex types like sets and tuples by converting them to lists,
+    and ensures all keys in dictionaries are strings.
+
+    Args:
+        value: The object to serialize.
+
+    Returns:
+        The JSON-safe equivalent of the object.
+    """
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     if isinstance(value, dict):

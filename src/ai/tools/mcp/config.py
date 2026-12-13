@@ -14,7 +14,15 @@ CONFIG_NAME = "mcp_config.json"
 
 
 def config_paths(directory=None) -> List[str]:
-    """[system file, user file], in merge order."""
+    """
+    Determines the paths for the system and user configuration files.
+
+    Args:
+        directory: An optional DirectoryManager instance to use for path resolution.
+
+    Returns:
+        A list of two strings: [system file path, user file path].
+    """
     if directory is None:
         from ai.services.directory_manager import DirectoryManager
         directory = DirectoryManager()
@@ -23,6 +31,16 @@ def config_paths(directory=None) -> List[str]:
 
 
 def _read_servers(path: str) -> Dict[str, Any]:
+    """
+    Reads and parses the server configuration from a given file path.
+
+    Args:
+        path: The full path to the configuration JSON file.
+
+    Returns:
+        A dictionary where keys are server names and values are their configuration details.
+        Returns an empty dictionary if the file does not exist.
+    """
     if not os.path.exists(path):
         return {}
     with open(path, "r", encoding="utf-8") as f:
@@ -32,7 +50,19 @@ def _read_servers(path: str) -> Dict[str, Any]:
 
 
 def merge(paths: List[str], on_error=None) -> Dict[str, Dict[str, Any]]:
-    """Servers of every file, merged by name (later files win, key by key)."""
+    """
+    Merges server configurations from a list of file paths.
+
+    The merge order is sequential: later files overwrite earlier ones for conflicting keys.
+    The merge is performed key by key for server details.
+
+    Args:
+        paths: A list of configuration file paths to merge.
+        on_error: An optional callable to handle exceptions encountered while reading a file.
+
+    Returns:
+        A dictionary containing all merged server configurations.
+    """
     merged: Dict[str, Dict[str, Any]] = {}
     for path in paths:
         try:
@@ -47,15 +77,47 @@ def merge(paths: List[str], on_error=None) -> Dict[str, Dict[str, Any]]:
 
 
 def load_servers(directory=None) -> Dict[str, Dict[str, Any]]:
+    """
+    Loads and merges all MCP server configurations from both system and user files.
+
+    Args:
+        directory: An optional DirectoryManager instance to use for path resolution.
+
+    Returns:
+        A dictionary containing the complete, merged server configurations.
+    """
     return merge(config_paths(directory))
 
 
 def is_enabled(details: Dict[str, Any]) -> bool:
+    """
+    Checks if a specific server configuration is enabled.
+
+    By default, if the 'enabled' key is missing, the server is considered enabled.
+
+    Args:
+        details: The configuration dictionary for a single server.
+
+    Returns:
+        True if the server is enabled, False otherwise.
+    """
     return details.get("enabled", True) is not False
 
 
 def describe(servers: Dict[str, Dict[str, Any]], running: Optional[set] = None) -> List[Dict[str, Any]]:
-    """One row per server: name, enabled, running, needs approval, description, command."""
+    """
+    Generates a list of descriptive rows for all configured servers.
+
+    Each row includes status information such as enabled state, running status,
+    auto-allow setting, description, and the constructed command string.
+
+    Args:
+        servers: The dictionary of all loaded server configurations.
+        running: An optional set of server names currently running. Defaults to an empty set.
+
+    Returns:
+        A list of dictionaries, where each dictionary represents a server row.
+    """
     running = running or set()
     rows = []
     for name in sorted(servers):
@@ -73,10 +135,21 @@ def describe(servers: Dict[str, Dict[str, Any]], running: Optional[set] = None) 
 
 def set_enabled(name: str, enabled: bool, directory=None) -> str:
     """
-    Turns a configured server on or off for this user (writes the user file). Returns its path.
+    Updates the user's configuration file to enable or disable a specific server.
+
+    This function writes only the necessary enablement status to the user's config file,
+    preserving the system configuration for all other details.
+
+    Args:
+        name: The name of the server to modify.
+        enabled: The desired state (True for enabled, False for disabled).
+        directory: An optional DirectoryManager instance to use for path resolution.
+
+    Returns:
+        The path to the user's configuration file that was modified.
 
     Raises:
-        KeyError: no server with that name in the system or user config.
+        KeyError: If no server matching the provided name exists in either the system or user configuration.
     """
     system_path, user_path = config_paths(directory)
     if name not in merge([system_path, user_path]):

@@ -1,4 +1,4 @@
-"""``ai localize``: extract the user-facing strings of a project, translate them, and put lookups in the code."""
+"""ai localize: extract the user-facing strings of a project, translate them, and put lookups in the code."""
 import argparse
 
 from ai.cli.base import add_actions, add_command
@@ -6,6 +6,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string using a given key from the LocaleService.
+
+    :param key: The translation key to look up.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.localize.{key}", **kwargs)
 
 
@@ -25,6 +32,12 @@ MODEL_ACTIONS = ("extract", "inject", "translate")
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'localize' command and its subcommands with the argument parser.
+
+    :param subparsers: The subparsers object to add the command to.
+    :param parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION [OPTIONS]")
     actions = add_actions(parser, "localize_action")
 
@@ -57,6 +70,12 @@ def register(subparsers, parent):
     export.set_defaults(localize_status=True)
 
     def common(command, files_help=_t("help.files_help_2")):
+        """
+        Adds common arguments (--model, --local, --files, --max) to a command.
+
+        :param command: The argparse command object to modify.
+        :param files_help: Help string for the --files argument.
+        """
         command.add_argument("--model", "-md", type=str, help=_t("help.model_config_description"))
         command.add_argument("--local", action="store_true",
                              help=_t("help.load_model_description"))
@@ -87,12 +106,24 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser: argparse.ArgumentParser) -> None:
+    """
+    Adds legacy functionality to the parser.
+
+    :param parser: The argparse.ArgumentParser instance.
+    """
     pass
 
 
 # --- handlers -----------------------------------------------------------------------
 
 def _engine(llm=None, on_progress=None):
+    """
+    Initializes and returns the LocalizeEngine instance.
+
+    :param llm: An optional LLM call object.
+    :param on_progress: An optional progress callback function.
+    :return: An instance of LocalizeEngine.
+    """
     import os
     from ai.modules.localize.engine import LocalizeEngine
     from ai.modules.localize.profile import LocaleProfile
@@ -104,7 +135,16 @@ def _engine(llm=None, on_progress=None):
 
 
 def status_command(prog, args, directory_manager) -> None:
-    """``status``, ``check``, ``ignore``, ``revert`` and ``export``: no model needed."""
+    """
+    Handles commands that do not require an active LLM model (status, check, ignore, revert, export).
+
+    :param prog: The program object.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: The directory manager instance.
+    :raises ProfileError: If there is an issue loading the localization profile.
+    :raises ValueError: If an invalid argument is provided.
+    :return: None. Exits the program with status code 0, 1, or 2.
+    """
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
@@ -148,6 +188,12 @@ def status_command(prog, args, directory_manager) -> None:
 
 
 def render_summary(summary) -> str:
+    """
+    Renders a human-readable summary of the localization status.
+
+    :param summary: A dictionary containing localization summary data.
+    :return: A formatted string summary.
+    """
     lines = [_t("status.summary_header", summary=summary['files'], summary1=summary['keys'], summary2=summary['catalogs'], summary3=summary['source_lang'])]
     for step, counts in summary["steps"].items():
         parts = ", ".join(f"{name} {count}" for name, count in sorted(counts.items()))
@@ -158,6 +204,12 @@ def render_summary(summary) -> str:
 
 
 def render_export(result) -> str:
+    """
+    Renders the results of the localization export operation.
+
+    :param result: A dictionary containing export results.
+    :return: A formatted string detailing the export process.
+    """
     lines = [_t("status.export_written", files=", ".join(result["files"]))]
     for lang, info in result["languages"].items():
         line = "  " + _t("status.export_language", lang=lang, keys=info["keys"])
@@ -171,7 +223,13 @@ def render_export(result) -> str:
 
 
 def render_result(event, step=None) -> str:
-    """One finished file. ``step``: its progress_eta.Step (the file's time, elapsed, time left)."""
+    """
+    Renders the result of a single file processing event during localization.
+
+    :param event: A dictionary containing the event details (e.g., file, status, keys).
+    :param step: The progress_eta.Step object indicating the current phase (e.g., 'extract', 'inject').
+    :return: A formatted string representing the event result.
+    """
     from ai.services import progress_eta
     from ai.agents.chat_ui import renderer as R
     where = f"{R.GREY}[{event['index']}/{event['total']}]{R.RESET}"
@@ -203,6 +261,16 @@ def render_result(event, step=None) -> str:
 
 
 def run_command(prog, args, directory_manager) -> None:
+    """
+    Executes the main localization workflow (extract, inject, translate) using an LLM.
+
+    :param prog: The program object, expected to contain the loaded LLM.
+    :param args: The parsed command-line arguments.
+    :param directory_manager: The directory manager instance.
+    :raises ProfileError: If the localization profile cannot be loaded.
+    :raises ValueError: If an invalid operation parameter is provided.
+    :return: None. Exits the program with status code 0, 1, or 2.
+    """
     import sys
     import ai.functions as func
     from ai.modules.localize.profile import ProfileError
@@ -219,6 +287,11 @@ def run_command(prog, args, directory_manager) -> None:
     timing = {}
 
     def progress(event):
+        """
+        Callback function used by the engine to update progress in the CLI.
+
+        :param event: The progress event dictionary.
+        """
         activity = f"[{event['index']}/{event['total']}] {event['step']} {event['file']}"
         if event["event"] == "start":
             run = timing.get("run")

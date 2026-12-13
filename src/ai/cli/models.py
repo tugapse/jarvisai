@@ -1,10 +1,17 @@
-"""``ai models``: list model configs and write new ones."""
+"""ai models: list model configs and write new ones."""
 from ai.cli.base import SUPPRESS, add_actions, add_command
 from ai.entities.model_enums import ModelType
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key using the LocaleService.
+
+    :param key: The localization key string.
+    :param kwargs: Keyword arguments to substitute into the translation string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.models.{key}", **kwargs)
 
 
@@ -25,6 +32,12 @@ _TYPES = [t.value for t in ModelType]
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'models' command group with the main parser.
+
+    :param subparsers: The subparsers object to register the command under.
+    :param parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "models_command")
     add_command(actions, "list", _t("help.models_list_desc"), usage="%(prog)s").set_defaults(list_models=True)
@@ -59,11 +72,21 @@ def register(subparsers, parent):
 
 
 def _add_server_option(parser):
+    """
+    Adds the --server option to a given parser, allowing connection to a specific server instance.
+
+    :param parser: The parser object to modify.
+    """
     parser.add_argument("--server", dest="server_target", metavar="PORT|URL",
                         help=_t("help.server_option_desc"))
 
 
 def add_legacy(parser):
+    """
+    Adds legacy command-line arguments to the parser for backward compatibility.
+
+    :param parser: The parser object to add legacy arguments to.
+    """
     parser.add_argument("--list-models", "-l", action="store_true", help=SUPPRESS)
     parser.add_argument("--generate-config", metavar="FILENAME", type=str, help=SUPPRESS)
     parser.add_argument("--model-type", type=str, choices=_TYPES, help=SUPPRESS)
@@ -73,6 +96,9 @@ def list_models(out=None) -> int:
     """
     Prints every model config: user/models/ first (they win), then system/models/.
     A system config hidden by a user one with the same name is marked. Returns how many were listed.
+
+    :param out: A callable function used to print output (defaults to func.out).
+    :return: The total count of models listed.
     """
     import json
     import os
@@ -122,7 +148,6 @@ def generate_config(prog, args, directory_manager) -> None:
 
     :param prog: The main program instance.
     :param args: The parsed arguments containing configuration generation flags.
-    :param parser: The argument parser instance, used for error reporting.
     :param directory_manager: The directory management service.
     :raises SystemExit: Exits after successfully generating the config or upon failure.
     """
@@ -165,7 +190,9 @@ def list_command(prog, args, directory_manager) -> None:
     """
     Lists the available model configs (user/models/ then system/models/).
 
+    :param prog: The main program instance.
     :param args: The parsed arguments containing the --list-models flag.
+    :param directory_manager: The directory management service.
     :raises SystemExit: Exits after displaying the status message.
     """
     import sys
@@ -176,6 +203,12 @@ def list_command(prog, args, directory_manager) -> None:
 
 
 def _print_status(control, out) -> None:
+    """
+    Prints the current status of the JARVIS server connection.
+
+    :param control: The ServerControl instance providing server status.
+    :param out: The output stream callable.
+    """
     from ai.color import Color
     health = control.status()
     loaded = health.get("model") if health.get("loaded") else None
@@ -196,7 +229,14 @@ def _print_status(control, out) -> None:
 
 
 def server_command(prog, args, directory_manager) -> None:
-    """``ai models status|load|unload``: talks to the JARVIS server running on this machine."""
+    """
+    Handles server-related commands: status, load, or unload. This interacts with the JARVIS server.
+
+    :param prog: The main program instance.
+    :param args: The parsed arguments containing server interaction flags.
+    :param directory_manager: The directory management service.
+    :raises SystemExit: Exits after executing the server command or upon failure.
+    """
     if not (args.model_status or args.load_model or args.unload_model):
         return
     import sys

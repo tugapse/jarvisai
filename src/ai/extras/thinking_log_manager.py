@@ -9,6 +9,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string translation using a provided key.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional keyword arguments to pass to the translation service.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"extras.thinking_log_manager.{key}", **kwargs)
 
 

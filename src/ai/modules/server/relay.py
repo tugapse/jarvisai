@@ -1,7 +1,5 @@
-"""
-Relay mode helpers: ``ai --server --relay URL`` runs the website, agent runs and tools on this
-machine and sends model inference to the Brain Server at URL (see BrainHub relay mode).
-"""
+"""Relay mode helpers: ``ai --server --relay URL`` runs the website, agent runs and tools on this
+machine and sends model inference to the Brain Server at URL (see BrainHub relay mode)."""
 
 import socket
 from typing import Optional
@@ -9,7 +7,17 @@ from urllib.parse import urlparse
 
 
 def normalize_relay_url(url: Optional[str]) -> Optional[str]:
-    """The Brain Server URL for relay mode, with a scheme and no trailing slash (None when unset)."""
+    """
+    Normalizes the Brain Server URL provided for relay mode.
+
+    Ensures the URL has a scheme (defaults to http if missing) and removes any trailing slash.
+
+    Args:
+        url: The raw URL string provided by the user.
+
+    Returns:
+        The normalized URL string, or None if the input was empty or None.
+    """
     url = (url or "").strip().rstrip("/")
     if not url:
         return None
@@ -20,8 +28,18 @@ def normalize_relay_url(url: Optional[str]) -> Optional[str]:
 
 def is_self_relay(relay_url: str, host: str, port) -> bool:
     """
-    True when ``relay_url`` points at this server (same port on a local address): relaying to
-    itself would loop every request.
+    Checks if the provided relay URL points to this local server instance.
+
+    This prevents infinite request loops when the agent attempts to relay inference
+    to itself.
+
+    Args:
+        relay_url: The URL of the Brain Server to relay to.
+        host: The hostname of the current machine.
+        port: The port number the current server is listening on.
+
+    Returns:
+        True if the relay_url resolves to this machine, False otherwise.
     """
     try:
         parsed = urlparse(relay_url)

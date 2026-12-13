@@ -1,5 +1,4 @@
-"""
-One-shot agent run (``ai agent --msg ...``) printed with the chat UI's renderer.
+"""One-shot agent run (``ai agent --msg ...``) printed with the chat UI's renderer.
 
 Runs a single request to completion and exits, like the classic ``ConsoleIO`` mode,
 but the output (status lines, tool calls, results, messages, turn summary) looks the
@@ -28,6 +27,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a locale key into a localized string.
+
+    Args:
+        key: The translation key.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"agents.chat_ui.oneshot.{key}", **kwargs)
 
 
@@ -36,15 +45,22 @@ MAX_PROMPT_LINES = 6
 
 
 class OneShotIO(ChatIO):
-    """ChatIO that prints straight to stdout and asks for permission with blocking ``input()``."""
+    """
+    ChatIO implementation that prints directly to stdout and blocks on input() for permissions.
+
+    This class manages the I/O flow for a non-interactive, one-shot agent run,
+    handling terminal detection for color output and user interaction.
+    """
 
     def __init__(self, out: Optional[TextIO] = None, read: Callable[[str], str] = input,
                  interactive: Optional[bool] = None):
         """
+        Initializes the OneShotIO handler.
+
         Args:
-            out: Where output goes (default: sys.stdout).
-            read: Reads one line of user input (default: input()).
-            interactive: Whether the user can answer prompts (default: stdin is a TTY).
+            out: Where output is directed (defaults to sys.stdout).
+            read: The function used to read one line of user input (defaults to input()).
+            interactive: Explicitly sets whether the user can answer prompts (defaults to stdin being a TTY).
         """
         self.out = out or sys.stdout
         self.read = read
@@ -59,16 +75,39 @@ class OneShotIO(ChatIO):
 
     @property
     def blocking_user_input(self) -> bool:
-        """Questions are answered inline when someone (or the auto reply) can answer them."""
+        """
+        Checks if the system should block waiting for user input.
+
+        Returns:
+            True if the user is interactive or if an auto-reply is configured.
+        """
         return self.interactive or bool(self.auto_reply)
 
     def emit(self, event) -> None:
+        """
+        Handles agent events, specifically tracking tool results for auto-reply logic.
+
+        Args:
+            event: The AgentEventType being emitted.
+        """
         if event.type == AgentEventType.TOOL_RESULT:
             self._tools_since_reply += 1
         super().emit(event)
 
     def request_user_input(self, agent: str, prompt: str) -> str:
-        """Reads the reply to a USER hand-off. Ctrl+C / Ctrl+D ends the run (returns "")."""
+        """
+        Reads the reply to a USER hand-off from the user.
+
+        If running without a TTY, it returns the configured auto_reply if tools have run since the last reply,
+        otherwise it returns an empty string to end the run.
+
+        Args:
+            agent: The agent requesting input.
+            prompt: The prompt text (unused in the current implementation logic).
+
+        Returns:
+            The user's reply string, or "" if the run should terminate.
+        """
         self.flush()
         if not self.interactive:
             # Agents also target USER when they are done: reply again only after progress.
@@ -101,12 +140,30 @@ class OneShotIO(ChatIO):
         return reply
 
     def write(self, text: str) -> None:
+        """
+        Writes text to the output stream, stripping ANSI codes if not running in a TTY.
+
+        Args:
+            text: The string content to write.
+        """
         if not self.color:
             text = "\n".join(line.rstrip() for line in ANSI_ESCAPE.sub("", text).split("\n"))
         self.out.write(text + "\n")
         self.out.flush()
 
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
+        """
+        Displays a permission request to the user and waits for a response.
+
+        If not interactive, it automatically denies the request.
+
+        Args:
+            tool: The name of the tool requiring permission.
+            params: The parameters of the tool call.
+
+        Returns:
+            The permission choice (PERMISSION_ALWAYS, PERMISSION_YES, or PERMISSION_NO).
+        """
         box = R.render_permission(tool, params, keys=False)
         self.write(box)
         if not self.interactive:
@@ -131,12 +188,29 @@ class OneShotIO(ChatIO):
 
     @staticmethod
     def _rows(text: str) -> int:
-        """Terminal rows ``text`` takes once written (long lines wrap)."""
+        """
+        Calculates the number of terminal rows required to display a given text block,
+        accounting for line wrapping based on terminal width.
+
+        Args:
+            text: The text content to measure.
+
+        Returns:
+            The estimated number of rows.
+        """
         width = R.terminal_width()
         return sum(max(1, -(-R.visible_len(line) // width)) for line in text.split("\n"))
 
     def _erase_rows(self, rows: int) -> None:
-        """Moves up ``rows`` lines and clears to the end of the screen (real terminals only)."""
+        """
+        Moves the cursor up and clears lines on the terminal to erase previous output.
+
+        This operation is only performed if color is enabled and the requested rows
+        are within the terminal's visible height.
+
+        Args:
+            rows: The number of lines to move up and clear.
+        """
         if not self.color or rows >= shutil.get_terminal_size((80, 24)).lines:
             return
         self.out.write(f"\033[{rows}F\033[J")
@@ -145,19 +219,35 @@ class OneShotIO(ChatIO):
 
 class VoiceAgentIO(OneShotIO):
     """
-    OneShotIO for ``ai voice``: the same output, and permissions still asked on the keyboard,
-    but a question to USER isn't read from the terminal. The run ends as ``awaiting_user`` and
-    the next spoken request is the reply.
+    OneShotIO variant designed for voice agents.
+
+    It maintains the same output rendering as OneShotIO but overrides user input
+    to always return an empty string, effectively ending the run when the agent
+    requests user input, as the reply will be delivered via the next spoken request.
     """
 
     blocking_user_input = False
 
     def request_user_input(self, agent: str, prompt: str) -> str:
+        """
+        Overrides the base method to always return an empty string, simulating
+        that the user input is handled externally (e.g., by the next audio input).
+        """
         return ""  # never called: blocking_user_input is False
 
 
 def _prompt_preview(prompt: str) -> str:
-    """The request as echoed at the top of the run; long task templates are shortened."""
+    """
+    Generates a truncated preview of the user's prompt for display at the start of the run.
+
+    If the prompt exceeds MAX_PROMPT_LINES, it truncates and appends a status message.
+
+    Args:
+        prompt: The full prompt string.
+
+    Returns:
+        The preview string.
+    """
     lines = prompt.strip().splitlines() or [""]
     if len(lines) <= MAX_PROMPT_LINES:
         return "\n".join(lines)
@@ -165,7 +255,15 @@ def _prompt_preview(prompt: str) -> str:
 
 
 def _pipeline_option(pipeline: str) -> str:
-    """' --pipeline NAME' for the resume hint, unless it is the default pipeline."""
+    """
+    Generates the command-line argument string for specifying a pipeline for resume functionality.
+
+    Args:
+        pipeline: The pipeline identifier string.
+
+    Returns:
+        A string like " --pipeline name" or an empty string if it's the default pipeline.
+    """
     import os
     name = os.path.basename(str(pipeline or "")).rsplit(".json", 1)[0]
     return f" --pipeline {name}" if name and name != "default" else ""
@@ -174,17 +272,25 @@ def _pipeline_option(pipeline: str) -> str:
 def run_one_shot(prog, prompt: str, pipeline: str = "default.json", session_id: Optional[str] = None,
                  directory_manager=None, io: Optional[OneShotIO] = None, full_access: bool = False):
     """
-    Runs one agent request to completion with chat-style output.
+    Executes a single, complete agent request using chat-style output rendering.
+
+    This function initializes the orchestrator, runs the agent loop until completion
+    or user hand-off, and prints a final summary and resume hint.
 
     Args:
-        full_access: Gated tools run without asking (--full-access / --yes), except the ones
-            that always ask (enabling an MCP server).
+        prog: The program identifier for the agent.
+        prompt: The initial prompt provided by the user.
+        pipeline: The configuration file name to use for the agent pipeline (defaults to "default.json").
+        session_id: An optional ID to resume a specific session.
+        directory_manager: Manager for handling file system operations.
+        io: The I/O handler to use (defaults to OneShotIO).
+        full_access: If True, tools run without explicit permission prompts, except for those that always require approval.
 
     Returns:
-        The orchestrator's RunResult.
+        The orchestrator's RunResult object upon completion.
 
     Raises:
-        ValueError: If the pipeline cannot be loaded or the LLM is not available.
+        ValueError: If the pipeline cannot be loaded or the LLM service is unavailable.
     """
     import uuid
     from ai.agents.agent import build_orchestrator

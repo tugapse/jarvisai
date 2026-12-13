@@ -1,5 +1,4 @@
-"""
-String literals of C-like sources (Rust, TypeScript/JavaScript, C#, Java, Go, Kotlin, C/C++...),
+"""String literals of C-like sources (Rust, TypeScript/JavaScript, C#, Java, Go, Kotlin, C/C++...),
 found with a small scanner instead of a syntax tree. It yields the same ``Literal`` objects as
 ``python_literals``, so the candidates, the model's answers and inject work alike.
 
@@ -43,6 +42,15 @@ _RUST_FIELD_RE = re.compile(r"\{\{|\}\}|\{([^{}]*)\}")
 
 @dataclass
 class FormatCall:
+    """
+    Represents a format call found in the source code, such as println! or format!.
+
+    Attributes:
+        names (List[str]): List of call names (e.g., println!, format!).
+        arg (int): The index of the argument that contains the format string.
+        wrap (str): The replacement string format, e.g., '"{}", {lookup}'.
+        style (str): The placeholder syntax used (e.g., "rust").
+    """
     names: List[str]                 # call names, e.g. println!, format!
     arg: int = 0                     # which argument is the format string
     wrap: str = '"{}", {lookup}'     # what replaces the literal and its arguments
@@ -51,6 +59,18 @@ class FormatCall:
 
 @dataclass
 class _Token:
+    """
+    Represents a token extracted from the source code during scanning.
+
+    Attributes:
+        kind (str): The type of the token (e.g., 'str', 'open', 'close', 'comma', 'word', 'other').
+        start (int): The starting index of the token in the source code.
+        end (int): The ending index of the token in the source code.
+        text (str): The decoded text content of the token. For 'str', this is the decoded text.
+        exprs (List[str]): List of expression strings embedded within the token (for template literals).
+        specs (List[str]): List of specification strings associated with embedded expressions.
+        plain (bool): True if the literal is plain text (not raw or byte string).
+    """
     kind: str                        # str, open, close, comma, word, other
     start: int
     end: int
@@ -61,6 +81,15 @@ class _Token:
 
 
 def _decode(body: str) -> str:
+    """
+    Decodes escape sequences within a string body.
+
+    Args:
+        body (str): The string content containing potential escapes.
+
+    Returns:
+        str: The decoded string.
+    """
     out, i = [], 0
     while i < len(body):
         ch = body[i]
@@ -84,7 +113,18 @@ def _decode(body: str) -> str:
 
 
 def _quoted_end(code: str, i: int, quote: str, escapes: bool = True) -> int:
-    """Index just after the closing quote of a literal whose opening quote is at i."""
+    """
+    Finds the index immediately following the closing quote of a literal that started at index i.
+
+    Args:
+        code (str): The source code string.
+        i (int): The starting index of the literal.
+        quote (str): The character used for quoting (e.g., '"' or "'").
+        escapes (bool): Whether to respect backslash escapes.
+
+    Returns:
+        int: The index just after the closing quote, or len(code) if not found.
+    """
     j = i + 1
     while j < len(code):
         ch = code[j]
@@ -101,9 +141,20 @@ def _quoted_end(code: str, i: int, quote: str, escapes: bool = True) -> int:
 
 def _interpolated(code: str, i: int, opener: str, close: str) -> Tuple[int, str, List[str], List[str]]:
     """
-    A literal with embedded expressions starting at its opening quote i: JS template literals
-    (``${expr}``, closed by a backtick) and C# ``$"...{expr}..."``. Returns (end, template with
-    \\0 per expression and escaped braces, exprs, specs).
+    Parses a literal containing embedded expressions (template literals or C# interpolated strings).
+
+    Args:
+        code (str): The source code string.
+        i (int): The starting index of the literal.
+        opener (str): The opening sequence for an expression (e.g., "${" or "{").
+        close (str): The closing sequence for the literal (e.g., "`" or '"@').
+
+    Returns:
+        Tuple[int, str, List[str], List[str]]: A tuple containing:
+            - The index after the literal ends.
+            - The template string with placeholders (\0) and escaped braces.
+            - A list of expression strings.
+            - A list of specification strings.
     """
     parts, exprs, specs = [], [], []
     j, chunk = i + 1, []
@@ -155,6 +206,16 @@ def _interpolated(code: str, i: int, opener: str, close: str) -> Tuple[int, str,
 
 
 def tokenize(code: str, ext: str) -> List[_Token]:
+    """
+    Tokenizes the source code string based on the file extension.
+
+    Args:
+        code (str): The full source code content.
+        ext (str): The file extension (e.g., 'rs', 'js').
+
+    Returns:
+        List[_Token]: A list of identified tokens.
+    """
     tokens: List[_Token] = []
     i, n = 0, len(code)
     js = ext in JS_LIKE
@@ -253,7 +314,15 @@ _VALUE_WORDS_BEFORE_REGEX = {"return", "typeof", "case", "do", "else", "in", "of
 
 
 def _regex_may_start(tokens: List[_Token]) -> bool:
-    """JS/TS: a ``/`` here starts a regular expression, not a division (no value before it)."""
+    """
+    Checks if a '/' token is likely the start of a regular expression literal, rather than division.
+
+    Args:
+        tokens (List[_Token]): The list of tokens processed so far.
+
+    Returns:
+        bool: True if the preceding context suggests a regex start.
+    """
     if not tokens:
         return True
     prev = tokens[-1]
@@ -267,7 +336,16 @@ def _regex_may_start(tokens: List[_Token]) -> bool:
 
 
 def _regex_end(code: str, i: int) -> int:
-    """Index just after the regular expression literal at i (with its flags), or -1."""
+    """
+    Finds the index immediately after a regular expression literal starting at index i.
+
+    Args:
+        code (str): The source code string.
+        i (int): The starting index of the regex literal (the '/').
+
+    Returns:
+        int: The index after the regex literal, or -1 if not found or if it spans multiple lines.
+    """
     j, in_class = i + 1, False
     while j < len(code):
         ch = code[j]
@@ -290,16 +368,44 @@ def _regex_end(code: str, i: int) -> int:
 
 
 def _decode_raw(body: str) -> str:
+    """
+    Returns the body string unmodified, used for raw string literals.
+
+    Args:
+        body (str): The raw string content.
+
+    Returns:
+        str: The raw string content.
+    """
     return body
 
 
 def _interpolated_verbatim(code: str, quote_at: int) -> Tuple[int, str, List[str], List[str]]:
+    """
+    Helper function to call _interpolated specifically for C# verbatim string literals.
+
+    Args:
+        code (str): The source code string.
+        quote_at (int): The starting index of the verbatim string.
+
+    Returns:
+        Tuple[int, str, List[str], List[str]]: The result from _interpolated.
+    """
     return _interpolated(code, quote_at, "{", '"@')
 
 
 def _rust_format(template: str, args: List[str]) -> Optional[Tuple[str, List[str], List[str]]]:
-    """A Rust format string and its arguments as (template with \\0 slots, exprs, specs), or None
-    when an argument can't be matched."""
+    """
+    Parses a Rust format string template against provided arguments to generate a placeholder template.
+
+    Args:
+        template (str): The format string literal content.
+        args (List[str]): The arguments passed to the format call.
+
+    Returns:
+        Optional[Tuple[str, List[str], List[str]]]: A tuple containing (template with \\0 slots, exprs, specs),
+        or None if an argument cannot be matched.
+    """
     named = {}
     positional = []
     for arg in args:
@@ -342,6 +448,17 @@ def _rust_format(template: str, args: List[str]) -> Optional[Tuple[str, List[str
 
 
 def _function_at(lines: List[str], line_no: int) -> str:
+    """
+    Searches backwards from a given line number to find the name of the function or method
+    that contains the literal.
+
+    Args:
+        lines (List[str]): All lines of the source code.
+        line_no (int): The line number where the literal was found.
+
+    Returns:
+        str: The name of the containing function, or an empty string if none is found.
+    """
     for idx in range(line_no - 1, max(-1, line_no - 400), -1):
         text = lines[idx]
         for rx in _FUNC_RES:
@@ -353,7 +470,21 @@ def _function_at(lines: List[str], line_no: int) -> str:
 
 def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
           format_calls: Optional[List[FormatCall]] = None) -> List[Literal]:
-    """The string literals of ``code`` that may be text, in file order."""
+    """
+    Indexes all string literals within the provided source code.
+
+    This function scans the code to identify string literals, template literals, and
+    format calls, returning a list of structured Literal objects.
+
+    Args:
+        code (str): The source code content to analyze.
+        ext (str): The file extension of the code.
+        skip_calls (Optional[List[str]]): A list of function names whose calls should be ignored during indexing.
+        format_calls (Optional[List[FormatCall]]): A list of pre-parsed format call structures.
+
+    Returns:
+        List[Literal]: A list of Literal objects found in the code, ordered by appearance.
+    """
     skip = set(skip_calls or [])
     formats: Dict[str, FormatCall] = {}
     for call in format_calls or []:
@@ -362,7 +493,7 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
     tokens = tokenize(code, ext)
     lines = code.splitlines()
     out: List[Literal] = []
-    stack: List[Dict] = []          # open brackets: {"name": call name, "args": index, "skip": bool}
+    stack: List[Dict] = []          # open brackets: {"name": call name, "args": index, "skip": bool, "open": start_index}
     i = 0
     while i < len(tokens):
         tok = tokens[i]
@@ -410,8 +541,16 @@ def index(code: str, ext: str, skip_calls: Optional[List[str]] = None,
 
 
 def _call_name(tokens: List[_Token], i: int) -> str:
-    """The name of the call whose ``(`` is token i: ``f(``, also ``el.closest?.(`` and
-    ``querySelector<HTMLInputElement>(``; "" when it is no call."""
+    """
+    Determines the name of the function or method call associated with a token at index i (which is an opening parenthesis).
+
+    Args:
+        tokens (List[_Token]): The list of tokens.
+        i (int): The index of the opening parenthesis token.
+
+    Returns:
+        str: The name of the call, or an empty string if it's not a clear function call.
+    """
     j = i - 1
     if j >= 1 and _is(tokens[j], ".") and _is(tokens[j - 1], "?"):
         j -= 2                                       # optional call: a?.(
@@ -433,11 +572,22 @@ def _call_name(tokens: List[_Token], i: int) -> str:
 
 
 def _is(tok: _Token, text: str) -> bool:
+    """Checks if a token matches a specific text marker."""
     return tok.kind == "other" and tok.text == text
 
 
 def _compared(tokens: List[_Token], i: int) -> bool:
-    """The string at tokens[i] is an operand of ==, ===, != or !==, or a switch case."""
+    """
+    Checks if the string literal at tokens[i] is an operand in a comparison operation (==, ===, !=, !==)
+    or a switch case.
+
+    Args:
+        tokens (List[_Token]): The list of tokens.
+        i (int): The index of the string literal token.
+
+    Returns:
+        bool: True if the token is part of a comparison or switch case.
+    """
     def operator(a: int, b: int) -> bool:          # tokens[a..b] spell ==, ===, != or !==
         if a < 0 or b >= len(tokens):
             return False
@@ -452,8 +602,19 @@ def _compared(tokens: List[_Token], i: int) -> bool:
 
 
 def _operand_end(tokens: List[_Token], j: int) -> int:
-    """Index after the operand starting at tokens[j]: up to a top-level +, comma, ?, :, ;,
-    comparison or logical operator, or the bracket that closes the enclosing one."""
+    """
+    Finds the index immediately after the operand starting at tokens[j].
+
+    The operand ends before a top-level +, comma, ?, :, ;, comparison, or logical operator,
+    or the closing bracket of the enclosing structure.
+
+    Args:
+        tokens (List[_Token]): The list of tokens.
+        j (int): The index of the starting token of the operand.
+
+    Returns:
+        int: The index of the token immediately following the operand.
+    """
     depth, k = 0, j
     while k < len(tokens):
         t = tokens[k]
@@ -471,9 +632,16 @@ def _operand_end(tokens: List[_Token], j: int) -> int:
 
 def _concatenation(code: str, tokens: List[_Token], i: int) -> Tuple[Optional[Literal], int]:
     """
-    A string literal followed by ``+ operand + ...`` (``'Paired as ' + name + ' here'``) as one
-    literal: the strings are its text, the other operands its placeholders. None when no ``+``
-    follows (``++`` and ``+=`` are not concatenations).
+    Identifies a sequence starting with a string literal followed by one or more '+' operands
+    as a single concatenated Literal.
+
+    Args:
+        code (str): The source code.
+        tokens (List[_Token]): The token list.
+        i (int): The index of the initial string literal.
+
+    Returns:
+        Tuple[Optional[Literal], int]: The resulting Literal and the index after the entire concatenation sequence.
     """
     def plus_at(k: int) -> bool:
         return (k + 1 < len(tokens) and _is(tokens[k], "+") and not _is(tokens[k + 1], "+")
@@ -515,6 +683,16 @@ def _concatenation(code: str, tokens: List[_Token], i: int) -> Tuple[Optional[Li
 
 
 def _matches(name: str, skip: set) -> bool:
+    """
+    Checks if a given call name matches any name in the skip set, considering variations like 'name!' or 'name.subcall'.
+
+    Args:
+        name (str): The call name to check.
+        skip (set): The set of names to skip.
+
+    Returns:
+        bool: True if the name matches any entry in the skip set.
+    """
     if not name:
         return False
     bare = name.rstrip("!")
@@ -523,7 +701,19 @@ def _matches(name: str, skip: set) -> bool:
 
 
 def _format_literal(code: str, tokens: List[_Token], i: int, call: FormatCall) -> Tuple[Optional[Literal], int]:
-    """The format string at tokens[i] with the arguments after it, up to the call's closing paren."""
+    """
+    Processes a string literal that is part of a format call (e.g., println!("..."))
+    to generate a Literal object containing placeholders for arguments.
+
+    Args:
+        code (str): The source code.
+        tokens (List[_Token]): The token list.
+        i (int): The index of the format string literal token.
+        call (FormatCall): The structure defining the format call.
+
+    Returns:
+        Tuple[Optional[Literal], int]: The resulting Literal and the index after the entire call structure.
+    """
     depth, j, args, arg_start = 0, i + 1, [], None
     while j < len(tokens):
         t = tokens[j]

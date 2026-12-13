@@ -1,4 +1,4 @@
-"""``ai tools``: your own agent tools."""
+"""ai tools: your own agent tools."""
 import re
 
 from ai.cli.base import SUPPRESS, add_actions, add_command
@@ -6,6 +6,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a given key and optional keyword arguments.
+
+    :param key: The localization key (e.g., "cli.tools.help.tools").
+    :param kwargs: Arbitrary keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.tools.{key}", **kwargs)
 
 
@@ -19,6 +26,12 @@ LEGACY = {"--create-tool": "ai tools create"}
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'tools' command group with the main command parser.
+
+    :param subparsers: The subparsers object to register the command under.
+    :param parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage="%(prog)s ACTION")
     actions = add_actions(parser, "tools_command")
     create = add_command(actions, "create", _t("help.tools_create_description"), usage="%(prog)s NAME")
@@ -26,6 +39,11 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds the legacy '--create-tool' argument to the parser.
+
+    :param parser: The parser object to modify.
+    """
     parser.add_argument("--create-tool", type=str, metavar="TOOL_NAME", help=SUPPRESS)
 
 
@@ -33,8 +51,14 @@ def add_legacy(parser):
 
 def tool_base_name(raw: str) -> str:
     """
-    File and function name for --create-tool NAME: letters, digits and '_' only. A name starting
-    with a digit or '_' gets a 'tool_' prefix (files starting with '_' are not loaded).
+    Generates a valid file and function name from a raw input string.
+
+    The resulting name consists of letters, digits, and underscores. If the raw
+    name starts with a digit or '_', a 'tool_' prefix is added. Names starting
+    with '_' are ignored by the loader.
+
+    :param raw: The raw string input from the user.
+    :return: The sanitized and prefixed base name.
     """
     base = re.sub(r"[^a-zA-Z0-9_]", "", (raw or "").strip().replace(" ", "_").replace("-", "_"))
     base = base.lstrip("_")
@@ -45,8 +69,13 @@ def tool_base_name(raw: str) -> str:
 
 def build_tool_skeleton(function_name: str) -> str:
     """
-    Source of a new user tool file: one @tool function inside its own ToolCategory, the shape the
-    tool loader accepts (see ai.tools.category and user/tools/_example_tools.py).
+    Generates the complete source code skeleton for a new user tool file.
+
+    This skeleton includes the necessary imports, the decorated @tool function,
+    and the ToolCategory class structure required for the tool loader.
+
+    :param function_name: The desired name for the tool function.
+    :return: A string containing the complete Python source code for the skeleton.
     """
     category = re.sub(r"[^a-z0-9_]", "", function_name.lower()).strip("_")
     if not category or not category[0].isalpha():
@@ -99,6 +128,10 @@ def create_tool(prog, args, directory_manager) -> None:
     """
     Handles the creation of a new tool skeleton file based on the provided name.
 
+    This function validates the tool name, determines the correct file path within the
+    user tools directory, and writes the predefined skeleton code to disk.
+
+    :param prog: The program name.
     :param args: The parsed command-line arguments containing the tool name.
     :param directory_manager: The service responsible for managing file paths.
     :raises SystemExit: Exits if the tool name is invalid or the file already exists.

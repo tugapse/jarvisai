@@ -9,6 +9,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Optional keyword arguments to format into the string.
+
+    Returns:
+        The localized string.
+    """
     return LocaleService.get_instance().get(f"services.module_registry.{key}", **kwargs)
 
 
@@ -113,6 +123,9 @@ class ModuleRegistry:
         Every module's <NAME>_ENABLED key ends up in config.json, so it can be seen and changed
         by hand. A missing key is added with the value it had in effect (its default); keys that
         exist keep their value.
+
+        Args:
+            missing: A dictionary of configuration keys and their determined boolean values.
         """
         if not missing:
             return
@@ -142,12 +155,22 @@ class ModuleRegistry:
             return None
 
     def tool_categories(self) -> List[Any]:
-        """The active tool modules (each one is a ToolCategory)."""
+        """
+        The active tool modules (each one is a ToolCategory).
+
+        Returns:
+            A list of active ToolModule instances.
+        """
         from ai.modules.base_module import ToolModule
         return [mod for mod in self._active_modules.values() if isinstance(mod, ToolModule)]
 
     def tool_functions(self) -> Dict[str, Any]:
-        """All tools exposed by the active tool modules: {tool_name: callable}."""
+        """
+        All tools exposed by the active tool modules: {tool_name: callable}.
+
+        Returns:
+            A dictionary mapping tool names to their callable functions.
+        """
         from ai.modules.base_module import ToolModule
         tools: Dict[str, Any] = {}
         for name, mod in self._active_modules.items():

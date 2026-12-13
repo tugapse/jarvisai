@@ -1,5 +1,4 @@
-"""
-Thread bridge between the orchestrator (worker thread) and the chat UI (asyncio loop).
+"""Thread bridge between the orchestrator (worker thread) and the chat UI (asyncio loop).
 
 Committed output goes through ``write`` (the full-screen transcript, or a print
 routed above the live area by ``patch_stdout`` in inline mode). Live state changes only mutate
@@ -19,11 +18,27 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using the provided key and optional keyword arguments.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"agents.chat_ui.bridge.{key}", **kwargs)
 
 
 class ChatIO(AgentIO):
-    """AgentIO implementation used by the interactive chat UI."""
+    """
+    AgentIO implementation used by the interactive chat UI.
+
+    This class bridges communication between the worker thread (orchestrator)
+    and the asynchronous UI loop, managing state updates, output rendering,
+    and handling interactive permission requests.
+    """
 
     # A USER-targeted question ends the turn; the next chat message is the reply.
     blocking_user_input = False
@@ -37,6 +52,8 @@ class ChatIO(AgentIO):
         loop: Optional[asyncio.AbstractEventLoop] = None,
     ):
         """
+        Initializes the ChatIO bridge.
+
         Args:
             state: Shared live state rendered by the UI.
             write: Prints committed (ANSI) output.
@@ -58,6 +75,12 @@ class ChatIO(AgentIO):
     # ---------------------------------------------------------------- events
 
     def emit(self, event: AgentEvent) -> None:
+        """
+        Processes an incoming AgentEvent, updates the shared state, writes output, and invalidates the UI.
+
+        Args:
+            event: The AgentEvent received from the orchestrator.
+        """
         state = self.state
         t = event.type
         if self.mirror is not None:
@@ -97,14 +120,26 @@ class ChatIO(AgentIO):
         self.invalidate()
 
     def flush(self) -> None:
-        """Prints a tool call still waiting for its result (e.g. the turn was interrupted)."""
+        """
+        Prints a tool call still waiting for its result (e.g. the turn was interrupted).
+
+        This ensures that any pending tool call information is displayed before the thread
+        might terminate or pause.
+        """
         self.state.tool = ""
         text = self.formatter.flush()
         if text is not None:
             self.write(text)
 
     def on_token(self, token: str) -> None:
-        """Per-token callback from the LLM connector."""
+        """
+        Handles the receipt of a single token from the LLM connector.
+
+        This updates the token count in the state and triggers a UI redraw.
+
+        Args:
+            token: The string token received from the LLM.
+        """
         if self.mirror is not None:
             self.mirror({"type": "token", "text": str(token)})
         self.state.tokens += 1
@@ -114,6 +149,18 @@ class ChatIO(AgentIO):
     # ---------------------------------------------------------------- permission
 
     def request_permission(self, tool: str, params: Dict[str, Any]) -> str:
+        """
+        Requests user permission for a tool call from the UI loop.
+
+        This method blocks the worker thread until the UI loop resolves the permission request.
+
+        Args:
+            tool: The name of the tool being called.
+            params: The parameters for the tool.
+
+        Returns:
+            A string indicating the permission result ('y', 'n', or 'a').
+        """
         if self.permission_handler is None or self.loop is None or self.state.cancelling:
             return PERMISSION_NO
         self.state.phase = _t("status.waiting_for_permission")
@@ -132,9 +179,11 @@ class ChatIO(AgentIO):
     @staticmethod
     def _drain_output() -> None:
         """
-        Makes sure everything already printed (status, message) is on screen before
-        the permission box shows. Under patch_stdout, writes are batched by a
-        background thread that flushes every ``sleep_between_writes`` seconds.
+        Ensures that all previously printed output is displayed on the screen before
+        the permission prompt appears.
+
+        If stdout is patched, it waits briefly to allow the background flushing thread
+        to process buffered writes.
         """
         stdout = sys.stdout
         try:
@@ -146,11 +195,27 @@ class ChatIO(AgentIO):
             time.sleep(delay + 0.1)
 
     def cancel_pending(self) -> None:
-        """Unblocks a worker waiting on a permission answer (treated as a denial)."""
+        """
+        Cancels any pending permission request, effectively treating it as a denial.
+
+        This unblocks the worker thread waiting on the permission future.
+        """
         future = self._pending_permission
         if future is not None and not future.done():
             future.cancel()
 
     def request_user_input(self, agent: str, prompt: str) -> str:
+        """
+        Requests user input.
+
+        Note: This method is currently unimplemented/unused as blocking_user_input is False.
+
+        Args:
+            agent: The agent requesting input.
+            prompt: The prompt text to display to the user.
+
+        Returns:
+            An empty string as the input is not handled in this implementation.
+        """
         # Never called: blocking_user_input is False.
         return ""

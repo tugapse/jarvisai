@@ -20,6 +20,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string based on a key.
+
+    :param key: The localization key.
+    :param kwargs: Keyword arguments to format the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.routers.agent.{key}", **kwargs)
 
 
@@ -28,6 +35,19 @@ HEARTBEAT_SECONDS = 5
 
 
 class AgentRunRequest(BaseModel):
+    """
+    Defines the request payload for starting an agent run.
+
+    :param prompt: The initial prompt given to the agent.
+    :param pipeline: The name of the pipeline to use for the run.
+    :param task: The name of the task template to use.
+    :param model: The language model to use for the run.
+    :param session_id: An optional ID to resume a previous session.
+    :param cwd: The current working directory for the run.
+    :param on_busy: Defines behavior when the requested model is busy ("wait", "fail", "force").
+    :param system_prompt: Extra instructions appended to the agent's system prompt (client persona).
+    :param action: The action to perform on a session ("run" or "compact").
+    """
     prompt: str = ""
     pipeline: Optional[str] = None
     task: Optional[str] = None
@@ -43,12 +63,26 @@ class AgentRunRequest(BaseModel):
 
 
 class PermissionAnswer(BaseModel):
+    """
+    Defines the response payload for answering a permission request from an agent.
+
+    :param request_id: The unique ID of the permission request.
+    :param decision: The decision made ("yes", "no", or "always").
+    :param totp: Optional authenticator code required for certain events.
+    """
     request_id: str
     decision: str  # yes | no | always
     totp: Optional[str] = None  # authenticator code, for events with needs_totp
 
 
 def _service(request: Request) -> AgentRunService:
+    """
+    Retrieves the configured AgentRunService instance from the application state.
+
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the agent service is not configured (503).
+    :return: The AgentRunService instance.
+    """
     service: Optional[AgentRunService] = getattr(request.app.state, "agent_service", None)
     if service is None:
         raise HTTPException(status_code=503, detail=_t("error.agent_api_not_configured"))
@@ -56,6 +90,13 @@ def _service(request: Request) -> AgentRunService:
 
 
 def _audit(request: Request, event: str, **data) -> None:
+    """
+    Logs an audit event associated with the current request.
+
+    :param request: The incoming FastAPI request object.
+    :param event: The type of event being audited (e.g., "agent_run").
+    :param data: Arbitrary keyword arguments containing event-specific data (e.g., run_id, name).
+    """
     auth = getattr(request.app.state, "auth", None)
     device = getattr(request.state, "device", None) or {}
     if auth is not None:
@@ -63,6 +104,16 @@ def _audit(request: Request, event: str, **data) -> None:
 
 
 def _call(fn, *args, **kwargs):
+    """
+    Executes a function call, catching specific AgentApiError exceptions and translating them
+    into FastAPI HTTPExceptions.
+
+    :param fn: The function to call.
+    :param args: Positional arguments for the function.
+    :param kwargs: Keyword arguments for the function.
+    :raises HTTPException: If the called function raises an AgentApiError.
+    :return: The result of the function call.
+    """
     try:
         return fn(*args, **kwargs)
     except AgentApiError as e:
@@ -71,20 +122,44 @@ def _call(fn, *args, **kwargs):
 
 @router.get("/pipelines")
 async def pipelines(request: Request):
-    """Pipelines a run may use: name, title, description, entry point, agents and their tools."""
+    """
+    Lists all available pipelines.
+
+    :param request: The incoming FastAPI request object.
+    :return: A list of available pipeline definitions.
+    """
     return _service(request).list_pipelines()
 
 
 class PipelineContent(BaseModel):
+    """
+    A container for the content of a pipeline.
+
+    :param content: The actual content of the pipeline (Any type).
+    """
     content: Any
 
 
 class PipelineCreate(BaseModel):
+    """
+    Defines the payload for creating a new pipeline.
+
+    :param name: The desired name for the new pipeline.
+    :param content: The content definition of the pipeline.
+    """
     name: str
     content: Any
 
 
 def _pipeline_call(fn, *args):
+    """
+    Executes a function call related to pipelines, catching PipelineError and raising HTTPException.
+
+    :param fn: The pipeline service function to call.
+    :param args: Arguments for the pipeline service function.
+    :raises HTTPException: If the pipeline service raises a PipelineError.
+    :return: The result of the pipeline service function.
+    """
     from ai.modules.server.services.pipelines import PipelineError
     try:
         return fn(*args)
@@ -93,6 +168,12 @@ def _pipeline_call(fn, *args):
 
 
 def _tools(request: Request) -> list:
+    """
+    Gathers a comprehensive list of all available tools for agents.
+
+    :param request: The incoming FastAPI request object.
+    :return: A list of dictionaries, where each dictionary describes an available tool.
+    """
     from ai.agents.agent_orchestrator import get_hil_tools
     from ai.modules.server.services import pipelines
     service = _service(request)
@@ -101,13 +182,24 @@ def _tools(request: Request) -> list:
 
 @router.get("/tools")
 async def tools(request: Request):
-    """Tools a pipeline agent can use: ``[{name, description, needs_permission, needs_totp}]``."""
+    """
+    Retrieves a list of all tools that an agent pipeline can utilize.
+
+    :param request: The incoming FastAPI request object.
+    :return: A list of tool definitions.
+    """
     return await asyncio.to_thread(_tools, request)
 
 
 @router.get("/pipelines/{name}")
 async def pipeline(name: str, request: Request):
-    """A pipeline file: ``{name, source: user|system, content}``."""
+    """
+    Retrieves the content of a specific pipeline by name.
+
+    :param name: The name of the pipeline to fetch.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary containing the pipeline's name and content.
+    """
     from ai.modules.server.services import pipelines
     _service(request)
     return _pipeline_call(pipelines.read, name)
@@ -116,8 +208,12 @@ async def pipeline(name: str, request: Request):
 @router.put("/pipelines/{name}")
 async def save_pipeline(name: str, payload: PipelineContent, request: Request):
     """
-    Validates and overwrites a pipeline in the folder it came from: ``{name, source, warnings}``.
-    400 ``detail`` is a list of problems; ``warnings`` lists tools no active module provides.
+    Validates and overwrites an existing pipeline definition.
+
+    :param name: The name of the pipeline to update.
+    :param payload: The content payload containing the new pipeline definition.
+    :param request: The incoming FastAPI request object.
+    :return: The result of the save operation, including source information.
     """
     from ai.modules.server.services import pipelines
     known = {t["name"] for t in await asyncio.to_thread(_tools, request)}
@@ -128,7 +224,13 @@ async def save_pipeline(name: str, payload: PipelineContent, request: Request):
 
 @router.post("/pipelines", status_code=201)
 async def create_pipeline(payload: PipelineCreate, request: Request):
-    """Validates and creates a pipeline in the user folder (409 if the name exists)."""
+    """
+    Validates and creates a new pipeline in the user's designated folder.
+
+    :param payload: The payload containing the new pipeline's name and content.
+    :param request: The incoming FastAPI request object.
+    :return: The result of the creation operation.
+    """
     from ai.modules.server.services import pipelines
     known = {t["name"] for t in await asyncio.to_thread(_tools, request)}
     result = _pipeline_call(pipelines.create, payload.name, payload.content, known)
@@ -138,7 +240,14 @@ async def create_pipeline(payload: PipelineCreate, request: Request):
 
 @router.delete("/pipelines/{name}")
 async def delete_pipeline(name: str, request: Request):
-    """Deletes a pipeline (not ``default``; 409 while a run uses it)."""
+    """
+    Deletes a pipeline definition.
+
+    :param name: The name of the pipeline to delete.
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the pipeline is currently in use by an active run (409).
+    :return: The result of the deletion operation.
+    """
     from ai.modules.server.services import pipelines
     service = _service(request)
     if service.uses_pipeline(name):
@@ -150,52 +259,95 @@ async def delete_pipeline(name: str, request: Request):
 
 @router.get("/tasks")
 async def tasks(request: Request):
-    """Task templates (user task folder); a run's ``task`` takes one of these names."""
+    """
+    Lists all available task templates stored in the user's task folder.
+
+    :param request: The incoming FastAPI request object.
+    :return: A list of available task templates.
+    """
     return _service(request).list_tasks()
 
 
 @router.get("/tasks/{name:path}")
 async def task(name: str, request: Request):
+    """
+    Retrieves the content and name of a specific task template.
+
+    :param name: The path/name of the task template.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary containing the task's name and content.
+    """
     service = _service(request)
     return {"name": name, "content": _call(service.read_task, name)}
 
 
 @router.get("/sessions")
 async def sessions(request: Request, cwd: Optional[str] = None):
-    """Saved sessions of runs in ``cwd`` (relative to the workspace), newest first:
-    ``[{session_id, user_request, last_user_message, updated_at, turns, iteration}]``."""
+    """
+    Lists saved sessions of past runs within a specified working directory.
+
+    :param request: The incoming FastAPI request object.
+    :param cwd: Optional directory path to scope the session listing.
+    :return: A list of session summaries.
+    """
     return _call(_service(request).list_sessions, cwd)
 
 
 @router.get("/sessions/{session_id}")
 async def session(session_id: str, request: Request, cwd: Optional[str] = None):
-    """A saved session's conversation: ``{session_id, transcript: [{role, agent, text}]}``."""
+    """
+    Retrieves the full transcript of a saved session.
+
+    :param session_id: The ID of the session to retrieve.
+    :param request: The incoming FastAPI request object.
+    :param cwd: Optional directory path to scope the session retrieval.
+    :return: A dictionary containing the session ID and its transcript.
+    """
     return _call(_service(request).read_session, session_id, cwd)
 
 
 class MkdirRequest(BaseModel):
+    """
+    Payload for requesting the creation of a directory.
+
+    :param path: The absolute path of the directory to create.
+    """
     path: str
 
 
 @router.get("/workspace")
 async def workspace(request: Request):
     """
-    Where runs can work: ``{default, home, recent:[{path, updated_at}], root, default_cwd}``.
-    A run's ``cwd`` is any absolute folder (``recent`` = folders with saved sessions, newest
-    first), or a path relative to ``default`` (``root`` and ``default_cwd`` are for older clients).
+    Provides information about the agent's workspace structure.
+
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary detailing workspace information, including default, root, and recent paths.
     """
     return _service(request).workspace_info()
 
 
 @router.get("/fs/list")
 async def fs_list(request: Request, path: str, hidden: bool = False):
-    """Any folder's entries: ``{path, parent, entries:[{name, type, modified, size?}]}``, folders first."""
+    """
+    Lists the contents (files and folders) of a specified filesystem path.
+
+    :param request: The incoming FastAPI request object.
+    :param path: The path to list contents from.
+    :param hidden: Whether to include hidden files/folders.
+    :return: A list of entries in the specified path.
+    """
     return _call(_service(request).list_folder, path, hidden)
 
 
 @router.post("/fs/mkdir", status_code=201)
 async def fs_mkdir(payload: MkdirRequest, request: Request):
-    """Creates an absolute folder (and missing parents)."""
+    """
+    Creates a new, absolute folder, including any necessary missing parent directories.
+
+    :param payload: The request containing the path to create.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary confirming the path that was created.
+    """
     created = _call(_service(request).make_folder, payload.path)
     _audit(request, "fs_mkdir", path=created)
     return {"path": created}
@@ -203,13 +355,25 @@ async def fs_mkdir(payload: MkdirRequest, request: Request):
 
 @router.get("/workspace/list")
 async def workspace_list(request: Request, path: str = ""):
-    """Folders and files under ``path`` (relative to the workspace root), folders first."""
+    """
+    Lists folders and files within the workspace, relative to the workspace root.
+
+    :param request: The incoming FastAPI request object.
+    :param path: The relative path within the workspace to list.
+    :return: A list of workspace entries.
+    """
     return _call(_service(request).list_workspace, path)
 
 
 @router.post("/workspace/mkdir", status_code=201)
 async def workspace_mkdir(payload: MkdirRequest, request: Request):
-    """Creates a folder (and missing parents) inside the workspace."""
+    """
+    Creates a new folder inside the agent's workspace, including any necessary missing parent directories.
+
+    :param payload: The request containing the path to create within the workspace.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary confirming the path that was created.
+    """
     created = _call(_service(request).make_workspace_dir, payload.path)
     _audit(request, "workspace_mkdir", path=created)
     return {"path": created}
@@ -218,9 +382,11 @@ async def workspace_mkdir(payload: MkdirRequest, request: Request):
 @router.post("/runs")
 async def start_run(payload: AgentRunRequest, request: Request):
     """
-    Starts a run and streams its events as SSE (first ``run`` with run_id and session_id) until
-    a ``done`` event and ``[DONE]``. Every event has a ``seq``. Closing the stream does not stop
-    the run: reattach with ``GET /runs/{run_id}/events?after=<seq>``, stop it with ``/cancel``.
+    Initiates a new agent run and streams its events as Server-Sent Events (SSE).
+
+    :param payload: The configuration for the run (prompt, pipeline, model, etc.).
+    :param request: The incoming FastAPI request object.
+    :return: A StreamingResponse object yielding SSE events until the run is done or cancelled.
     """
     service = _service(request)
     run = await asyncio.to_thread(
@@ -236,16 +402,25 @@ async def start_run(payload: AgentRunRequest, request: Request):
 @router.get("/runs/{run_id}/events")
 async def run_events(run_id: str, request: Request, after: int = 0):
     """
-    Replays a run's events with ``seq > after``, then streams new ones until ``done`` and
-    ``[DONE]`` (a finished run replays and closes). Any number of viewers; disconnecting never
-    cancels. 404 for an unknown run or one replaced by a newer run.
+    Replays past events or streams new events for a specific run.
+
+    :param run_id: The ID of the run whose events are requested.
+    :param request: The incoming FastAPI request object.
+    :param after: The sequence number (seq) after which events should start being streamed.
+    :return: A StreamingResponse object yielding SSE events.
     """
     run = _call(_service(request).get, run_id)
     return StreamingResponse(_stream(run, after), media_type="text/event-stream")
 
 
 async def _stream(run, after: int):
-    """SSE of ``run``'s log from ``after``; a comment every HEARTBEAT_SECONDS keeps proxies open."""
+    """
+    Generator function that streams the log events of a run via SSE.
+
+    :param run: The AgentRun object being streamed.
+    :param after: The starting sequence number for the stream.
+    :yields: SSE formatted strings for each event.
+    """
     idle = 0.0
     while True:
         events, closed = await asyncio.to_thread(run.events_after, after, 0.5)
@@ -265,24 +440,37 @@ async def _stream(run, after: int):
 
 @router.get("/runs")
 async def list_runs(request: Request):
-    """Runs in progress and recently finished, newest first: ``{max_runs, runs: [...]}``."""
+    """
+    Lists all currently running and recently finished agent runs.
+
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary containing the maximum number of runs and a list of runs.
+    """
     return _service(request).list_runs()
 
 
 @router.get("/runs/current")
 async def current_run(request: Request):
     """
-    The run in progress, so a client that lost its stream can reattach, show it and cancel it:
-    ``{"active": true, run_id, session_id, pipeline, started, cwd, model, prompt, last_seq,
-    pending_permissions:[...]}``, or ``{"active": false, "last": {run_id, session_id, cwd,
-    pipeline, started, finished, reason, last_seq} | null}``.
+    Retrieves the status of the currently active agent run.
+
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary indicating if a run is active, or details of the last run if none is active.
     """
     return _service(request).current_info()
 
 
 @router.post("/runs/{run_id}/permission")
 async def permission(run_id: str, payload: PermissionAnswer, request: Request):
-    """Answers a ``permission`` event: decision yes, no or always (always = for the rest of the run)."""
+    """
+    Submits an answer to a permission request generated by a running agent.
+
+    :param run_id: The ID of the run requiring the permission.
+    :param payload: The answer containing the decision and optional TOTP.
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the permission answer fails (e.g., authentication error).
+    :return: A status confirmation dictionary.
+    """
     service = _service(request)
     try:
         service.answer_permission(run_id, payload.request_id, payload.decision, payload.totp)
@@ -299,7 +487,13 @@ async def permission(run_id: str, payload: PermissionAnswer, request: Request):
 
 @router.post("/runs/{run_id}/cancel")
 async def cancel(run_id: str, request: Request):
-    """Stops the run at the next safe point; the stream then ends with ``done`` / ``cancelled``."""
+    """
+    Sends a cancellation signal to a running agent session.
+
+    :param run_id: The ID of the run to cancel.
+    :param request: The incoming FastAPI request object.
+    :return: A status confirmation dictionary.
+    """
     service = _service(request)
     _call(service.cancel, run_id)
     _audit(request, "agent_cancel", run_id=run_id)
@@ -309,6 +503,15 @@ async def cancel(run_id: str, request: Request):
 # --- sessions attached from this machine's CLI (see services/attached_sessions.py) ---------
 
 class AttachRequest(BaseModel):
+    """
+    Payload used by the CLI to attach to a running agent session.
+
+    :param session_id: The ID of the session to attach to.
+    :param cwd: The working directory for the attached session.
+    :param pipeline: Optional pipeline name to use for the attachment.
+    :param model: Optional model name to use for the attachment.
+    :param pid: Optional process ID of the running agent.
+    """
     session_id: str
     cwd: str
     pipeline: Optional[str] = None
@@ -317,20 +520,44 @@ class AttachRequest(BaseModel):
 
 
 class AttachUpdate(BaseModel):
+    """
+    Payload used by the CLI to update parameters of an attached session.
+
+    :param session_id: Optional session ID to update.
+    :param pipeline: Optional pipeline name to change.
+    :param model: Optional model name to change.
+    """
     session_id: Optional[str] = None
     pipeline: Optional[str] = None
     model: Optional[str] = None
 
 
 class AttachEvents(BaseModel):
+    """
+    Payload used by the CLI to push events from the web server to the CLI.
+
+    :param events: A list of events to append to the session log.
+    """
     events: list = []
 
 
 class AttachMessage(BaseModel):
+    """
+    Payload used by the CLI to send a message into an attached session.
+
+    :param text: The text content of the message to send.
+    """
     text: str
 
 
 def _hub(request: Request) -> AttachedSessionHub:
+    """
+    Retrieves the AttachedSessionHub instance from the application state.
+
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the attached sessions hub is not configured (503).
+    :return: The AttachedSessionHub instance.
+    """
     hub: Optional[AttachedSessionHub] = getattr(request.app.state, "attached_sessions", None)
     if hub is None:
         raise HTTPException(status_code=503, detail=_t("error.attached_sessions_not_configured"))
@@ -338,7 +565,13 @@ def _hub(request: Request) -> AttachedSessionHub:
 
 
 def _cli_hub(request: Request) -> AttachedSessionHub:
-    """The hub, for routes only this machine's CLI (the ``local-cli`` device) may call."""
+    """
+    Retrieves the AttachedSessionHub instance, restricted only to calls originating from the local CLI device.
+
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the request does not originate from the local CLI device (403).
+    :return: The AttachedSessionHub instance.
+    """
     device = getattr(request.state, "device", None) or {}
     if device.get("device_id") != LOCAL_DEVICE_ID:
         raise HTTPException(status_code=403, detail=_t("error.only_cli_can_attach"))
@@ -347,7 +580,13 @@ def _cli_hub(request: Request) -> AttachedSessionHub:
 
 @router.post("/attached", status_code=201)
 async def attach(payload: AttachRequest, request: Request):
-    """CLI: attaches a running ``ai agent`` session; returns ``{attach_id}``."""
+    """
+    CLI: Registers and attaches to a running agent session.
+
+    :param payload: The request containing session details.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary containing the unique attach ID.
+    """
     session = _call(_cli_hub(request).register, payload.session_id, payload.cwd, payload.pipeline,
                     payload.model, payload.pid)
     _audit(request, "agent_attach", attach_id=session.attach_id, session_id=session.session_id, cwd=session.cwd)
@@ -356,27 +595,54 @@ async def attach(payload: AttachRequest, request: Request):
 
 @router.patch("/attached/{attach_id}")
 async def attach_update(attach_id: str, payload: AttachUpdate, request: Request):
-    """CLI: the session switched (``/new``, ``/resume``), or its pipeline or model changed."""
+    """
+    CLI: Updates parameters of an already attached session (e.g., switching context or model).
+
+    :param attach_id: The ID of the attachment to update.
+    :param payload: The payload containing updated parameters.
+    :param request: The incoming FastAPI request object.
+    :return: The updated session information.
+    """
     session = _call(_cli_hub(request).update, attach_id, payload.session_id, payload.pipeline, payload.model)
     return session.info()
 
 
 @router.post("/attached/{attach_id}/events")
 async def attach_events(attach_id: str, payload: AttachEvents, request: Request):
-    """CLI: appends events (also a heartbeat); returns ``{last_seq}``."""
+    """
+    CLI: Pushes a batch of events from the web server to the attached CLI session.
+
+    :param attach_id: The ID of the attachment.
+    :param payload: The events to push.
+    :param request: The incoming FastAPI request object.
+    :return: A dictionary containing the last sequence number processed.
+    """
     return {"last_seq": _call(_cli_hub(request).push, attach_id, payload.events)}
 
 
 @router.get("/attached/{attach_id}/inbox")
 async def attach_inbox(attach_id: str, request: Request, wait: float = 25):
-    """CLI: long-polls the web's commands: ``[{type: message|permission|cancel, ...}]``."""
+    """
+    CLI: Long-polls the web server for incoming commands directed to the CLI session.
+
+    :param attach_id: The ID of the attachment.
+    :param request: The incoming FastAPI request object.
+    :param wait: The maximum time to wait for an incoming message.
+    :return: A list of incoming messages (e.g., messages, permission requests, cancel signals).
+    """
     hub = _cli_hub(request)
     return await asyncio.to_thread(_call, hub.take_inbox, attach_id, wait)
 
 
 @router.delete("/attached/{attach_id}")
 async def detach(attach_id: str, request: Request):
-    """CLI: the session closed."""
+    """
+    CLI: Explicitly detaches and closes the session connection from the CLI side.
+
+    :param attach_id: The ID of the attachment to detach.
+    :param request: The incoming FastAPI request object.
+    :return: A status confirmation dictionary.
+    """
     _cli_hub(request).detach(attach_id)
     _audit(request, "agent_detach", attach_id=attach_id)
     return {"status": "ok"}
@@ -385,8 +651,10 @@ async def detach(attach_id: str, request: Request):
 @router.get("/attached")
 async def attached(request: Request):
     """
-    Sessions running in this machine's CLI: ``[{attach_id, session_id, cwd, pipeline, model, pid,
-    started, busy, last_seq, pending_permissions}]``, newest first.
+    Lists all sessions currently attached and managed by this machine's CLI.
+
+    :param request: The incoming FastAPI request object.
+    :return: A list of attached session summaries.
     """
     return _hub(request).list()
 
@@ -394,8 +662,12 @@ async def attached(request: Request):
 @router.get("/attached/{attach_id}/events")
 async def attached_events(attach_id: str, request: Request, after: int = 0):
     """
-    Replays an attached session's events with ``seq > after`` and streams new ones (same shape as
-    ``/runs/{id}/events``) until the CLI detaches (``[DONE]``). 404 when it is not attached.
+    Replays past events or streams new events for an attached session.
+
+    :param attach_id: The ID of the attachment.
+    :param request: The incoming FastAPI request object.
+    :param after: The sequence number (seq) after which events should start being streamed.
+    :return: A StreamingResponse object yielding SSE events.
     """
     session = _call(_hub(request).get, attach_id)
     return StreamingResponse(_stream(session, after), media_type="text/event-stream")
@@ -403,7 +675,14 @@ async def attached_events(attach_id: str, request: Request, after: int = 0):
 
 @router.post("/attached/{attach_id}/message")
 async def attached_message(attach_id: str, payload: AttachMessage, request: Request):
-    """Sends the next message to the CLI session (409 while it runs a turn)."""
+    """
+    Sends a user message into the context of an attached CLI session.
+
+    :param attach_id: The ID of the attachment.
+    :param payload: The message content.
+    :param request: The incoming FastAPI request object.
+    :return: A status confirmation dictionary.
+    """
     _call(_hub(request).send_message, attach_id, payload.text)
     _audit(request, "agent_attached_message", attach_id=attach_id)
     return {"status": "sent"}
@@ -411,7 +690,15 @@ async def attached_message(attach_id: str, payload: AttachMessage, request: Requ
 
 @router.post("/attached/{attach_id}/permission")
 async def attached_permission(attach_id: str, payload: PermissionAnswer, request: Request):
-    """Answers a ``permission`` event of the CLI session (TOTP rules as for a run)."""
+    """
+    Answers a permission request originating from an attached CLI session.
+
+    :param attach_id: The ID of the attachment.
+    :param payload: The answer containing the decision and optional TOTP.
+    :param request: The incoming FastAPI request object.
+    :raises HTTPException: If the permission answer fails (e.g., authentication error).
+    :return: A status confirmation dictionary.
+    """
     try:
         decision = _hub(request).answer_permission(attach_id, payload.request_id, payload.decision, payload.totp)
     except AgentApiError as e:
@@ -426,11 +713,23 @@ async def attached_permission(attach_id: str, payload: PermissionAnswer, request
 
 @router.post("/attached/{attach_id}/cancel")
 async def attached_cancel(attach_id: str, request: Request):
-    """Interrupts the CLI session's current turn."""
+    """
+    Interrupts the current turn of an attached CLI session.
+
+    :param attach_id: The ID of the attachment to cancel.
+    :param request: The incoming FastAPI request object.
+    :return: A status confirmation dictionary.
+    """
     _call(_hub(request).cancel, attach_id)
     _audit(request, "agent_attached_cancel", attach_id=attach_id)
     return {"status": "cancelling"}
 
 
 def _sse(event: dict) -> str:
+    """
+    Formats a dictionary event into a Server-Sent Event (SSE) string.
+
+    :param event: The event dictionary containing data.
+    :return: A string formatted according to SSE protocol.
+    """
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"

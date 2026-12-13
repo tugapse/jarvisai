@@ -6,6 +6,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given localization key into a localized string.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.schemas.{key}", **kwargs)
 
 
@@ -31,6 +41,18 @@ class ChatMessage(BaseModel):
     @field_validator("images")
     @classmethod
     def _check_images(cls, images):
+        """
+        Validates the list of images against predefined limits (count and size).
+
+        Args:
+            images: The list of image data URLs.
+
+        Returns:
+            The validated list of images, or None if the input was empty.
+
+        Raises:
+            ValueError: If the image count exceeds MAX_IMAGES_PER_MESSAGE or if any image URL is invalid or too large.
+        """
         if not images:
             return None
         if len(images) > MAX_IMAGES_PER_MESSAGE:
@@ -82,13 +104,24 @@ class ChatCompletionRequest(BaseModel):
     client: Optional[Dict[str, str]] = None
 
 class LoadModelRequest(BaseModel):
-    """``POST /api/v1/model/load``: the config key to load and what to do if the model in use is busy."""
+    """
+    Defines the structure for requesting the loading of a specific AI model.
+
+    Attributes:
+        model (str): The configuration key of the model to load.
+        on_busy (Literal["wait", "fail", "force"]): Defines the behavior if the target model is currently in use. Defaults to "wait".
+    """
     model: str
     on_busy: Literal["wait", "fail", "force"] = "wait"
 
 
 class UnloadModelRequest(BaseModel):
-    """``POST /api/v1/model/unload`` and ``/api/v1/brain/unload``: one loaded model, or all when omitted."""
+    """
+    Defines the structure for requesting the unloading of an AI model or all loaded models.
+
+    Attributes:
+        model (Optional[str]): The specific model to unload. If None, all loaded models are unloaded.
+    """
     model: Optional[str] = None
 
 
@@ -97,9 +130,8 @@ class UpdateSessionRequest(BaseModel):
     Defines the structure for updating an existing chat session.
 
     Attributes:
-        session_title (Optional[str]): The new title (required by the /title route).
-        session_content: For the content route: the whole session object (a dict with a
-            ``messages`` list), or a bare message list that replaces only ``messages``.
+        session_title (Optional[str]): The new title for the session (required by the /title route).
+        session_content: Content to update the session with. This can be the entire session object (a dict containing a 'messages' list) or just a bare message list to replace only the 'messages'.
     """
     session_title: Optional[str] = None
     session_content: Optional[Any] = None

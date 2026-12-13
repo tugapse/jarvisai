@@ -17,9 +17,16 @@ router = APIRouter(prefix="/api/v1/instances", dependencies=[Depends(require_dev
 @router.get("")
 async def list_instances(request: Request):
     """
-    Every live instance of the process registry, with ``uptime`` and ``activity_text`` (the
-    ACTIVITY column of ``ai ps``) added, and ``self: true`` on this server. ``slot`` is the
-    server's engine use (``{generating, queued}``), or null when the engine doesn't report it.
+    Retrieves a list of all live instances of the process registry.
+
+    This endpoint returns details for every running instance, including its
+    uptime and activity text (corresponding to the ACTIVITY column in ``ai ps``).
+    It also marks the current server instance with ``self: true``. The ``slot``
+    field indicates the server's engine usage (e.g., ``{generating, queued}``)
+    or null if the engine does not report it.
+
+    :param request: The FastAPI Request object.
+    :return: A dictionary containing the list of instances, the server's PID, and the slot usage.
     """
     from ai.cli.ps import activity_text, format_uptime, running_instances
     now = datetime.now()

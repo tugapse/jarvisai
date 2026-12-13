@@ -11,6 +11,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a localized string key using the LocaleService.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Additional keyword arguments to format into the string.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.knowledge.knowledge_module.{key}", **kwargs)
 
 
@@ -27,6 +37,17 @@ class KnowledgeModule(BaseModule):
     def __init__(self, db_path: Optional[str] = None, use_vectors: bool = False,
                  config_sources: Optional[Iterable[Any]] = None, registry: Optional[KnowledgeRegistry] = None,
                  config: Any = None, **kwargs):
+        """
+        Initializes the KnowledgeModule.
+
+        Args:
+            db_path: Optional path to the knowledge base database.
+            use_vectors: Whether to use vector embeddings for knowledge storage.
+            config_sources: Iterable of source entries loaded from configuration.
+            registry: The project registry instance to manage remembered sources.
+            config: The overall configuration object.
+            **kwargs: Additional keyword arguments passed to BaseModule.
+        """
         super().__init__(module_name="knowledge", **kwargs)
         self.db_path = db_path
         self.use_vectors = use_vectors
@@ -38,6 +59,16 @@ class KnowledgeModule(BaseModule):
         self._lock = threading.Lock()
 
     def initialize(self, *args, **kwargs):
+        """
+        Initializes the KnowledgeStore and KnowledgeService.
+
+        This method sets up the core components of the knowledge module, ensuring thread safety.
+        It also processes any configuration sources provided during initialization.
+
+        Args:
+            *args: Positional arguments passed to the base module's initialize method.
+            **kwargs: Keyword arguments passed to the base module's initialize method.
+        """
         from ai.modules.knowledge.builder import KnowledgeService
         with self._lock:
             if self._is_initialized:
@@ -51,6 +82,14 @@ class KnowledgeModule(BaseModule):
             self.add_sources(self.config_sources, remember=False)
 
     def get_instance(self) -> KnowledgeStore:
+        """
+        Retrieves the initialized KnowledgeStore instance.
+
+        If the module has not been initialized, it calls initialize() first.
+
+        Returns:
+            The KnowledgeStore instance.
+        """
         if not self._is_initialized:
             self.initialize()
         return self._instance
@@ -59,13 +98,17 @@ class KnowledgeModule(BaseModule):
                     project: Optional[str] = None, remember: bool = True) -> List[SourceSpec]:
         """
         Resolves and loads source entries (paths or {"id","path","kind"} dicts).
-        Sources already loaded from the same path are skipped. Errors are logged, not raised.
+
+        Sources already loaded from the same path are skipped. Errors during loading are logged, not raised.
 
         Args:
-            remember: Register the loaded sources for ``project`` (default: base_dir) in the registry.
+            entries: An iterable of source entries to load.
+            base_dir: The base directory context for resolving paths. Defaults to None.
+            project: The project context under which sources should be remembered in the registry. Defaults to None.
+            remember: If True, registers the loaded sources for the specified project in the registry. Defaults to True.
 
         Returns:
-            The specs that are now loaded.
+            A list of SourceSpec objects that were successfully loaded.
         """
         store = self.get_instance()
         loaded: List[SourceSpec] = []
@@ -89,7 +132,17 @@ class KnowledgeModule(BaseModule):
         return loaded
 
     def ensure_project(self, project: str) -> List[SourceSpec]:
-        """Loads the sources registered for a project folder (once per process)."""
+        """
+        Loads the sources registered for a project folder (once per process).
+
+        This ensures that sources previously registered for a specific project are loaded into the current store.
+
+        Args:
+            project: The name or path of the project whose sources should be loaded.
+
+        Returns:
+            A list of SourceSpec objects that were loaded for the given project.
+        """
         store = self.get_instance()
         key = project_key(project)
         specs = self.registry.sources(key)
@@ -115,6 +168,12 @@ class KnowledgeModule(BaseModule):
         One process keeps a single store, so in a server every project an agent worked in adds
         its sources to it: a run in ``project`` must not see the ones that belong to another one.
         Sources from config, the pipeline or runtime feeds are not registered and stay visible.
+
+        Args:
+            project: The project context to check against.
+
+        Returns:
+            A set of source IDs belonging to other projects.
         """
         if self.registry is None:
             return set()
@@ -128,6 +187,9 @@ class KnowledgeModule(BaseModule):
         return others - own
 
     def shutdown(self):
+        """
+        Cleans up the module resources by resetting the instance and state.
+        """
         self._instance = None
         self.service = None
         self._is_initialized = False

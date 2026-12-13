@@ -1,9 +1,19 @@
-"""``ai agent``: run the agent pipeline (interactive chat, one-shot, resume)."""
+"""ai agent: run the agent pipeline (interactive chat, one-shot, resume)."""
 from ai.cli.base import SUPPRESS, add_command
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a translated string from the LocaleService.
+
+    Args:
+        key: The translation key to look up.
+        **kwargs: Additional keyword arguments to pass to the translation.
+
+    Returns:
+        The translated string.
+    """
     return LocaleService.get_instance().get(f"cli.agent.{key}", **kwargs)
 
 
@@ -24,6 +34,13 @@ LEGACY = {
 
 
 def _add_options(group, hidden: bool = False):
+    """
+    Adds standard agent command-line options to the provided argument group.
+
+    Args:
+        group: The argparse ArgumentGroup to which options will be added.
+        hidden: If True, the options will be hidden from help output.
+    """
     h = (lambda text: SUPPRESS) if hidden else (lambda text: text)
     group.add_argument("--resume", "-r", nargs="?", const="", metavar="SESSION_ID",
                        help=h(_t("options.resume")))
@@ -39,6 +56,13 @@ def _add_options(group, hidden: bool = False):
 
 
 def register(subparsers, parent):
+    """
+    Registers the 'agent' command with the main subparsers object.
+
+    Args:
+        subparsers: The argparse object containing subparsers.
+        parent: The parent parser object.
+    """
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, parents=[parent],
                          usage="%(prog)s [-m MSG | -t TASK] [--resume [ID]] [--pipeline NAME] [OPTIONS]")
     _add_options(parser.add_argument_group(_t("group.agent")))
@@ -46,6 +70,12 @@ def register(subparsers, parent):
 
 
 def add_legacy(parser):
+    """
+    Adds deprecated, legacy flags to the parser for backward compatibility.
+
+    Args:
+        parser: The argparse parser object to which legacy flags are added.
+    """
     parser.add_argument("--agent", action="store_true", help=SUPPRESS)
     _add_options(parser, hidden=True)
 

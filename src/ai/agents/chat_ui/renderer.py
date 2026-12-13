@@ -1,5 +1,4 @@
-"""
-Pure rendering helpers for the agent chat UI.
+"""Pure rendering helpers for the agent chat UI.
 
 Everything here returns ANSI strings so it can be printed through
 prompt_toolkit's ``patch_stdout(raw=True)`` from any thread, and unit-tested
@@ -21,6 +20,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a key from the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to format into the string.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"agents.chat_ui.renderer.{key}", **kwargs)
 
 
@@ -44,7 +50,11 @@ MAX_RESULT_LEN = 100
 
 @dataclass
 class LiveState:
-    """Mutable state shown in the live (non-committed) part of the UI."""
+    """
+    Mutable state shown in the live (non-committed) part of the UI.
+
+    This class tracks real-time metrics during an agent's execution turn.
+    """
     busy: bool = False
     cancelling: bool = False
     agent: str = ""
@@ -61,6 +71,10 @@ class LiveState:
     queued: list = field(default_factory=list)
 
     def start_turn(self):
+        """
+        Resets and initializes the state for a new agent turn.
+        Sets busy status to True and records the start time.
+        """
         self.busy = True
         self.cancelling = False
         self.tokens = 0
@@ -70,17 +84,36 @@ class LiveState:
         self.turn_started = time.monotonic()
 
     def elapsed(self) -> float:
+        """
+        Calculates the time elapsed since the turn started.
+
+        :return: The elapsed time in seconds.
+        """
         return time.monotonic() - self.turn_started if self.turn_started else 0.0
 
 
 # ---------------------------------------------------------------- helpers
 
 def _truncate(text: str, limit: int) -> str:
+    """
+    Truncates a string to a specified limit, ensuring it ends with '...' if cut short.
+
+    :param text: The input string to truncate.
+    :param limit: The maximum allowed length.
+    :return: The truncated string.
+    """
     text = " ".join(str(text).split())
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    return text if len(text) <= limit else text[: limit - 1] + "..."
 
 
 def _indent(text: str, prefix: str = "  ") -> str:
+    """
+    Indents every line of a given text string using a specified prefix.
+
+    :param text: The text to indent.
+    :param prefix: The string to prepend to each line (default is two spaces).
+    :return: The indented string.
+    """
     lines = str(text).rstrip().splitlines() or [""]
     return "\n".join(prefix + line if line else line for line in lines)
 
@@ -89,10 +122,24 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def visible_len(text: str) -> int:
+    """
+    Calculates the visible length of a string by stripping out ANSI escape codes.
+
+    :param text: The string potentially containing ANSI codes.
+    :return: The length of the string without formatting codes.
+    """
     return len(_ANSI_RE.sub("", text))
 
 
 def terminal_width(default: int = 100) -> int:
+    """
+    Determines the current width of the terminal window.
+
+    Falls back to a default value if terminal size detection fails.
+
+    :param default: The default width to use if detection fails.
+    :return: The detected or default terminal width.
+    """
     try:
         return max(40, shutil.get_terminal_size((default, 24)).columns)
     except Exception:
@@ -100,15 +147,34 @@ def terminal_width(default: int = 100) -> int:
 
 
 def _display_path(text: str) -> str:
-    """Paths are shown relative to the AI root ('@ROOT/' adds nothing on screen), and home as '~'."""
+    """
+    Formats file paths for display, replacing internal markers and expanding user home directory.
+
+    Replaces '@ROOT/' with nothing and expands '~' to the actual home path.
+
+    :param text: The path string.
+    :return: The display-friendly path string.
+    """
     return str(text).replace("@ROOT/", "").replace(os.path.expanduser("~") + os.sep, "~" + os.sep)
 
 
 def format_tokens(count: int) -> str:
+    """
+    Formats a token count into a human-readable string (e.g., 1.2k).
+
+    :param count: The number of tokens.
+    :return: The formatted string.
+    """
     return f"{count / 1000:.1f}k" if count >= 1000 else str(count)
 
 
 def format_duration(seconds: float) -> str:
+    """
+    Formats a duration in seconds into a human-readable string (e.g., 5m 30s).
+
+    :param seconds: The duration in seconds.
+    :return: The formatted duration string.
+    """
     seconds = int(seconds)
     if seconds < 60:
         return f"{seconds}s"
@@ -119,7 +185,15 @@ _PAYLOAD_KEYS = {"content", "search", "replace", "text", "data", "body"}
 
 
 def summarize_params(tool: str, params: Dict[str, Any]) -> str:
-    """One-line summary of a tool call's arguments."""
+    """
+    Generates a concise, one-line summary of a tool call's arguments.
+
+    Prioritizes specific keys (command, path, etc.) for a cleaner summary.
+
+    :param tool: The name of the tool being called.
+    :param params: A dictionary containing the tool's parameters.
+    :return: A string summarizing the parameters, or an empty string if none are present.
+    """
     if not isinstance(params, dict) or not params:
         return ""
     if "command" in params:
@@ -141,7 +215,14 @@ _ERROR_LINE_RE = re.compile(r"\b(fatal|error|erro|failed|not found|denied|no suc
 
 
 def _key_error_line(stderr: Any) -> str:
-    """The line of a command's stderr that explains the failure (warnings often come first)."""
+    """
+    Extracts the most relevant error line from a stream of stderr output.
+
+    It searches for keywords indicating failure and returns the first match; otherwise, it returns the last line.
+
+    :param stderr: The stderr output (can be any type convertible to string).
+    :return: The identified error line, or an empty string.
+    """
     lines = [line.strip() for line in str(stderr or "").splitlines() if line.strip()]
     if not lines:
         return ""
@@ -152,7 +233,12 @@ def _key_error_line(stderr: Any) -> str:
 
 
 def summarize_result(result: Any) -> Tuple[bool, str]:
-    """Returns (ok, short description) for a tool result."""
+    """
+    Analyzes a tool execution result to determine success and generate a short summary.
+
+    :param result: The result object from the tool execution.
+    :return: A tuple containing (success_status: bool, summary_string: str).
+    """
     if not isinstance(result, dict):
         return True, _truncate(result, MAX_RESULT_LEN)
 
@@ -193,9 +279,16 @@ def summarize_result(result: Any) -> Tuple[bool, str]:
 #     narration    dim, indented under the step      (what it says while working)
 #     ⏺ tool(args) → result, one line, indented      (what it did)
 #   answer         ⏺ text, bright, spaced            (what it tells you)
-#   turn summary   ✻ Done in … closes the turn
+#   turn summary   ✻ Done in ... closes the turn
 
 def render_user_message(text: str, width: Optional[int] = None) -> str:
+    """
+    Renders a user's message in a shaded, full-width block format.
+
+    :param text: The user's message content.
+    :param width: Optional maximum width for rendering.
+    :return: The formatted ANSI string for the user message.
+    """
     width = (width or terminal_width()) - 1  # never touch the last column (avoids a double wrap)
     rows = []
     for i, line in enumerate(text.rstrip().splitlines() or [""]):
@@ -208,7 +301,14 @@ def render_user_message(text: str, width: Optional[int] = None) -> str:
 
 
 def render_message(text: str, narration: bool = False, width: Optional[int] = None) -> str:
-    """An agent message (Markdown): dim narration under the current step, or a spaced answer."""
+    """
+    Renders an agent's message, either as a narrative under a step or as a final, spaced answer.
+
+    :param text: The agent's message content (often Markdown).
+    :param narration: If True, renders the text as dim narration under the current step.
+    :param width: Optional maximum width for rendering.
+    :return: The formatted ANSI string for the agent message.
+    """
     from ai.agents.chat_ui.markdown import render_markdown
 
     width = (width or terminal_width()) - 1
@@ -221,7 +321,17 @@ def render_message(text: str, narration: bool = False, width: Optional[int] = No
 
 
 def render_tool_line(tool: str, params: Dict[str, Any], result: Any = None, has_result: bool = False) -> str:
-    """'⏺ tool(args) → summary' on one line; the bullet is green, or red on failure."""
+    """
+    Renders a single line representing a tool call and its result.
+
+    If has_result is False, it shows the call pending. If True, it shows the result summary.
+
+    :param tool: The name of the tool.
+    :param params: The parameters passed to the tool.
+    :param result: The result object from the tool execution.
+    :param has_result: Flag indicating if the result is available.
+    :return: The formatted ANSI string for the tool line(s).
+    """
     args = summarize_params(tool, params or {})
     call = f"{BOLD}{tool}{RESET}{GREY}({args}){RESET}" if args else f"{BOLD}{tool}{RESET}"
     if not has_result:
@@ -234,9 +344,13 @@ def render_tool_line(tool: str, params: Dict[str, Any], result: Any = None, has_
 
 
 def render_event(event: AgentEvent) -> Optional[str]:
-    """Converts an orchestrator event into committed output, or None if it is live-only.
+    """
+    Converts a raw AgentEvent into a committed output string suitable for the transcript.
 
-    Stateless; ``TranscriptFormatter`` adds the grouping used by the chat.
+    Returns None if the event is only relevant for live display (e.g., STATUS, LLM_REQUEST).
+
+    :param event: The AgentEvent to render.
+    :return: The formatted ANSI string, or None.
     """
     t = event.type
     if t == AgentEventType.MESSAGE:
@@ -273,34 +387,57 @@ def render_event(event: AgentEvent) -> Optional[str]:
 
 
 def render_status_line(agent: str, status: str, phase: str = "") -> str:
-    """Step header: the agent's reported status (manifest.current_priority)."""
+    """
+    Renders the step header showing the agent's current status.
+
+    :param agent: The name of the agent.
+    :param status: The primary status text.
+    :param phase: An optional phase descriptor.
+    :return: The formatted ANSI string for the status line.
+    """
     phase_txt = f"  {GREY}· {phase}{RESET}" if phase else ""
     return f"\n{TerminalUI.PRIMARY}✻{RESET} {TerminalUI.TEXT}{status.strip()}{RESET}{phase_txt}"
 
 
 def _same_text_key(text: str) -> str:
-    """Text reduced for 'says the same thing' checks: case, spacing and trailing dots/ellipsis ignored."""
-    return " ".join(str(text or "").lower().split()).rstrip(".…!: ")
+    """
+    Normalizes text by removing case, spacing variations, and trailing punctuation
+    to allow for robust comparison of text content.
+
+    :param text: The input text.
+    :return: The normalized string.
+    """
+    return " ".join(str(text or "").lower().split()).rstrip("....!: ")
 
 
 class TranscriptFormatter:
-    """Groups the event stream into steps for the chat transcript.
+    """
+    Groups the event stream into logical steps for the chat transcript.
 
-    A tool call is held back until its result arrives so both fit on one line; any
-    other output (or ``flush``) prints the held call on its own first.
+    It manages the state of pending tool calls to ensure that a tool call and its
+    result are displayed on the same line in the transcript.
     """
 
     def __init__(self):
+        """Initializes the formatter state."""
         self._pending: Optional[Tuple[str, Dict[str, Any]]] = None
         self._phase = ""
         self._step = ""
 
     def reset(self) -> None:
+        """Resets the internal state of the formatter for a new transcript session."""
         self._pending = None
         self._phase = ""
         self._step = ""
 
     def flush(self) -> Optional[str]:
+        """
+        Processes any pending tool call that has not yet been resolved.
+
+        If a tool call is pending, this method renders it as a line and clears the pending state.
+
+        :return: The rendered tool line, or None if nothing is pending.
+        """
         if self._pending is None:
             return None
         tool, params = self._pending
@@ -308,6 +445,14 @@ class TranscriptFormatter:
         return render_tool_line(tool, params)
 
     def status(self, agent: str, text: str, phase: str = "") -> str:
+        """
+        Generates the output for a status update, handling pending tool calls first.
+
+        :param agent: The agent's name.
+        :param text: The status message text.
+        :param phase: The current operational phase.
+        :return: The combined string of the flushed tool call (if any) and the status line.
+        """
         # The phase is shown when it changes, not repeated on every step.
         shown = phase if phase and phase != self._phase else ""
         self._phase = phase or self._phase
@@ -315,6 +460,14 @@ class TranscriptFormatter:
         return self._join(self.flush(), render_status_line(agent, text, shown))
 
     def feed(self, event: AgentEvent) -> Optional[str]:
+        """
+        Processes a single AgentEvent and returns the resulting committed transcript output.
+
+        Handles tool call queuing and result matching to maintain transcript integrity.
+
+        :param event: The AgentEvent to process.
+        :return: The formatted ANSI string, or None if the event is live-only or results in no output.
+        """
         t = event.type
         if t == AgentEventType.TOOL_CALL:
             held = self.flush()
@@ -334,12 +487,28 @@ class TranscriptFormatter:
 
     @staticmethod
     def _join(first: Optional[str], second: Optional[str]) -> Optional[str]:
+        """
+        Combines two optional output strings, ensuring only non-None parts are joined by newlines.
+
+        :param first: The first optional string.
+        :param second: The second optional string.
+        :return: The combined string, or None.
+        """
         parts = [p for p in (first, second) if p]
         return "\n".join(parts) if parts else None
 
 
 def render_turn_summary(reason: str, state: LiveState, width: Optional[int] = None) -> str:
-    """A rule that closes the turn: everything above it is the past."""
+    """
+    Generates the final summary line that closes an agent turn.
+
+    It displays statistics (duration, steps, tokens) and a status label based on the turn's outcome reason.
+
+    :param reason: A string describing why the turn ended (e.g., "done", "cancelled").
+    :param state: The LiveState object containing turn metrics.
+    :param width: Optional maximum width for rendering.
+    :return: The formatted ANSI string for the turn summary.
+    """
     stats = _t("status.turn_summary_stats", state=format_duration(state.elapsed()), turn_steps=state.turn_steps, state1='s' if state.turn_steps != 1 else '', state2=format_tokens(state.turn_tokens))
     labels = {
         "cancelled": (RED, _t("error.interrupted")),
@@ -368,12 +537,29 @@ ROBOT_WIDTH = max(len(line) for line in ROBOT_ART)
 
 
 def _robot_rows():
+    """
+    Generates the list of strings representing the robot art, colored appropriately.
+
+    :return: A list of colored strings for the robot art.
+    """
     eye = f"{CYAN}◉{TerminalUI.PRIMARY}"
     return [f"{TerminalUI.PRIMARY}{line.ljust(ROBOT_WIDTH).replace('◉', eye)}{RESET}" for line in ROBOT_ART]
 
 
 def render_banner(model: str, pipeline: str, session_id: str, cwd: str, width: Optional[int] = None) -> str:
-    """Welcome card shown when the chat opens."""
+    """
+    Renders the initial welcome card displayed when the chat interface opens.
+
+    This card provides metadata about the current session, including model, pipeline,
+    session ID, and current working directory.
+
+    :param model: The name of the active model.
+    :param pipeline: The name of the active pipeline.
+    :param session_id: The unique identifier for the current session.
+    :param cwd: The current working directory.
+    :param width: Optional maximum width for rendering.
+    :return: The formatted ANSI string for the banner.
+    """
     home = os.path.expanduser("~")
     if cwd.startswith(home):
         cwd = "~" + cwd[len(home):]
@@ -399,7 +585,16 @@ CARD_BORDER = "\033[38;5;240m"
 
 
 def render_card(title: str, rows, inner: int) -> str:
-    """A rounded box ``inner`` columns wide with ``title`` in its top border (the banner's look)."""
+    """
+    Renders a bordered card structure.
+
+    This is used for the banner and permission panels, providing a consistent visual container.
+
+    :param title: The title text displayed in the top border.
+    :param rows: A list of strings representing the body content lines.
+    :param inner: The internal width of the card content area.
+    :return: The formatted ANSI string for the card.
+    """
     border = CARD_BORDER
     top = f"{border}╭─{RESET}{title}{border}{'─' * max(0, inner - 1 - visible_len(title))}╮{RESET}"
     body = [f"{border}│{RESET}{row}{' ' * max(0, inner - visible_len(row))}{border}│{RESET}" for row in rows]
@@ -410,7 +605,15 @@ def render_card(title: str, rows, inner: int) -> str:
 # ---------------------------------------------------------------- live area
 
 def render_live_line(state: LiveState, frame: int) -> str:
-    """The spinner line shown while a turn is running."""
+    """
+    Renders the dynamic spinner line shown while the agent is actively working.
+
+    This line updates in place to show progress, time elapsed, and current task/tool.
+
+    :param state: The current LiveState object.
+    :param frame: The current frame index for the spinner animation.
+    :return: The formatted ANSI string for the live status line.
+    """
     if not state.busy:
         return ""
     spinner = SPINNER_FRAMES[frame % len(SPINNER_FRAMES)]
@@ -418,7 +621,7 @@ def render_live_line(state: LiveState, frame: int) -> str:
         label = _t("status.interrupting")
     else:
         agent = state.agent or "agent"
-        label = f"{agent} {state.phase or 'working'}…"
+        label = f"{agent} {state.phase or 'working'}..."
     details = [format_duration(state.elapsed())]
     if state.max_iterations:
         details.append(_t("status.iteration_progress", iteration=state.iteration, max_iterations=state.max_iterations))
@@ -436,6 +639,18 @@ def render_live_line(state: LiveState, frame: int) -> str:
 
 
 def render_status_bar(model: str, session_id: str, pipeline: str, state: LiveState, hint: str = "") -> str:
+    """
+    Renders the persistent status bar at the bottom of the UI.
+
+    Displays key session metadata and context pressure if available.
+
+    :param model: The selected model name.
+    :param session_id: The session identifier.
+    :param pipeline: The active pipeline name.
+    :param state: The current LiveState object.
+    :param hint: An optional hint string for the status bar.
+    :return: The formatted ANSI string for the status bar.
+    """
     parts = [model or _t("status.no_model_selected"), f"session {session_id[:8]}", pipeline]
     if state.context_pressure is not None:
         parts.append(f"ctx {min(state.context_pressure, 9.99):.0%}")
@@ -445,7 +660,16 @@ def render_status_bar(model: str, session_id: str, pipeline: str, state: LiveSta
 
 
 def render_transcript(entries, session_id: str, request: str = "") -> str:
-    """Recent conversation shown when a chat opens on an existing session."""
+    """
+    Renders the history of messages for a resumed session.
+
+    It iterates through the provided entries, rendering user and agent messages appropriately.
+
+    :param entries: A list of message history dictionaries.
+    :param session_id: The session identifier.
+    :param request: An optional string describing the context of the session resume.
+    :return: The combined ANSI string representing the conversation history.
+    """
     lines = [("\n" + _t("status.resumed_session_header", GREY=GREY, session_id=session_id[:8], request=(' · ' + _truncate(request, 60)) if request else '', RESET=RESET))]
     if not entries:
         lines.append(_t("status.no_messages_in_history", GREY=GREY, RESET=RESET))
@@ -459,7 +683,17 @@ def render_transcript(entries, session_id: str, request: str = "") -> str:
 
 
 def render_permission(tool: str, params: Dict[str, Any], keys: bool = True) -> str:
-    """The approval box: tool and target on one line, the preview, then the choices."""
+    """
+    Renders the full approval box for a gated tool call.
+
+    This includes the tool name, the summary of its arguments, a preview of the action,
+    and the interactive choice buttons (Allow, Deny, Always).
+
+    :param tool: The name of the tool being called.
+    :param params: The parameters for the tool.
+    :param keys: Whether to display keyboard shortcuts in the choices.
+    :return: The formatted ANSI string for the permission panel.
+    """
     from ai.agents.tool_preview import always_scope, request_summary
 
     subject, body = request_summary(tool, params)
@@ -471,7 +705,15 @@ def render_permission(tool: str, params: Dict[str, Any], keys: bool = True) -> s
 
 
 def permission_choices(tool: str, params: Dict[str, Any]):
-    """The answers offered for a gated call: (key, label, choice), "always" only when it has a scope."""
+    """
+    Generates the list of available choices for a gated tool call.
+
+    The choices include 'Allow', 'Deny', and optionally 'Always' if the tool has a defined scope.
+
+    :param tool: The name of the tool.
+    :param params: The parameters for the tool.
+    :return: A list of tuples: (key, label, choice_enum).
+    """
     from ai.agents.agent_io import PERMISSION_ALWAYS, PERMISSION_NO, PERMISSION_YES
     from ai.agents.tool_preview import always_scope
 
@@ -486,9 +728,16 @@ def permission_choices(tool: str, params: Dict[str, Any]):
 def render_permission_panel(tool: str, params: Dict[str, Any], width: Optional[int] = None,
                             selected: int = 0) -> str:
     """
-    The approval panel of the full-screen chat: a card in the warning color with the tool and its
-    target, the preview (command, new file, diff…) and the answers as buttons; ``selected`` is the
-    highlighted one (←/→ move it, enter picks it).
+    Renders the full-screen approval panel for a gated tool call.
+
+    This panel presents the tool details, a preview of the intended action, and the interactive
+    selection buttons, highlighting the currently selected option.
+
+    :param tool: The name of the tool.
+    :param params: The parameters for the tool.
+    :param width: Optional maximum width for rendering.
+    :param selected: The index of the currently highlighted choice.
+    :return: The formatted ANSI string for the permission panel.
     """
     from ai.agents.tool_preview import request_summary
 
@@ -517,7 +766,13 @@ def render_permission_panel(tool: str, params: Dict[str, Any], width: Optional[i
 
 
 def _fit(text: str, width: int) -> str:
-    """Cuts an ANSI line to ``width`` visible characters (colors kept)."""
+    """
+    Truncates a string to fit within a specified visible width while preserving ANSI color codes.
+
+    :param text: The input string.
+    :param width: The maximum visible width allowed.
+    :return: The truncated string, potentially ending with '...'.
+    """
     if visible_len(text) <= width:
         return text
     out, seen, i = "", 0, 0
@@ -530,11 +785,20 @@ def _fit(text: str, width: int) -> str:
         out += text[i]
         seen += 1
         i += 1
-    return out + f"…{RESET}"
+    return out + f"...{RESET}"
 
 
 def render_permission_answer(tool: str, params: Dict[str, Any], choice: str) -> Optional[str]:
-    """What stays in the transcript once the box is answered: only a new "always" rule is worth a line."""
+    """
+    Renders the transcript entry that appears after a permission choice is made.
+
+    Only renders a line if the choice was 'Always', indicating a permanent rule change.
+
+    :param tool: The name of the tool.
+    :param params: The parameters for the tool.
+    :param choice: The key corresponding to the choice made (e.g., 'y', 'a', 'n').
+    :return: The formatted ANSI string for the transcript, or None.
+    """
     from ai.agents.agent_io import PERMISSION_ALWAYS
     from ai.agents.tool_preview import always_scope
 

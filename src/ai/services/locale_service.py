@@ -28,7 +28,12 @@ def request_locale() -> "str | None":
 
 @contextmanager
 def use_locale(locale: "str | None"):
-    """Lookups inside the block answer in ``locale`` (None: the process's own language)."""
+    """
+    Lookups inside the block answer in ``locale`` (None: the process's own language).
+
+    Args:
+        locale: The locale string to use within the context, or None to use the system default.
+    """
     token = _request_locale.set(locale)
     try:
         yield
@@ -40,6 +45,9 @@ def language_headers() -> dict[str, str]:
     """
     The Accept-Language header for a request to a Jarvis server, so its errors come in the user's
     language: the language of the request being served (a relay), else the process's own.
+
+    Returns:
+        A dictionary containing the 'Accept-Language' header key-value pair.
     """
     locale = _request_locale.get() or LocaleService.get_instance().current_locale
     return {"Accept-Language": locale}
@@ -47,12 +55,22 @@ def language_headers() -> dict[str, str]:
 
 @dataclass(frozen=True)
 class LocaleInfo:
+    """Represents a single available locale with its key and display label."""
     key: str
     label: str
 
 
 @dataclass(frozen=True)
 class LocalePayload:
+    """
+    A container holding all necessary locale information for an API response.
+
+    Attributes:
+        locale: The locale currently being used or requested.
+        default_locale: The fallback locale used by the service.
+        available_locales: A list of all supported locales.
+        translations: A dictionary containing the translated strings for the requested scopes.
+    """
     locale: str
     default_locale: str
     available_locales: list[LocaleInfo]
@@ -60,6 +78,7 @@ class LocalePayload:
 
 
 class LocaleServiceProtocol(Protocol):
+    """Defines the interface for the LocaleService."""
     def load(self) -> None: ...
     def set_locale(self, locale: str) -> None: ...
     def get_available_locales(self) -> list[LocaleInfo]: ...
@@ -73,6 +92,10 @@ class LocaleServiceProtocol(Protocol):
 
 
 class LocaleService(LocaleServiceProtocol):
+    """
+    Manages the loading, retrieval, and application of localized strings based on system,
+    environment, or request context. Implements the Singleton pattern.
+    """
     _instance: ClassVar["LocaleService | None"] = None
     _lock: ClassVar[threading.Lock] = threading.Lock()
 
@@ -83,6 +106,15 @@ class LocaleService(LocaleServiceProtocol):
         extension: str = ".lang",
         label_key: str = "meta.label",
     ) -> None:
+        """
+        Initializes the LocaleService.
+
+        Args:
+            locales_dir: The root directory where locale folders are located.
+            default_locale: The fallback locale code.
+            extension: The file extension for language files.
+            label_key: The key used in locale files to provide a human-readable label.
+        """
         self.locales_dir = Path(locales_dir)
         self.default_locale = default_locale
         self.current_locale = default_locale
@@ -100,6 +132,13 @@ class LocaleService(LocaleServiceProtocol):
         The shared service, created on first use with the user's language already active, so
         strings looked up at import time (``HELP = _t(...)``) are in the right language whatever
         the import order.
+
+        Args:
+            locales_dir: Directory for locale files.
+            default_locale: The default locale.
+
+        Returns:
+            The singleton instance of LocaleService.
         """
         if cls._instance is None:
             with cls._lock:
@@ -112,6 +151,7 @@ class LocaleService(LocaleServiceProtocol):
 
     @classmethod
     def reset_instance(cls) -> None:
+        """Resets the singleton instance, useful for testing."""
         with cls._lock:
             cls._instance = None
 
@@ -119,6 +159,12 @@ class LocaleService(LocaleServiceProtocol):
         """
         The available locale for a tag: the exact one ('pt_PT.UTF-8' -> 'pt-PT'), else one of the
         same language ('en-US' -> 'en-EN', the default first). None when nothing fits.
+
+        Args:
+            tag: The locale tag to match (e.g., from environment variables).
+
+        Returns:
+            The best matching locale code, or None if no match is found.
         """
         wanted = normalize_tag(tag)
         if not wanted:
@@ -136,6 +182,12 @@ class LocaleService(LocaleServiceProtocol):
         """
         The locale to start with and where it came from, first match wins:
         JARVIS_LOCALE, the LOCALE setting in config.json, the machine's language, the default.
+
+        Args:
+            environ: Optional dictionary of environment variables to use for checking.
+
+        Returns:
+            A tuple containing the determined locale string and the source of that determination.
         """
         environ = dict(os.environ) if environ is None else environ
         candidates = (
@@ -155,11 +207,23 @@ class LocaleService(LocaleServiceProtocol):
         return self.default_locale, "default"
 
     def apply_preferred_locale(self, environ: dict[str, str] | None = None) -> None:
+        """
+        Determines the preferred locale based on environment and sets the service's current locale.
+
+        Args:
+            environ: Optional dictionary of environment variables to use for checking.
+        """
         locale, source = self.preferred_locale(environ)
         self.current_locale = locale
         func.debug(f"[LocaleService] Active locale '{locale}' (from {source})")
 
     def set_locale(self, locale: str) -> None:
+        """
+        Manually sets the current locale if the provided locale is recognized by the service.
+
+        Args:
+            locale: The locale string to set.
+        """
         match = self.match_locale(locale)
         if match:
             self.current_locale = match
@@ -171,6 +235,12 @@ class LocaleService(LocaleServiceProtocol):
             )
 
     def get_available_locales(self) -> list[LocaleInfo]:
+        """
+        Retrieves a list of all locales that have been successfully loaded.
+
+        Returns:
+            A list of LocaleInfo objects for each available locale.
+        """
         return [
             LocaleInfo(
                 key=locale_code,
@@ -180,6 +250,10 @@ class LocaleService(LocaleServiceProtocol):
         ]
 
     def load(self) -> None:
+        """
+        Scans the configured locales directory, parses all language files, and populates
+        the internal translation dictionary.
+        """
         self._translations.clear()
         func.debug(f"[LocaleService] Loading locales from: {self.locales_dir}")
 
@@ -209,6 +283,20 @@ class LocaleService(LocaleServiceProtocol):
         func.debug(f"[LocaleService] Loaded locales: {summary}")
 
     def get(self, key: str, locale: str | None = None, /, **kwargs: object) -> str:
+        """
+        Retrieves a translated string for a given key.
+
+        If the key is not found in the target locale, it falls back to the default locale.
+        If the key is still not found, the key itself is returned.
+
+        Args:
+            key: The translation key (e.g., "greeting.hello").
+            locale: The specific locale to use for this call. If None, uses the request context or current service locale.
+            **kwargs: Dictionary of arguments to format into the translation string.
+
+        Returns:
+            The translated string, or the key if translation fails.
+        """
         target_locale = locale or _request_locale.get() or self.current_locale
 
         value = self._translations.get(target_locale, {}).get(key)
@@ -235,6 +323,17 @@ class LocaleService(LocaleServiceProtocol):
     def get_locale_data(
         self, locale: str, scopes: list[str] | None = None
     ) -> dict[str, str]:
+        """
+        Retrieves all translations for a specific locale, merging with the default locale,
+        and optionally filtering by scope.
+
+        Args:
+            locale: The locale to retrieve data for.
+            scopes: A list of namespace prefixes to filter the results by.
+
+        Returns:
+            A dictionary containing the requested translations.
+        """
         merged = dict(self._translations.get(self.default_locale, {}))
         if locale != self.default_locale:
             merged.update(self._translations.get(locale, {}))
@@ -248,6 +347,16 @@ class LocaleService(LocaleServiceProtocol):
     def get_api_payload(
         self, locale: str | None = None, scopes: list[str] | None = None
     ) -> LocalePayload:
+        """
+        Generates a complete payload object containing locale metadata and translations.
+
+        Args:
+            locale: The desired locale for the payload. If None, uses the service's current locale.
+            scopes: Optional list of namespaces to restrict the returned translations to.
+
+        Returns:
+            A LocalePayload object.
+        """
         target_locale = (
             locale if locale in self._translations else self.default_locale
         )
@@ -260,16 +369,41 @@ class LocaleService(LocaleServiceProtocol):
         )
 
     def _build_namespace(self, locale_dir: Path, file_path: Path) -> str:
+        """
+        Constructs a dot-separated namespace path from a file's location relative to the locale directory.
+
+        Args:
+            locale_dir: The directory containing the locale code.
+            file_path: The path to the language file.
+
+        Returns:
+            The constructed namespace string.
+        """
         relative = file_path.relative_to(locale_dir).with_suffix("")
         return ".".join(relative.parts)
 
     def _parse_file(self, file_path: Path) -> dict[str, str]:
+        """
+        Parses the content of a language file using the external parse_lang function.
+
+        Args:
+            file_path: The path to the language file.
+
+        Returns:
+            A dictionary mapping keys to their translated values.
+        """
         return parse_lang(file_path.read_text(encoding="utf-8"))
 
 def _configured_locale(environ: dict[str, str]) -> str | None:
     """
-    The LOCALE setting of the user's config.json. Read straight from the file: the service starts
-    before ProgramConfig is loaded (the CLI modules look strings up at import time).
+    Reads the LOCALE setting from the user's configuration file (config.json)
+    to determine the preferred locale before the main service is fully initialized.
+
+    Args:
+        environ: The environment variables dictionary.
+
+    Returns:
+        The locale string found in the config, or None if reading fails.
     """
     root = environ.get("AI_ASSISTANT_DIRECTORY") or os.path.join(os.path.expanduser("~"), "Ai")
     path = os.path.join(root, "config.json")

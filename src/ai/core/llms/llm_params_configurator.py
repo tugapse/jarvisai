@@ -2,6 +2,16 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Retrieves a localized string using a provided key.
+
+    Args:
+        key: The localization key to look up.
+        **kwargs: Additional keyword arguments to format the string.
+
+    Returns:
+        str: The localized string.
+    """
     return LocaleService.get_instance().get(f"core.llms.llm_params_configurator.{key}", **kwargs)
 
 

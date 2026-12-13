@@ -1,5 +1,4 @@
-"""
-Image generation (OpenAI-style), served by the Brain Server's image models (``model_type`` sd_cpp).
+"""Image generation (OpenAI-style), served by the Brain Server's image models (``model_type`` sd_cpp).
 
   POST /api/v1/images/generations   {prompt, model?, n?, size? | width?/height?, steps?, cfg_scale?,
                                      seed?, negative_prompt?, sample_method?, raw_prompt?,
@@ -25,6 +24,13 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """
+    Translates a given key using the LocaleService.
+
+    :param key: The translation key.
+    :param kwargs: Keyword arguments to pass to the translation function.
+    :return: The translated string.
+    """
     return LocaleService.get_instance().get(f"modules.server.routers.images.{key}", **kwargs)
 
 
@@ -35,6 +41,9 @@ RELAY_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the mod
 
 
 class ImageRequest(BaseModel):
+    """
+    Defines the structure for an image generation request payload.
+    """
     prompt: str
     model: Optional[str] = None
     n: Optional[int] = None
@@ -54,15 +63,32 @@ class ImageRequest(BaseModel):
     client: Optional[str] = None           # who the image is for, shown in the activity line
 
 
-def _hub(request: Request):
+def _hub(request: Request) -> object:
+    """
+    Retrieves the BrainHub instance from the request state.
+
+    :param request: The incoming FastAPI Request object.
+    :raises HTTPException: If the BrainHub is not available in the request state.
+    :return: The BrainHub instance.
+    """
     hub = getattr(request.app.state, "brain_hub", None)
     if hub is None:
         raise HTTPException(status_code=503, detail=_t("error.no_model_hub"))
     return hub
 
 
-def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] = None):
-    """Sends the request to the Brain Server; its HTTP errors come back as they are."""
+def _relay(hub: object, request: Request, method: str, path: str, body: Optional[dict] = None) -> dict:
+    """
+    Forwards the request to the Brain Server via the hub's relay URL.
+
+    :param hub: The BrainHub instance containing the relay URL.
+    :param request: The incoming FastAPI Request object.
+    :param method: The HTTP method (e.g., "GET", "POST").
+    :param path: The target path on the Brain Server.
+    :param body: The JSON body of the request, if applicable.
+    :raises HTTPException: If relaying fails due to double relaying, timeout, or server errors.
+    :return: The JSON response from the Brain Server.
+    """
     import httpx
     if request.headers.get(RELAYED_HEADER):
         # A relay pointing at another relay (or at itself) would forward forever.
@@ -85,8 +111,16 @@ def _relay(hub, request: Request, method: str, path: str, body: Optional[dict] =
 
 
 @router.get("/models")
-async def image_models(request: Request):
-    """``[{key, model_name, model_type, ...}]``: the image model configs (the Brain Server's on a relay)."""
+async def image_models(request: Request) -> List[dict]:
+    """
+    Retrieves the configurations for available image models.
+
+    If the server is acting as a relay, it forwards the request to the Brain Server.
+    Otherwise, it lists models directly from the local hub.
+
+    :param request: The incoming FastAPI Request object.
+    :return: A list of dictionaries, each describing an image model configuration.
+    """
     hub = _hub(request)
     if hub.relay_url:
         return await asyncio.to_thread(_relay, hub, request, "GET", "/api/v1/images/models")
@@ -98,7 +132,18 @@ async def image_models(request: Request):
 
 
 @router.post("/generations")
-async def generate(payload: ImageRequest, request: Request):
+async def generate(payload: ImageRequest, request: Request) -> dict:
+    """
+    Generates an image based on the provided prompt and configuration.
+
+    If the server is acting as a relay, it forwards the request to the Brain Server.
+    Otherwise, it executes the generation locally using the BrainHub.
+
+    :param payload: The ImageRequest object containing generation parameters.
+    :param request: The incoming FastAPI Request object, used to determine client identity.
+    :raises HTTPException: If the request is invalid, the model is not found, or generation fails.
+    :return: A dictionary containing the generated image data, metadata, and timings.
+    """
     hub = _hub(request)
     body = payload.model_dump(exclude_none=True)
     if payload.response_format not in (None, "b64_json"):

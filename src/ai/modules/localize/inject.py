@@ -1,5 +1,4 @@
-"""
-Puts catalog lookups in the code.
+"""Puts catalog lookups in the code.
 
 1. Deterministic pass: every extracted ``source`` found exactly once in the file is replaced by
    its lookup (``_t("key", name=expr)``), with the edge whitespace the catalog can't hold kept
@@ -14,6 +13,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
+    """Retrieves a localized string from the service using the provided key and optional keyword arguments."""
     return LocaleService.get_instance().get(f"modules.localize.inject.{key}", **kwargs)
 
 
@@ -31,15 +31,18 @@ from ai.modules.localize.clike_literals import JS_LIKE
 
 @dataclass
 class InjectResult:
+    """Holds the result of the injection process."""
     code: str
     applied: List[str] = field(default_factory=list)
     leftovers: List[Item] = field(default_factory=list)
 
 
 def lookup_expression(profile: LocaleProfile, item: Item) -> str:
-    """The code that replaces ``item.source``: the accessor, with the kept edge whitespace joined
+    """
+    The code that replaces ``item.source``: the accessor, with the kept edge whitespace joined
     around it (``accessor.edges``, default Python's ``("\\n" + expr)``), inside the format call's
-    ``wrap`` when the literal was a format string (``"{}", expr``)."""
+    ``wrap`` when the literal was a format string (``"{}", expr``).
+    """
     expr = profile.accessor(item.key, item.placeholders)
     if item.wrap and ("{lead}" in item.wrap or "{trail}" in item.wrap):
         # the format call's own format string keeps the edges: "{lead}{}{trail}", expr
@@ -51,6 +54,7 @@ def lookup_expression(profile: LocaleProfile, item: Item) -> str:
                     .replace("{trail}", json.dumps(item.trail)[1:-1]).replace("{lookup}", expr))
         else:
             def quoted(text: str) -> str:
+                """Quotes text appropriately for embedding in Python string concatenation."""
                 if item.source[:1] == "'":          # JS/TS in a template attribute: keep single quotes
                     return "'" + json.dumps(text)[1:-1].replace('\\"', '"').replace("'", "\\'") + "'"
                 return json.dumps(text)
@@ -63,6 +67,10 @@ def lookup_expression(profile: LocaleProfile, item: Item) -> str:
 
 
 def _accessor_prefixes(profile: LocaleProfile) -> List[str]:
+    """
+    Generates a list of unique prefixes used by the localization accessor functions
+    (e.g., 'print(', 'my_func.').
+    """
     prefixes = []
     for template in (profile.accessor_plain, profile.accessor_with_args):
         prefix = (template or "").split("{key}")[0]
@@ -72,6 +80,9 @@ def _accessor_prefixes(profile: LocaleProfile) -> List[str]:
 
 
 def _key_used(profile: LocaleProfile, code: str, key: str) -> bool:
+    """
+    Checks if a specific localization key is already used in the code via any known accessor prefix.
+    """
     return any(prefix + key + quote in code for prefix in _accessor_prefixes(profile) for quote in "\"'")
 
 
@@ -81,6 +92,13 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
     Replaces each item's exact source by its lookup. A source found more than once is replaced
     everywhere only in Python, when every occurrence is a string literal the extraction could pick
     (none inside a log call, a docstring or a longer literal): the same text gets the same key.
+
+    :param profile: The localization profile containing accessor information.
+    :param code: The source code string to process.
+    :param items: An iterable of extracted localization items.
+    :param python: Flag indicating if the code is Python.
+    :param ext: The file extension.
+    :return: An InjectResult containing the modified code, applied keys, and leftovers.
     """
     result = InjectResult(code=code)
     ext = ext or ("py" if python else "")
@@ -116,9 +134,18 @@ def deterministic(profile: LocaleProfile, code: str, items: Iterable[Item], pyth
 
 def _by_position(profile: LocaleProfile, code: str, items: Iterable[Item], ext: str,
                  within: Optional[List[Tuple[int, int]]] = None) -> InjectResult:
-    """Templates: the scanner gives each text's offset, so every literal with an item's source is
+    """
+    Templates: the scanner gives each text's offset, so every literal with an item's source is
     replaced where it is (the same text gets the same key), and nothing else in the file is touched.
-    ``within``: only the literals inside these spans (the inline templates of a TS file)."""
+    ``within``: only the literals inside these spans (the inline templates of a TS file).
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :param items: Extracted localization items.
+    :param ext: The file extension.
+    :param within: Optional list of spans to restrict replacement to.
+    :return: An InjectResult.
+    """
     from ai.modules.localize.extract import index_literals
     result = InjectResult(code=code)
     by_source = {source: item for item in items for source in [item.source] + list(item.also)}
@@ -143,6 +170,10 @@ def _by_position(profile: LocaleProfile, code: str, items: Iterable[Item], ext: 
 
 
 def _all_literals(profile: LocaleProfile, code: str, source: str, count: int, ext: str = "py") -> bool:
+    """
+    Checks if the count of a specific literal source matches the expected count across all
+    literals found in the code for the given extension.
+    """
     from ai.modules.localize.extract import index_literals
     try:
         literals = index_literals(profile, code, ext)
@@ -154,7 +185,13 @@ def _all_literals(profile: LocaleProfile, code: str, source: str, count: int, ex
 
 
 def apply_edits(code: str, edits: Any) -> Tuple[str, List[str]]:
-    """Applies {old, new} edits whose ``old`` occurs exactly once; returns (code, problems)."""
+    """
+    Applies {old, new} edits whose ``old`` occurs exactly once; returns (code, problems).
+
+    :param code: The original code string.
+    :param edits: A structure containing edit instructions.
+    :return: A tuple containing the modified code and a list of problems encountered.
+    """
     problems: List[str] = []
     if isinstance(edits, dict):
         edits = edits.get("edits", [])
@@ -179,6 +216,12 @@ def insert_helper(profile: LocaleProfile, code: str, namespace: str, rel: str = 
     Adds the import and the lookup helper after the file's last import that comes before the first
     def or class, or before the first statement that already uses the accessor (Python). Code
     between imports, like a sys.path change the later imports need, stays above the helper.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :param namespace: The namespace for the helper function.
+    :param rel: The relative path for the helper import.
+    :return: The code string with the helper inserted.
     """
     if profile.has_helper(code) or not profile.helper_code:
         return code
@@ -227,13 +270,22 @@ _LEADING_RE = re.compile(r"^\s*(use |import |using |#include|package |mod |exter
 
 
 def _bracket_depth(line: str) -> int:
+    """Calculates the nesting depth of brackets ({, (, [) minus closing brackets)."""
     return sum(line.count(c) for c in "({[") - sum(line.count(c) for c in ")}]")
 
 
 def _insert_helper_by_lines(profile: LocaleProfile, code: str, namespace: str, rel: str = "") -> str:
-    """Languages without a syntax tree here: after the last leading import-like line (``use``,
+    """
+    Languages without a syntax tree here: after the last leading import-like line (``use``,
     ``import``, ``using``...; ``helper.after`` in the profile to choose), before the first other
-    code. Comments and blank lines between imports are skipped over."""
+    code. Comments and blank lines between imports are skipped over.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :param namespace: The namespace for the helper function.
+    :param rel: The relative path for the helper import.
+    :return: The code string with the helper inserted.
+    """
     lines = code.splitlines(keepends=True)
     rx = re.compile(profile.helper_after) if profile.helper_after else _LEADING_RE
     insert_at, in_block = 0, False
@@ -283,6 +335,10 @@ def add_member(profile: LocaleProfile, code: str) -> str:
     Adds ``templates.member`` (``protected readonly t = t;``) as the first member of the file's
     component class (the first class after ``@Component``, else the first exported class), so
     its template can call the helper. Unchanged when it is there already or no class is found.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: The code string with the member added or unchanged.
     """
     member = profile.template_member
     if not member or (profile.template_member_detect and profile.template_member_detect in code):
@@ -301,8 +357,14 @@ def add_member(profile: LocaleProfile, code: str) -> str:
 
 
 def template_shadows(profile: LocaleProfile, code: str) -> Optional[str]:
-    """The accessor's name when the template declares a variable with it (``@for (t of ...)``,
-    ``@let t = ...``, ``let t`` in ``*ngFor``, ``as t``): lookups inside would call that variable."""
+    """
+    The accessor's name when the template declares a variable with it (``@for (t of ...)``,
+    ``@let t = ...``, ``let t`` in ``*ngFor``, ``as t``): lookups inside would call that variable.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: The shadowed variable name, or None if none is found.
+    """
     for name in profile.accessor_calls():
         n = re.escape(name)
         if re.search(rf"@for\s*\(\s*{n}\s+of\b|@let\s+{n}\s*=|\blet\s+{n}\b|\bas\s+{n}\b|;\s*{n}\s*=\s*\$", code):
@@ -320,6 +382,9 @@ def module_level_spans(code: str) -> List[Tuple[int, int]]:
     TS/JS: the spans of the parts of top-level ``const``/``let``/``var`` statements that run when
     the module is imported (function bodies inside them are left out: they run later). A lookup
     there would run before the texts are loaded, and always give the built-in language.
+
+    :param code: The source code string.
+    :return: A list of (start, end) character offsets for top-level execution spans.
     """
     spans, offset = [], 0
     lines = code.splitlines(keepends=True)
@@ -350,14 +415,20 @@ def module_level_spans(code: str) -> List[Tuple[int, int]]:
 
 
 def _function_bodies(statement: str) -> List[Tuple[int, int]]:
-    """The function bodies in a JS/TS statement, in order, outermost only: an arrow's body (a
+    """
+    The function bodies in a JS/TS statement, in order, outermost only: an arrow's body (a
     block, or an expression up to the next comma or closing bracket), and a ``{`` block right
-    after ``)`` or ``): Type`` (``function f() {``, a method ``label() {``)."""
+    after ``)`` or ``): Type`` (``function f() {``, a method ``label() {``).
+
+    :param statement: The code segment containing the function definitions.
+    :return: A list of (start, end) character offsets for each function body.
+    """
     from ai.modules.localize.clike_literals import tokenize
     tokens = tokenize(statement, "ts")
     bodies: List[Tuple[int, int]] = []
 
     def matching(k: int) -> int:
+        """Finds the closing token matching the opening token at index k."""
         depth = 0
         for m in range(k, len(tokens)):
             depth += (tokens[m].kind == "open") - (tokens[m].kind == "close")
@@ -399,7 +470,13 @@ def _function_bodies(statement: str) -> List[Tuple[int, int]]:
 
 
 def _after_parameters(tokens, k: int) -> bool:
-    """Token k (a ``{``) follows a parameter list: ``)`` or ``): Type``."""
+    """
+    Checks if token k (a ``{``) follows a parameter list: ``)`` or ``): Type``.
+
+    :param tokens: Token list.
+    :param k: Index of the opening brace token.
+    :return: True if the brace follows a parameter list, False otherwise.
+    """
     m = k - 1
     while m >= 0 and tokens[m].kind in ("word", "other") and tokens[m].text not in (")", ":", "=", ";"):
         m -= 1                                         # a return type: Promise<string>, x is Y
@@ -409,8 +486,14 @@ def _after_parameters(tokens, k: int) -> bool:
 
 
 def module_level_items(code: str, items: Iterable[Item]) -> List[Item]:
-    """The items whose literal sits (somewhere) where a top-level statement runs on import: see
-    module_level_spans."""
+    """
+    The items whose literal sits (somewhere) where a top-level statement runs on import: see
+    module_level_spans.
+
+    :param code: The source code.
+    :param items: All extracted localization items.
+    :return: A list of items whose source appears in a module-level execution span.
+    """
     spans = module_level_spans(code)
     out = []
     for item in items:
@@ -425,11 +508,16 @@ def module_level_items(code: str, items: Iterable[Item]) -> List[Item]:
 
 # --------------------------------------------------------------------------- revert
 
-_PLACEHOLDER = re.compile(r"\{\{|\}\}|\{(\w+)((?:![rsa])?(?::[^{}]*)?)\}")
+_PLACEHOLDER = re.compile(r"\{\}|\}\}|\{(\w+)((?:![rsa])?(?::[^{}]*)?)\}")
 
 
 def _accessor_names(profile: LocaleProfile) -> Set[str]:
-    """The function names of the accessor (``_t`` for ``_t("{key}")``)."""
+    """
+    Extracts the base function names used for the accessor (e.g., 't' from '_t').
+
+    :param profile: The localization profile.
+    :return: A set of accessor function names.
+    """
     names = set()
     for prefix in _accessor_prefixes(profile):
         match = re.search(r"([A-Za-z_]\w*)\(\s*[\"']?$", prefix)
@@ -439,12 +527,19 @@ def _accessor_names(profile: LocaleProfile) -> Set[str]:
 
 
 def _literal(text: str, args: Dict[str, str]) -> str:
-    """Python source for ``text`` (a catalog value) with its placeholders filled by ``args``
-    (name -> expression source): a plain literal, or an f-string."""
+    """
+    Python source for ``text`` (a catalog value) with its placeholders filled by ``args``
+    (name -> expression source): a plain literal, or an f-string.
+
+    :param text: The base localized text.
+    :param args: Dictionary mapping placeholder names to expression sources.
+    :return: The resulting Python string literal (f-string or quoted string).
+    """
     exprs = " ".join(args.values())
     quote = next((q for q in ('"', "'") if q not in exprs), '"""')
 
     def escape(part: str) -> str:
+        """Escapes characters within a string literal."""
         part = part.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
         return part.replace(quote, "\\" + quote) if len(quote) == 1 else part
 
@@ -452,6 +547,7 @@ def _literal(text: str, args: Dict[str, str]) -> str:
         return quote + escape(text) + quote
 
     def fill(match: "re.Match[str]") -> str:
+        """Replaces placeholder markers with the corresponding expression source."""
         if not match.group(1):
             return match.group(0)            # {{ and }} stay escaped in the f-string
         return "{" + args.get(match.group(1), match.group(1)) + match.group(2) + "}"
@@ -465,6 +561,7 @@ def _literal(text: str, args: Dict[str, str]) -> str:
 
 
 def _offsets(code: str) -> List[int]:
+    """Calculates the starting byte offset for every line in the code."""
     starts, total = [0], 0
     for line in code.splitlines(True):
         total += len(line)
@@ -473,10 +570,18 @@ def _offsets(code: str) -> List[int]:
 
 
 def _span(code: str, starts: List[int], node: ast.AST) -> Tuple[int, int]:
-    """Character offsets of a node (ast columns count UTF-8 bytes)."""
+    """
+    Calculates the character offsets (UTF-8 bytes) for an AST node.
+
+    :param code: The source code.
+    :param starts: List of line start offsets.
+    :param node: The AST node.
+    :return: A tuple (start_offset, end_offset).
+    """
     lines = code.splitlines(True)
 
     def at(lineno: int, col: int) -> int:
+        """Calculates the absolute byte offset for a given line and column."""
         return starts[lineno - 1] + len(lines[lineno - 1].encode("utf-8")[:col].decode("utf-8"))
     return at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset)
 
@@ -487,6 +592,12 @@ def revert_python(profile: LocaleProfile, code: str, key: str, text: str) -> Tup
     catalog text ``text`` as a literal (an f-string with ``{expr}`` when it has placeholders).
     Edge strings joined to the lookup (``("\\n" + _t("k"))``) are merged into the literal.
     Returns the new code and the literals written (empty: the key is not looked up).
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :param key: The localization key to revert.
+    :param text: The literal text from the catalog.
+    :return: A tuple containing the modified code and a list of written literals.
     """
     tree = ast.parse(code)
     names = _accessor_names(profile)
@@ -541,6 +652,10 @@ def data_uses(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
     compared (``==``, ``in``), searched or split (``startswith``...), or made into a path. The
     translated text breaks such code in another language. Two lookups compared with each other
     are left out (the same text on both sides).
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: A list of tuples (key, description_of_usage).
     """
     try:
         tree = ast.parse(code)
@@ -549,6 +664,7 @@ def data_uses(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
     names = _accessor_names(profile)
 
     def key_of(node: ast.AST) -> Optional[str]:
+        """Extracts the localization key from a call node if it matches an accessor."""
         if (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
                 and isinstance(node.args[0].value, str)):
             func = node.func
@@ -594,6 +710,10 @@ def data_uses_clike(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
     TS/JS (by pattern, no syntax tree): lookups whose value the code compares (``=== t('k')``),
     searches with (``.startsWith(t('k'))``, ``t('k').split``) or uses as a storage key, a selector
     or a URL. The translated text breaks such code in another language.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: A list of tuples (key, description_of_usage).
     """
     found: List[Tuple[str, str]] = []
     for prefix in _accessor_prefixes(profile):
@@ -619,6 +739,13 @@ def data_uses_clike(profile: LocaleProfile, code: str) -> List[Tuple[str, str]]:
 # --------------------------------------------------------------------------- checks
 
 def used_keys(profile: LocaleProfile, code: str) -> List[str]:
+    """
+    Scans the code to find all localization keys that are explicitly called using the accessor.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: A list of unique keys found in the code.
+    """
     keys: List[str] = []
     for prefix in _accessor_prefixes(profile):
         keys += [k for k in re.findall(r"(?<![\w.])" + re.escape(prefix) + r"([A-Za-z0-9_.]+)[\"']", code) if k not in keys]
@@ -627,8 +754,16 @@ def used_keys(profile: LocaleProfile, code: str) -> List[str]:
 
 def check_code(profile: LocaleProfile, code: str, rel: str, keys: Iterable[str],
                original: str = "") -> Optional[str]:
-    """Why the injected code can't be written, or None. Keys the original code already named
-    (an example in a docstring, say) are not checked."""
+    """
+    Performs final checks on the injected code to ensure it is valid and uses only known keys.
+
+    :param profile: The localization profile.
+    :param code: The code after injection.
+    :param rel: The relative path of the file.
+    :param keys: Keys explicitly used in the original code.
+    :param original: The original code string (used for checking data usage).
+    :return: An error message string if checks fail, or None if successful.
+    """
     if rel.endswith(".py"):
         try:
             compile(code, rel, "exec")
@@ -646,6 +781,9 @@ def helper_dependencies(profile) -> Set[str]:
     Python only: the files (relative to the profile's src) that the helper's imports load at import
     time, the helper's own module included. Such a file can't use the helper: importing it would
     go round in a circle (the locale service needs it to start). Empty for other languages.
+
+    :param profile: The localization profile.
+    :return: A set of relative file paths that must be loaded at import time.
     """
     if "py" not in profile.ext:
         return set()
@@ -654,6 +792,7 @@ def helper_dependencies(profile) -> Set[str]:
     found: Set[str] = set()
 
     def module_files(module: str) -> List[str]:
+        """Finds all potential .py or __init__.py files corresponding to a module path."""
         files, parts = [], module.split(".")
         for i in range(1, len(parts) + 1):        # importing a.b.c runs a/__init__ and a/b/__init__ first
             stem = os.path.join(base, *parts[:i])
@@ -664,6 +803,7 @@ def helper_dependencies(profile) -> Set[str]:
         return files
 
     def top_level_imports(path: str) -> Iterable[str]:
+        """Parses a file to yield all modules imported at the top level."""
         try:
             with open(path, "r", encoding="utf-8") as f:
                 tree = ast.parse(f.read())
@@ -709,6 +849,10 @@ def standalone_script(profile, code: str) -> bool:
     Python: a file with a ``__main__`` block that imports nothing from the project (src's package,
     or a relative import). It may run on its own, as a child process without the project on the
     path: the helper's import would be its first dependency on the project, so it is left alone.
+
+    :param profile: The localization profile.
+    :param code: The source code.
+    :return: True if the script is standalone, False otherwise.
     """
     if "__main__" not in code:
         return False
