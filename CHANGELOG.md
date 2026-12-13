@@ -1,5 +1,13 @@
 # Changelog
 
+## [v3.42.0] - 2026-12-13
+
+### Features
+- feat(frontend): Bundled jarvis-web v0.11.0: on a relay, the Models page edits this machine's own model configs (the ones its CLI uses) and lists the Brain Server's models beside them, with a picker for a jarvis config's `server_model`; behind a reverse proxy that serves the page under a path and marks it with `<meta name="proxy-prefix">`, the web client calls the API under that path instead of `<host>:9999`
+
+### Fixes
+- fix(server): A relay reads and writes its own model configs instead of forwarding the edits to the Brain Server; its listing shows the Brain Server's models first and then its own files, and a Brain Server refuses to save jarvis client configs, which could hide a server model of the same name
+
 ## [v3.41.0] - 2026-12-12
 
 ### Features

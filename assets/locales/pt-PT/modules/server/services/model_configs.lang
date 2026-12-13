@@ -33,3 +33,6 @@ O modelo '{key}' já existe.
 
 @[error.system_model_cannot_be_deleted]
 '{key}' é um modelo incorporado e não pode ser apagado; guarde-o para fazer a sua cópia.
+
+@[error.jarvis_config_on_brain_server]
+Uma configuração 'jarvis' é um cliente de um Brain Server: este servidor não a consegue carregar, e uma com o nome de um modelo do servidor esconderia esse modelo. Crie-a na máquina cliente.
