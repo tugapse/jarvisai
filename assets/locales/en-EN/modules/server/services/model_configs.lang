@@ -33,3 +33,6 @@ Model '{key}' already exists.
 
 @[error.system_model_cannot_be_deleted]
 '{key}' is a built-in model and can't be deleted; save it to make your own copy.
+
+@[error.jarvis_config_on_brain_server]
+A 'jarvis' config is a client of a Brain Server: this server can't load it, and one named like a server model would hide that model. Create it on the client machine.

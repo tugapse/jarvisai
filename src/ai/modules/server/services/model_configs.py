@@ -7,8 +7,8 @@ folder: ``system/`` holds the shipped defaults and is rewritten from the templat
 so saving a system config makes a user copy that overrides it, and deleting that copy brings the
 default back. Unknown keys are kept as they are.
 
-A relay server has no models of its own: its routes forward these calls to its Brain Server
-(see ``routers/model_configs.py``).
+These are always this machine's files. A relay server keeps the ``jarvis`` client configs its CLI
+uses; a Brain Server refuses them (it cannot load a client of itself), see ``validate``.
 """
 
 import json
@@ -96,9 +96,13 @@ def read(key: str) -> dict:
             "content": content}
 
 
-def validate(content: Any) -> List[str]:
+def validate(content: Any, client_configs: bool = False) -> List[str]:
     """
     Problems that would stop the config from loading.
+
+    Args:
+        client_configs: This machine may keep ``jarvis`` client configs (a relay). A Brain Server
+            refuses them: it cannot load one, and one named like a server model hides that model.
 
     Raises:
         ModelConfigError: 400 with the list of problems.
@@ -127,8 +131,11 @@ def validate(content: Any) -> List[str]:
             value = properties.get(name)
             if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)):
                 errors.append(_t("error.property_not_number", name=name))
-        if model_type == "jarvis" and not properties.get("base_url"):
-            warnings.append(_t("warn.jarvis_missing_base_url"))
+        if str(model_type).lower() == "jarvis":
+            if not client_configs:
+                errors.append(_t("error.jarvis_config_on_brain_server"))
+            elif not properties.get("base_url"):
+                warnings.append(_t("warn.jarvis_missing_base_url"))
     if errors:
         raise ModelConfigError(400, errors)
     return warnings
@@ -143,22 +150,28 @@ def _write(path: str, content: dict) -> None:
     os.replace(tmp, path)  # never leaves a half-written config
 
 
-def save(key: str, content: Any) -> dict:
-    """Saves an existing config to the user folder (a system one gets a user copy that overrides it)."""
+def save(key: str, content: Any, client_configs: bool = False) -> dict:
+    """
+    Saves an existing config to the user folder (a system one gets a user copy that overrides it).
+    ``client_configs``: see ``validate``.
+    """
     key = check_key(key)
     if locate(key) is None:
         raise ModelConfigError(404, _t("error.model_not_found", key=key))
-    warnings = validate(content)
+    warnings = validate(content, client_configs)
     _write(_path(dict(_folders())["user"], key), content)
     return {"key": key, "source": "user", "has_default": has_default(key), "warnings": warnings}
 
 
-def create(key: str, content: Any) -> dict:
-    """Creates a config in the user folder; 409 when one with that key exists in either folder."""
+def create(key: str, content: Any, client_configs: bool = False) -> dict:
+    """
+    Creates a config in the user folder; 409 when one with that key exists in either folder.
+    ``client_configs``: see ``validate``.
+    """
     key = check_key(key)
     if locate(key) is not None:
         raise ModelConfigError(409, _t("error.model_already_exists", key=key))
-    warnings = validate(content)
+    warnings = validate(content, client_configs)
     _write(_path(dict(_folders())["user"], key), content)
     return {"key": key, "source": "user", "has_default": False, "warnings": warnings}
 

@@ -123,7 +123,7 @@ class TestListing:
         write_config(folders[1], "default", "jarvis")
         (folders[1] / "broken.json").write_text("{not json")
         configs = {c["key"]: c for c in hub.list_model_configs()}
-        assert configs["small"] == {"key": "small", "model_name": "Display small",
+        assert configs["small"] == {"key": "small", "origin": "local", "model_name": "Display small",
                                     "model_type": "gguf", "loadable": True, "vision": False,
                                     "n_ctx": None, "max_new_tokens": None,
                                     "source": "system", "has_default": False}

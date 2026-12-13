@@ -1,0 +1,5 @@
+@[error.brain_server_not_answering]
+O Brain Server {url} não está a responder: {e}
+
+@[error.not_paired]
+Este servidor não está emparelhado com o Brain Server {url}, portanto não pode alterar nada nele. Emparelhe uma vez a partir de um terminal nesta máquina: ai knowledge sync {url1}

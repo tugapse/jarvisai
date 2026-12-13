@@ -146,9 +146,9 @@ async def brain_unload(request: Request, payload: Optional[UnloadModelRequest] =
     auth = getattr(request.app.state, "auth", None)
     target = payload.model if payload is not None and payload.model else None
     if relay:
-        from ai.modules.server.routers.model_configs import _relay
+        from ai.modules.server.services.brain_relay import forward
         kwargs = {"json": {"model": target}} if target else {}
-        result = await asyncio.to_thread(_relay, relay, "POST", "/unload", prefix="/api/v1/model", **kwargs)
+        result = await asyncio.to_thread(forward, relay, "POST", "/api/v1/model/unload", **kwargs)
         result = result if isinstance(result, dict) else {}
         model, models = result.get("model"), result.get("models")
         host = relay
