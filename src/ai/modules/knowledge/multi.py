@@ -38,6 +38,21 @@ def project_labels(projects: Iterable[str]) -> Dict[str, str]:
     return labels
 
 
+def _project_filter(project: Optional[str], labels: Dict[str, str]) -> Optional[set]:
+    """
+    The project folders ``project`` selects (label, folder name or path, case-insensitive), or
+    None for all of them. An unknown name selects nothing.
+    """
+    if not project:
+        return None
+    wanted = str(project).strip()
+    low = wanted.lower().rstrip("/\\")
+    norm = os.path.normpath(os.path.expanduser(wanted))
+    return {folder for folder, label in labels.items()
+            if label == wanted or label.lower() == low or folder == norm
+            or os.path.basename(folder.rstrip(os.sep)).lower() == low}
+
+
 class MultiProjectKnowledge:
     """
     Read-only view over the knowledge of many projects. Implements the part of the KnowledgeStore
@@ -55,17 +70,28 @@ class MultiProjectKnowledge:
 
     @classmethod
     def from_registry(cls, registry: Optional[KnowledgeRegistry] = None, db_path: Optional[str] = None,
-                      use_vectors: bool = False) -> "MultiProjectKnowledge":
-        """Loads the registered sources of every project in the knowledge registry."""
+                      use_vectors: bool = False, background: bool = True,
+                      project: Optional[str] = None) -> "MultiProjectKnowledge":
+        """
+        Loads the registered sources of every project in the knowledge registry.
+
+        Args:
+            background: Sync the semantic indexes in a background thread; False waits for them, so
+                a one-shot search already gets the semantic results.
+            project: Load only this project (label, folder name or path, as in resolve_project).
+        """
         registry = registry or KnowledgeRegistry()
         projects = list(registry.projects().keys())
         labels = project_labels(projects)
+        wanted = _project_filter(project, labels)
         stores: Dict[str, Tuple[str, KnowledgeStore]] = {}
-        for project in projects:
-            specs = registry.sources(project)
+        for folder in projects:
+            if wanted is not None and os.path.normpath(folder) not in wanted:
+                continue
+            specs = registry.sources(folder)
             if not specs:
                 continue
-            store = KnowledgeStore(db_path=db_path, use_vectors=use_vectors)
+            store = KnowledgeStore(db_path=db_path, use_vectors=use_vectors, background=background)
             for spec in specs:
                 try:
                     store.add_source(spec)
@@ -74,7 +100,7 @@ class MultiProjectKnowledge:
                 except Exception as e:
                     func.error(_t("error.knowledge_load_failed", path=spec.path, e=e))
             if store.has_sources():
-                stores[labels[os.path.normpath(project)]] = (project, store)
+                stores[labels[os.path.normpath(folder)]] = (folder, store)
         func.log(f"Knowledge: {len(stores)} project(s) loaded for the knowledge agent")
         return cls(stores)
 

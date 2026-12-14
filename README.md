@@ -141,6 +141,7 @@ symbols and dependencies per file), so agents start from that instead of explori
 Long-term memory keeps decisions, preferences and a summary of each finished turn.
 `ai knowledge query` asks about all of it at once, from any folder: an agent with only the
 knowledge and memory tools, over every project you documented.
+`ai knowledge search` / `ai knowledge shell` query the same knowledge directly, without an agent.
 → [Knowledge & memory](guide/05-knowledge-memory.md)
 
 **Brain Server.** `ai server` serves the models, agents and a web UI from the machine with the GPU.

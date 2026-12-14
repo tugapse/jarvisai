@@ -1,0 +1,56 @@
+@[label.all_projects]
+all
+
+@[label.mode_semantic]
+semantic + keyword
+
+@[label.mode_keyword]
+keyword only
+
+@[status.welcome]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}knowledge shell · {projects} project(s) · {mode}{RESET}
+{GREY}Type to search, a result number to open it, :help for the commands, :quit to leave.{RESET}
+
+@[status.help]
+{BOLD}Search{RESET}
+  {CYAN}any text{RESET}                  search the knowledge base
+  {CYAN}3{RESET}                         open result 3 (same as :show 3)
+{BOLD}Open a result{RESET} {GREY}(a result number or a path){RESET}
+  {CYAN}:show REF{RESET}                 knowledge card: summary, symbols, uses, used by
+  {CYAN}:links REF [in|out]{RESET}       dependency graph around it
+  {CYAN}:doc REF [SECTION]{RESET}        its documentation, or one section
+  {CYAN}:symbol NAME{RESET}              where a class/function is defined and what it does
+{BOLD}Scope{RESET}
+  {CYAN}:projects{RESET}                 the loaded projects
+  {CYAN}:project NAME|all{RESET}         search only one project, or all again
+  {CYAN}:top N{RESET}                    how many results a search shows
+{BOLD}Agent{RESET}
+  {CYAN}:ask [QUESTION]{RESET}           ask the knowledge agent, starting from the current results
+  {CYAN}:quit{RESET}                     leave {GREY}(also Ctrl+D){RESET}
+
+@[status.scope_set]
+{GREY}Searching in: {scope}{RESET}
+
+@[status.top_set]
+{GREY}Searches show up to {top} results.{RESET}
+
+@[status.asking_agent]
+{GREY}Asking the knowledge agent...{RESET}
+
+@[status.back_in_shell]
+{GREY}Back in the knowledge shell.{RESET}
+
+@[error.unknown_command]
+{RED}Unknown command ':{command}'.{RESET} {GREY}:help lists the commands.{RESET}
+
+@[error.missing_argument]
+{RED}:{command} needs a result number, a path or a name.{RESET}
+
+@[error.bad_direction]
+{RED}Unknown direction '{direction}': use in, out or both.{RESET}
+
+@[error.bad_top]
+{RED}:top needs a number of 1 or more.{RESET}
+
+@[error.ask_needs_question]
+{RED}:ask needs a question (or a search first).{RESET}

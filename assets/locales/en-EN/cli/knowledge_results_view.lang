@@ -1,0 +1,122 @@
+@[label.mode_semantic]
+semantic + keyword
+
+@[label.mode_keyword]
+keyword only
+
+@[label.all_projects]
+all projects
+
+@[status.results_header]
+{GREEN}{BULLET}{RESET} {BOLD}{count} result(s){RESET} for "{query}" {GREY}· {scope} · {mode}{RESET}
+
+@[status.no_results]
+{GREY}{BULLET} Nothing found for "{query}" in {scope}.{RESET}
+
+@[status.no_results_hint]
+{GREY}  Try other words, or a symbol name with 'symbol'.{RESET}
+
+@[status.results_next_hint]
+{GREY}Open a result: show N · links N · doc N (or :show N in the shell){RESET}
+
+@[label.stale]
+outdated
+
+@[label.symbols]
+symbols
+
+@[label.symbols_count]
+Symbols ({count})
+
+@[label.file]
+file
+
+@[label.title]
+title
+
+@[status.stale_note]
+This file was modified; its knowledge may be outdated.
+
+@[label.uses]
+Uses
+
+@[label.used_by]
+Used by
+
+@[label.references]
+References
+
+@[label.referenced_by]
+Referenced by
+
+@[label.env_vars]
+env vars
+
+@[label.external]
+external
+
+@[label.side_effects]
+effects
+
+@[label.yes]
+yes
+
+@[label.doc]
+doc
+
+@[label.sections]
+sections
+
+@[label.sections_count]
+Sections ({count})
+
+@[label.same_name]
+same name
+
+@[label.also_in]
+also in
+
+@[label.none]
+none
+
+@[label.returns]
+returns
+
+@[label.raises]
+raises
+
+@[label.projects_count]
+Projects ({count})
+
+@[label.project_counts]
+{components} files · {docs} docs · {symbols} symbols
+
+@[status.truncated]
+(section truncated)
+
+@[status.doc_section_hint]
+{GREY}Read a section: doc PATH SECTION (or :doc N SECTION in the shell){RESET}
+
+@[status.symbols_header]
+{GREEN}{BULLET}{RESET} {BOLD}{count} definition(s){RESET} of {name}
+
+@[status.no_symbol]
+{GREY}{BULLET} No symbol '{name}' in the knowledge base.{RESET}
+
+@[status.no_projects]
+{GREY}No projects loaded.{RESET}
+
+@[error.section_not_found]
+No section with that name; these are the sections:
+
+@[error.not_found]
+{RED}'{ref}' is not in the knowledge base.{RESET} {GREY}Search first, or use 'project:path'.{RESET}
+
+@[error.no_doc]
+{RED}No documentation for '{ref}'.{RESET}
+
+@[error.unknown_project]
+{RED}Unknown project '{name}'.{RESET} {GREY}Projects: {projects}{RESET}
+
+@[error.no_knowledge]
+{RED}No project knowledge yet.{RESET} {GREY}Build it in a project folder with 'ai knowledge build'.{RESET}

@@ -1,4 +1,4 @@
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from ai.entities.model_enums import EngineType
 from ai.modules.base_module import BaseModule
 from ai.services.engine_manager import EngineManager
@@ -14,6 +14,18 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 # Shipped in assets/voices/ (from microsoft/VibeVoice demo/voices/streaming_model).
 DEFAULT_VOICE_FILE = "pt-Spk1_man"
+
+def knowledge_settings(config) -> Tuple[str, bool]:
+    """
+    Where the knowledge's semantic indexes live and whether they are used: KNOWLEDGE_SEMANTIC,
+    else on when the vector engine is installed.
+    """
+    semantic = config.get(ProgramSetting.KNOWLEDGE_SEMANTIC, None)
+    if semantic is None:
+        semantic = EngineManager.is_engine_installed(EngineType.VECTOR_MEMORY)
+    db_path = config.get(ProgramSetting.VECTOR_DB_PATH) or func.get_root_directory() + "/databases"
+    return db_path, bool(semantic)
+
 
 class ModuleRegistry:
     """
@@ -228,13 +240,10 @@ class ModuleRegistry:
         """
         try:
             from ai.modules.knowledge.knowledge_module import KnowledgeModule
-            semantic = self.config.get(ProgramSetting.KNOWLEDGE_SEMANTIC, None)
-            if semantic is None:
-                semantic = EngineManager.is_engine_installed(EngineType.VECTOR_MEMORY)
-            db_path = self.config.get(ProgramSetting.VECTOR_DB_PATH) or func.get_root_directory() + "/databases"
+            db_path, semantic = knowledge_settings(self.config)
             module = KnowledgeModule(
                 db_path=db_path,
-                use_vectors=bool(semantic),
+                use_vectors=semantic,
                 config_sources=self.config.get(ProgramSetting.KNOWLEDGE_SOURCES, []) or [],
                 config=self.config,
             )

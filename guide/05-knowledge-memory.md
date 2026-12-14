@@ -375,6 +375,30 @@ ai knowledge query -md agents/lite "..."             # another model
   `knowledge` pipeline (`"scope": "all"`, `"mcp": false`), so `/pipeline knowledge` inside a normal
   agent chat switches to it too.
 
+## Searching the knowledge directly
+
+The same knowledge can be queried without an agent: no model is loaded, results come straight
+from the store (keyword BM25 plus the semantic index, whose query embedding comes from the
+embeddings server, as for the agents). Every command takes `-P NAME` (one project), `--keyword`
+(skip the semantic index) and `--json` (the raw result, for scripts).
+
+```bash
+ai knowledge search how are sessions saved    # numbered hits: path, summary, doc sections, symbols
+ai knowledge show ai:ai/cli/sessions.py       # the file's card: summary, symbols, uses / used by
+ai knowledge links ai/cli/sessions.py --in    # who uses it (--out: what it uses)
+ai knowledge doc ai/cli/sessions.py Usage     # its doc: the sections, or one section's text
+ai knowledge symbol SessionManager            # where it is defined and what it does
+ai knowledge shell                            # interactive console
+```
+
+In `ai knowledge shell` plain text searches and a result number opens it. `:show N`, `:links N
+[in|out]`, `:doc N [SECTION]` and `:symbol NAME` take a number from the last search or a path;
+`:project NAME|all` and `:top N` set the scope; `:ask [QUESTION]` hands the question and the current
+results to the knowledge agent (`ai knowledge query`) and comes back to the shell afterwards.
+
+Scores are per project (the best hit of each project is 1.00), so across projects the order is a
+rough one: narrow down with `-P` / `:project`.
+
 ---
 
 ## Settings
@@ -429,6 +453,8 @@ The Brain Server exposes the knowledge too (see [Server](07-server.md#api-overvi
 | `modules/knowledge/sync.py` | `ai knowledge sync`: state exchange, per-file choice, transfer. |
 | `tools/knowledge/tools.py` | The `knowledge` tool category. |
 | `modules/knowledge/multi.py` | All projects at once, for `ai knowledge query`. |
+| `modules/knowledge/explorer.py` | Direct lookups with numbered results, for `ai knowledge search`/`shell`. |
+| `cli/knowledge_query.py`, `cli/knowledge_shell.py` | `ai knowledge search/show/links/doc/symbol/shell`. |
 | `modules/vector_memory/vector_memory.py` | LTM: embeddings, ChromaDB, ranking, reflection. |
 | `tools/memory/tools.py` | The `memory` tool category. |
 | `modules/vector_memory/multi_scope.py` | Memory of every project at once, for `ai knowledge query`. |
