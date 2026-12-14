@@ -225,7 +225,7 @@ def run():
     directory_manager = DirectoryManager()
     process_manager = ProcessManager(directory_manager)
     
-    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'server_fallback_command', 'knowledge_list', 'knowledge_forget', 'knowledge_sync', 'list_sessions', 'list_running', 'mcp_action', 'service_action', 'localize_status']
+    maintenance_keys = ['install',  'overwrite_config', 'generate_config', 'server', 'print_chat', 'list_models', 'create_tool', 'server_totp_setup', 'frontend', 'server_fallback_command', 'knowledge_list', 'knowledge_forget', 'knowledge_sync', 'knowledge_query_action', 'list_sessions', 'list_running', 'mcp_action', 'service_action', 'localize_status']
     ProcessManager.set_state("mode", _instance_mode(args, maintenance_keys))
     ProcessManager.set_state("cwd", os.getcwd())
     ProcessManager.set_state("command", _instance_command(sys.argv[1:]))
