@@ -34,3 +34,33 @@ Nenhum servidor MCP chamado '{mcp_server}'. Ver: ai mcp list
 
 @[status.server_action_success]
 Servidor MCP '{mcp_server}' {action}ado ({path}). Aplica-se à próxima execução do agente.
+
+@[help.mcp_login_description]
+Autorizar um servidor MCP HTTP remoto via OAuth 2.1 no navegador
+
+@[help.mcp_logout_description]
+Remover o token OAuth guardado de um servidor MCP HTTP remoto
+
+@[status.oauth_authorized]
+(OAuth: autorizado)
+
+@[status.oauth_login_required]
+(OAuth: início de sessão necessário)
+
+@[status.oauth_open_browser]
+A abrir o navegador para autorizar o servidor MCP: {url}
+
+@[status.oauth_login_success]
+Servidor MCP '{mcp_server}' autorizado ({count} ferramentas disponíveis).
+
+@[status.oauth_logout_done]
+Token OAuth removido para '{mcp_server}'.
+
+@[status.oauth_no_token]
+Nenhum token OAuth guardado para '{mcp_server}'.
+
+@[error.mcp_not_http]
+O servidor MCP '{mcp_server}' não é um servidor HTTP remoto.
+
+@[error.oauth_login_failed]
+Não foi possível autorizar o servidor MCP '{mcp_server}': {reason}

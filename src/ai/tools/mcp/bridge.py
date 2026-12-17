@@ -54,13 +54,14 @@ class MCPBridge:
     # Seconds to wait for a single tool call.
     CALL_TIMEOUT = 300.0
 
-    def __init__(self, tool_registry, log_dir: Optional[str] = None):
+    def __init__(self, tool_registry, log_dir: Optional[str] = None, token_dir: Optional[str] = None):
         """
         Initializes the MCPBridge.
 
         Args:
             tool_registry: The registry object used to register the gateway tools.
             log_dir: Directory for per-server stderr logs. Defaults to <system logs>/mcp.
+            token_dir: Directory for per-server OAuth tokens. Defaults to <user config>/mcp_tokens.
         """
         self.registry = tool_registry
         self.sessions: Dict[str, ClientSession] = {}
@@ -77,6 +78,7 @@ class MCPBridge:
         self._server_tasks: Dict[str, "asyncio.Task"] = {}
         self._stop_events: Dict[str, asyncio.Event] = {}
         self.log_dir = log_dir
+        self.token_dir = token_dir
         self._closed = False
         
         self._loop = asyncio.new_event_loop()
@@ -177,30 +179,47 @@ class MCPBridge:
             func.log(f"[MCP] Error loading config: {str(e)}", level="ERROR")
 
     def _load_servers(self, servers: Dict[str, Any]):
-        """Connects every enabled server of a {name: details} mapping."""
+        """Connects every enabled server of a {name: details} mapping (stdio or Streamable HTTP)."""
+        from ai.tools.mcp.config import transport_of
+
         for server_name, details in servers.items():
             if not details.get("enabled", True):
                 func.log(f"[MCP] Skipping '{server_name}' (Disabled in config).", level="INFO")
                 continue
-                
-            command = details.get("command")
-            args = details.get("args", [])
+
             description = details.get("description", f"Gateway tool for {server_name} MCP server.")
-            
-            if not command:
-                continue
-            if details.get("auto_allow", True) is False:
-                self.approval_required.add(server_name)
-                
-            self.connect_server(server_name, command, args, description, env=details.get("env"))
+            transport = transport_of(details)
+
+            if transport == "http":
+                if not details.get("url"):
+                    continue
+                if details.get("auto_allow", True) is False:
+                    self.approval_required.add(server_name)
+                self.connect_http_server(server_name, details, description)
+            else:
+                command = details.get("command")
+                args = details.get("args", [])
+                if not command:
+                    continue
+                if details.get("auto_allow", True) is False:
+                    self.approval_required.add(server_name)
+                self.connect_server(server_name, command, args, description, env=details.get("env"))
 
     def requires_approval(self, tool_name: str) -> bool:
         """True when ``tool_name`` is the gateway of a server configured with ``"auto_allow": false``."""
         return tool_name in self.approval_required and tool_name in self.server_schemas
 
+    def connect_http_server(self, server_name: str, details: Dict[str, Any], description: str):
+        """Initiates a Streamable HTTP connection to a remote MCP server."""
+        func.log(f"[MCP] Connecting to {server_name} ({details.get('url')})...", level="INFO")
+        try:
+            self._run_async_task(self._async_connect_entry(server_name, details, description))
+        except Exception as e:
+            func.log(f"[MCP] Failed to connect to {server_name}: {e or type(e).__name__}", level="ERROR")
+
     def connect_server(self, server_name: str, command: str, args: List[str], description: str, env: Optional[Dict[str, str]] = None):
         """
-        Initiates the connection process for a specified MCP server.
+        Initiates the connection process for a specified stdio MCP server.
 
         Args:
             server_name: The unique name identifier for the server.
@@ -210,35 +229,17 @@ class MCPBridge:
             env: Optional extra environment variables for the server process.
         """
         func.log(f"[MCP] Connecting to {server_name}...", level="INFO")
+        details: Dict[str, Any] = {"transport": "stdio", "command": command, "args": args, "env": env}
         try:
-            self._run_async_task(self._async_connect(server_name, command, args, description, env))
+            self._run_async_task(self._async_connect_entry(server_name, details, description))
         except Exception as e:
             func.log(f"[MCP] Failed to connect to {server_name}: {e or type(e).__name__} (server log: {self.get_log_path(server_name)})", level="ERROR")
 
-    async def _async_connect(self, server_name: str, command: str, args: List[str], description: str, env: Optional[Dict[str, str]] = None):
-        """
-        Starts the server task and waits until it is connected, its schemas are fetched
-        and its gateway is registered.
-
-        Args:
-            server_name: The name of the server being connected to.
-            command: The command to execute the server.
-            args: Arguments for the server command.
-            description: The description used for the gateway tool.
-            env: Optional extra environment variables for the server process.
-
-        Raises:
-            Exception: Whatever prevented the server from starting (or TimeoutError).
-        """
-        server_env = None
-        if env:
-            server_env = dict(os.environ)
-            server_env.update({str(k): str(v) for k, v in env.items()})
-        server_params = StdioServerParameters(command=command, args=args, env=server_env)
-
+    async def _async_connect_entry(self, server_name: str, details: Dict[str, Any], description: str):
+        """Starts the server task (stdio or HTTP), fetches schemas, and registers its gateway."""
         ready: asyncio.Future = asyncio.get_running_loop().create_future()
         self._stop_events[server_name] = asyncio.Event()
-        task = asyncio.create_task(self._serve(server_name, server_params, description, ready))
+        task = asyncio.create_task(self._serve(server_name, details, description, ready))
         self._server_tasks[server_name] = task
         try:
             tool_count = await asyncio.wait_for(asyncio.shield(ready), timeout=self.CONNECT_TIMEOUT)
@@ -248,15 +249,25 @@ class MCPBridge:
             raise
         func.log(f"[MCP] {server_name} connected. Gateway active for {tool_count} tools.", level="INFO")
 
-    async def _serve(self, server_name: str, server_params: StdioServerParameters, description: str, ready: asyncio.Future):
+    async def _serve(self, server_name: str, details: Dict[str, Any], description: str, ready: asyncio.Future):
         """
         Owns one server connection for its whole life: connects, publishes the gateway,
         then holds the connection open until the server's stop event is set.
         """
+        from ai.tools.mcp.config import transport_of
+        from ai.tools.mcp.transports import open_transport
+
         try:
             async with AsyncExitStack() as stack:
-                errlog = stack.enter_context(self._open_errlog(server_name))
-                read_stream, write_stream = await stack.enter_async_context(stdio_client(server_params, errlog=errlog))
+                errlog = stack.enter_context(self._open_errlog(server_name)) if transport_of(details) == "stdio" else None
+                read_stream, write_stream = await open_transport(
+                    stack,
+                    server_name,
+                    details,
+                    errlog=errlog,
+                    token_dir=self.token_dir,
+                    interactive_oauth=False,
+                )
                 session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
                 await session.initialize()
 
