@@ -34,3 +34,33 @@ No MCP server named '{mcp_server}'. See: ai mcp list
 
 @[status.server_action_success]
 MCP server '{mcp_server}' {action}d ({path}). Applies to the next agent run.
+
+@[help.mcp_login_description]
+Authorize a remote HTTP MCP server via OAuth 2.1 in your browser
+
+@[help.mcp_logout_description]
+Remove the stored OAuth token for a remote HTTP MCP server
+
+@[status.oauth_authorized]
+(OAuth: authorized)
+
+@[status.oauth_login_required]
+(OAuth: login required)
+
+@[status.oauth_open_browser]
+Opening browser to authorize MCP server: {url}
+
+@[status.oauth_login_success]
+Authorized MCP server '{mcp_server}' ({count} tools available).
+
+@[status.oauth_logout_done]
+Removed stored OAuth token for '{mcp_server}'.
+
+@[status.oauth_no_token]
+No stored OAuth token found for '{mcp_server}'.
+
+@[error.mcp_not_http]
+MCP server '{mcp_server}' is not a remote HTTP server.
+
+@[error.oauth_login_failed]
+Could not authorize MCP server '{mcp_server}': {reason}
