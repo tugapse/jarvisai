@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.43.0] - 2026-12-18
+
+### Features
+- feat(mcp): Support remote Streamable HTTP MCP servers (`url` + `headers` with `${ENV_VAR}` expansion, masking secrets in `ai mcp list` / `list_mcp_servers`) alongside `stdio` servers.
+- feat(mcp): Add OAuth 2.1 + PKCE (`S256`) authentication for remote HTTP MCP servers (`"auth": "oauth"`), with `0600` per-server token storage (`user/config/mcp_tokens/`), ephemeral loopback callback server, and `ai mcp login <NAME>` / `ai mcp logout <NAME>` CLI commands.
+
 ## [v3.42.0] - 2026-12-13
 
 ### Features
