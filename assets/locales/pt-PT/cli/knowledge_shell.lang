@@ -1,0 +1,56 @@
+@[label.all_projects]
+todos
+
+@[label.mode_semantic]
+semântica + palavras
+
+@[label.mode_keyword]
+só palavras
+
+@[status.welcome]
+{PRIMARY}✻{RESET} {BOLD}JARVIS{RESET} {GREY}consola de conhecimento · {projects} projeto(s) · {mode}{RESET}
+{GREY}Escreva para pesquisar, o número de um resultado para o abrir, :help para os comandos, :quit para sair.{RESET}
+
+@[status.help]
+{BOLD}Pesquisar{RESET}
+  {CYAN}qualquer texto{RESET}            pesquisar na base de conhecimento
+  {CYAN}3{RESET}                         abrir o resultado 3 (o mesmo que :show 3)
+{BOLD}Abrir um resultado{RESET} {GREY}(número de resultado ou caminho){RESET}
+  {CYAN}:show REF{RESET}                 cartão de conhecimento: resumo, símbolos, o que usa, quem o usa
+  {CYAN}:links REF [in|out]{RESET}       grafo de dependências à volta dele
+  {CYAN}:doc REF [SECÇÃO]{RESET}         a documentação, ou uma secção
+  {CYAN}:symbol NOME{RESET}              onde uma classe/função está definida e o que faz
+{BOLD}Âmbito{RESET}
+  {CYAN}:projects{RESET}                 os projetos carregados
+  {CYAN}:project NOME|all{RESET}         pesquisar só num projeto, ou outra vez em todos
+  {CYAN}:top N{RESET}                    quantos resultados uma pesquisa mostra
+{BOLD}Agente{RESET}
+  {CYAN}:ask [PERGUNTA]{RESET}           perguntar ao agente de conhecimento, a partir dos resultados atuais
+  {CYAN}:quit{RESET}                     sair {GREY}(também Ctrl+D){RESET}
+
+@[status.scope_set]
+{GREY}A pesquisar em: {scope}{RESET}
+
+@[status.top_set]
+{GREY}As pesquisas mostram até {top} resultados.{RESET}
+
+@[status.asking_agent]
+{GREY}A perguntar ao agente de conhecimento...{RESET}
+
+@[status.back_in_shell]
+{GREY}De volta à consola de conhecimento.{RESET}
+
+@[error.unknown_command]
+{RED}Comando desconhecido ':{command}'.{RESET} {GREY}:help lista os comandos.{RESET}
+
+@[error.missing_argument]
+{RED}:{command} precisa de um número de resultado, um caminho ou um nome.{RESET}
+
+@[error.bad_direction]
+{RED}Direção desconhecida '{direction}': use in, out ou both.{RESET}
+
+@[error.bad_top]
+{RED}:top precisa de um número igual ou superior a 1.{RESET}
+
+@[error.ask_needs_question]
+{RED}:ask precisa de uma pergunta (ou de uma pesquisa antes).{RESET}

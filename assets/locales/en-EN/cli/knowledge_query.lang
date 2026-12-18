@@ -1,0 +1,58 @@
+@[help.search]
+Search the knowledge base directly (no agent): files, docs and symbols that match
+
+@[help.search_text]
+What to look for, e.g. how sessions are saved
+
+@[help.show]
+Show the knowledge card of a file: summary, symbols, what it uses and what uses it
+
+@[help.path]
+'project:path' from a search, or a plain (partial) path
+
+@[help.links]
+Show the dependency graph around a file: what it uses and what uses it
+
+@[help.links_in]
+Only the files that use it
+
+@[help.links_out]
+Only the files it uses
+
+@[help.doc]
+Show a file's documentation: its sections, or the text of one section
+
+@[help.section]
+Part of a section heading to read
+
+@[help.symbol]
+Find where a class, function or variable is defined and what it does
+
+@[help.symbol_name]
+Symbol name, e.g. SessionManager
+
+@[help.shell]
+Interactive console over the knowledge base: search, open results, ask the agent
+
+@[help.shell_description]
+Interactive console over the knowledge base, no agent in between.
+Type text to search; open a result by its number (3, :show 3, :links 3, :doc 3);
+:ask hands the question and the results to the knowledge agent. :help lists the commands.
+
+@[help.project]
+Only this project (name from 'ai knowledge list all'); default: all projects
+
+@[help.keyword]
+Keyword search only: skip the semantic index (no embeddings server needed)
+
+@[help.top]
+How many results (default 8)
+
+@[help.json]
+Print the raw result as JSON
+
+@[status.loading]
+Loading the knowledge base...
+
+@[error.load_failed]
+Could not load the knowledge base: {e}

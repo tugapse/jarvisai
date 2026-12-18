@@ -1,0 +1,58 @@
+@[help.search]
+Pesquisar diretamente na base de conhecimento (sem agente): ficheiros, documentos e símbolos que correspondem
+
+@[help.search_text]
+O que procurar, por exemplo como as sessões são guardadas
+
+@[help.show]
+Mostrar o cartão de conhecimento de um ficheiro: resumo, símbolos, o que usa e quem o usa
+
+@[help.path]
+'projeto:caminho' de uma pesquisa, ou um caminho simples (parcial)
+
+@[help.links]
+Mostrar o grafo de dependências à volta de um ficheiro: o que usa e quem o usa
+
+@[help.links_in]
+Só os ficheiros que o usam
+
+@[help.links_out]
+Só os ficheiros que ele usa
+
+@[help.doc]
+Mostrar a documentação de um ficheiro: as secções, ou o texto de uma secção
+
+@[help.section]
+Parte do título da secção a ler
+
+@[help.symbol]
+Encontrar onde uma classe, função ou variável está definida e o que faz
+
+@[help.symbol_name]
+Nome do símbolo, por exemplo SessionManager
+
+@[help.shell]
+Consola interativa sobre a base de conhecimento: pesquisar, abrir resultados, perguntar ao agente
+
+@[help.shell_description]
+Consola interativa sobre a base de conhecimento, sem agente pelo meio.
+Escreva texto para pesquisar; abra um resultado pelo número (3, :show 3, :links 3, :doc 3);
+:ask passa a pergunta e os resultados ao agente de conhecimento. :help lista os comandos.
+
+@[help.project]
+Só este projeto (nome de 'ai knowledge list all'); por omissão: todos os projetos
+
+@[help.keyword]
+Só pesquisa por palavras: ignorar o índice semântico (não precisa do servidor de embeddings)
+
+@[help.top]
+Quantos resultados (por omissão 8)
+
+@[help.json]
+Mostrar o resultado em bruto, em JSON
+
+@[status.loading]
+A carregar a base de conhecimento...
+
+@[error.load_failed]
+Não foi possível carregar a base de conhecimento: {e}

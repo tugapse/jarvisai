@@ -1,0 +1,122 @@
+@[label.mode_semantic]
+semântica + palavras
+
+@[label.mode_keyword]
+só palavras
+
+@[label.all_projects]
+todos os projetos
+
+@[status.results_header]
+{GREEN}{BULLET}{RESET} {BOLD}{count} resultado(s){RESET} para "{query}" {GREY}· {scope} · {mode}{RESET}
+
+@[status.no_results]
+{GREY}{BULLET} Nada encontrado para "{query}" em {scope}.{RESET}
+
+@[status.no_results_hint]
+{GREY}  Experimente outras palavras, ou um nome de símbolo com 'symbol'.{RESET}
+
+@[status.results_next_hint]
+{GREY}Abrir um resultado: show N · links N · doc N (ou :show N na consola){RESET}
+
+@[label.stale]
+desatualizado
+
+@[label.symbols]
+símbolos
+
+@[label.symbols_count]
+Símbolos ({count})
+
+@[label.file]
+ficheiro
+
+@[label.title]
+título
+
+@[status.stale_note]
+Este ficheiro foi alterado; o conhecimento pode estar desatualizado.
+
+@[label.uses]
+Usa
+
+@[label.used_by]
+Usado por
+
+@[label.references]
+Referencia
+
+@[label.referenced_by]
+Referenciado por
+
+@[label.env_vars]
+variáveis
+
+@[label.external]
+externas
+
+@[label.side_effects]
+efeitos
+
+@[label.yes]
+sim
+
+@[label.doc]
+doc
+
+@[label.sections]
+secções
+
+@[label.sections_count]
+Secções ({count})
+
+@[label.same_name]
+mesmo nome
+
+@[label.also_in]
+também em
+
+@[label.none]
+nenhum
+
+@[label.returns]
+devolve
+
+@[label.raises]
+lança
+
+@[label.projects_count]
+Projetos ({count})
+
+@[label.project_counts]
+{components} ficheiros · {docs} docs · {symbols} símbolos
+
+@[status.truncated]
+(secção truncada)
+
+@[status.doc_section_hint]
+{GREY}Ler uma secção: doc CAMINHO SECÇÃO (ou :doc N SECÇÃO na consola){RESET}
+
+@[status.symbols_header]
+{GREEN}{BULLET}{RESET} {BOLD}{count} definição(ões){RESET} de {name}
+
+@[status.no_symbol]
+{GREY}{BULLET} Nenhum símbolo '{name}' na base de conhecimento.{RESET}
+
+@[status.no_projects]
+{GREY}Nenhum projeto carregado.{RESET}
+
+@[error.section_not_found]
+Nenhuma secção com esse nome; estas são as secções:
+
+@[error.not_found]
+{RED}'{ref}' não está na base de conhecimento.{RESET} {GREY}Pesquise primeiro, ou use 'projeto:caminho'.{RESET}
+
+@[error.no_doc]
+{RED}Sem documentação para '{ref}'.{RESET}
+
+@[error.unknown_project]
+{RED}Projeto desconhecido '{name}'.{RESET} {GREY}Projetos: {projects}{RESET}
+
+@[error.no_knowledge]
+{RED}Ainda não há conhecimento de projetos.{RESET} {GREY}Crie-o numa pasta de projeto com 'ai knowledge build'.{RESET}

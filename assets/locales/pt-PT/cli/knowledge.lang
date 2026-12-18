@@ -16,6 +16,14 @@ gerado pelo modelo e carregado automaticamente quando os agentes trabalham nesta
   ai knowledge query               conversar com o agente de conhecimento: conhecimento e memória de todos os seus projetos
   ai knowledge query "como os agentes guardam sessões?"   uma pergunta, depois sai
 
+  Diretamente na base de conhecimento, sem agente:
+  ai knowledge search how are sessions saved     melhores resultados em todos os projetos (-P NOME: um projeto, --json)
+  ai knowledge show ai:ai/cli/sessions.py        o cartão de um ficheiro: resumo, símbolos, o que usa, quem o usa
+  ai knowledge links ai/cli/sessions.py --in     os ficheiros que o usam (--out: os que ele usa)
+  ai knowledge doc ai/cli/sessions.py Usage      a documentação, ou uma secção
+  ai knowledge symbol SessionManager             onde está definido e o que faz
+  ai knowledge shell                             interativo: pesquisar, abrir resultados pelo número, :ask ao agente
+
 @[help.build_description]
 Gerar documentos e conhecimento de componentes com o modelo
 

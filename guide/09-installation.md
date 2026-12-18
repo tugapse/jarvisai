@@ -6,6 +6,7 @@
 - [GPU builds](#gpu-builds)
 - [Windows](#windows)
 - [Installing as a package](#installing-as-a-package)
+- [Shell autocompletion](#shell-autocompletion)
 - [Updating](#updating)
 - [Troubleshooting](#troubleshooting)
 
@@ -165,6 +166,56 @@ ai --version
 
 This installs the `ai` command (same as `./run.sh`). The engines are still installed with
 `ai install`.
+
+## Shell autocompletion
+
+JARVIS ships tab-completion scripts for commands, sub-commands, flags, and local config names
+(models, pipelines, tasks, and system prompts from `AI_ASSISTANT_DIRECTORY`, defaulting to `~/Ai`).
+
+### Linux (Bash)
+
+Requires the `bash-completion` package (already installed on most distributions; otherwise install
+it via your package manager, e.g. `sudo apt install bash-completion`).
+
+Add the following line to your `~/.bashrc`, replacing `/path/to/ai` with your JARVIS checkout or
+installation folder:
+
+```bash
+source "/path/to/ai/assets/scripts/linux/autocomplete.bashrc"
+```
+
+Reload your shell (or open a new terminal):
+
+```bash
+source ~/.bashrc
+```
+
+You can now press `Tab` after `ai` to complete commands, actions, flags, and values (for example,
+`ai kn<Tab>`, `ai knowledge <Tab>`, or `ai --model <Tab>`).
+
+### Windows (PowerShell)
+
+Add the following line to your PowerShell profile (`$PROFILE`), replacing `C:\path\to\ai` with your
+JARVIS checkout or installation folder:
+
+```powershell
+. "C:\path\to\ai\assets\scripts\windows\autocomplete.ps1"
+```
+
+If your profile file does not exist yet, create it first:
+
+```powershell
+if (-not (Test-Path $PROFILE)) {
+    New-Item -ItemType File -Path $PROFILE -Force | Out-Null
+}
+notepad $PROFILE
+```
+
+Reload your profile (or open a new PowerShell window):
+
+```powershell
+. $PROFILE
+```
 
 ## Updating
 

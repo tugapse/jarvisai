@@ -1,6 +1,7 @@
 """``ai knowledge``: build and manage the project knowledge used by the agents, or ask about it."""
 import argparse
 
+from ai.cli import knowledge_query
 from ai.cli.base import SUPPRESS, add_actions, add_command
 from ai.services.locale_service import LocaleService
 
@@ -90,6 +91,8 @@ def register(subparsers, parent):
     query.add_argument("query_words", nargs="*", metavar="QUESTION", action=_JoinMessage,
                        help=_t("help.query_question_prompt"))
     query.set_defaults(agent=True, pipeline=QUERY_PIPELINE)
+
+    knowledge_query.register(actions)
 
 
 class _JoinMessage(argparse.Action):
@@ -351,6 +354,6 @@ def sync_command(prog, args, directory_manager) -> None:
     sys.exit(0)
 
 
-MAINTENANCE = (registry_command, sync_command)
+MAINTENANCE = (registry_command, sync_command, knowledge_query.query_command)
 # Needs the loaded model (see ai.cli.run_after_model).
 AFTER_MODEL = (build,)
