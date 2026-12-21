@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.44.0] - 2026-12-21
+
+### Features
+- feat(image): Add repeatable `--ref IMAGE` option to `ai image` to pass up to 4 reference images (PNG/JPEG/WebP), automatically defaulting to `images/flux2-klein-4b` when `--model` is not specified.
+
 ## [v3.43.0] - 2026-12-18
 
 ### Features
