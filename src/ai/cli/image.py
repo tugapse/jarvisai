@@ -18,11 +18,12 @@ DESCRIPTION = (_t("help.image_description") + "\n")
 
 DEFAULTS = {"image_command": False, "image_prompt": None, "image_output": None, "image_model": None,
             "image_size": None, "image_steps": None, "image_cfg": None, "image_seed": None,
-            "image_negative": None, "image_count": None, "image_list": False, "image_server": None,
-            "image_force": False}
+            "image_negative": None, "image_count": None, "image_ref": None, "image_list": False,
+            "image_server": None, "image_force": False}
 
 LEGACY = {}
 
+REF_MODEL = "images/flux2-klein-4b"
 GENERATE_TIMEOUT = 1800.0  # seconds: the first request downloads and loads the model
 
 
@@ -39,6 +40,8 @@ def register(subparsers, parent):
     parser.add_argument("--seed", dest="image_seed", type=int, help=_t("label.seed"))
     parser.add_argument("--negative", dest="image_negative", metavar="TEXT", help=_t("label.negative_prompt"))
     parser.add_argument("-n", dest="image_count", type=int, help=_t("label.image_count"))
+    parser.add_argument("--ref", dest="image_ref", action="append", metavar="IMAGE",
+                        help=_t("label.ref"))
     parser.add_argument("--force", dest="image_force", action="store_true",
                         help=_t("label.force"))
     parser.add_argument("--list", dest="image_list", action="store_true", help=_t("label.list_models"))
@@ -70,10 +73,26 @@ def output_paths(output: Optional[str], count: int, stamp: str) -> List[str]:
     return [f"{root}-{i}{ext or '.png'}" for i in range(1, count + 1)]
 
 
-def build_request(args) -> dict:
-    body = {"prompt": args.image_prompt, "model": args.image_model, "size": args.image_size,
+def read_ref_images(paths: Optional[List[str]]) -> Optional[List[str]]:
+    if not paths:
+        return None
+    import base64
+    encoded = []
+    for path in paths:
+        try:
+            with open(path, "rb") as f:
+                encoded.append(base64.b64encode(f.read()).decode("ascii"))
+        except OSError as e:
+            raise OSError(_t("error.cannot_read_ref", path=path, e=e)) from e
+    return encoded
+
+
+def build_request(args, ref_images: Optional[List[str]] = None) -> dict:
+    model = args.image_model or (REF_MODEL if ref_images else None)
+    body = {"prompt": args.image_prompt, "model": model, "size": args.image_size,
             "steps": args.image_steps, "cfg_scale": args.image_cfg, "seed": args.image_seed,
             "negative_prompt": args.image_negative, "n": args.image_count,
+            "ref_images": ref_images or None,
             "on_busy": "force" if args.image_force else None}
     return {k: v for k, v in body.items() if v is not None}
 
@@ -122,9 +141,14 @@ def image_command(prog, args, directory_manager) -> None:
         if not args.image_prompt:
             func.error(_t("error.missing_prompt"))
             sys.exit(2)
+        try:
+            ref_images = read_ref_images(args.image_ref)
+        except OSError as e:
+            func.error(str(e))
+            sys.exit(2)
         func.log(f"Generating on {endpoint} (the first image also loads the model)...")
         start = time.time()
-        result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args), GENERATE_TIMEOUT)
+        result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args, ref_images), GENERATE_TIMEOUT)
     except ServerControlError as e:
         func.error(str(e))
         sys.exit(1)

@@ -94,6 +94,7 @@ holds part of it.
 ai image "a red fox in the snow"                  # image-<time>.png, through the local server
 ai image "a red fox" -o fox.png --size 768x1024 --seed 42 -n 2
 ai image "a red fox" --model images/flux2-klein-4b --server http://server-x:9999
+ai image "same fox in a forest" --ref fox.png     # reference image (repeatable up to 4)
 ai image --list                                   # the image models
 ```
 
@@ -104,6 +105,7 @@ ai image --list                                   # the image models
 | `--size WxH` | 256 to 2048 per side, multiples of 16. |
 | `--steps`, `--cfg`, `--seed`, `--negative` | Sampling; the defaults come from the model config. |
 | `-n 1-4` | How many images. |
+| `--ref IMAGE` | Reference image (PNG/JPEG/WebP, repeatable up to 4; defaults to `images/flux2-klein-4b`). |
 | `--force` | Cancel what the chat model is doing instead of waiting. |
 | `--server PORT\|URL` | Which server: a local server's port, or any server's URL. |
 
