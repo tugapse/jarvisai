@@ -9,6 +9,7 @@ modelo de chat enquanto trabalha; o próximo pedido de chat troca-os novamente.
   ai image "a red fox in the snow"                    image-<time>.png neste ficheiro
   ai image "a red fox" -o fox.png --size 768x1024 --seed 42
   ai image "a red fox" --model images/flux2-klein-4b -n 2
+  ai image "same fox in a forest" --ref fox.png       com uma imagem de referência
   ai image "a red fox" --server http://server-x:9999
   ai image --list                                     os modelos de imagem
 
@@ -29,6 +30,9 @@ Prompt negativo
 
 @[label.image_count]
 Quantas imagens (1-4)
+
+@[label.ref]
+Imagem de referência (PNG/JPEG/WebP, repetível até 4; usa images/flux2-klein-4b por predefinição)
 
 @[label.force]
 Cancelar o que o modelo de chat está a fazer em vez de esperar por ele
@@ -53,6 +57,9 @@ Nenhum modelo de imagem em {endpoint}.
 
 @[error.missing_prompt]
 Fornecer um prompt: ai image "a red fox in the snow"
+
+@[error.cannot_read_ref]
+Não é possível ler --ref {path}: {e}
 
 @[status.image_saved]
 {GREEN}Guardado {path}{RESET}  semente {image}

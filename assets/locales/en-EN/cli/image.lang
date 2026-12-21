@@ -9,6 +9,7 @@ chat model while it works; the next chat request swaps them back.
   ai image "a red fox in the snow"                    image-<time>.png in this folder
   ai image "a red fox" -o fox.png --size 768x1024 --seed 42
   ai image "a red fox" --model images/flux2-klein-4b -n 2
+  ai image "same fox in a forest" --ref fox.png       using a reference image
   ai image "a red fox" --server http://server-x:9999
   ai image --list                                     the image models
 
@@ -39,6 +40,9 @@ Negative prompt
 @[label.image_count]
 How many images (1-4)
 
+@[label.ref]
+Reference image (PNG/JPEG/WebP, repeatable up to 4; defaults to images/flux2-klein-4b)
+
 @[label.force]
 Cancel what the chat model is doing instead of waiting for it
 
@@ -62,6 +66,9 @@ No image models on {endpoint}.
 
 @[error.missing_prompt]
 Give a prompt: ai image "a red fox in the snow"
+
+@[error.cannot_read_ref]
+Cannot read --ref {path}: {e}
 
 @[status.image_saved]
 {GREEN}Saved {path}{RESET}  seed {image}

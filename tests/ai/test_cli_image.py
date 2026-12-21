@@ -69,6 +69,55 @@ def test_missing_prompt_exits(monkeypatch):
     assert done.value.code == 2
 
 
+def test_ref_request_defaults_to_ref_model():
+    args = parse("same fox", "--ref", "a.png", "--ref", "b.png")
+    assert args.image_ref == ["a.png", "b.png"]
+    assert image.build_request(args, ["QUJD", "REVG"]) == {
+        "prompt": "same fox", "model": image.REF_MODEL, "ref_images": ["QUJD", "REVG"]}
+
+
+def test_ref_request_respects_explicit_model():
+    args = parse("same fox", "--ref", "a.png", "--model", "images/custom")
+    assert image.build_request(args, ["QUJD"]) == {
+        "prompt": "same fox", "model": "images/custom", "ref_images": ["QUJD"]}
+
+
+def test_generate_sends_ref_images(tmp_path, monkeypatch):
+    ref1 = tmp_path / "ref1.png"
+    ref2 = tmp_path / "ref2.png"
+    ref1.write_bytes(b"\x89PNG one")
+    ref2.write_bytes(b"\x89PNG two")
+    png = base64.b64encode(b"\x89PNG out").decode()
+    calls = []
+
+    def fake_request(method, url, json=None, timeout=None, headers=None):
+        calls.append(json)
+        return SimpleNamespace(status_code=200, json=lambda: {
+            "model": image.REF_MODEL, "width": 1024, "height": 1024, "steps": 4,
+            "data": [{"b64_json": png, "seed": 11}], "timings": {"load_s": 0, "generate_s": 5}})
+
+    import httpx
+    monkeypatch.setattr(httpx, "request", fake_request)
+    out = tmp_path / "out.png"
+    args = parse("same fox", "--ref", str(ref1), "--ref", str(ref2), "-o", str(out),
+                 "--server", "http://brain:9999")
+    with pytest.raises(SystemExit) as done:
+        image.image_command(None, args, None)
+    assert done.value.code == 0 and out.read_bytes() == b"\x89PNG out"
+    assert calls[0]["model"] == image.REF_MODEL
+    assert calls[0]["ref_images"] == [
+        base64.b64encode(b"\x89PNG one").decode(),
+        base64.b64encode(b"\x89PNG two").decode(),
+    ]
+
+
+def test_missing_ref_file_exits(tmp_path):
+    args = parse("same fox", "--ref", str(tmp_path / "missing.png"), "--server", "http://brain:9999")
+    with pytest.raises(SystemExit) as done:
+        image.image_command(None, args, None)
+    assert done.value.code == 2
+
+
 class TestSprite:
     def parse(self, *argv):
         from ai.cli import sprite
