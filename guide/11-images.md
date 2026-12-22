@@ -1,18 +1,23 @@
 # 11. Images
 
 The Brain Server can draw images on its GPU, next to the chat models: `ai image` for plain images,
-`ai sprite` for pixel-art game sprites, and an OpenAI-style HTTP API for everything else. The
+`ai sprite` for pixel-art game sprites, the agent tools `generate_image` and `make_sprite` (also
+`/image` and `/sprite` in the agent chat), the **Studio** page of the web UI, and an OpenAI-style
+HTTP API for everything else. The
 engine is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (through
 stable-diffusion-cpp-python), with GGUF models small enough for an 8 GB GPU.
 
-> This page grows with the feature. Last update: v3.37.0 (December 2026), the first release with
-> images. See [Status and roadmap](#status-and-roadmap) for what works, what doesn't yet and what's next.
+> This page grows with the feature. Last update: v3.45.0 (December 2026): reference images
+> everywhere, agent tools, the Studio. See [Status and roadmap](#status-and-roadmap) for what works, what doesn't yet and what's next.
 
 - [Quick start](#quick-start)
 - [Installing](#installing)
 - [How it works](#how-it-works)
 - [ai image](#ai-image)
 - [ai sprite](#ai-sprite)
+- [Reference images](#reference-images)
+- [Agents and the agent chat](#agents-and-the-agent-chat)
+- [Studio (web)](#studio-web)
 - [HTTP API](#http-api)
 - [Image model configs](#image-model-configs)
 - [Performance](#performance)
@@ -166,6 +171,80 @@ Files written:
 | walk / single | `BASE.png` (the sheet), `BASE.json`, `BASE@4x.png`, `BASE-raw.png` (the model's image) |
 | table | `BASE.png`, `BASE.json`, `BASE@2x.png`, `BASE.gif` (every animation playing), `BASE-raw/` (base and every frame) |
 
+## Reference images
+
+A reference image is an image the model looks at while it draws: the character to keep, the style
+to follow, or the picture to change ("the same fox, now in a forest"). Every client sends them the
+same way, as `ref_images` in the image request (up to 4, PNG/JPEG/WebP, 8 MB each):
+
+| Client | How |
+|--------|-----|
+| `ai image` | `--ref fox.png` (repeatable) |
+| `ai sprite` | `--ref hero.png`: the character of a walk sheet, or the base character of a table |
+| agent tools | `generate_image(ref_images=[...])`, `make_sprite(ref_image=...)`: project files |
+| agent chat | `@fox.png` in `/image` or `/sprite` |
+| Studio | drop, paste or pick files, or "Use as reference" on a gallery item |
+
+- Not every model uses them: FLUX.2 klein does (`images/flux2-klein-4b`, `images/pixel-art`,
+  `images/sprite-walk`), Z-Image-Turbo does not. A config says so with
+  `"supports_ref_images": true|false` in `model_properties`; `GET /api/v1/images/models` returns it.
+  A request with references for a model that declares `false` gets a 400 instead of silently
+  ignoring them.
+- A request with references and no `model` uses `images/flux2-klein-4b` (decided on the server, so
+  every client gets it).
+- With references the config's `ref_prompt_template` wraps the prompt instead of `prompt_template`.
+- A reference can also be a Studio asset, `asset:<id>` (its main image) or `asset:<id>/<file>`: the
+  Brain Server reads it from its gallery, so the web never sends the same image twice and a sprite
+  table (17 images) doesn't carry the character 17 times.
+
+## Agents and the agent chat
+
+The `images` tool category (`TOOLS_IMAGES_ENABLED`, on by default; in the `default` pipeline) gives
+agents two tools. Both save their files inside the project and read references from it.
+
+| Tool | What it does |
+|------|--------------|
+| `generate_image(prompt, path?, size?, ref_images?, model?, count?, seed?, negative_prompt?)` | Draws and saves PNGs (default `images/<prompt>.png`). |
+| `make_sprite(description, mode?, path?, actions?, mirror?, ref_image?, pixels?, palette?, seed?)` | `walk`, `single` or `table`, as `ai sprite`: sheet, Aseprite JSON, preview, GIF, raw drawings (default `sprites/<description>`). |
+
+They draw on `IMAGES_SERVER` when set, else on the relay's Brain Server (`SERVER_RELAY_URL`), else
+on the local server. They need no approval: they only write new files in the project.
+
+In the agent chat (`ai agent`):
+
+```
+/image a red fox in the snow
+/image the same fox in a forest @images/a-red-fox-in-the-snow.png
+/sprite a knight with a red plume                  walk sheet
+/sprite single a slime monster
+/sprite table idle,run,attack mirror a young warrior @hero.png
+```
+
+They run in the background (the chat stays usable) and print the same line as an agent's tool call,
+with the files written. `@image.png` in a normal message tells the agent the image is there and how
+to pass it to the tools (its bytes are not pasted into the prompt).
+
+**Limit:** an agent run that executes *on the Brain Server itself* (its own web page, not through a
+relay) holds its chat model for the whole run, so an image could never take the GPU: the tools fail
+at once with a message saying so. Agents in `ai agent`, or in the web through a relay, call the
+Brain Server per step and draw normally.
+
+## Studio (web)
+
+The web UI's **Studio** page (`#/studio`) draws images and sprites as background jobs on the
+Brain Server and keeps the results in a gallery there:
+
+- Four modes: Image, Walk sheet, Single sprite, Animation table (actions, mirror, palette, size).
+- References: drop, paste or choose files (uploaded once, as gallery items), or "Use as reference"
+  on any gallery item.
+- A job shows what it draws (`run 2/4 · image 6 of 17`) and can be cancelled; leaving the page
+  doesn't stop it, and coming back follows it again.
+- The viewer zooms images and sheets pixel-sharp and plays each animation of a sprite (the
+  Aseprite tags); every file can be downloaded; "Draw again" fills the form with what drew the item.
+- The gallery lives on the Brain Server, in `user/studio/<id>/` (the files and a `meta.json` with
+  prompt, model, seed and settings). A relay forwards the Studio's calls, so every machine sees the
+  same gallery; to work directly on the Brain Server, open its own URL.
+
 ## HTTP API
 
 Open like chat completions (trusted networks only). A relay forwards both routes to its Brain Server.
@@ -179,8 +258,30 @@ POST /api/v1/images/generations
     timings: {load_s, generate_s}}
 
 GET /api/v1/images/models
--> [{key, model_name, model_type, default, ...}]
+-> [{key, model_name, model_type, default, supports_ref_images, ...}]
 ```
+
+The Studio (API level 13), forwarded by relays like the routes above:
+
+```
+POST   /api/v1/studio/jobs              {kind: "image"|"sprite", prompt, ...} -> 202 {id, status, ...}
+GET    /api/v1/studio/jobs              recent jobs
+GET    /api/v1/studio/jobs/{id}         {status: queued|running|done|failed|cancelled,
+                                         progress: {stage, done, total, action?, index?, count?},
+                                         asset_id?, error?, elapsed_s}
+POST   /api/v1/studio/jobs/{id}/cancel  a queued job at once, a sprite between two images
+GET    /api/v1/studio/assets?kind=      the gallery, newest first
+POST   /api/v1/studio/assets            {image: base64 | data URL, name?} -> an upload asset
+GET    /api/v1/studio/assets/{id}       {id, kind, main, preview, files, prompt, model, seed, params, refs, summary}
+GET    /api/v1/studio/assets/{id}/image its main image
+GET    /api/v1/studio/assets/{id}/files/{name}
+DELETE /api/v1/studio/assets/{id}
+```
+
+Image jobs take the fields of `/images/generations`; sprite jobs take `mode` (walk, single,
+table), `ref`, `pixels`, `palette`, `tolerance`, `preview`, `seed`, `steps`, `model`, `actions`,
+`cell`, `height`, `mirror`. Jobs run one at a time (they share the GPU) and the last 50 finished
+ones are remembered until the server restarts; the assets stay.
 
 - `raw_prompt: true` skips the model's `prompt_template`.
 - `ref_images`: up to 4 PNG/JPEG/WebP images (base64 or data URLs, 8 MB each) the model uses as
@@ -273,12 +374,18 @@ Known limits:
   can stay near limbs.
 - Install builds from source (several minutes, needs `nvcc`).
 
+**v3.45.0:** reference images everywhere (`supports_ref_images`, `asset:<id>`, refs default to
+klein on the server), the sprite pipeline moved into `core/images/sprite_jobs.py` (shared by the
+CLI, the agents and the Studio; walk sheets also get a GIF), agent tools `generate_image` and
+`make_sprite`, `/image` and `/sprite` in the agent chat, the Studio API and the web Studio page.
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
 - Sprite polish: mirror the walk-left row, jump offsets in the JSON, better poses, edge cleanup.
-- Agent tools (`generate_image`, `make_sprite`), so pipelines and the TUI can draw.
-- An images page in the web UI; image editing (img2img) with reference images.
+- Image editing proper: `init_image` + `strength` (img2img) and masks (inpainting).
+- Images inside agent runs on the Brain Server itself (lend the run's GPU to the image model).
+- Inline previews in the agent chat on terminals that show images (kitty, sixel).
 
 ## Code map
 
@@ -288,6 +395,12 @@ Next (no dates):
 | `core/images/sd_worker.py` | Child process: loads the model, generates, VAE tiling decision. |
 | `core/images/sd_cpp_engine.py` | Server side of the worker: start, load, generate, cancel, unload. |
 | `core/images/sprites.py` | Pixelate, background removal, palette, walk/single layouts, tables, mirror, GIF, Aseprite JSON. |
+| `core/images/sprite_jobs.py` | The sprite pipeline (walk, single, table) on any `draw` function: CLI, tools, Studio. |
+| `modules/server/routers/studio.py` | Studio API and relay forwarding. |
+| `modules/server/services/studio_jobs.py` | Background jobs (one worker thread), progress, cancel. |
+| `modules/server/services/studio_store.py` | The gallery in `user/studio/`, uploads, `asset:` references. |
+| `tools/images/` | Agent tools `generate_image`, `make_sprite`. |
+| `agents/chat_ui/image_commands.py` | `/image` and `/sprite` in the agent chat. |
 | `modules/server/brain_hub.py` | `generate_image`: GPU exclusivity with the chat model, idle unload. |
 | `modules/server/routers/images.py` | HTTP API and relay forwarding. |
 | `cli/image.py`, `cli/sprite.py` | `ai image`, `ai sprite`. |
