@@ -9,6 +9,7 @@ The Studio: images and sprites drawn as background jobs and kept as assets on th
   POST   /api/v1/studio/assets               {image: base64 | data URL, name?} -> an upload asset
   GET    /api/v1/studio/assets/{id}          its meta (files, prompt, model, seed, params, summary)
   GET    /api/v1/studio/assets/{id}/files/{name}
+  GET    /api/v1/studio/assets/{id}/image    its main image (sheet, upload), for thumbnails
   DELETE /api/v1/studio/assets/{id}
 
 Image job fields are those of ``/api/v1/images/generations``; sprite jobs take mode (walk | single
@@ -174,6 +175,17 @@ async def delete_asset(asset_id: str, request: Request):
         return await _forward(request, "DELETE", f"/api/v1/studio/assets/{asset_id}")
     _errors(_services(request)[0].delete, asset_id)
     return {"deleted": asset_id}
+
+
+@router.get("/assets/{asset_id}/image")
+async def asset_image(asset_id: str, request: Request):
+    hub = _hub(request)
+    if hub.relay_url:
+        return await asyncio.to_thread(_relay_bytes, hub, request, f"/api/v1/studio/assets/{asset_id}/image")
+    store = _services(request)[0]
+    record = _errors(store.get, asset_id)
+    path = _errors(store.file_path, asset_id, record["main"])
+    return FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.get("/assets/{asset_id}/files/{name:path}")

@@ -149,6 +149,7 @@ class TestRoutes:
         file = client.get(f"/api/v1/studio/assets/{asset['id']}/files/{asset['main']}")
         assert file.status_code == 200 and file.content.startswith(b"\x89PNG")
         assert hub.calls[0][3] == "testclient: studio"
+        assert client.get(f"/api/v1/studio/assets/{asset['id']}/image").content == file.content
 
     def test_sprite_job_with_an_asset_as_reference(self, tmp_path):
         hub = FakeHub()
