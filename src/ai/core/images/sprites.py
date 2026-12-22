@@ -291,7 +291,7 @@ def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") 
     return out, SheetLayout(rows=layout.rows * 2, cols=layout.cols, tags=tags)
 
 
-def preview_gif(sheet: Image.Image, layout: SheetLayout, path: str, scale: int = 2, duration_ms: int = 150,
+def preview_gif(sheet: Image.Image, layout: SheetLayout, path, scale: int = 2, duration_ms: int = 150,
                 background=(40, 44, 52, 255)) -> None:
     """Every animation (tag) playing side by side, on a dark background."""
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
@@ -304,4 +304,4 @@ def preview_gif(sheet: Image.Image, layout: SheetLayout, path: str, scale: int =
             r, c = divmod(index, layout.cols)
             canvas.alpha_composite(sheet.crop((c * fw, r * fh, (c + 1) * fw, (r + 1) * fh)), (slot * fw, 0))
         frames.append(upscale(canvas, scale).convert("P", palette=Image.Palette.ADAPTIVE))
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=duration_ms, loop=0)
+    frames[0].save(path, format="GIF", save_all=True, append_images=frames[1:], duration=duration_ms, loop=0)

@@ -1,0 +1,20 @@
+@[error.invalid_asset_id]
+Invalid asset id: {asset_id}
+
+@[error.invalid_file_name]
+Invalid file name: {name}
+
+@[error.file_not_found]
+Asset {asset_id} has no file {name}.
+
+@[error.unknown_kind]
+Unknown asset kind: {kind}
+
+@[error.invalid_upload]
+The upload must be a PNG, JPEG or WebP image in base64.
+
+@[error.upload_too_large]
+The image is larger than {mb} MB.
+
+@[error.asset_not_found]
+No asset {asset_id} in the Studio.

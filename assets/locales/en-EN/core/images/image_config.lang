@@ -72,3 +72,6 @@ ref_images[{index}] must be a PNG, JPEG or WebP image.
 
 @[error.model_file_not_found]
 Model file not found: {path}
+
+@[error.model_without_ref_images]
+The image model {model} does not use reference images; use {ref_model} or another model that does.

@@ -2,6 +2,7 @@
   "model_name": "z-image-turbo",
   "model_type": "sd_cpp",
   "model_properties": {
+    "supports_ref_images": false,
     "files": {
       "diffusion_model_path": {"repo_id": "leejet/Z-Image-Turbo-GGUF", "filename": "z_image_turbo-Q4_K.gguf"},
       "llm_path": {"repo_id": "unsloth/Qwen3-4B-Instruct-2507-GGUF", "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"},

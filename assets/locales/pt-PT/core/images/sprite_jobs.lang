@@ -1,0 +1,23 @@
+@[error.unknown_action]
+Ação(ões) desconhecida(s) {unknown}; usar: {actions}.
+
+@[error.empty_prompt]
+A descrição está vazia.
+
+@[error.unknown_mode]
+Modo de sprite desconhecido {mode}; usar: {modes}.
+
+@[error.cell_out_of_range]
+A célula da tabela tem de ter de 32 a 512 píxeis.
+
+@[error.height_out_of_range]
+A altura do personagem tem de ir de 8 píxeis até ao tamanho da célula.
+
+@[error.pixels_out_of_range]
+O tamanho do sprite tem de ser de 8 a 256 píxeis.
+
+@[error.palette_out_of_range]
+A paleta tem de ter de 2 a 256 cores (0 mantém todas).
+
+@[error.preview_out_of_range]
+A escala da pré-visualização tem de ser de 0 a 16.

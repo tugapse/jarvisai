@@ -147,3 +147,15 @@ class TestTemplatesLorasRefs:
         for name in sorted(os.listdir(folder)):
             with open(os.path.join(folder, name)) as f:
                 ImageModelConfig.from_dict(json.load(f), name)
+
+
+def test_supports_ref_images():
+    png = "iVBORw0KGgo="  # base64 of the PNG signature
+    allowed = ImageModelConfig.from_dict(config_dict(supports_ref_images=True))
+    assert allowed.supports_ref_images is True and build_job(allowed, {"prompt": "x", "ref_images": [png]})["ref_images"]
+    undeclared = ImageModelConfig.from_dict(config_dict())
+    assert undeclared.supports_ref_images is None and build_job(undeclared, {"prompt": "x", "ref_images": [png]})
+    refused = ImageModelConfig.from_dict(config_dict(supports_ref_images=False))
+    with pytest.raises(ImageConfigError, match="reference"):
+        build_job(refused, {"prompt": "x", "ref_images": [png]})
+    assert "ref_images" not in build_job(refused, {"prompt": "x"})
