@@ -200,6 +200,16 @@ def _exit(app: "AgentChatApp", arg: str) -> None:
     app.exit()
 
 
+def _image(app: "AgentChatApp", arg: str) -> None:
+    from ai.agents.chat_ui.image_commands import image_command
+    image_command(app, arg)
+
+
+def _sprite(app: "AgentChatApp", arg: str) -> None:
+    from ai.agents.chat_ui.image_commands import sprite_command
+    sprite_command(app, arg)
+
+
 COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/help", _t("help.command_list"), _help, True),
     Command("/model", _t("help.model_description"), _model),
@@ -211,6 +221,8 @@ COMMANDS: Dict[str, Command] = {c.name: c for c in [
     Command("/tools", _t("help.tools_description"), _tools, True),
     Command("/thoughts", _t("help.thoughts_description"), _thoughts, True),
     Command("/memory", _t("help.memory_description"), _memory, True),
+    Command("/image", _t("help.image_description"), _image, True),
+    Command("/sprite", _t("help.sprite_description"), _sprite, True),
     Command("/exit", _t("help.quit_description"), _exit, True),
     Command("/quit", _t("help.quit_description"), _exit, True),
 ]}

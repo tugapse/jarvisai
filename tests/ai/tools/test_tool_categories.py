@@ -265,7 +265,7 @@ def test_hil_tools_must_name_the_categorys_tools():
 
 def test_builtin_categories_are_found_in_order():
     from ai.tools import builtin
-    assert builtin.categories() == ("filesystem", "search", "shell", "web", "notify")
+    assert builtin.categories() == ("filesystem", "search", "shell", "web", "images", "notify")
     assert builtin.module_names()[0] == "tools_filesystem"
 
 

@@ -19,13 +19,14 @@ from ai.tools.search.tools import smart_search, grep_file  # noqa: F401
 from ai.tools.shell.tools import execute_command, _run_non_interactive, _kill_process_tree, _NON_INTERACTIVE_ENV  # noqa: F401
 from ai.tools.web.tools import web_search, web_read  # noqa: F401
 from ai.tools.notify.tools import send_notification  # noqa: F401
+from ai.tools.images.tools import generate_image, make_sprite  # noqa: F401
 
 # Every built-in tool, regardless of which modules are enabled in config.
 AVAILABLE_TOOLS = {
     fn.__name__: fn for fn in (
         read_dir, read_file, read_files, write_file, patch_file, delete_file,
         smart_search, grep_file, execute_command,
-        web_search, web_read, send_notification,
+        web_search, web_read, send_notification, generate_image, make_sprite,
     )
 }
 
