@@ -1,0 +1,8 @@
+@[status.drawing]
+{tool}: drawing on the Brain Server in the background...
+
+@[status.image_usage]
+Usage: /image PROMPT [@reference.png ...]  (saved in images/)
+
+@[status.sprite_usage]
+Usage: /sprite [walk|single|table [idle,run,...] [mirror]] DESCRIPTION [@reference.png]  (saved in sprites/)

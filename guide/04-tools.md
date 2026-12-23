@@ -61,6 +61,7 @@ tool.
 | `search` | `tools/search` | `smart_search`, `grep_file` |
 | `shell` | `tools/shell` | `execute_command` |
 | `web` | `tools/web` | `web_search`, `web_read` |
+| `images` | `tools/images` | `generate_image`, `make_sprite` (see [Images](11-images.md#agents-and-the-agent-chat)) |
 | `notify` | `tools/notify` | `send_notification` |
 | `knowledge` | `tools/knowledge` (registered by `modules/knowledge`) | `search_knowledge`, `get_component`, `knowledge_neighbors`, `find_symbol`, `read_doc`, `knowledge_status`, `update_knowledge`, `ingest_knowledge` |
 | `memory` | `tools/memory` (registered by `modules/vector_memory`) | `query_memory`, `remember`, `trigger_reflection` |
@@ -69,8 +70,8 @@ tool.
 | yours | `user/tools/*.py` | whatever you write |
 
 Each built-in module can be turned off in `config.json`: `TOOLS_FILESYSTEM_ENABLED`,
-`TOOLS_SEARCH_ENABLED`, `TOOLS_SHELL_ENABLED`, `TOOLS_WEB_ENABLED`, `TOOLS_NOTIFY_ENABLED`
-(all `true` by default).
+`TOOLS_SEARCH_ENABLED`, `TOOLS_SHELL_ENABLED`, `TOOLS_WEB_ENABLED`, `TOOLS_IMAGES_ENABLED`,
+`TOOLS_NOTIFY_ENABLED` (all `true` by default).
 
 Every category lives in its own folder, `src/ai/tools/<category>/`, with the tools in `tools.py`.
 

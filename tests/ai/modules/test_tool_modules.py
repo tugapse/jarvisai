@@ -13,7 +13,7 @@ from ai.tools import base
 ALL_TOOLS = {
     "read_dir", "read_file", "read_files", "write_file", "patch_file", "delete_file",
     "smart_search", "grep_file", "execute_command",
-    "web_search", "web_read", "send_notification",
+    "web_search", "web_read", "send_notification", "generate_image", "make_sprite",
 }
 
 
