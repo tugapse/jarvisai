@@ -24,6 +24,7 @@ class CharacterLook:
     outfit: str = "tunic"
     ears: str = "round"            # round | pointed
     beard: bool = False
+    long_beard: bool = False
     long_hair: bool = False
     bare_arms: bool = False        # short sleeves: the forearms show skin (with a bracer)
     skin: RGB = (236, 182, 140)
@@ -49,7 +50,8 @@ COLOURS: Dict[str, RGB] = {
     "orange": (214, 120, 48), "purple": (112, 64, 150), "violet": (130, 80, 170), "pink": (226, 128, 160),
     "black": (46, 42, 48), "white": (232, 232, 226), "grey": (128, 130, 136), "gray": (128, 130, 136),
     "silver": (184, 188, 196), "brown": (112, 70, 40), "wooden": (150, 96, 52), "teal": (48, 140, 140),
-    "blonde": (230, 200, 110), "blond": (230, 200, 110),
+    "blonde": (230, 200, 110), "blond": (230, 200, 110), "ginger": (196, 86, 40),
+    "steel": (168, 172, 180), "iron": (128, 132, 140), "metal": (168, 172, 180), "bronze": (176, 120, 60),
 }
 
 # Which slot a noun after a colour word paints.
@@ -94,6 +96,7 @@ def look_from_description(text: str) -> CharacterLook:
         look.outfit = "armor"
     look.ears = "pointed" if _has(t, "elf", "elven", "elvish") else "round"
     look.beard = _has(t, "beard", "dwarf")
+    look.long_beard = look.beard and bool(re.search(r"\b(long|big|huge|flowing)\b(\s+\w+)?\s+beard|\bdwarf", t))
     look.long_hair = _has(t, "long hair", "long-haired", "ponytail", "braid")
     if look.outfit == "armor":
         look.outfit_colour, look.vest, look.headwear_colour = (168, 172, 180), (124, 128, 138), (168, 172, 180)
@@ -141,8 +144,9 @@ def _dominant(pixels: np.ndarray, count: int = 1, exclude=(), dark: int = 48) ->
 
 
 def _skin_like(c) -> bool:
+    """Light skin to tan: red first, green 0.5-0.92 of it, blue 0.3-0.85 (a red beard or a bandana isn't)."""
     r, g, b = c
-    return r > 150 and r > g > b and r - b > 40
+    return r > 120 and r > g > b and 0.5 <= g / r <= 0.92 and 0.3 <= b / r <= 0.85
 
 
 def _shades(colour: RGB) -> list:
@@ -198,7 +202,9 @@ def sample_colours(look: CharacterLook, image, keep: Optional[set] = None) -> Ch
             out["hair"] = hair[0]
     elif crown:
         out["hair"] = crown[0]
-    usable = lambda colours: [c for c in colours if _luma(c) >= 45]  # not straps, belts, shadows
+    def usable(colours):  # not straps, belts or shadows, and not skin (bare arms, a lit face)
+        return [c for c in colours if _luma(c) >= 45 and not _skin_like(c)
+                and sum((a - b) ** 2 for a, b in zip(c, skin)) >= 60 ** 2]
     chest = usable(_dominant(band(0.3, 0.46), 4, exclude=[skin]))
     torso = usable(_dominant(band(0.3, 0.62, 1.4), 5, exclude=[skin]))
     if chest:
@@ -209,11 +215,11 @@ def sample_colours(look: CharacterLook, image, keep: Optional[set] = None) -> Ch
             out["vest"] = out["outfit_colour"]
     skin_share = (np.abs(band(0.3, 0.6, 1.6) - np.array(skin)).sum(-1) < 60).mean() if len(band(0.3, 0.6, 1.6)) else 0
     out["bare_arms"] = bool(skin_share > 0.04) and look.outfit != "robe"
-    if look.headwear == "helmet":
-        out["headwear_colour"] = out.get("outfit_colour", look.outfit_colour)
+    if look.headwear == "helmet":  # armour's colour with armour, else plain metal
+        out["headwear_colour"] = out.get("outfit_colour", look.outfit_colour) if look.outfit == "armor" else look.metal
     if look.shield and look.outfit == "armor":
         out["shield_colour"] = out.get("vest", look.vest)
-    legs = _dominant(band(0.62, 0.82), 1, exclude=[skin])
+    legs = usable(_dominant(band(0.62, 0.82), 3, exclude=[skin]))
     if legs and look.outfit != "robe":
         out["pants"] = legs[0]
     feet = _dominant(band(0.9, 1.0), 1)

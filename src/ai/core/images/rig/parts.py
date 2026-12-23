@@ -133,9 +133,11 @@ def head(frame: Frame, look: CharacterLook, o: Point, flutter: int) -> None:
     layer.px(cx + 2, cy + 1, eye)
     layer.px(cx + 5, cy + 3, darker(look.skin, 0.85))
     if look.beard:
-        layer.polygon([(cx - 2, cy + 2), (cx + 6, cy + 2), (cx + 5, cy + 7), (cx + 1, cy + 9 + flutter * 0), (cx - 1, cy + 6)],
-                      look.beard_colour)
-        layer.px(cx + 3, cy + 3, darker(look.skin, 0.7))  # mouth
+        # Below the eye and the nose: the jaw and the chin, then the beard hanging on the chest.
+        drop = 5 if look.long_beard else 0  # a long beard hangs over the chest
+        layer.polygon([(cx - 2, cy + 3), (cx + 6, cy + 3), (cx + 5, cy + 7 + drop), (cx + 2, cy + 10 + drop),
+                       (cx - 2, cy + 6 + drop // 2)], look.beard_colour)
+        layer.px(cx + 4, cy + 4, darker(look.beard_colour, 0.6))  # mouth
     headwear(layer, look, cx, cy, flutter)
     frame.add(layer)
 
