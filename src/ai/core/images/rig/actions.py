@@ -62,8 +62,12 @@ class Action:
 
     def summary(self) -> dict:
         return {"name": self.name, "description": self.description, "frames": len(self.frames),
-                "weapons": sorted(self.weapons), "frame_ms": self.frame_ms, "default": self.default,
-                "source": self.source}
+                "weapons": sorted(self.weapons), "weapon_frames": self.weapon_frames(),
+                "frame_ms": self.frame_ms, "default": self.default, "source": self.source}
+
+    def weapon_frames(self) -> Dict[str, int]:
+        """Frames per weapon that has its own (an archer's attack has more than a punch)."""
+        return {weapon: len(poses) for weapon, poses in sorted(self.weapons.items())}
 
 
 def _pair(value, what: str) -> tuple:
@@ -160,6 +164,46 @@ def user_dir() -> Optional[str]:
         return None
 
 
+EXAMPLE = {
+    "name": "wave",
+    "description": "Waves hello (an example: rename to wave.json to use it)",
+    "frame_ms": 150,
+    "default": False,
+    "order": 70,
+    "frames": [
+        {"weapon_hand": [6, -8, -1], "tilt": -20},
+        {"weapon_hand": [8, -10, -1], "tilt": 10, "flutter": 1},
+        {"weapon_hand": [6, -8, -1], "tilt": -20},
+        {"weapon_hand": [8, -10, -1], "tilt": 10},
+    ],
+}
+
+README = """Your own skeleton animation actions, one JSON file per action.
+
+- A new name adds an action; the name of a built-in one (idle, walk, run, attack, jump, hurt)
+  replaces it. Copy a built-in file to start: `ai sprite --list-actions` lists them.
+- Files are read on every job: no restart. A broken file is skipped and --list-actions says why.
+- wave.json.example is an example: rename it to wave.json to try it.
+- The format: the "Your own actions" section of the Images guide (guide/11-images.md).
+"""
+
+
+def ensure_user_dir(folder: Optional[str] = None) -> Optional[str]:
+    """Create the user's actions folder with a README and an example the first time; its path."""
+    folder = folder or user_dir()
+    if not folder or os.path.isdir(folder):
+        return folder
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "README.md"), "w", encoding="utf-8") as f:
+            f.write(README)
+        with open(os.path.join(folder, "wave.json.example"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(EXAMPLE, indent=2) + "\n")
+    except OSError:
+        pass  # a read-only home: the folder is only a place for the user's files
+    return folder
+
+
 def _read_dir(folder, source: str, out: Dict[str, Action], errors: List[str]) -> None:
     if not folder or not os.path.isdir(folder):
         return
@@ -184,7 +228,7 @@ def load_actions(user_folder: Optional[str] = "auto") -> Dict[str, Action]:
     actions: Dict[str, Action] = {}
     errors: List[str] = []
     _read_dir(SYSTEM_DIR, "system", actions, errors)
-    _read_dir(user_dir() if user_folder == "auto" else user_folder, "user", actions, errors)
+    _read_dir(ensure_user_dir() if user_folder == "auto" else user_folder, "user", actions, errors)
     load_actions.errors = errors
     return dict(sorted(actions.items(), key=lambda item: (item[1].order, item[0])))
 

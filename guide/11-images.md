@@ -171,7 +171,8 @@ animation in code:
 Actions are JSON files, not code. The built-in ones are in the package
 (`src/ai/core/images/rig/actions/*.json`); your own go in **`<user>/sprites/actions/`** on the
 machine that draws (the Brain Server; `ai sprite --list-actions` prints the folder). A file adds an
-action, or replaces the built-in action of its name. Copy a built-in file to start. They are read
+action, or replaces the built-in action of its name. Copy a built-in file to start. The folder is created
+the first time with a README and `wave.json.example` (rename it to `wave.json` to try it). They are read
 on every job, so a change needs no restart; a broken file is skipped and `--list-actions` (and
 `GET /api/v1/studio/rig-actions`) says why. The Studio lists them in the rig mode.
 
