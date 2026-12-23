@@ -38,6 +38,9 @@ class TestLook:
         knight = rig.look_from_description("a knight with a sword and a round shield")
         assert (knight.weapon, knight.shield, knight.headwear, knight.outfit) == ("sword", True, "helmet", "armor")
         assert rig.look_from_description("a cat").weapon == "none"
+        dwarf = rig.look_from_description("a dwarf with a long red beard and a steel helmet")
+        assert dwarf.long_beard and dwarf.beard_colour == rig.look.COLOURS["red"]
+        assert dwarf.headwear_colour == rig.look.COLOURS["steel"]
 
     def test_named_slots(self):
         assert rig.named_slots("a wizard in a blue robe") >= {"outfit_colour"}
