@@ -1,5 +1,16 @@
 # Changelog
 
+## [v3.46.0] - 2026-12-23
+
+### Features
+- feat(sprites): Tables keep the same items: every frame prompt repeats the character's description and requires the same weapon and shield in the same hands, nothing added or removed, in a strict side profile (the shield used to vanish and the sword to turn into a dagger or a staff between frames)
+- feat(sprites): Cleaner pixels: the light fringe the background leaves around limbs is trimmed before pixelation, colour speckle (a pixel no neighbour shares, close to the colour most of them share) takes its neighbours' colour, and stray islands of a few pixels are removed, on tables, walk sheets and single sprites (`core/images/sprite_cleanup.py`)
+- feat(sprites): Steadier animations: a per-frame size correction when the model draws a pose smaller or bigger (from the body's area and height, at most -15%/+20%), jump frames lifted into an arc, sharper run poses, frames downscaled to an exact size (no doubled or dropped rows)
+- feat(sprites): The walk-right row of a walk sheet is always the walk-left row mirrored (the LoRA often drew it facing left), and the GIF preview plays pingpong tags as the Studio player does
+
+### Fixes
+- fix(tests): `test_smart_search_root_through_a_link` created its tree without parent folders
+
 ## [v3.45.0] - 2026-12-23
 
 ### Features

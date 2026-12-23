@@ -33,10 +33,16 @@ WALK_MODEL = "images/sprite-walk"
 SINGLE_MODEL = "images/pixel-art"
 WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels per art pixel
 
-TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle "
-                     "facing right, game asset, plain flat white background")
-TABLE_FRAME_PROMPT = ("pixel art sprite, the same character from the image, same outfit, same colours, same weapon, "
-                      "same proportions, {pose}, side view facing right, full body, game asset, plain flat white background")
+TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, {prompt}, full body, strict side view profile "
+                     "facing right, standing idle, the whole body and everything it carries clearly visible, "
+                     "game asset, plain flat white background")
+# The description goes into every frame and the items are named as a rule: without them the model
+# drops a shield or turns a sword into a dagger from one frame to the next.
+TABLE_FRAME_PROMPT = ("pixel art sprite of the same character as in the image: {prompt}. Exactly the same outfit, "
+                      "colours and proportions, and exactly the same items as in the image (the same weapon, the same "
+                      "shield, held in the same hands), nothing added and nothing removed. Pose: {pose}. In this pose it "
+                      "still holds everything it holds in the image. Strict side view profile facing right, full "
+                      "body, game asset, plain flat white background")
 TABLE_BASE_SIZE = 768
 TABLE_FRAME_SIZE = 512
 
@@ -245,6 +251,9 @@ def _make_sheet(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
         layout = sprites.WALK4
         block = WALK_BLOCK
     sheet = sprites.make_sheet(raw, layout, block, colors=spec.palette, tolerance=spec.tolerance)
+    if spec.mode == "walk":
+        # The LoRA often draws the walk-right row facing left too: the left row mirrored is always right.
+        sheet = sprites.mirror_row(sheet, layout, source=1, target=2)
     return SpriteResult(spec=spec, sheet=sheet, layout=layout, model=answer.get("model") or spec.model,
                         seed=first.get("seed"), raw=raw)
 
@@ -266,20 +275,19 @@ def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
         model = answer.get("model") or model
         done += 1
     frames: Dict[str, list] = {}
-    frame_no = 0
     for action in spec.actions:
         poses = sprites.ACTIONS[action]
         frames[action] = []
         for index, pose in enumerate(poses):
             report({"stage": "frame", "action": action, "index": index, "count": len(poses),
                     "done": done, "total": total})
-            answer = draw({**common, "prompt": TABLE_FRAME_PROMPT.format(pose=pose),
+            # A seed per frame: one shared seed makes the poses too alike (the run barely moves).
+            answer = draw({**common, "prompt": TABLE_FRAME_PROMPT.format(prompt=spec.prompt, pose=pose),
                            "width": TABLE_FRAME_SIZE, "height": TABLE_FRAME_SIZE,
-                           "seed": seed + frame_no + 1, "ref_images": [ref_b64]})
+                           "seed": seed + done, "ref_images": [ref_b64]})
             model = answer.get("model") or model
             frames[action].append(_image(answer["data"][0]["b64_json"]))
             done += 1
-            frame_no += 1
     report({"stage": "assemble", "done": done, "total": total})
     sheet, layout = sprites.assemble_table(frames, cell=spec.cell, height=spec.height,
                                            colors=spec.palette, tolerance=spec.tolerance)
