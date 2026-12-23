@@ -121,13 +121,14 @@ client: a downscale to the art's pixel grid (k-centroid, so edges stay sharp), a
 background (flood fill from each frame's border), a reduced palette, and an Aseprite-style JSON
 with frames and animation tags. Godot, Unity, Phaser and most engines import it.
 
-Three modes:
+Four modes:
 
 | Mode | Model | Output |
 |------|-------|--------|
 | walk sheet (default) | `images/sprite-walk`: FLUX.2 klein base 4B + [pixel_spritesheet_4walk](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_small_lora_v1) | 4x4 sheet of 32x32 top-down frames: walk down/left/right/up (3 frames each), arms up, jump left/right, lying. One image, ~30 s. |
 | `--single` | `images/pixel-art`: FLUX.2 klein 4B + [pixel-art-lora](https://huggingface.co/Limbicnation/pixel-art-lora) | One sprite (`--pixels 64` for its size). ~10 s. |
 | `--table` | `images/pixel-art` | Side-view table, one row per action, 128x128 frames. ~6 s per frame. |
+| `--rig` | `images/pixel-art` (one drawing) | Skeleton animation, one row per action, 64x64 frames. ~10 s in all. |
 
 ```bash
 ai sprite "a knight in metal armor with a red plume"     # walk sheet
@@ -136,7 +137,34 @@ ai sprite "a slime monster" --single --pixels 64
 ai sprite "a young warrior with a sword" --table          # idle, run, attack, jump
 ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
 ai sprite "my hero" --table --ref hero.png                # a table for your own character
+ai sprite "an elf archer with a red bandana" --rig        # idle, walk, attack, jump
+ai sprite "an old wizard in a blue robe" --rig --actions idle,walk,run,attack,jump,hurt --mirror
 ```
+
+### Skeleton animation (`--rig`)
+
+Tables ask the model for every frame, and the model doesn't keep a character the same from one
+image to the next (a sword turns into a dagger, a shield comes and goes) nor knows how to use a
+weapon (an archer stabs with the bow). `--rig` asks it for **one** drawing and builds the
+animation in code:
+
+1. **Parts** come from the description: the weapon (`bow`, `sword`, `staff` or none, from words
+   like *archer*, *longbow*, *knight*, *wizard*, *mage*), a shield, headwear (*hood*, *hat*,
+   *helmet*, *bandana*), the outfit (*robe*, *armor*, or a tunic), pointed ears (*elf*), a beard,
+   long hair. Colour words name colours ("a **red** hood", "a long **blue** robe").
+2. **Colours** come from the drawing (or `--ref`): hair or headwear from the top of the head, skin,
+   the outfit and its second colour from the body, pants, boots. Colours named in the description
+   win.
+3. **Every frame** is the same parts on a skeleton (legs by joint angles, arms by two-bone IK),
+   drawn with an outline and simple shading on a 64x64 cell, feet on one ground line. The
+   character never changes, and every action has real poses: `idle` (breathing), `walk` and `run`
+   (6 frames), `jump` (crouch, rise, apex, land), `hurt`, and an `attack` that fits the weapon: a
+   bow is drawn (an arrow taken from the quiver, nocked, the string pulled back) and loosed, a sword
+   wound up and swung with a slash trail, a staff raised and cast with a spark and a bolt, bare
+   hands punch.
+
+`BASE-look.json` lists the parts and colours found. The look is simpler than the model's drawings
+(a small chibi body, flat colours with one shade): the trade for frames that never change.
 
 ### Sprite tables
 
@@ -168,6 +196,7 @@ Actions (4 poses each): `idle`, `walk`, `run`, `attack`, `jump`, `hurt`, `die`. 
 | `--preview N` | Scale of the preview PNG (default 4; tables use half). |
 | `--pixels N` | `--single`: sprite size. |
 | `--table`, `--actions`, `--mirror`, `--cell N`, `--height N` | Tables (cell default 128, height 100). |
+| `--rig`, `--actions`, `--mirror` | Skeleton animation (actions: idle, walk, run, attack, jump, hurt; default idle, walk, attack, jump). |
 | `--seed`, `--steps`, `--model`, `--force`, `--server` | As in `ai image`. |
 
 Files written:
@@ -176,6 +205,7 @@ Files written:
 |------|-------|
 | walk / single | `BASE.png` (the sheet), `BASE.json`, `BASE@4x.png`, `BASE-raw.png` (the model's image) |
 | table | `BASE.png`, `BASE.json`, `BASE@2x.png`, `BASE.gif` (every animation playing), `BASE-raw/` (base and every frame) |
+| rig | `BASE.png`, `BASE.json`, `BASE@4x.png`, `BASE.gif`, `BASE-look.json` (parts and colours), `BASE-raw/base.png` (the drawing) |
 
 ## Reference images
 
@@ -398,6 +428,10 @@ v3.46.2: the wind-up keeps the shield; the last run frame swings the weapon back
 now and then: a ghost second blade in one frame (seed-dependent; draw again with another seed).
 v3.46.3: the prompts never name an item (naming a shield drew one on characters without it).
 
+**v3.47.0:** skeleton animation (`--rig`, the Studio's "Skeleton animation", `make_sprite` mode `rig`,
+`/sprite rig`): one drawing, then every frame posed in code, attacks per weapon. Tables also lose
+the background shut in by the character (inside a bow, between the legs).
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
@@ -414,7 +448,8 @@ Next (no dates):
 | `core/images/sd_worker.py` | Child process: loads the model, generates, VAE tiling decision. |
 | `core/images/sd_cpp_engine.py` | Server side of the worker: start, load, generate, cancel, unload. |
 | `core/images/sprites.py` | Pixelate, background removal, palette, walk/single layouts, tables, mirror, GIF, Aseprite JSON. |
-| `core/images/sprite_cleanup.py` | Despeckle, stray islands, edge fringe, exact-size downscale. |
+| `core/images/sprite_cleanup.py` | Despeckle, stray islands, edge fringe, enclosed background, exact-size downscale. |
+| `core/images/rig/` | Skeleton animation: canvas (layers, outline, shade), skeleton (FK/IK, Pose), look (parts and colours), parts, poses (per action and weapon), render. |
 | `core/images/sprite_jobs.py` | The sprite pipeline (walk, single, table) on any `draw` function: CLI, tools, Studio. |
 | `modules/server/routers/studio.py` | Studio API and relay forwarding. |
 | `modules/server/services/studio_jobs.py` | Background jobs (one worker thread), progress, cancel. |
