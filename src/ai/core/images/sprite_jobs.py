@@ -39,11 +39,13 @@ TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, {prompt}, ful
 # The description goes into every frame and the items are named as a rule: without them the model
 # drops a shield or turns a sword into a dagger from one frame to the next.
 TABLE_FRAME_PROMPT = ("pixel art sprite of the same character as in the image: {prompt}. Exactly the same outfit, "
-                      "colours and proportions, and exactly the same items as in the image (the same weapon, the same "
-                      "shield, held in the same hands), nothing added and nothing removed. Pose: {pose}. In this pose it "
-                      "still holds everything it holds in the image, each item in the same hand and on the same side "
-                      "of the body as in the image (an item carried behind the body stays behind it). Strict side "
-                      "view profile facing right, full body, game asset, plain flat white background")
+                      "colours and proportions, and exactly the same items as in the image, held in the same hands, "
+                      "nothing added and nothing removed. Pose: {pose}. In this pose it still holds everything it "
+                      "holds in the image, each item in the same hand and on the same side of the body as in the "
+                      "image (an item carried behind the body stays behind it). Strict side view profile facing "
+                      "right, full body, game asset, plain flat white background")
+# Never name an item here (a shield, a sword): the model draws whatever is named, even on a
+# character that has none.
 TABLE_BASE_SIZE = 768
 TABLE_FRAME_SIZE = 512
 

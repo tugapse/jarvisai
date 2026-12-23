@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.46.3] - 2026-12-23
+
+### Fixes
+- fix(sprites): Table prompts no longer name a shield or a sword: since v3.46.0 a character without a shield (an archer, a wizard) got one drawn in many frames. The prompts now say "the same items as in the image" and "whatever it holds in the image"
+
 ## [v3.46.2] - 2026-12-23
 
 ### Fixes
