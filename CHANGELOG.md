@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.46.2] - 2026-12-23
+
+### Fixes
+- fix(sprites): The attack wind-up keeps the shield and the hairstyle (it used to raise both arms and drop the shield), and the last run frame swings the weapon arm back behind the body
+
 ## [v3.46.1] - 2026-12-23
 
 ### Fixes

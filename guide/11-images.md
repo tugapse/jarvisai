@@ -394,6 +394,8 @@ pingpong tags as the Studio player does. The 4th column of a walk sheet is a sep
 
 **v3.46.1:** items stay in the same hand and on the same side in every frame; stronger attack poses
 (wind-up, slash, lunge with the shield kept, recovery). Checked on seeds 7, 42, 123 and 999.
+v3.46.2: the wind-up keeps the shield; the last run frame swings the weapon back. Still seen
+now and then: a ghost second blade in one frame (seed-dependent; draw again with another seed).
 
 Next (no dates):
 
