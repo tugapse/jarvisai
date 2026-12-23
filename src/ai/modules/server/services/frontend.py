@@ -28,7 +28,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"modules.server.services.frontend.{key}", **kwargs)
 
 
-API_LEVEL = 13         # raise when the server adds endpoints a frontend may depend on
+API_LEVEL = 14         # raise when the server adds endpoints a frontend may depend on
 KEEP_VERSIONS = 5
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 BUNDLED_TAR = PACKAGE_DIR / "frontend.tar.gz"

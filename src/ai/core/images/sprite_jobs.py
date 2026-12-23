@@ -8,6 +8,9 @@ returns its answer), this module turns the drawings into real pixel art with ``s
   single  one sprite from ``images/pixel-art``;
   table   side-view table: a base character (or the reference), then one image per pose of each
           action with the base as reference, assembled on one grid, ground line and palette.
+  rig     skeleton animation: one drawing of the character (or the reference) gives its colours,
+          the description its parts (weapon, headwear, outfit...), and ``rig`` builds and poses it
+          frame by frame: the same character in every frame, real poses for every weapon.
 
 ``draw`` hides where the model is: the CLI and the agent tools post over HTTP, the Brain Server
 calls its hub directly. Nothing here reads arguments or writes to the terminal.
@@ -28,7 +31,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"core.images.sprite_jobs.{key}", **kwargs)
 
 
-MODES = ("walk", "single", "table")
+MODES = ("walk", "single", "table", "rig")
 WALK_MODEL = "images/sprite-walk"
 SINGLE_MODEL = "images/pixel-art"
 WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels per art pixel
@@ -77,6 +80,20 @@ def table_actions(text) -> List[str]:
     return list(dict.fromkeys(names))
 
 
+def rig_actions(text) -> List[str]:
+    """The rig's actions from ``"idle,walk"`` or a list; the default ones when empty. ValueError if unknown."""
+    from ai.core.images.rig import ACTIONS, DEFAULT_ACTIONS
+    if isinstance(text, (list, tuple)):
+        names = [str(a).strip().lower() for a in text if str(a).strip()]
+    else:
+        names = [a.strip().lower() for a in str(text or "").split(",") if a.strip()]
+    names = names or list(DEFAULT_ACTIONS)
+    unknown = [a for a in names if a not in ACTIONS]
+    if unknown:
+        raise ValueError(_t("error.unknown_action", unknown=", ".join(unknown), actions=", ".join(ACTIONS)))
+    return list(dict.fromkeys(names))
+
+
 def slug(text: str, limit: int = 40) -> str:
     """A file name from a description: ``"A red knight!"`` -> ``a-red-knight``."""
     out = "".join(c.lower() if c.isalnum() else "-" for c in text).strip("-")
@@ -98,10 +115,10 @@ class SpriteSpec:
     seed: Optional[int] = None
     steps: Optional[int] = None
     model: Optional[str] = None
-    actions: Optional[List[str]] = None  # table
+    actions: Optional[List[str]] = None  # table, rig
     cell: int = 128                      # table frame size
     height: int = 100                    # table: standing height in art pixels
-    mirror: bool = False                 # table: add the rows facing left
+    mirror: bool = False                 # table, rig: add the rows facing left
     on_busy: Optional[str] = None        # wait | fail | force
 
     def check(self) -> "SpriteSpec":
@@ -116,6 +133,8 @@ class SpriteSpec:
                 raise ValueError(_t("error.cell_out_of_range"))
             if not 8 <= int(self.height) <= int(self.cell):
                 raise ValueError(_t("error.height_out_of_range"))
+        if self.mode == "rig":
+            rig_actions(self.actions)
         if self.pixels is not None and not 8 <= int(self.pixels) <= 256:
             raise ValueError(_t("error.pixels_out_of_range"))
         if self.palette is not None and not (int(self.palette) == 0 or 2 <= int(self.palette) <= 256):
@@ -126,17 +145,21 @@ class SpriteSpec:
 
     def resolved(self) -> "SpriteSpec":
         """A copy with every mode default filled in."""
-        table = self.mode == "table"
+        table = self.mode in ("table", "rig")
+        actions = table_actions(self.actions) if self.mode == "table" else (
+            rig_actions(self.actions) if self.mode == "rig" else None)
         return SpriteSpec(**{**self.__dict__,
                              "palette": self.palette if self.palette is not None else (DEFAULT_TABLE_PALETTE if table else DEFAULT_PALETTE),
                              "tolerance": self.tolerance if self.tolerance is not None else (DEFAULT_TABLE_TOLERANCE if table else DEFAULT_TOLERANCE),
                              "preview": self.preview if self.preview is not None else DEFAULT_PREVIEW,
                              "pixels": self.pixels or 64,
-                             "model": self.model or (SINGLE_MODEL if self.mode in ("single", "table") else WALK_MODEL),
-                             "actions": table_actions(self.actions) if table else None})
+                             "model": self.model or (SINGLE_MODEL if self.mode in ("single", "table", "rig") else WALK_MODEL),
+                             "actions": actions})
 
     def total_images(self) -> int:
         """How many images the model draws for this spec."""
+        if self.mode == "rig":
+            return 0 if self.ref_b64 else 1
         if self.mode != "table":
             return 1
         from ai.core.images.sprites import ACTIONS
@@ -154,6 +177,7 @@ class SpriteResult:
     raw: object = None                  # walk/single: the model's image
     base_png: Optional[bytes] = None    # table: the base character
     frames: Dict[str, list] = field(default_factory=dict)  # table: {action: [PIL images]}
+    look: Optional[dict] = None         # rig: the character's parts and colours
 
     @property
     def frame_size(self) -> tuple:
@@ -177,7 +201,7 @@ class SpriteResult:
         out: Dict[str, bytes] = {}
         png = f"{base}.png"
         out[png] = _png(self.sheet)
-        duration = 120 if self.spec.mode == "table" else 150
+        duration = 120 if self.spec.mode in ("table", "rig") else 150
         data = sprites.aseprite_json(os.path.basename(png), self.sheet.size, self.layout, duration_ms=duration)
         out[f"{base}.json"] = json.dumps(data, indent=2).encode("utf-8")
         scale = self.preview_scale()
@@ -191,6 +215,8 @@ class SpriteResult:
             out[f"{base}-raw.png"] = _png(self.raw)
         if self.base_png:
             out[f"{base}-raw/base.png"] = self.base_png
+        if self.look:
+            out[f"{base}-look.json"] = json.dumps(self.look, indent=2).encode("utf-8")
         for action, images in self.frames.items():
             for index, image in enumerate(images):
                 out[f"{base}-raw/{action}-{index}.png"] = _png(image)
@@ -205,6 +231,8 @@ class SpriteResult:
                 "rows": self.layout.rows, "cols": self.layout.cols, "frame_width": fw, "frame_height": fh,
                 "frames": self.layout.rows * self.layout.cols, "colors": sprites.count_colors(self.sheet),
                 "animations": [name for name, _s, _e, _d in self.layout.tags],
+                **({"parts": {k: self.look[k] for k in ("weapon", "shield", "headwear", "outfit", "ears", "beard")}}
+                   if self.look else {}),
                 "seconds": round(self.seconds, 1)}
 
 
@@ -232,6 +260,8 @@ def make_sprite(spec: SpriteSpec, draw: Draw, progress: Optional[Progress] = Non
     start = time.time()
     if spec.mode == "table":
         result = _make_table(spec, draw, report)
+    elif spec.mode == "rig":
+        result = _make_rig(spec, draw, report)
     else:
         result = _make_sheet(spec, draw, report)
     result.seconds = time.time() - start
@@ -259,6 +289,36 @@ def _make_sheet(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
         sheet = sprites.mirror_row(sheet, layout, source=1, target=2)
     return SpriteResult(spec=spec, sheet=sheet, layout=layout, model=answer.get("model") or spec.model,
                         seed=first.get("seed"), raw=raw)
+
+
+def _make_rig(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
+    from ai.core.images import rig, sprites
+    seed = spec.seed if spec.seed is not None else int(time.time()) % 100000
+    model = spec.model
+    base_b64 = spec.ref_b64
+    if not base_b64:
+        report({"stage": "base", "done": 0, "total": 1})
+        body = {"model": spec.model, "raw_prompt": True, "steps": spec.steps, "on_busy": spec.on_busy,
+                "prompt": TABLE_BASE_PROMPT.format(prompt=spec.prompt),
+                "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed}
+        answer = draw({k: v for k, v in body.items() if v is not None})
+        base_b64 = answer["data"][0]["b64_json"]
+        model = answer.get("model") or model
+        seed = answer["data"][0].get("seed", seed)
+    report({"stage": "assemble", "done": spec.total_images(), "total": spec.total_images()})
+    look = rig.look_from_description(spec.prompt)
+    character = sprites.cut_out(_image(base_b64), spec.tolerance)
+    if character is not None:
+        look = rig.sample_colours(look, character, keep=rig.named_slots(spec.prompt))
+    sheet, tags, _counts = rig.render_actions(look, spec.actions)
+    cols = sheet.size[0] // rig.CELL
+    layout = sprites.SheetLayout(rows=len(tags), cols=cols, tags=tags)
+    if spec.mirror:
+        sheet, layout = sprites.mirror_rows(sheet, layout)
+    if spec.palette:
+        sheet = sprites.reduce_palette(sheet, spec.palette)
+    return SpriteResult(spec=spec, sheet=sheet, layout=layout, model=model or "", seed=seed,
+                        base_png=None if spec.ref_b64 else base64.b64decode(base_b64), look=look.to_dict())
 
 
 def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:

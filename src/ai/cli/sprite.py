@@ -17,13 +17,13 @@ DESCRIPTION = (_t("description.sprite") + "\n")
 DEFAULTS = {"sprite_command": False, "sprite_prompt": None, "sprite_output": None, "sprite_single": False,
             "sprite_ref": None, "sprite_pixels": None, "sprite_palette": 24, "sprite_preview": 4,
             "sprite_seed": None, "sprite_steps": None, "sprite_tolerance": 48.0, "sprite_server": None,
-            "sprite_model": None, "sprite_force": False, "sprite_table": False, "sprite_actions": None,
+            "sprite_model": None, "sprite_force": False, "sprite_table": False, "sprite_rig": False, "sprite_actions": None,
             "sprite_cell": 128, "sprite_height": 100, "sprite_mirror": False}
 
 LEGACY = {}
 
 
-from ai.core.images.sprite_jobs import slug, table_actions  # noqa: F401  (kept for older imports)
+from ai.core.images.sprite_jobs import rig_actions, slug, table_actions  # noqa: F401  (kept for older imports)
 
 
 def register(subparsers, parent):
@@ -36,6 +36,8 @@ def register(subparsers, parent):
                         help=_t("help.sprite_single"))
     parser.add_argument("--table", dest="sprite_table", action="store_true",
                         help=_t("help.sprite_table"))
+    parser.add_argument("--rig", dest="sprite_rig", action="store_true",
+                        help=_t("help.sprite_rig"))
     parser.add_argument("--actions", dest="sprite_actions", metavar="LIST",
                         help=_t("help.sprite_actions"))
     parser.add_argument("--cell", dest="sprite_cell", type=int, metavar="N", help=_t("help.sprite_cell"))
@@ -69,7 +71,8 @@ def add_legacy(parser):
 def sprite_spec(args, ref_b64: Optional[str]):
     """The SpriteSpec for the command line (palette and tolerance: the mode's default when untouched)."""
     from ai.core.images.sprite_jobs import SpriteSpec
-    mode = "table" if args.sprite_table else ("single" if args.sprite_single else "walk")
+    mode = ("rig" if getattr(args, "sprite_rig", False) else "table" if args.sprite_table
+            else "single" if args.sprite_single else "walk")
     palette = None if args.sprite_palette == DEFAULTS["sprite_palette"] else args.sprite_palette
     tolerance = None if args.sprite_tolerance == DEFAULTS["sprite_tolerance"] else args.sprite_tolerance
     actions = [a for a in (args.sprite_actions or "").split(",") if a.strip()] or None
@@ -118,6 +121,8 @@ def sprite_command(prog, args, directory_manager) -> None:
         endpoint = server_endpoint(args.sprite_server)
         if spec.mode == "table":
             func.out(_t("status.table_on_endpoint", endpoint=endpoint, args=', '.join(table_actions(spec.actions))))
+        elif spec.mode == "rig":
+            func.out(_t("status.rig_on_endpoint", endpoint=endpoint, args=', '.join(rig_actions(spec.actions))))
         else:
             func.out(_t("status.drawing_single", endpoint=endpoint))
         url = f"{endpoint}/api/v1/images/generations"
@@ -129,7 +134,12 @@ def sprite_command(prog, args, directory_manager) -> None:
     written = write_files(result.files(args.sprite_output or slug(args.sprite_prompt)))
     info = result.summary()
     func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
-    if spec.mode == "table":
+    if spec.mode == "rig":
+        parts = info.get("parts", {})
+        func.out(_t("status.rig_summary", DIM=Color.DIM, width=info["width"], height=info["height"], rows=info["rows"],
+                    cols=info["cols"], cell=info["frame_width"], weapon=parts.get("weapon"), headwear=parts.get("headwear"),
+                    outfit=parts.get("outfit"), seconds=result.seconds, RESET=Color.RESET))
+    elif spec.mode == "table":
         func.out(_t("status.table_summary", DIM=Color.DIM, sheet=info["width"], sheet1=info["height"], rows=info["rows"],
                     cols=info["cols"], sprite_cell=result.spec.cell, sheet2=info["colors"], seconds=result.seconds, RESET=Color.RESET))
     else:
