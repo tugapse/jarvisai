@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.47.1] - 2026-12-23
+
+### Fixes
+- fix(sprites): Rig colours come from the body's own columns (a held bow doesn't count) and skip straps, belts and shadows: an archer's green tunic no longer turns brown, the hair no longer takes the bandana's shadow, a helmet takes the armour's colour instead of its highlight, an armoured knight's shield is metal; bare arms show skin with a bracer
+- fix(sprites): Rig animations: a clearer idle breath, the weapon kept by the body in the jump, and a hurt that flashes and recoils
+
 ## [v3.47.0] - 2026-12-23
 
 ### Features

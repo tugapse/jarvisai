@@ -17,7 +17,7 @@ def _rest_angle(weapon: str) -> float:
 
 def idle(weapon: str) -> List[Pose]:
     out = []
-    for knee in (2, 4, 6, 4):
+    for knee in (0, 6, 12, 6):
         out.append(Pose(near_leg=(6, -knee), far_leg=(-6, -knee), weapon_angle=_rest_angle(weapon),
                         weapon_hand=Hand(2, 10 - knee // 4, -1), other_hand=Hand(-1, 10 - knee // 4, 1)))
     return out
@@ -54,8 +54,8 @@ def jump(weapon: str) -> List[Pose]:
     return [
         Pose(near_leg=(30, -60), far_leg=(20, -60), weapon_hand=Hand(4, 8, -1), other_hand=Hand(-3, 8, 1),
              weapon_angle=rest + 20, lean=1),
-        Pose(near_leg=(10, -10), far_leg=(-10, -6), weapon_hand=Hand(3, -6, -1), other_hand=Hand(-4, -5, 1),
-             weapon_angle=rest, lift=6, flutter=1),
+        Pose(near_leg=(10, -10), far_leg=(-10, -6), weapon_hand=Hand(4, 3, -1), other_hand=Hand(-4, -5, 1),
+             weapon_angle=rest + 20, lift=6, flutter=1),
         Pose(near_leg=(50, -90), far_leg=(30, -90), weapon_hand=Hand(5, 2, -1), other_hand=Hand(-4, 2, 1),
              weapon_angle=rest + 30, lift=10),
         Pose(near_leg=(24, -50), far_leg=(-10, -40), weapon_hand=Hand(5, 6, -1), other_hand=Hand(-5, 5, 1),
@@ -66,10 +66,10 @@ def jump(weapon: str) -> List[Pose]:
 def hurt(weapon: str) -> List[Pose]:
     rest = _rest_angle(weapon)
     return [
-        Pose(near_leg=(-6, -10), far_leg=(-18, -6), weapon_hand=Hand(-3, 6, -1), other_hand=Hand(-6, 4, 1),
-             weapon_angle=rest - 30, lean=-2, flutter=1),
-        Pose(near_leg=(-10, -14), far_leg=(-22, -8), weapon_hand=Hand(-4, 4, -1), other_hand=Hand(-7, 2, 1),
-             weapon_angle=rest - 40, lean=-3),
+        Pose(near_leg=(-14, -20), far_leg=(-26, -10), weapon_hand=Hand(-4, 2, -1), other_hand=Hand(-7, -2, 1),
+             weapon_angle=rest - 40, lean=-4, lift=1, flutter=1, effect="flash"),
+        Pose(near_leg=(-16, -30), far_leg=(-28, -16), weapon_hand=Hand(-5, 3, -1), other_hand=Hand(-8, 0, 1),
+             weapon_angle=rest - 50, lean=-5),
         Pose(near_leg=(4, -10), far_leg=(-10, -8), weapon_hand=Hand(0, 9, -1), other_hand=Hand(-2, 9, 1),
              weapon_angle=rest - 10, lean=-1),
     ]

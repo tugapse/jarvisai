@@ -59,4 +59,4 @@ class Pose:
     lean: float = 0.0
     lift: float = 0.0
     flutter: int = 0
-    effect: Optional[str] = None        # "slash" | "spark"
+    effect: Optional[str] = None        # "slash" | "spark" | "bolt" | "flash"
