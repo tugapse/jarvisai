@@ -235,9 +235,12 @@ DEFAULT_TABLE_ACTIONS = ("idle", "run", "attack", "jump")
 
 def cut_out(image: Image.Image, tolerance: float = 40.0) -> Optional[Image.Image]:
     """Transparent background without its light fringe, cropped to the character (None when nothing is left)."""
-    from ai.core.images.sprite_cleanup import trim_halo
+    from ai.core.images.sprite_cleanup import enclosed_background, trim_halo
     background = _background_color(np.asarray(image.convert("RGBA")))
-    rgba = Image.fromarray(trim_halo(np.array(remove_background(image, tolerance)), background, tolerance * 1.5), "RGBA")
+    pixels = np.array(remove_background(image, tolerance))
+    thickness = max(3, round(min(pixels.shape[:2]) / 56))  # 9 on a 512 frame
+    pixels[enclosed_background(pixels, background, thickness=thickness), 3] = 0
+    rgba = Image.fromarray(trim_halo(pixels, background, tolerance * 1.5), "RGBA")
     box = rgba.getchannel("A").getbbox()
     return rgba.crop(box) if box else None
 
