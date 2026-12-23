@@ -183,7 +183,7 @@ def make_sheet(raw: Image.Image, layout: SheetLayout, block: int, colors: int = 
     for index, frame in enumerate(frames):
         r, c = divmod(index, layout.cols)
         sheet.paste(frame, (c * fw, r * fh))
-    return reduce_palette(sheet, colors)
+    return clean_art(reduce_palette(sheet, colors))
 
 
 def upscale(image: Image.Image, factor: int) -> Image.Image:
@@ -206,10 +206,14 @@ ACTIONS: Dict[str, List[str]] = {
              "standing relaxed, breathing out, shoulders slightly lowered", "standing relaxed, neutral pose"],
     "walk": ["walking, left leg forward, right arm forward", "walking, legs together, passing pose",
              "walking, right leg forward, left arm forward", "walking, legs together, passing pose"],
-    "run": ["sprinting, body leaning forward, left knee raised high, right leg pushing off behind",
-            "sprinting, body leaning forward, both feet off the ground, legs spread wide in a long stride",
-            "sprinting, body leaning forward, right knee raised high, left leg pushing off behind",
-            "sprinting, body leaning forward, one foot touching the ground under the body"],
+    "run": ["running fast, contact pose: the front leg reaching far forward with the heel touching the ground, "
+            "the back leg stretched straight behind, body leaning forward",
+            "running fast, low pose: the front knee deeply bent with the foot flat under the body, the back knee "
+            "bent with the heel kicked up high behind, body low and leaning forward",
+            "running fast, passing pose: one knee raised high in front of the waist, the other leg straight under "
+            "the body on tiptoe, body upright",
+            "running fast, flight pose: both feet in the air, the front leg bent forward, the back leg trailing far "
+            "behind, the body stretched forward in mid-stride"],
     "attack": ["holding the same weapon as in the image raised high behind the head, ready to strike",
                "swinging the same weapon as in the image down in front of the body, mid-swing",
                "thrusting the same weapon as in the image forward at chest height, lunging with the front leg bent",
@@ -225,17 +229,25 @@ DEFAULT_TABLE_ACTIONS = ("idle", "run", "attack", "jump")
 
 
 def cut_out(image: Image.Image, tolerance: float = 40.0) -> Optional[Image.Image]:
-    """Transparent background, cropped to the character (None when nothing is left)."""
-    rgba = remove_background(image, tolerance)
+    """Transparent background without its light fringe, cropped to the character (None when nothing is left)."""
+    from ai.core.images.sprite_cleanup import trim_halo
+    background = _background_color(np.asarray(image.convert("RGBA")))
+    rgba = Image.fromarray(trim_halo(np.array(remove_background(image, tolerance)), background, tolerance * 1.5), "RGBA")
     box = rgba.getchannel("A").getbbox()
     return rgba.crop(box) if box else None
 
 
 def _to_art(image: Image.Image, scale: float) -> Image.Image:
-    """Screen pixels -> art pixels: k-centroid by the nearest whole block, then the exact size."""
-    small = pixelate(image, max(1, round(1 / scale)))
+    """Screen pixels -> art pixels at exactly ``scale`` (see sprite_cleanup.downscale_exact)."""
+    from ai.core.images.sprite_cleanup import downscale_exact
     target = (max(1, round(image.size[0] * scale)), max(1, round(image.size[1] * scale)))
-    return small.resize(target, Image.Resampling.NEAREST)
+    return downscale_exact(image, target, pixelate)
+
+
+def clean_art(image: Image.Image) -> Image.Image:
+    """Colour speckle and stray islands out of a palette-reduced sprite or sheet."""
+    from ai.core.images.sprite_cleanup import despeckle, drop_specks
+    return drop_specks(despeckle(image))
 
 
 def _anchor_x(frame: Image.Image) -> int:
@@ -246,12 +258,53 @@ def _anchor_x(frame: Image.Image) -> int:
     return int(cols.mean()) if len(cols) else frame.size[0] // 2
 
 
+# How high each frame of these actions is lifted, as a share of the cell's headroom.
+LIFTS: Dict[str, List[float]] = {"jump": [0.0, 0.6, 1.0, 0.15]}
+# Per-frame size correction (the model draws some poses bigger or smaller): at most this much.
+SIZE_CORRECTION = (0.85, 1.2)
+
+
+def _body_height(frame: Image.Image) -> int:
+    """Rows with a real share of body (at least 15% of the widest row): a raised sword or a plume doesn't count."""
+    rows = (np.asarray(frame.getchannel("A")) > 0).sum(1)
+    solid = np.nonzero(rows >= max(1, rows.max() * 0.15))[0] if rows.size and rows.max() else []
+    return int(solid[-1] - solid[0] + 1) if len(solid) else frame.size[1]
+
+
+def _frame_scales(cut: Dict[str, List[Optional[Image.Image]]], scale: float) -> Dict[str, List[float]]:
+    """
+    Each frame's scale: the table's, corrected by how big the model drew the body in that frame
+    against the first action's median, within SIZE_CORRECTION. The size is the mean of two cues that
+    fail differently: the opaque area (shrinks when an item is missing) and the body height (shrinks
+    when the pose crouches); one alone over-corrects.
+    """
+    def measures(frame):
+        return float((np.asarray(frame.getchannel("A")) > 0).sum()) ** 0.5, float(_body_height(frame))
+    first = [measures(f) for f in next(iter(cut.values())) if f is not None]
+    if not first:
+        return {name: [scale] * len(frames) for name, frames in cut.items()}
+    area0, height0 = float(np.median([m[0] for m in first])), float(np.median([m[1] for m in first]))
+    low, high = SIZE_CORRECTION
+    out = {}
+    for name, frames in cut.items():
+        out[name] = []
+        for frame in frames:
+            if frame is None:
+                out[name].append(scale)
+                continue
+            area, body = measures(frame)
+            correction = ((area0 / max(area, 1.0)) * (height0 / max(body, 1.0))) ** 0.5
+            out[name].append(scale * min(high, max(low, correction)))
+    return out
+
+
 def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, height: int = 100,
                    colors: int = 32, tolerance: float = 40.0, ground: int = 4) -> Tuple[Image.Image, SheetLayout]:
     """
     One row per action: every frame cut out, scaled so a standing pose is ``height`` art pixels tall
-    (the median height of the first action's frames, idle by default), turned into real pixels,
-    feet on a common ground line ``ground`` pixels above the cell bottom, centred on the legs.
+    (the median height of the first action's frames, idle by default) with a per-frame size
+    correction, turned into real pixels, feet on a common ground line ``ground`` pixels above the
+    cell bottom (jumps lifted, see LIFTS), centred on the legs, then one palette and a cleanup.
     Returns the sheet and its layout (tags = the actions).
     """
     cut = {name: [cut_out(frame, tolerance) for frame in frames] for name, frames in actions.items()}
@@ -259,22 +312,35 @@ def assemble_table(actions: Dict[str, List[Image.Image]], cell: int = 128, heigh
     if not reference:
         raise ValueError(_t("error.no_character_found"))
     scale = height / float(np.median([f.size[1] for f in reference]))
+    scales = _frame_scales(cut, scale)
     cols = max(len(frames) for frames in actions.values())
     sheet = Image.new("RGBA", (cell * cols, cell * len(cut)), (0, 0, 0, 0))
     tags = []
     for r, (name, frames) in enumerate(cut.items()):
         tags.append((name, r * cols, r * cols + len(frames) - 1, "forward"))
+        lifts = LIFTS.get(name, [])
         for c, frame in enumerate(frames):
             if frame is None:
                 continue
-            art = _to_art(frame, scale)
+            art = _to_art(frame, scales[name][c])
             if art.size[0] > cell or art.size[1] > cell - ground:  # a wide pose: shrink to fit the cell
                 art.thumbnail((cell, cell - ground), Image.Resampling.NEAREST)
             x = c * cell + cell // 2 - _anchor_x(art)
             x = max(c * cell, min(x, (c + 1) * cell - art.size[0]))
-            y = r * cell + cell - ground - art.size[1]
+            lift = round((cell - ground - art.size[1]) * (lifts[c] if c < len(lifts) else 0.0))
+            y = r * cell + cell - ground - art.size[1] - max(0, lift)
             sheet.alpha_composite(art, (x, y))
-    return reduce_palette(sheet, colors), SheetLayout(rows=len(cut), cols=cols, tags=tags)
+    return clean_art(reduce_palette(sheet, colors)), SheetLayout(rows=len(cut), cols=cols, tags=tags)
+
+
+def mirror_row(sheet: Image.Image, layout: SheetLayout, source: int, target: int) -> Image.Image:
+    """Replaces row ``target`` with row ``source`` flipped (each frame on its own)."""
+    fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
+    out = sheet.copy()
+    for c in range(layout.cols):
+        frame = sheet.crop((c * fw, source * fh, (c + 1) * fw, (source + 1) * fh)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        out.paste(frame, (c * fw, target * fh))
+    return out
 
 
 def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") -> Tuple[Image.Image, SheetLayout]:
@@ -291,16 +357,27 @@ def mirror_rows(sheet: Image.Image, layout: SheetLayout, suffix: str = "_left") 
     return out, SheetLayout(rows=layout.rows * 2, cols=layout.cols, tags=tags)
 
 
+def tag_sequence(start: int, end: int, direction: str = "forward") -> List[int]:
+    """The frames one loop of a tag plays: forward, reverse or pingpong (the ends not repeated)."""
+    forward = list(range(start, end + 1))
+    if direction == "reverse":
+        return forward[::-1]
+    if direction == "pingpong" and len(forward) > 2:
+        return forward + forward[-2:0:-1]
+    return forward
+
+
 def preview_gif(sheet: Image.Image, layout: SheetLayout, path, scale: int = 2, duration_ms: int = 150,
                 background=(40, 44, 52, 255)) -> None:
     """Every animation (tag) playing side by side, on a dark background."""
     fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
-    length = max(e - s + 1 for _n, s, e, _d in layout.tags)
+    sequences = [tag_sequence(start, end, direction) for _name, start, end, direction in layout.tags]
+    length = max(len(sequence) for sequence in sequences)
     frames = []
     for step in range(length):
         canvas = Image.new("RGBA", (fw * len(layout.tags), fh), background)
-        for slot, (_name, start, end, _direction) in enumerate(layout.tags):
-            index = start + step % (end - start + 1)
+        for slot, sequence in enumerate(sequences):
+            index = sequence[step % len(sequence)]
             r, c = divmod(index, layout.cols)
             canvas.alpha_composite(sheet.crop((c * fw, r * fh, (c + 1) * fw, (r + 1) * fh)), (slot * fw, 0))
         frames.append(upscale(canvas, scale).convert("P", palette=Image.Palette.ADAPTIVE))

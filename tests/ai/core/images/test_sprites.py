@@ -109,10 +109,10 @@ def figure(height: int, width: int = 60, canvas: int = 512, colour=RED) -> Image
 
 class TestTable:
     def test_assemble_scales_aligns_and_tags(self):
-        actions = {"idle": [figure(400)] * 4, "jump": [figure(300), figure(400), figure(200), figure(400)]}
+        actions = {"idle": [figure(400)] * 4, "crouch": [figure(300), figure(400), figure(200), figure(400)]}
         sheet, layout = sprites.assemble_table(actions, cell=128, height=100, colors=8)
         assert sheet.size == (512, 256) and layout.rows == 2 and layout.cols == 4
-        assert layout.tags == [("idle", 0, 3, "forward"), ("jump", 4, 7, "forward")]
+        assert layout.tags == [("idle", 0, 3, "forward"), ("crouch", 4, 7, "forward")]
         alpha = np.asarray(sheet)[..., 3] > 0
         idle = alpha[:128, :128]
         rows = np.where(idle.any(1))[0]
@@ -121,6 +121,30 @@ class TestTable:
         assert np.where(crouch.any(1))[0].max() == 128 - 4 - 1  # same ground line
         cols = np.where(idle.any(0))[0]
         assert abs((cols.min() + cols.max()) / 2 - 64) <= 2      # centred
+
+    def test_jump_frames_are_lifted(self):
+        actions = {"idle": [figure(400)], "jump": [figure(400)] * 4}
+        sheet, _ = sprites.assemble_table(actions, cell=128, height=100, colors=8)
+        bottoms = [np.where(np.asarray(sheet)[128:, c * 128:(c + 1) * 128, 3].any(1))[0].max() for c in range(4)]
+        assert bottoms[0] == 128 - 4 - 1 and bottoms[2] < bottoms[1] < bottoms[0]  # take-off, rising, apex
+
+    def test_a_frame_drawn_smaller_is_scaled_back(self):
+        # The model drew the second idle frame at half size: it comes out near the others' size.
+        actions = {"idle": [figure(400, width=80), figure(200, width=40), figure(400, width=80)]}
+        sheet, _ = sprites.assemble_table(actions, cell=128, height=100, colors=8)
+        heights = [len(np.where(np.asarray(sheet)[:, c * 128:(c + 1) * 128, 3].any(1))[0]) for c in range(3)]
+        assert abs(heights[1] - 50 * sprites.SIZE_CORRECTION[1]) <= 2 and heights[0] == heights[2] == 100
+
+    def test_tag_sequence(self):
+        assert sprites.tag_sequence(0, 2, "pingpong") == [0, 1, 2, 1]
+        assert sprites.tag_sequence(4, 7) == [4, 5, 6, 7]
+        assert sprites.tag_sequence(4, 6, "reverse") == [6, 5, 4]
+
+    def test_mirror_row(self):
+        sheet = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        sheet.putpixel((0, 0), RED + (255,))
+        out = sprites.mirror_row(sheet, sprites.SheetLayout(rows=2, cols=2), source=0, target=1)
+        assert out.getpixel((31, 32))[3] == 255 and out.getpixel((0, 0))[3] == 255
 
     def test_too_wide_pose_is_shrunk_into_the_cell(self):
         actions = {"idle": [figure(400)], "attack": [figure(300, width=500)]}

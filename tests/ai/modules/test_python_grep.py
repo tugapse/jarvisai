@@ -11,7 +11,7 @@ from ai.tools.search.tools import _parse_grep_output, _python_grep
 
 
 def _tree(tmp_path):
-    (tmp_path / "src").mkdir()
+    (tmp_path / "src").mkdir(parents=True)
     (tmp_path / "src" / "a.py").write_text("import os\n\ndef load_config():\n    pass\n\n\n\nx = load_config()\n")
     (tmp_path / "src" / "b.txt").write_text("nothing here\nLOAD_CONFIG upper\n")
     (tmp_path / "bin.dat").write_bytes(b"load_config\0\0binary")
