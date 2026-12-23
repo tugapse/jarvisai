@@ -8,6 +8,10 @@ Point = Tuple[float, float]
 
 THIGH, SHIN = 6, 7
 UPPER_ARM, FOREARM = 5, 6
+# The side of the shoulder-to-hand line the elbow goes to, for a character facing right (y down):
+# a human elbow only bends one way, so it points back when the hand is low and forward-up when the
+# hand is raised. The other side is a broken arm.
+ELBOW_SIDE = 1
 
 
 def fk(root: Point, angle: float, length: float) -> Point:
@@ -33,7 +37,10 @@ def ik(root: Point, target: Point, first: float, second: float, bend: int = 1) -
 
 @dataclass
 class Hand:
-    """A hand target relative to its shoulder, and the side its elbow bends to."""
+    """
+    A hand target relative to its shoulder. ``bend`` is kept for old action files and ignored:
+    elbows always bend the human way (``ELBOW_SIDE``).
+    """
     x: float
     y: float
     bend: int = 1

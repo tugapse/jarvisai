@@ -5,11 +5,11 @@
   "default": true,
   "order": 20,
   "frames": [
-    {"near_leg": [30, -4], "far_leg": [-28, -6], "weapon_hand": [-1, 9, -1], "other_hand": [2, 9, 1], "tilt": 6},
-    {"near_leg": [14, -18], "far_leg": [-16, -62], "weapon_hand": [1, 9, -1], "other_hand": [0, 9, 1], "tilt": 2, "flutter": 1},
-    {"near_leg": [-6, -8], "far_leg": [16, -44], "weapon_hand": [3, 9, -1], "other_hand": [-2, 9, 1], "tilt": -2},
-    {"near_leg": [-28, -6], "far_leg": [30, -4], "weapon_hand": [5, 9, -1], "other_hand": [-4, 9, 1], "tilt": -6, "flutter": 1},
-    {"near_leg": [-16, -62], "far_leg": [14, -18], "weapon_hand": [3, 9, -1], "other_hand": [-2, 9, 1], "tilt": -2},
-    {"near_leg": [16, -44], "far_leg": [-6, -8], "weapon_hand": [1, 9, -1], "other_hand": [0, 9, 1], "tilt": 2, "flutter": 1}
+    {"near_leg": [30, -4], "far_leg": [-28, -6], "weapon_hand": [-1, 9], "other_hand": [2, 9], "tilt": 6},
+    {"near_leg": [14, -18], "far_leg": [-16, -62], "weapon_hand": [1, 9], "other_hand": [0, 9], "tilt": 2, "flutter": 1},
+    {"near_leg": [-6, -8], "far_leg": [16, -44], "weapon_hand": [3, 9], "other_hand": [-2, 9], "tilt": -2},
+    {"near_leg": [-28, -6], "far_leg": [30, -4], "weapon_hand": [5, 9], "other_hand": [-4, 9], "tilt": -6, "flutter": 1},
+    {"near_leg": [-16, -62], "far_leg": [14, -18], "weapon_hand": [3, 9], "other_hand": [-2, 9], "tilt": -2},
+    {"near_leg": [16, -44], "far_leg": [-6, -8], "weapon_hand": [1, 9], "other_hand": [0, 9], "tilt": 2, "flutter": 1}
   ]
 }

@@ -169,7 +169,7 @@ animation in code:
 #### Your own actions
 
 The easiest way: the Studio's **Edit actions** (web). Pick an action, pick a frame, move the
-sliders (legs, hands, elbows, body, the weapon's angle, the bow's string and arrow, cloth, effects)
+sliders (legs, hands, body, the weapon's angle, the bow's string and arrow, cloth, effects)
 and the Brain Server redraws it as you go, playing or one frame at a time, on a generic character or
 on any of your skeleton sprites. Frames are shared by every weapon unless a weapon gets its own
 ("Own frames for"). **Save** writes your file; saving a built-in action makes your copy, which
@@ -207,7 +207,7 @@ places the row (built-ins 10 to 60). Every pose key is optional:
 | Key | Value |
 |---|---|
 | `near_leg`, `far_leg` | `[thigh angle, knee bend]` in degrees: 0 straight down, + forward |
-| `weapon_hand`, `other_hand` | `[x, y]` or `[x, y, elbow side]` from the shoulder, in pixels (y down; elbow side 1 or -1) |
+| `weapon_hand`, `other_hand` | `[x, y]` from the shoulder, in pixels (y down); the elbow always bends the human way (a third value, from older files, is ignored) |
 | `tilt` / `weapon_angle` | the weapon's angle relative to how it rests / absolute (0 up, 90 forward) |
 | `lean`, `lift` | body forward (+) or back; feet off the ground (pixels) |
 | `string`, `arrow` | bow: string pulled to the other hand; `"nocked"` or the arrow's x in flight |
