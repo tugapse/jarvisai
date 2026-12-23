@@ -3,3 +3,12 @@ Studio request relayed twice: check SERVER_RELAY_URL.
 
 @[error.brain_server_timeout]
 The Brain Server {relay_url} did not answer: {e}
+
+@[error.no_look]
+Asset {asset_id} is not a skeleton sprite (it has no -look.json).
+
+@[error.no_action]
+No skeleton action named {name}.
+
+@[error.no_user_action]
+{name} is not one of your actions (built-in actions cannot be deleted).

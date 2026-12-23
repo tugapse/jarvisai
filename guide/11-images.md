@@ -168,6 +168,15 @@ animation in code:
 
 #### Your own actions
 
+The easiest way: the Studio's **Edit actions** (web). Pick an action, pick a frame, move the
+sliders (legs, hands, elbows, body, the weapon's angle, the bow's string and arrow, cloth, effects)
+and the Brain Server redraws it as you go, playing or one frame at a time, on a generic character or
+on any of your skeleton sprites. Frames are shared by every weapon unless a weapon gets its own
+("Own frames for"). **Save** writes your file; saving a built-in action makes your copy, which
+replaces it, and **Restore built-in** deletes that copy. **New action** and **Copy as…** start
+from scratch or from the action open. The files below are what it writes; you can also edit them
+by hand.
+
 Actions are JSON files, not code. The built-in ones are in the package
 (`src/ai/core/images/rig/actions/*.json`); your own go in **`<user>/sprites/actions/`** on the
 machine that draws (the Brain Server; `ai sprite --list-actions` prints the folder). A file adds an
@@ -353,7 +362,11 @@ GET    /api/v1/studio/assets/{id}       {id, kind, main, preview, files, prompt,
 GET    /api/v1/studio/assets/{id}/image its main image
 GET    /api/v1/studio/assets/{id}/files/{name}
 DELETE /api/v1/studio/assets/{id}
-GET    /api/v1/studio/rig-actions       {actions: [{name, description, frames, weapons, frame_ms, default, source}], defaults, errors}
+GET    /api/v1/studio/rig-actions       {actions: [{name, description, frames, weapons, weapon_frames, frame_ms, default, source}], defaults, errors}
+GET    /api/v1/studio/rig-actions/{name}   the action's file as data, with source and overrides_system
+PUT    /api/v1/studio/rig-actions/{name}   {description, frame_ms, default, order, frames, weapons}: save the user's file
+DELETE /api/v1/studio/rig-actions/{name}   delete the user's file (a built-in one of that name comes back)
+POST   /api/v1/studio/rig-actions/preview  {action, weapon, asset_id?} -> {frames: [PNG base64], frame_ms, own_frames}
 ```
 
 Image jobs take the fields of `/images/generations`; sprite jobs take `mode` (walk, single,
@@ -478,6 +491,9 @@ the background shut in by the character (inside a bow, between the legs).
 without code; `ai sprite --list-actions`, `GET /api/v1/studio/rig-actions`, the Studio lists the
 server's actions; each action keeps its own frame time in the sheet's JSON.
 
+**v3.49.0:** the Studio's action editor: pose frames with sliders while the Brain Server draws them,
+on a generic character or one of your skeleton sprites; save, copy, restore built-ins.
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
@@ -495,7 +511,7 @@ Next (no dates):
 | `core/images/sd_cpp_engine.py` | Server side of the worker: start, load, generate, cancel, unload. |
 | `core/images/sprites.py` | Pixelate, background removal, palette, walk/single layouts, tables, mirror, GIF, Aseprite JSON. |
 | `core/images/sprite_cleanup.py` | Despeckle, stray islands, edge fringe, enclosed background, exact-size downscale. |
-| `core/images/rig/` | Skeleton animation: canvas (layers, outline, shade), skeleton (FK/IK, Pose), look (parts and colours), parts, actions (JSON action files: `actions/*.json` built in, `<user>/sprites/actions` yours), poses, render. |
+| `core/images/rig/` | Skeleton animation: canvas (layers, outline, shade), skeleton (FK/IK, Pose), look (parts and colours), parts, actions (JSON action files: `actions/*.json` built in, `<user>/sprites/actions` yours), editor (save, delete, preview for the Studio), poses, render. |
 | `core/images/sprite_jobs.py` | The sprite pipeline (walk, single, table) on any `draw` function: CLI, tools, Studio. |
 | `modules/server/routers/studio.py` | Studio API and relay forwarding. |
 | `modules/server/services/studio_jobs.py` | Background jobs (one worker thread), progress, cancel. |
