@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.49.2] - 2026-12-23
+
+### Fixes
+- fix(frontend): Bundled jarvis-web v0.15.2: ignore `answer_token` events in the agent runner log so streamed tokens stay merged instead of creating a step and answer block per token
+
 ## [v3.49.1] - 2026-12-23
 
 ### Fixes
