@@ -143,10 +143,16 @@ ai sprite "my hero" --table --ref hero.png                # a table for your own
 1. A side-view **base character** is drawn first (768x768), or taken from `--ref`.
 2. Each frame of each action is **its own image**, with the base as reference and a precise pose
    in the prompt. One image per pose keeps the frames different and complete; asking for a whole
-   strip at once often skips or repeats frames.
-3. The frames are **assembled**: cut out, scaled so a standing pose is `--height` pixels tall (the
-   median of the first action), turned into real pixels, put with the feet on one ground line and
-   centred on the legs (so a swung weapon doesn't shift the body), and given one shared palette.
+   strip at once often skips or repeats frames. Every frame prompt repeats the description and
+   requires the same items in the same hands, so the shield and the sword stay from frame to frame.
+3. The frames are **assembled**: cut out (with the light fringe at the edges trimmed), scaled so a
+   standing pose is `--height` pixels tall (the median of the first action), with a per-frame size
+   correction (at most -15%/+20%) when the model drew a pose smaller or bigger, turned into real
+   pixels at an exact size, put with the feet on one ground line (jump frames lifted into an arc)
+   and centred on the legs (so a swung weapon doesn't shift the body), and given one shared palette.
+4. **Cleanup**: colour speckle (a pixel no neighbour shares, close to what most of them share)
+   takes its neighbours' colour, and stray islands of a few pixels are removed. Walk and single
+   sheets get the same cleanup.
 
 Actions (4 poses each): `idle`, `walk`, `run`, `attack`, `jump`, `hurt`, `die`. Default:
 `idle,run,attack,jump`. `--mirror` adds the same rows facing left, tagged `<action>_left`.
@@ -371,7 +377,7 @@ Known limits:
 - Walk sheets: the walk-right row sometimes faces left; the back view loses detail.
 - Tables: running can look like walking (the model resists dynamic poses); attack frame 4 is weak;
   frames are aligned by the feet, so a jump's height isn't in the sheet; a faint background halo
-  can stay near limbs.
+  can stay near limbs. (Most of this was addressed in v3.46.0, below.)
 - Install builds from source (several minutes, needs `nvcc`).
 
 **v3.45.0:** reference images everywhere (`supports_ref_images`, `asset:<id>`, refs default to
@@ -379,10 +385,17 @@ klein on the server), the sprite pipeline moved into `core/images/sprite_jobs.py
 CLI, the agents and the Studio; walk sheets also get a GIF), agent tools `generate_image` and
 `make_sprite`, `/image` and `/sprite` in the agent chat, the Studio API and the web Studio page.
 
+**v3.46.0 (sprite polish):** items stay the same across a table (the description and an "exact
+same items" rule in every frame prompt, a strict side profile), sharper run poses, the light fringe
+trimmed before pixelation, colour speckle and stray islands cleaned, per-frame size correction, jump
+frames lifted into an arc, the walk-right row always the walk-left row mirrored, and the GIF plays
+pingpong tags as the Studio player does. The 4th column of a walk sheet is a separate pose
+(`arms_up`, `jump_left`, `jump_right`, `lying`), not a walk frame.
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
-- Sprite polish: mirror the walk-left row, jump offsets in the JSON, better poses, edge cleanup.
+- Sprite polish: jump offsets in the JSON, a stronger attack frame 4.
 - Image editing proper: `init_image` + `strength` (img2img) and masks (inpainting).
 - Images inside agent runs on the Brain Server itself (lend the run's GPU to the image model).
 - Inline previews in the agent chat on terminals that show images (kitty, sixel).
@@ -395,6 +408,7 @@ Next (no dates):
 | `core/images/sd_worker.py` | Child process: loads the model, generates, VAE tiling decision. |
 | `core/images/sd_cpp_engine.py` | Server side of the worker: start, load, generate, cancel, unload. |
 | `core/images/sprites.py` | Pixelate, background removal, palette, walk/single layouts, tables, mirror, GIF, Aseprite JSON. |
+| `core/images/sprite_cleanup.py` | Despeckle, stray islands, edge fringe, exact-size downscale. |
 | `core/images/sprite_jobs.py` | The sprite pipeline (walk, single, table) on any `draw` function: CLI, tools, Studio. |
 | `modules/server/routers/studio.py` | Studio API and relay forwarding. |
 | `modules/server/services/studio_jobs.py` | Background jobs (one worker thread), progress, cancel. |
