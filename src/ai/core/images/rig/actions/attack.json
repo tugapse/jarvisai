@@ -1,0 +1,37 @@
+{
+  "name": "attack",
+  "description": "An attack that fits the weapon: a bow is drawn and loosed, a sword swung, a staff casts, bare hands punch",
+  "frame_ms": 110,
+  "default": true,
+  "order": 40,
+  "frames": [
+    {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [3, 6, -1], "other_hand": [4, 4, -1], "weapon_angle": 20},
+    {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [-1, 5, -1], "other_hand": [5, 3, -1], "weapon_angle": 20, "lean": -1},
+    {"near_leg": [28, -8], "far_leg": [-22, -4], "weapon_hand": [11, 0, -1], "other_hand": [2, 5, -1], "weapon_angle": 20, "lean": 2},
+    {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [4, 6, -1], "other_hand": [3, 5, -1], "weapon_angle": 20}
+  ],
+  "weapons": {
+    "bow": [
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [3, 9, -1], "other_hand": [-1, 9, 1], "weapon_angle": 20},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [5, 8, -1], "other_hand": [-5, -7, 1], "weapon_angle": 12},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [10, 1, -1], "other_hand": [7, 0, 1], "weapon_angle": 0, "other_arm_front": true, "arrow": "nocked"},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [11, -1, -1], "other_hand": [3, -2, -1], "weapon_angle": 0, "lean": -1, "string": true, "other_arm_front": true, "arrow": "nocked"},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [11, -1, -1], "other_hand": [-5, -1, -1], "weapon_angle": 0, "lean": -1, "other_arm_front": true, "flutter": 1, "arrow": 39},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [6, 6, -1], "other_hand": [-2, 8, 1], "weapon_angle": 14}
+    ],
+    "sword": [
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [-3, -6, 1], "other_hand": [4, 6, -1], "weapon_angle": -60, "lean": -1},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [2, -9, -1], "other_hand": [4, 6, -1], "weapon_angle": -10},
+      {"near_leg": [30, -10], "far_leg": [-24, -4], "weapon_hand": [9, 0, -1], "other_hand": [3, 7, -1], "weapon_angle": 100, "lean": 2, "flutter": 1, "effect": "slash"},
+      {"near_leg": [30, -10], "far_leg": [-24, -4], "weapon_hand": [7, 7, -1], "other_hand": [2, 8, -1], "weapon_angle": 150, "lean": 2},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [3, 8, -1], "other_hand": [1, 8, -1], "weapon_angle": 40}
+    ],
+    "staff": [
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [3, 8, -1], "other_hand": [-1, 9, 1], "weapon_angle": 4},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [1, -2, -1], "other_hand": [-3, 2, 1], "weapon_angle": -20, "lean": -1},
+      {"near_leg": [26, -8], "far_leg": [-20, -4], "weapon_hand": [9, -3, -1], "other_hand": [6, 3, -1], "weapon_angle": 60, "lean": 1, "flutter": 1, "effect": "spark"},
+      {"near_leg": [26, -8], "far_leg": [-20, -4], "weapon_hand": [9, -2, -1], "other_hand": [5, 4, -1], "weapon_angle": 60, "lean": 1, "effect": "bolt"},
+      {"near_leg": [18, -6], "far_leg": [-16, -2], "weapon_hand": [3, 8, -1], "other_hand": [-1, 9, 1], "weapon_angle": 8}
+    ]
+  }
+}

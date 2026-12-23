@@ -106,3 +106,15 @@ Skeleton sprite on {endpoint}: {args}
 
 @[status.rig_summary]
 {DIM}skeleton {width}x{height} · {rows} rows x {cols} frames of {cell}x{cell} · weapon {weapon}, headwear {headwear}, outfit {outfit} · {seconds:.0f}s{RESET}
+
+@[help.sprite_list_actions]
+List the skeleton animation actions (system and your own files) and exit
+
+@[label.frames]
+frames
+
+@[status.actions_folder]
+{DIM}* = default. Your own actions: JSON files in {folder} (a file named like a system action replaces it; see the Images guide){RESET}
+
+@[error.no_description]
+Describe the sprite: ai sprite "DESCRIPTION" [OPTIONS]

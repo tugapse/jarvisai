@@ -121,6 +121,15 @@ def test_chat_command_and_cli_take_the_rig():
     assert sprite_spec(args, None).mode == "rig"
 
 
+def test_cli_lists_the_actions(capsys):
+    import ai.functions as func
+    from ai.cli.sprite import _list_actions
+    from ai.color import Color
+    lines = []
+    _list_actions(lines.append, Color)
+    assert any(" attack " in line and "bow" in line for line in lines) and any("sprites/actions" in line for line in lines)
+
+
 def test_colours_skip_straps_held_items_and_headwear_shadows():
     image = Image.new("RGB", (400, 500), (255, 255, 255))
     paint = lambda box, colour: image.paste(colour, box)

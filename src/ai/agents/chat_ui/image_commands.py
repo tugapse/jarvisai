@@ -49,7 +49,8 @@ def parse_sprite(arg: str) -> dict:
         params["mode"] = words.pop(0).lower()
     if params.get("mode") in ("table", "rig"):
         if params["mode"] == "rig":
-            from ai.core.images.rig import ACTIONS
+            from ai.core.images.rig import available
+            ACTIONS = list(available())
         else:
             from ai.core.images.sprites import ACTIONS
         if words and all(a in ACTIONS for a in words[0].lower().split(",") if a):

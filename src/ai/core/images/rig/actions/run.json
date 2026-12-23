@@ -1,0 +1,15 @@
+{
+  "name": "run",
+  "description": "Running, leaning forward",
+  "frame_ms": 90,
+  "default": false,
+  "order": 30,
+  "frames": [
+    {"near_leg": [42, -10], "far_leg": [-40, -10], "weapon_hand": [-1, 7, -1], "other_hand": [4, 7, 1], "tilt": 30, "lean": 2},
+    {"near_leg": [20, -40], "far_leg": [-20, -90], "weapon_hand": [2, 7, -1], "other_hand": [1, 7, 1], "tilt": 30, "lean": 2, "lift": 1, "flutter": 1},
+    {"near_leg": [-8, -20], "far_leg": [26, -70], "weapon_hand": [6, 7, -1], "other_hand": [-3, 7, 1], "tilt": 30, "lean": 2, "lift": 2},
+    {"near_leg": [-40, -10], "far_leg": [42, -10], "weapon_hand": [9, 7, -1], "other_hand": [-6, 7, 1], "tilt": 30, "lean": 2, "flutter": 1},
+    {"near_leg": [-20, -90], "far_leg": [20, -40], "weapon_hand": [6, 7, -1], "other_hand": [-3, 7, 1], "tilt": 30, "lean": 2, "lift": 1},
+    {"near_leg": [26, -70], "far_leg": [-8, -20], "weapon_hand": [2, 7, -1], "other_hand": [1, 7, 1], "tilt": 30, "lean": 2, "lift": 2, "flutter": 1}
+  ]
+}

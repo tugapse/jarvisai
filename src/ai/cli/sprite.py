@@ -17,7 +17,7 @@ DESCRIPTION = (_t("description.sprite") + "\n")
 DEFAULTS = {"sprite_command": False, "sprite_prompt": None, "sprite_output": None, "sprite_single": False,
             "sprite_ref": None, "sprite_pixels": None, "sprite_palette": 24, "sprite_preview": 4,
             "sprite_seed": None, "sprite_steps": None, "sprite_tolerance": 48.0, "sprite_server": None,
-            "sprite_model": None, "sprite_force": False, "sprite_table": False, "sprite_rig": False, "sprite_actions": None,
+            "sprite_model": None, "sprite_force": False, "sprite_table": False, "sprite_rig": False, "sprite_list_actions": False, "sprite_actions": None,
             "sprite_cell": 128, "sprite_height": 100, "sprite_mirror": False}
 
 LEGACY = {}
@@ -29,7 +29,9 @@ from ai.core.images.sprite_jobs import rig_actions, slug, table_actions  # noqa:
 def register(subparsers, parent):
     parser = add_command(subparsers, NAME, HELP, DESCRIPTION, usage='%(prog)s "DESCRIPTION" [OPTIONS]')
     parser.set_defaults(sprite_command=True)
-    parser.add_argument("sprite_prompt", metavar="DESCRIPTION", help=_t("question.sprite_prompt"))
+    parser.add_argument("sprite_prompt", metavar="DESCRIPTION", nargs="?", help=_t("question.sprite_prompt"))
+    parser.add_argument("--list-actions", dest="sprite_list_actions", action="store_true",
+                        help=_t("help.sprite_list_actions"))
     parser.add_argument("-o", "--output", dest="sprite_output", metavar="BASE",
                         help=_t("label.output"))
     parser.add_argument("--single", dest="sprite_single", action="store_true",
@@ -83,6 +85,22 @@ def sprite_spec(args, ref_b64: Optional[str]):
                       mirror=args.sprite_mirror, on_busy="force" if args.sprite_force else None)
 
 
+def _list_actions(out, Color) -> None:
+    """``ai sprite --list-actions``: the rig's actions here (system and user files)."""
+    from ai.core.images.rig import default_actions, load_actions
+    from ai.core.images.rig.actions import user_dir
+    library = load_actions()
+    defaults = set(default_actions(library))
+    for name, action in library.items():
+        weapons = f" [{', '.join(sorted(action.weapons))}]" if action.weapons else ""
+        mark = "*" if name in defaults else " "
+        out(f" {mark} {name:<12} {len(action.frames):>2} {_t('label.frames')}{weapons}  "
+            f"{Color.DIM}{action.source}{Color.RESET}  {action.description}")
+    out(_t("status.actions_folder", DIM=Color.DIM, folder=user_dir(), RESET=Color.RESET))
+    for error in load_actions.errors:
+        out(f"{Color.RED}{error}{Color.RESET}")
+
+
 def _progress(out):
     """Prints a sprite's progress the way the command always did."""
     def report(event: dict) -> None:
@@ -107,6 +125,12 @@ def sprite_command(prog, args, directory_manager) -> None:
     from ai.core.images.sprite_jobs import make_sprite, write_files
     from ai.services.server_control import ServerControlError
 
+    if getattr(args, "sprite_list_actions", False):
+        _list_actions(func.out, Color)
+        sys.exit(0)
+    if not args.sprite_prompt:
+        func.error(_t("error.no_description"))
+        sys.exit(2)
     ref_b64 = None
     if args.sprite_ref:
         try:

@@ -92,9 +92,15 @@ def _staff_top(grip, angle):
     return grip[0] + math.sin(a) * parts.STAFF_TOP, grip[1] - math.cos(a) * parts.STAFF_TOP
 
 
-def render_actions(look: CharacterLook, actions: Sequence[str]) -> Tuple[Image.Image, list, Dict[str, int]]:
-    """Every action's frames: (sheet, tags as (name, from, to, direction), frames per action)."""
-    rows: Dict[str, List[Image.Image]] = {a: [render_pose(look, p) for p in poses(a, look.weapon)] for a in actions}
+def render_actions(look: CharacterLook, actions: Sequence[str], library=None) -> Tuple[Image.Image, list, Dict[str, int]]:
+    """
+    Every action's frames: (sheet, tags as (name, from, to, direction), frames per action).
+    ``library`` maps names to Actions (default: the system's and the user's action files).
+    """
+    from ai.core.images.rig.poses import available
+    library = library if library is not None else available()
+    rows: Dict[str, List[Image.Image]] = {a: [render_pose(look, p) for p in poses(a, look.weapon, library)]
+                                          for a in actions}
     cols = max(len(frames) for frames in rows.values())
     sheet = Image.new("RGBA", (CELL * cols, CELL * len(rows)), (0, 0, 0, 0))
     tags = []

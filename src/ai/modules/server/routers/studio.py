@@ -148,6 +148,22 @@ async def cancel_job(job_id: str, request: Request):
 
 # --- assets --------------------------------------------------------------------------------------
 
+def rig_actions_listing() -> dict:
+    """The rig's actions (system and user files), the default ones, and why any user file was skipped."""
+    from ai.core.images.rig import default_actions, load_actions
+    library = load_actions()
+    return {"actions": [action.summary() for action in library.values()],
+            "defaults": default_actions(library), "errors": list(load_actions.errors)}
+
+
+@router.get("/rig-actions")
+async def list_rig_actions(request: Request):
+    """Skeleton animation actions: the Brain Server's, as the jobs will use them."""
+    if _relay_url(request):
+        return await _forward(request, "GET", "/api/v1/studio/rig-actions")
+    return await asyncio.to_thread(rig_actions_listing)
+
+
 @router.get("/assets")
 async def list_assets(request: Request, kind: Optional[str] = None, limit: int = 0):
     if _relay_url(request):

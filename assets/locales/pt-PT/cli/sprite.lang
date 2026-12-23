@@ -106,3 +106,15 @@ Sprite por esqueleto em {endpoint}: {args}
 
 @[status.rig_summary]
 {DIM}esqueleto {width}x{height} · {rows} linhas x {cols} frames de {cell}x{cell} · arma {weapon}, cabeça {headwear}, roupa {outfit} · {seconds:.0f}s{RESET}
+
+@[help.sprite_list_actions]
+Listar as ações da animação por esqueleto (do sistema e as tuas) e sair
+
+@[label.frames]
+frames
+
+@[status.actions_folder]
+{DIM}* = predefinida. As tuas ações: ficheiros JSON em {folder} (um ficheiro com o nome de uma ação do sistema substitui-a; ver o guia de imagens){RESET}
+
+@[error.no_description]
+Descreve o sprite: ai sprite "DESCRIÇÃO" [OPÇÕES]
