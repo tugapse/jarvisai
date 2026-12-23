@@ -92,6 +92,9 @@ class HubConfigsMixin:
                 properties = data.get("model_properties") or {}
                 entry["n_ctx"] = properties.get("n_ctx")
                 entry["max_new_tokens"] = properties.get("max_new_tokens")
+                from ai.core.images.image_config import is_image_config, supports_ref_images
+                if is_image_config(data):
+                    entry["supports_ref_images"] = supports_ref_images(data)
                 if entry["model_type"].lower() == "jarvis" and properties.get("server_model"):
                     entry["server_model"] = str(properties["server_model"])
             except Exception as e:

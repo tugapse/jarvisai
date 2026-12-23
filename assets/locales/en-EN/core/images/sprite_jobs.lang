@@ -1,0 +1,23 @@
+@[error.unknown_action]
+Unknown action(s) {unknown}; use: {actions}.
+
+@[error.empty_prompt]
+The description is empty.
+
+@[error.unknown_mode]
+Unknown sprite mode {mode}; use: {modes}.
+
+@[error.cell_out_of_range]
+The table cell must be 32 to 512 pixels.
+
+@[error.height_out_of_range]
+The character height must be 8 pixels up to the cell size.
+
+@[error.pixels_out_of_range]
+The sprite size must be 8 to 256 pixels.
+
+@[error.palette_out_of_range]
+The palette must have 2 to 256 colours (0 keeps them all).
+
+@[error.preview_out_of_range]
+The preview scale must be 0 to 16.

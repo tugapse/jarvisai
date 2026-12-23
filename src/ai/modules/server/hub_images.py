@@ -87,7 +87,7 @@ class HubImagesMixin:
             ModelNotFoundError, ModelLoadError, ModelBusyError, ImageConfigError (bad request),
             ImageEngineError (the worker failed).
         """
-        from ai.core.images.image_config import DEFAULT_IMAGE_MODEL, build_job
+        from ai.core.images.image_config import DEFAULT_IMAGE_MODEL, DEFAULT_REF_IMAGE_MODEL, build_job
         from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
 
         if self.relay_url:
@@ -95,7 +95,8 @@ class HubImagesMixin:
         from ai.entities.model_enums import ModelType
         if not EngineManager.is_engine_installed(ModelType.SD_CPP):
             raise ModelLoadError(_t("error.image_engine_not_installed"))
-        key = self.model_key(model_id or DEFAULT_IMAGE_MODEL)
+        default = DEFAULT_REF_IMAGE_MODEL if request.get("ref_images") else DEFAULT_IMAGE_MODEL
+        key = self.model_key(model_id or default)
         config = self._image_config(key)
         job = build_job(config, request)
 

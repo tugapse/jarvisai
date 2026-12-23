@@ -1,0 +1,14 @@
+@[error.job_not_found]
+No Studio job {job_id} (finished jobs are kept for a while only).
+
+@[error.unknown_kind]
+Unknown job kind {kind}; use: {kinds}.
+
+@[error.empty_prompt]
+The prompt is empty.
+
+@[error.no_images]
+The model returned no image.
+
+@[status.activity_line]
+{client}: studio
