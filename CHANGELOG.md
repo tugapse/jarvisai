@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.49.3] - 2026-12-23
+
+### Fixes
+- fix(frontend): Bundled jarvis-web v0.15.3: share markdown code panel styles and copy button handler with visual feedback across all pages (including Agent and Prompts)
+
 ## [v3.49.2] - 2026-12-23
 
 ### Fixes
