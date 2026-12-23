@@ -1,5 +1,18 @@
 # Changelog
 
+## [v3.45.0] - 2026-12-23
+
+### Features
+- feat(studio): The Studio on the Brain Server: `POST /api/v1/studio/jobs` draws images and pixel-art sprites as background jobs (progress per image, cancel between images, one at a time), and keeps every result as an asset in `user/studio/<id>/` (`GET/DELETE /api/v1/studio/assets`, uploads, files, main image). A relay forwards every Studio route, so all machines share the Brain Server's gallery (API level 13)
+- feat(frontend): Bundled jarvis-web v0.12.0: the Studio page (`#/studio`): image, walk sheet, single sprite and animation table modes, references by drop, paste, file or from the gallery, live progress and cancel, a viewer with pixel-sharp zoom and an animation player for the sprite's Aseprite tags, file downloads, "Draw again" and delete
+- feat(images): Reference images everywhere: an image config declares `supports_ref_images` (Z-Image-Turbo `false`, the FLUX.2 klein ones `true`) and `/api/v1/images/models` returns it; references for a model that refuses them get a 400; a request with references and no model uses `images/flux2-klein-4b` on the server; `asset:<id>` names a Studio asset as a reference
+- feat(agents): Image tools `generate_image` and `make_sprite` (category `images`, `TOOLS_IMAGES_ENABLED`, in the default pipeline): files saved in the project, references read from it; `IMAGES_SERVER` picks the server (default the relay's Brain Server, else the local one)
+- feat(agents): `/image` and `/sprite` in the agent chat draw in the background, `@image.png` is a reference, tool lines list the files written; an `@mentioned` image is described to the agent instead of pasted as text
+- feat(sprites): The sprite pipeline moved into `core/images/sprite_jobs.py`, shared by `ai sprite`, the agent tools and the Studio; walk sheets also get a GIF preview
+
+### Docs
+- docs(images): Reference images, the agent tools and chat commands, the Studio and its API in the [Images](guide/11-images.md) guide; `TOOLS_IMAGES_ENABLED` and `IMAGES_SERVER` in the configuration guide
+
 ## [v3.44.0] - 2026-12-21
 
 ### Features
