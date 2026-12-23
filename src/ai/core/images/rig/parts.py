@@ -46,7 +46,13 @@ def arm(frame: Frame, look: CharacterLook, shoulder: Point, target: Point, bend:
         if far:
             sleeve, bracer = darker(sleeve, 0.8), darker(bracer, 0.8)
         layer.line(shoulder, elbow, 3, sleeve)
-        layer.line(elbow, hand, 3, bracer)
+        if look.bare_arms:
+            skin = darker(look.skin, 0.85) if far else look.skin
+            layer.line(elbow, hand, 3, skin)
+            cuff = (elbow[0] + (hand[0] - elbow[0]) * 0.45, elbow[1] + (hand[1] - elbow[1]) * 0.45)
+            layer.line(cuff, (elbow[0] + (hand[0] - elbow[0]) * 0.85, elbow[1] + (hand[1] - elbow[1]) * 0.85), 3, bracer)
+        else:
+            layer.line(elbow, hand, 3, bracer)
         layer.stamp(hand[0], hand[1], 2, darker(look.skin, 0.85) if far else look.skin)
         frame.add(layer)
     return hand

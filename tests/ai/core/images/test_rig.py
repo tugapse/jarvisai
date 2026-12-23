@@ -116,3 +116,23 @@ def test_chat_command_and_cli_take_the_rig():
         "mode": "rig", "actions": "walk,attack", "mirror": True, "description": "an elf"}
     args = SimpleNamespace(**{**DEFAULTS, "sprite_prompt": "an elf", "sprite_rig": True, "sprite_actions": "walk"})
     assert sprite_spec(args, None).mode == "rig"
+
+
+def test_colours_skip_straps_held_items_and_headwear_shadows():
+    image = Image.new("RGB", (400, 500), (255, 255, 255))
+    paint = lambda box, colour: image.paste(colour, box)
+    paint((160, 40, 240, 70), (210, 30, 30))      # bandana
+    paint((160, 70, 190, 110), (70, 45, 30))      # hair at the back of the head
+    paint((190, 70, 240, 110), (236, 182, 140))   # face
+    paint((160, 70, 175, 80), (115, 18, 20))      # the bandana's shadow on the hair
+    paint((150, 120, 250, 280), (85, 120, 55))    # green tunic
+    paint((180, 120, 220, 260), (110, 60, 30))    # brown vest at the chest
+    paint((170, 120, 178, 280), (40, 22, 14))     # a dark strap
+    paint((260, 60, 330, 300), (150, 96, 52))     # a bow held in front, outside the legs
+    paint((165, 280, 235, 420), (60, 70, 50))     # legs
+    paint((165, 420, 235, 450), (90, 55, 30))     # boots
+    from ai.core.images import sprites
+    look = rig.sample_colours(rig.look_from_description("an archer with a red bandana"), sprites.cut_out(image))
+    assert look.outfit_colour[1] > look.outfit_colour[0]            # green, not the strap or the bow
+    assert look.vest[0] > look.vest[2] and look.vest[0] >= 90        # the brown vest
+    assert abs(look.hair[0] - 70) < 30 and look.hair[1] > 25         # the hair, not the red shadow
