@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.47.2] - 2026-12-23
+
+### Fixes
+- fix(frontend): Bundled jarvis-web v0.13.1: the Studio's animation player reads the sheet's own JSON (a skeleton sprite's `-look.json` came first and the preview stayed empty)
+- fix(sprites): Rig colours: skin is a skin tone (a red beard or a bandana no longer is), the outfit and pants never take skin (bare arms), a helmet without armour is metal, colour words `steel`, `iron`, `metal`, `bronze`, `ginger`; a long beard (or a dwarf's) hangs over the chest
+
 ## [v3.47.1] - 2026-12-23
 
 ### Fixes
