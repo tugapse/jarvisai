@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.49.1] - 2026-12-23
+
+### Fixes
+- fix(sprites): Skeleton arms: elbows always bend the human way (back when the hand is low, forward-up when it is raised); many built-in poses bent them forward. The elbow side in action files is ignored and gone from the built-in files and the editor
+- fix(frontend): Bundled jarvis-web v0.15.1: no elbow buttons in the action editor
+
 ## [v3.49.0] - 2026-12-23
 
 ### Features

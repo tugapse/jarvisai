@@ -148,3 +148,17 @@ def test_colours_skip_straps_held_items_and_headwear_shadows():
     assert look.outfit_colour[1] > look.outfit_colour[0]            # green, not the strap or the bow
     assert look.vest[0] > look.vest[2] and look.vest[0] >= 90        # the brown vest
     assert abs(look.hair[0] - 70) < 30 and look.hair[1] > 25         # the hair, not the red shadow
+
+
+def test_elbows_bend_the_human_way():
+    from ai.core.images.rig.parts import arm
+    from ai.core.images.rig.canvas import Frame
+    from ai.core.images.rig import skeleton
+    shoulder = (30.0, 20.0)
+    for bend in (1, -1):  # an old file's elbow side changes nothing
+        elbow, _ = skeleton.ik(shoulder, (33.0, 28.0), skeleton.UPPER_ARM, skeleton.FOREARM, skeleton.ELBOW_SIDE)
+        assert elbow[0] < shoulder[0] + 1  # a low hand in front: the elbow points back
+        hand = arm(Frame(64), rig.CharacterLook(), shoulder, (33.0, 28.0), bend, far=False, draw=False)
+        assert hand == arm(Frame(64), rig.CharacterLook(), shoulder, (33.0, 28.0), -bend, far=False, draw=False)
+    raised, _ = skeleton.ik(shoulder, (34.0, 10.0), skeleton.UPPER_ARM, skeleton.FOREARM, skeleton.ELBOW_SIDE)
+    assert raised[0] > shoulder[0]  # a raised hand: the elbow points forward

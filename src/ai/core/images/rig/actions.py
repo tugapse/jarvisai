@@ -16,7 +16,8 @@ name. A file:
 A POSE (every key optional):
 
     near_leg, far_leg   [thigh angle, knee bend] in degrees (0 = straight down, + = forward)
-    weapon_hand         [x, y, elbow side] relative to its shoulder (elbow side 1 or -1)
+    weapon_hand         [x, y] relative to its shoulder (a third value, the old elbow side, is ignored:
+                        elbows always bend the human way)
     other_hand          the same for the other hand (shield, bow string)
     tilt                the weapon's angle relative to how the weapon rests (sword, bow, staff)
     weapon_angle        or an absolute angle (0 = pointing up, 90 = forward)

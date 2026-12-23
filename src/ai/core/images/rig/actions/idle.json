@@ -5,9 +5,9 @@
   "default": true,
   "order": 10,
   "frames": [
-    {"near_leg": [6, 0], "far_leg": [-6, 0], "weapon_hand": [2, 10, -1], "other_hand": [-1, 10, 1]},
-    {"near_leg": [6, -6], "far_leg": [-6, -6], "weapon_hand": [2, 9, -1], "other_hand": [-1, 9, 1]},
-    {"near_leg": [6, -12], "far_leg": [-6, -12], "weapon_hand": [2, 7, -1], "other_hand": [-1, 7, 1]},
-    {"near_leg": [6, -6], "far_leg": [-6, -6], "weapon_hand": [2, 9, -1], "other_hand": [-1, 9, 1]}
+    {"near_leg": [6, 0], "far_leg": [-6, 0], "weapon_hand": [2, 10], "other_hand": [-1, 10]},
+    {"near_leg": [6, -6], "far_leg": [-6, -6], "weapon_hand": [2, 9], "other_hand": [-1, 9]},
+    {"near_leg": [6, -12], "far_leg": [-6, -12], "weapon_hand": [2, 7], "other_hand": [-1, 7]},
+    {"near_leg": [6, -6], "far_leg": [-6, -6], "weapon_hand": [2, 9], "other_hand": [-1, 9]}
   ]
 }
