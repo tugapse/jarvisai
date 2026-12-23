@@ -8,7 +8,7 @@ import math
 
 from ai.core.images.rig.canvas import Frame, Layer, Point, darker
 from ai.core.images.rig.look import CharacterLook
-from ai.core.images.rig.skeleton import FOREARM, SHIN, THIGH, UPPER_ARM, fk, ik
+from ai.core.images.rig.skeleton import ELBOW_SIDE, FOREARM, SHIN, THIGH, UPPER_ARM, fk, ik
 
 GLOW = (150, 220, 255)
 STAFF_TOP = 21  # from the grip to the staff's head
@@ -37,8 +37,11 @@ def ankle_of(hip: Point, thigh: float, bend: float) -> Point:
 
 def arm(frame: Frame, look: CharacterLook, shoulder: Point, target: Point, bend: int, far: bool,
         draw: bool = True) -> Point:
-    """Sleeve, bracer and hand reaching for ``target``; returns the hand. ``draw=False`` only solves."""
-    elbow, hand = ik(shoulder, target, UPPER_ARM, FOREARM, bend)
+    """
+    Sleeve, bracer and hand reaching for ``target``; returns the hand. ``draw=False`` only solves.
+    ``bend`` is ignored: the elbow always bends the human way (``ELBOW_SIDE``).
+    """
+    elbow, hand = ik(shoulder, target, UPPER_ARM, FOREARM, ELBOW_SIDE)
     if draw:
         layer = frame.layer()
         sleeve = look.outfit_colour

@@ -5,8 +5,8 @@
   "default": false,
   "order": 60,
   "frames": [
-    {"near_leg": [-14, -20], "far_leg": [-26, -10], "weapon_hand": [-4, 2, -1], "other_hand": [-7, -2, 1], "tilt": -40, "lean": -4, "lift": 1, "flutter": 1, "effect": "flash"},
-    {"near_leg": [-16, -30], "far_leg": [-28, -16], "weapon_hand": [-5, 3, -1], "other_hand": [-8, 0, 1], "tilt": -50, "lean": -5},
-    {"near_leg": [4, -10], "far_leg": [-10, -8], "weapon_hand": [0, 9, -1], "other_hand": [-2, 9, 1], "tilt": -10, "lean": -1}
+    {"near_leg": [-14, -20], "far_leg": [-26, -10], "weapon_hand": [-4, 2], "other_hand": [-7, -2], "tilt": -40, "lean": -4, "lift": 1, "flutter": 1, "effect": "flash"},
+    {"near_leg": [-16, -30], "far_leg": [-28, -16], "weapon_hand": [-5, 3], "other_hand": [-8, 0], "tilt": -50, "lean": -5},
+    {"near_leg": [4, -10], "far_leg": [-10, -8], "weapon_hand": [0, 9], "other_hand": [-2, 9], "tilt": -10, "lean": -1}
   ]
 }
