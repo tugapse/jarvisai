@@ -147,15 +147,20 @@ def make_sprite(**kwargs) -> Dict[str, Any]:
       walk   (default) 4x4 top-down sheet of 32x32 frames: walk down/left/right/up, arms up, jumps, lying. ~30 s.
       single one sprite (pixels sets its size). ~10 s.
       table  side-view animation table, one row per action, 128x128 frames. ~6 s per frame (4 per action).
+      rig    skeleton animation, 64x64 frames: one drawing gives the colours, the description the parts
+             (weapon: bow, sword, staff or none; shield; hood, hat, helmet or bandana; robe, armor or tunic;
+             elf ears; beard), and every frame is posed from the same parts, so the character never
+             changes and attacks fit the weapon (a bow is drawn and loosed, a staff casts). ~10 s.
 
     Args:
         description (string): The character or object, e.g. 'a knight in silver armor with a red plume'.
-        mode (string, optional): 'walk', 'single' or 'table'.
+        mode (string, optional): 'walk', 'single', 'table' or 'rig'.
         path (string, optional): Output base name (e.g. '@ROOT/assets/knight'): writes knight.png, knight.json,
             a preview and the raw drawing(s). Default: sprites/<description>.
         actions (list, optional): table: any of idle, walk, run, attack, jump, hurt, die. Default idle, run, attack, jump.
-        mirror (boolean, optional): table: also add every row facing left.
-        ref_image (string, optional): A project image of the character to draw (walk or table).
+            rig: any of idle, walk, run, attack, jump, hurt. Default idle, walk, attack, jump.
+        mirror (boolean, optional): table or rig: also add every row facing left.
+        ref_image (string, optional): A project image of the character to draw (walk, table or rig).
         pixels (integer, optional): single: sprite size in pixels (default 64).
         palette (integer, optional): Maximum colours (default 24; 32 for tables).
         seed (integer, optional): For a repeatable result.

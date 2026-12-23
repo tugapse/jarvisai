@@ -1,5 +1,12 @@
 # Changelog
 
+## [v3.47.0] - 2026-12-23
+
+### Features
+- feat(sprites): Skeleton animation, `ai sprite --rig` (Studio mode "Skeleton animation", `make_sprite` mode `rig`, `/sprite rig`): the model draws the character once (or `--ref` gives it), the description gives its parts (weapon bow/sword/staff, shield, hood/hat/helmet/bandana, robe/armor/tunic, elf ears, beard) and the drawing its colours, and every frame is posed from the same parts on a skeleton: the character never changes, and the attack fits the weapon (a bow is drawn and loosed, a sword swung, a staff casts). Actions idle, walk, run, attack, jump, hurt; 64x64 frames; `BASE-look.json` lists the parts and colours (`core/images/rig/`)
+- feat(sprites): Tables also remove the background shut in by the character (inside a bow and its string, between the legs), which the flood fill from the border can't reach; thin light details such as a blade's highlight stay
+- feat(frontend): Bundled jarvis-web v0.13.0: the Studio's "Skeleton animation" mode, with its actions (API level 14)
+
 ## [v3.46.3] - 2026-12-23
 
 ### Fixes

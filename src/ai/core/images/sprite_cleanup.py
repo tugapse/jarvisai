@@ -6,6 +6,8 @@ clean pixels.
                      in colour to what most of its neighbours share, takes that colour. Contrasting
                      one-pixel details (an eye, a highlight) are far in colour, so they stay.
   ``drop_specks``    tiny opaque islands (dust, a shadow blob) away from the character.
+  ``enclosed_background``  at full resolution: background shut in by the character (between the
+                     legs, inside a bow and its string), which a flood fill from the border can't reach.
   ``trim_halo``      at full resolution: edge pixels still close to the background colour (the light
                      fringe flood fill leaves around limbs) become transparent.
   ``downscale_exact``  screen pixels -> art pixels at an exact size, without nearest-neighbour
@@ -94,6 +96,55 @@ def drop_specks(image: Image.Image, min_pixels: int = 3, min_fraction: float = 0
     small = np.isin(labels, np.nonzero(sizes < limit)[0] + 1)
     rgba[small, 3] = 0
     return Image.fromarray(rgba, "RGBA")
+
+
+def _erode(mask: np.ndarray, size: int) -> np.ndarray:
+    """Square erosion: True where the whole ``size`` x ``size`` window around the pixel is True."""
+    if size <= 1:
+        return mask.copy()
+    pad = size // 2
+    padded = np.pad(mask.astype(np.int32), pad, constant_values=0)
+    total = padded.cumsum(0).cumsum(1)
+    total = np.pad(total, ((1, 0), (1, 0)))
+    h, w = mask.shape
+    window = (total[size:size + h, size:size + w] - total[:h, size:size + w]
+              - total[size:size + h, :w] + total[:h, :w])
+    return window == size * size
+
+
+def enclosed_background(rgba: np.ndarray, background: np.ndarray, tolerance: float = 20.0,
+                        thickness: int = 9, min_core: int = 50) -> np.ndarray:
+    """
+    Mask of opaque regions that are really background: within a tight ``tolerance`` of its colour
+    and thick (at least ``min_core`` pixels survive a ``thickness`` erosion). Thin light details (a
+    blade's highlight, a white beard's strands) are left alone.
+    """
+    opaque = rgba[..., 3] > 0
+    close = opaque & (np.sqrt(((rgba[..., :3].astype(np.float32) - background) ** 2).sum(-1)) <= tolerance)
+    core = _erode(close, thickness)
+    out = np.zeros_like(close)
+    if core.sum() < min_core:
+        return out
+    # Only the regions with a thick core: flood from each core pixel through ``close``.
+    h, w = close.shape
+    for y, x in zip(*np.nonzero(core)):
+        if out[y, x]:
+            continue
+        region = np.zeros_like(close)
+        region[y, x] = True
+        stack = [(y, x)]
+        while stack:
+            cy, cx = stack.pop()
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = cy + dy, cx + dx
+                if 0 <= ny < h and 0 <= nx < w and close[ny, nx] and not region[ny, nx]:
+                    region[ny, nx] = True
+                    stack.append((ny, nx))
+        if (core & region).sum() >= min_core:
+            out |= region
+        else:
+            core &= ~region  # don't flood this region again from its other core pixels
+    return out
 
 
 def trim_halo(rgba: np.ndarray, background: np.ndarray, tolerance: float, passes: int = 2) -> np.ndarray:

@@ -43,3 +43,12 @@ def test_downscale_exact_size():
     image = Image.new("RGBA", (301, 517), (10, 20, 30, 255))
     out = sprite_cleanup.downscale_exact(image, (37, 64), sprites.pixelate)
     assert out.size == (37, 64) and out.getpixel((10, 10)) == (10, 20, 30, 255)
+
+
+def test_enclosed_background_takes_thick_pockets_only():
+    pixels = np.zeros((60, 60, 4), dtype=np.uint8)
+    pixels[5:55, 5:55] = (120, 70, 40, 255)        # the character
+    pixels[15:40, 15:40] = (252, 252, 250, 255)    # background shut in (inside a bow)
+    pixels[10:45, 47:49] = (250, 250, 250, 255)    # a blade's thin highlight
+    mask = sprite_cleanup.enclosed_background(pixels, np.array([255.0, 255.0, 255.0]))
+    assert mask[20, 20] and not mask[20, 47] and not mask[8, 8]
