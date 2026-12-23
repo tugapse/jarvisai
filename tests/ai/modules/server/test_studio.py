@@ -193,3 +193,13 @@ class TestRoutes:
         client.get("/api/v1/studio/assets?kind=sprite")
         assert sent[0][:2] == ("POST", "/api/v1/studio/jobs") and sent[0][2]["client"] == "testclient"
         assert sent[1][:2] == ("GET", "/api/v1/studio/assets?kind=sprite")
+        client.get("/api/v1/studio/rig-actions")
+        assert sent[2][:2] == ("GET", "/api/v1/studio/rig-actions")
+
+    def test_rig_actions(self, tmp_path):
+        client = client_for(FakeHub(), tmp_path)
+        data = client.get("/api/v1/studio/rig-actions").json()
+        names = [a["name"] for a in data["actions"]]
+        assert names[:2] == ["idle", "walk"] and "attack" in data["defaults"] and data["errors"] == []
+        attack = next(a for a in data["actions"] if a["name"] == "attack")
+        assert attack["weapons"] == ["bow", "staff", "sword"] and attack["source"] == "system"
