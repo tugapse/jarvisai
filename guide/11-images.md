@@ -392,10 +392,13 @@ frames lifted into an arc, the walk-right row always the walk-left row mirrored,
 pingpong tags as the Studio player does. The 4th column of a walk sheet is a separate pose
 (`arms_up`, `jump_left`, `jump_right`, `lying`), not a walk frame.
 
+**v3.46.1:** items stay in the same hand and on the same side in every frame; stronger attack poses
+(wind-up, slash, lunge with the shield kept, recovery). Checked on seeds 7, 42, 123 and 999.
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
-- Sprite polish: jump offsets in the JSON, a stronger attack frame 4.
+- Sprite polish: jump offsets in the JSON.
 - Image editing proper: `init_image` + `strength` (img2img) and masks (inpainting).
 - Images inside agent runs on the Brain Server itself (lend the run's GPU to the image model).
 - Inline previews in the agent chat on terminals that show images (kitty, sixel).

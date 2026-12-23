@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.46.1] - 2026-12-23
+
+### Fixes
+- fix(sprites): Table frames keep each item in the same hand and on the same side of the body (the last run frame used to bring the sword in front of the shield), and the attack poses are stronger: a wind-up behind the head, a wide downward slash, a full lunge that keeps the shield, then the recovery
+
 ## [v3.46.0] - 2026-12-23
 
 ### Features

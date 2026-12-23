@@ -214,10 +214,14 @@ ACTIONS: Dict[str, List[str]] = {
             "the body on tiptoe, body upright",
             "running fast, flight pose: both feet in the air, the front leg bent forward, the back leg trailing far "
             "behind, the body stretched forward in mid-stride"],
-    "attack": ["holding the same weapon as in the image raised high behind the head, ready to strike",
-               "swinging the same weapon as in the image down in front of the body, mid-swing",
-               "thrusting the same weapon as in the image forward at chest height, lunging with the front leg bent",
-               "pulling the same weapon as in the image back, half-way back to a guard stance"],
+    "attack": ["wind-up: the same weapon as in the image raised high above and behind the head with both arms "
+               "bent, body leaning back, weight on the back leg, ready to strike",
+               "mid-swing: the same weapon as in the image slashing down hard in a wide arc in front of the body, "
+               "torso twisting forward, a big step forward",
+               "full lunge: the same weapon as in the image thrust far forward at chest height with the weapon arm "
+               "fully extended, the other arm still holding its item (a shield stays on it, in front of the body), "
+               "the front knee deeply bent, the back leg stretched straight behind",
+               "recovery: pulling the same weapon as in the image back, half-way back to a guard stance"],
     "jump": ["crouching low with bent knees, about to jump", "jumping upward, knees pulled up, arms raised",
              "at the top of the jump in mid-air, legs tucked", "landing, knees bent, one hand down"],
     "hurt": ["recoiling backwards from a hit, head thrown back", "stumbling backwards, arms flailing",
