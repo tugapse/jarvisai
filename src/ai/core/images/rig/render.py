@@ -2,6 +2,7 @@
 
 from typing import Dict, List, Sequence, Tuple
 
+import numpy as np
 from PIL import Image
 
 from ai.core.images.rig import parts
@@ -75,6 +76,10 @@ def render_pose(look: CharacterLook, pose: Pose) -> Image.Image:
     elif pose.effect == "bolt":
         top = _staff_top(w_hand, pose.weapon_angle)
         parts.spark(frame, (min(CELL - 4, top[0] + 12), top[1]), size=2)
+    if pose.effect == "flash":  # hit: the whole body flashes light red
+        pixels = frame.pixels
+        body = pixels[..., 3] > 0
+        pixels[body, :3] = (pixels[body, :3] * 0.45 + np.array([255, 120, 110]) * 0.55).astype(np.uint8)
     if isinstance(pose.arrow, (int, float)) and not isinstance(pose.arrow, bool):
         y = o_hand[1]
         parts.arrow(frame, (pose.arrow + CENTRE - 24, y), (pose.arrow + CENTRE - 16, y))

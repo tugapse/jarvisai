@@ -25,6 +25,7 @@ class CharacterLook:
     ears: str = "round"            # round | pointed
     beard: bool = False
     long_hair: bool = False
+    bare_arms: bool = False        # short sleeves: the forearms show skin (with a bracer)
     skin: RGB = (236, 182, 140)
     hair: RGB = (112, 62, 34)
     headwear_colour: RGB = (180, 42, 40)
@@ -117,9 +118,12 @@ def look_from_description(text: str) -> CharacterLook:
     return look
 
 
-def _dominant(pixels: np.ndarray, count: int = 1, exclude=()) -> list:
-    """The most common colours of an (N, 3) array, coarsely binned; colours near ``exclude`` skipped."""
-    pixels = pixels[pixels.max(1) >= 48] if len(pixels) else pixels  # not the outline
+def _dominant(pixels: np.ndarray, count: int = 1, exclude=(), dark: int = 48) -> list:
+    """
+    The most common colours of an (N, 3) array, coarsely binned; colours near ``exclude`` skipped,
+    and pixels darker than ``dark`` (the outline) ignored.
+    """
+    pixels = pixels[pixels.max(1) >= dark] if len(pixels) else pixels
     if len(pixels) == 0:
         return []
     keys = (pixels // 24).astype(np.int32)
@@ -141,48 +145,82 @@ def _skin_like(c) -> bool:
     return r > 150 and r > g > b and r - b > 40
 
 
+def _shades(colour: RGB) -> list:
+    """A colour and its shadows (to exclude a headwear's shading from the hair)."""
+    return [tuple(int(v * k) for v in colour) for k in (1.0, 0.75, 0.55, 0.4)]
+
+
+def _luma(colour) -> float:
+    r, g, b = colour
+    return 0.3 * r + 0.59 * g + 0.11 * b
+
+
 def sample_colours(look: CharacterLook, image, keep: Optional[set] = None) -> CharacterLook:
     """
     ``look`` with colours taken from a drawing of the character (RGBA, transparent background,
-    standing, side view), by body band: head top -> hair or headwear, head -> skin, middle -> outfit
-    and vest, legs -> pants, feet -> boots. Slots in ``keep`` (named in the description) stay.
+    standing, side view). The body's columns are those of its legs (so a held bow or a cape doesn't
+    count); by band: head -> skin, headwear and hair (not the headwear's shadows), chest -> vest,
+    torso -> outfit (not straps or shadows), legs -> pants, feet -> boots. Bare arms (skin in the
+    torso band) are noted. Slots in ``keep`` (named in the description) stay.
     """
     keep = keep or set()
     pixels = np.asarray(image.convert("RGBA"))
-    ys, xs = np.nonzero(pixels[..., 3] > 0)
+    opaque = pixels[..., 3] > 0
+    ys, xs = np.nonzero(opaque)
     if len(ys) < 50:
         return look
     top, bottom = ys.min(), ys.max()
     height = bottom - top + 1
+    legs_rows = opaque[top + int(0.7 * height):top + int(0.9 * height)]
+    leg_cols = np.nonzero(legs_rows.any(0))[0]
+    if len(leg_cols):
+        left, right = leg_cols.min(), leg_cols.max()
+        centre, half = (left + right) / 2, max(8.0, (right - left) / 2)
+    else:
+        centre, half = (xs.min() + xs.max()) / 2, (xs.max() - xs.min()) / 2
 
-    def band(a, b):
-        rows = pixels[top + int(a * height):top + int(b * height)]
+    def band(a, b, widen=1.0):
+        x0, x1 = int(max(0, centre - half * widen)), int(centre + half * widen) + 1
+        rows = pixels[top + int(a * height):top + int(b * height), x0:x1]
         return rows[rows[..., 3] > 0][:, :3].astype(np.int32)
 
     out = {}
-    head = band(0.0, 0.24)
+    head = band(0.0, 0.26, 1.3)
     skins = [c for c in _dominant(head, 6) if _skin_like(c)]
-    if skins:
-        out["skin"] = skins[0]
-    crown = _dominant(band(0.0, 0.07), 1, exclude=list(out.values()))
-    if crown:
-        out["headwear_colour" if look.headwear != "none" else "hair"] = crown[0]
+    skin = out["skin"] = skins[0] if skins else look.skin
+    crown = _dominant(band(0.0, 0.08, 1.3), 1, exclude=[skin])
     if look.headwear != "none":
-        hair = _dominant(head, 1, exclude=[out.get("skin", look.skin), crown[0] if crown else look.headwear_colour])
+        if crown and look.headwear != "helmet":  # a helmet's crown is its highlight: it takes the armour's colour
+            out["headwear_colour"] = crown[0]
+        hat = out.get("headwear_colour", look.headwear_colour)
+        hair = _dominant(head, 1, exclude=[skin] + _shades(hat), dark=24)
         if hair:
             out["hair"] = hair[0]
-    middle = _dominant(band(0.32, 0.56), 2, exclude=[out.get("skin", look.skin)])
-    if middle:
-        out["outfit_colour"] = middle[0]
-        out["vest"] = middle[1] if len(middle) > 1 and look.outfit != "robe" else middle[0]
-    legs = _dominant(band(0.64, 0.84), 1, exclude=[out.get("skin", look.skin)])
+    elif crown:
+        out["hair"] = crown[0]
+    usable = lambda colours: [c for c in colours if _luma(c) >= 45]  # not straps, belts, shadows
+    chest = usable(_dominant(band(0.3, 0.46), 4, exclude=[skin]))
+    torso = usable(_dominant(band(0.3, 0.62, 1.4), 5, exclude=[skin]))
+    if chest:
+        out["vest"] = chest[0]
+        others = [c for c in torso if sum((a - b) ** 2 for a, b in zip(c, chest[0])) >= 40 ** 2]
+        out["outfit_colour"] = chest[0] if look.outfit == "robe" or not others else others[0]
+        if look.outfit == "robe":
+            out["vest"] = out["outfit_colour"]
+    skin_share = (np.abs(band(0.3, 0.6, 1.6) - np.array(skin)).sum(-1) < 60).mean() if len(band(0.3, 0.6, 1.6)) else 0
+    out["bare_arms"] = bool(skin_share > 0.04) and look.outfit != "robe"
+    if look.headwear == "helmet":
+        out["headwear_colour"] = out.get("outfit_colour", look.outfit_colour)
+    if look.shield and look.outfit == "armor":
+        out["shield_colour"] = out.get("vest", look.vest)
+    legs = _dominant(band(0.62, 0.82), 1, exclude=[skin])
     if legs and look.outfit != "robe":
         out["pants"] = legs[0]
-    feet = _dominant(band(0.92, 1.0), 1)
+    feet = _dominant(band(0.9, 1.0), 1)
     if feet:
         out["boots"] = feet[0]
     if look.beard:
-        beard = _dominant(band(0.14, 0.3), 1, exclude=[out.get("skin", look.skin), out.get("hair", look.hair)])
+        beard = _dominant(band(0.14, 0.32, 1.3), 1, exclude=[skin, out.get("hair", look.hair)])
         if beard:
             out["beard_colour"] = beard[0]
     return replace(look, **{k: v for k, v in out.items() if k not in keep})
