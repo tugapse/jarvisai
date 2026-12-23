@@ -1,0 +1,14 @@
+@[error.job_not_found]
+Não existe a tarefa {job_id} no Studio (as tarefas terminadas só ficam guardadas algum tempo).
+
+@[error.unknown_kind]
+Tipo de tarefa desconhecido {kind}; usar: {kinds}.
+
+@[error.empty_prompt]
+O prompt está vazio.
+
+@[error.no_images]
+O modelo não devolveu nenhuma imagem.
+
+@[status.activity_line]
+{client}: studio

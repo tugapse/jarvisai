@@ -22,9 +22,8 @@ DEFAULTS = {"sprite_command": False, "sprite_prompt": None, "sprite_output": Non
 
 LEGACY = {}
 
-WALK_MODEL = "images/sprite-walk"
-SINGLE_MODEL = "images/pixel-art"
-WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels per art pixel
+
+from ai.core.images.sprite_jobs import slug, table_actions  # noqa: F401  (kept for older imports)
 
 
 def register(subparsers, parent):
@@ -67,108 +66,29 @@ def add_legacy(parser):
     pass
 
 
-def slug(text: str, limit: int = 40) -> str:
-    out = "".join(c.lower() if c.isalnum() else "-" for c in text).strip("-")
-    while "--" in out:
-        out = out.replace("--", "-")
-    return out[:limit].strip("-") or "sprite"
+def sprite_spec(args, ref_b64: Optional[str]):
+    """The SpriteSpec for the command line (palette and tolerance: the mode's default when untouched)."""
+    from ai.core.images.sprite_jobs import SpriteSpec
+    mode = "table" if args.sprite_table else ("single" if args.sprite_single else "walk")
+    palette = None if args.sprite_palette == DEFAULTS["sprite_palette"] else args.sprite_palette
+    tolerance = None if args.sprite_tolerance == DEFAULTS["sprite_tolerance"] else args.sprite_tolerance
+    actions = [a for a in (args.sprite_actions or "").split(",") if a.strip()] or None
+    return SpriteSpec(prompt=args.sprite_prompt, mode=mode, ref_b64=ref_b64, pixels=args.sprite_pixels,
+                      palette=palette, tolerance=tolerance, preview=args.sprite_preview,
+                      seed=args.sprite_seed, steps=args.sprite_steps, model=args.sprite_model,
+                      actions=actions, cell=args.sprite_cell, height=args.sprite_height,
+                      mirror=args.sprite_mirror, on_busy="force" if args.sprite_force else None)
 
 
-def build_request(args, ref_b64: Optional[str]) -> dict:
-    body = {"prompt": args.sprite_prompt, "model": args.sprite_model or (SINGLE_MODEL if args.sprite_single else WALK_MODEL),
-            "seed": args.sprite_seed, "steps": args.sprite_steps,
-            "on_busy": "force" if args.sprite_force else None}
-    if ref_b64:
-        body["ref_images"] = [ref_b64]
-    return {k: v for k, v in body.items() if v is not None}
-
-
-TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, side view of {prompt}, full body, standing idle "
-                     "facing right, game asset, plain flat white background")
-TABLE_FRAME_PROMPT = ("pixel art sprite, the same character from the image, same outfit, same colours, same weapon, "
-                      "same proportions, {pose}, side view facing right, full body, game asset, plain flat white background")
-TABLE_BASE_SIZE = 768
-TABLE_FRAME_SIZE = 512
-
-
-def table_actions(text: Optional[str]) -> list:
-    from ai.core.images.sprites import ACTIONS, DEFAULT_TABLE_ACTIONS
-    names = [a.strip().lower() for a in (text or ",".join(DEFAULT_TABLE_ACTIONS)).split(",") if a.strip()]
-    unknown = [a for a in names if a not in ACTIONS]
-    if unknown or not names:
-        raise ValueError(_t("error.unknown_action", unknown=', '.join(unknown) or '(none)', ACTIONS=', '.join(ACTIONS)))
-    return list(dict.fromkeys(names))
-
-
-def run_table(args, endpoint: str, ref_b64: Optional[str], out, call) -> tuple:
-    """
-    Draws the table's frames on the server: the base character (unless ``ref_b64``), then one image
-    per pose with the base as reference. Returns ``(base PNG bytes, {action: [PIL frames]}, seconds)``.
-    """
-    import base64
-    import io
-    import time
-    from PIL import Image
-    from ai.cli.image import GENERATE_TIMEOUT
-    from ai.core.images.sprites import ACTIONS
-
-    actions = table_actions(args.sprite_actions)
-    url = f"{endpoint}/api/v1/images/generations"
-    model = args.sprite_model or SINGLE_MODEL
-    seed = args.sprite_seed if args.sprite_seed is not None else int(time.time()) % 100000
-    common = {"model": model, "raw_prompt": True, "steps": args.sprite_steps,
-              "on_busy": "force" if args.sprite_force else None}
-    common = {k: v for k, v in common.items() if v is not None}
-    start = time.time()
-    if ref_b64 is None:
-        out(_t("status.drawing_base"))
-        result = call("POST", url, {**common, "prompt": TABLE_BASE_PROMPT.format(prompt=args.sprite_prompt),
-                                    "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed}, GENERATE_TIMEOUT)
-        ref_b64 = result["data"][0]["b64_json"]
-    frames = {}
-    total = sum(len(ACTIONS[a]) for a in actions)
-    done = 0
-    for action in actions:
-        frames[action] = []
-        for index, pose in enumerate(ACTIONS[action]):
-            done += 1
-            out(f"  {action} {index + 1}/{len(ACTIONS[action])}  ({done}/{total})")
-            result = call("POST", url, {**common, "prompt": TABLE_FRAME_PROMPT.format(pose=pose),
-                                        "width": TABLE_FRAME_SIZE, "height": TABLE_FRAME_SIZE,
-                                        "seed": seed + done, "ref_images": [ref_b64]}, GENERATE_TIMEOUT)
-            frames[action].append(Image.open(io.BytesIO(base64.b64decode(result["data"][0]["b64_json"]))).convert("RGB"))
-    return base64.b64decode(ref_b64), frames, time.time() - start
-
-
-def write_table(args, base_png: bytes, frames: dict, out) -> list:
-    """Assembles the table and writes BASE.png, BASE.json, BASE@2x.png, BASE.gif and BASE-raw/."""
-    import json
-    from ai.core.images import sprites
-
-    sheet, layout = sprites.assemble_table(frames, cell=args.sprite_cell, height=args.sprite_height,
-                                           colors=args.sprite_palette, tolerance=args.sprite_tolerance)
-    if args.sprite_mirror:
-        sheet, layout = sprites.mirror_rows(sheet, layout)
-    base = args.sprite_output or slug(args.sprite_prompt)
-    raw_dir = f"{base}-raw"
-    os.makedirs(raw_dir, exist_ok=True)
-    with open(os.path.join(raw_dir, "base.png"), "wb") as f:
-        f.write(base_png)
-    for action, images in frames.items():
-        for index, image in enumerate(images):
-            image.save(os.path.join(raw_dir, f"{action}-{index}.png"))
-    png = f"{base}.png"
-    sheet.save(png)
-    with open(f"{base}.json", "w", encoding="utf-8") as f:
-        json.dump(sprites.aseprite_json(os.path.basename(png), sheet.size, layout, duration_ms=120), f, indent=2)
-    written = [png, f"{base}.json"]
-    preview = max(1, args.sprite_preview // 2) if args.sprite_preview else 0
-    if preview > 1:
-        sprites.upscale(sheet, preview).save(f"{base}@{preview}x.png")
-        written.append(f"{base}@{preview}x.png")
-    sprites.preview_gif(sheet, layout, f"{base}.gif", scale=max(1, preview))
-    written += [f"{base}.gif", f"{raw_dir}/"]
-    return written, sheet, layout
+def _progress(out):
+    """Prints a sprite's progress the way the command always did."""
+    def report(event: dict) -> None:
+        stage = event.get("stage")
+        if stage == "base":
+            out(_t("status.drawing_base"))
+        elif stage == "frame":
+            out(f"  {event['action']} {event['index'] + 1}/{event['count']}  ({event['done'] + 1}/{event['total']})")
+    return report
 
 
 def sprite_command(prog, args, directory_manager) -> None:
@@ -176,17 +96,13 @@ def sprite_command(prog, args, directory_manager) -> None:
     if not getattr(args, "sprite_command", False):
         return
     import base64
-    import io
-    import json
     import sys
-    import time
 
     import ai.functions as func
     from ai.cli.image import GENERATE_TIMEOUT, _call, server_endpoint
     from ai.color import Color
-    from ai.core.images import sprites
+    from ai.core.images.sprite_jobs import make_sprite, write_files
     from ai.services.server_control import ServerControlError
-    from PIL import Image
 
     ref_b64 = None
     if args.sprite_ref:
@@ -196,62 +112,30 @@ def sprite_command(prog, args, directory_manager) -> None:
         except OSError as e:
             func.error(_t("error.cannot_read_ref", sprite_ref=args.sprite_ref, e=e))
             sys.exit(2)
-    if args.sprite_table:
-        try:
-            table_actions(args.sprite_actions)
-            endpoint = server_endpoint(args.sprite_server)
-            func.out(_t("status.table_on_endpoint", endpoint=endpoint, args=', '.join(table_actions(args.sprite_actions))))
-            base_png, frames, seconds = run_table(args, endpoint, ref_b64, func.out, _call)
-        except (ServerControlError, ValueError) as e:
-            func.error(str(e))
-            sys.exit(1)
-        palette_default = args.sprite_palette == DEFAULTS["sprite_palette"]
-        if palette_default:
-            args.sprite_palette = 32  # bigger frames need more shades
-        if args.sprite_tolerance == DEFAULTS["sprite_tolerance"]:
-            args.sprite_tolerance = 40.0
-        written, sheet, layout = write_table(args, base_png, frames, func.out)
-        func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
-        func.out(_t("status.table_summary", DIM=Color.DIM, sheet=sheet.size[0], sheet1=sheet.size[1], rows=layout.rows, cols=layout.cols, sprite_cell=args.sprite_cell, sheet2=sprites.count_colors(sheet), seconds=seconds, RESET=Color.RESET))
-        sys.exit(0)
-
+    spec = sprite_spec(args, ref_b64)
     try:
+        spec.check()
         endpoint = server_endpoint(args.sprite_server)
-        func.out(_t("status.drawing_single", endpoint=endpoint))
-        start = time.time()
-        result = _call("POST", f"{endpoint}/api/v1/images/generations", build_request(args, ref_b64), GENERATE_TIMEOUT)
-    except ServerControlError as e:
+        if spec.mode == "table":
+            func.out(_t("status.table_on_endpoint", endpoint=endpoint, args=', '.join(table_actions(spec.actions))))
+        else:
+            func.out(_t("status.drawing_single", endpoint=endpoint))
+        url = f"{endpoint}/api/v1/images/generations"
+        result = make_sprite(spec, lambda body: _call("POST", url, body, GENERATE_TIMEOUT), _progress(func.out))
+    except (ServerControlError, ValueError) as e:
         func.error(str(e))
         sys.exit(1)
 
-    raw = Image.open(io.BytesIO(base64.b64decode(result["data"][0]["b64_json"]))).convert("RGB")
-    if args.sprite_single:
-        layout = sprites.SINGLE
-        pixels = args.sprite_pixels or 64
-        block = max(1, raw.size[0] // pixels)
-    else:
-        layout = sprites.WALK4
-        block = WALK_BLOCK
-    sheet = sprites.make_sheet(raw, layout, block, colors=args.sprite_palette, tolerance=args.sprite_tolerance)
-
-    base = args.sprite_output or slug(args.sprite_prompt)
-    folder = os.path.dirname(base)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    png = f"{base}.png"
-    sheet.save(png)
-    raw.save(f"{base}-raw.png")
-    with open(f"{base}.json", "w", encoding="utf-8") as f:
-        json.dump(sprites.aseprite_json(os.path.basename(png), sheet.size, layout), f, indent=2)
-    written = [png, f"{base}.json", f"{base}-raw.png"]
-    if args.sprite_preview and args.sprite_preview > 1:
-        preview = f"{base}@{args.sprite_preview}x.png"
-        sprites.upscale(sheet, args.sprite_preview).save(preview)
-        written.insert(1, preview)
-
-    fw, fh = sheet.size[0] // layout.cols, sheet.size[1] // layout.rows
+    written = write_files(result.files(args.sprite_output or slug(args.sprite_prompt)))
+    info = result.summary()
     func.out(_t("status.saved_files", GREEN=Color.GREEN, written=', '.join(written), RESET=Color.RESET))
-    func.out(_t("status.single_summary", DIM=Color.DIM, result=result.get('model'), result1=result['data'][0].get('seed'), sheet=sheet.size[0], sheet1=sheet.size[1], layout=layout.rows * layout.cols, fw=fw, fh=fh, sheet2=sprites.count_colors(sheet), start=time.time() - start, RESET=Color.RESET))
+    if spec.mode == "table":
+        func.out(_t("status.table_summary", DIM=Color.DIM, sheet=info["width"], sheet1=info["height"], rows=info["rows"],
+                    cols=info["cols"], sprite_cell=result.spec.cell, sheet2=info["colors"], seconds=result.seconds, RESET=Color.RESET))
+    else:
+        func.out(_t("status.single_summary", DIM=Color.DIM, result=info["model"], result1=info["seed"], sheet=info["width"],
+                    sheet1=info["height"], layout=info["frames"], fw=info["frame_width"], fh=info["frame_height"],
+                    sheet2=info["colors"], start=result.seconds, RESET=Color.RESET))
     sys.exit(0)
 
 

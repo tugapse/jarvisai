@@ -22,6 +22,8 @@
         "grep_file",
         "delete_file",
         "send_notification",
+        "generate_image",
+        "make_sprite",
         "search_knowledge",
         "get_component",
         "knowledge_neighbors",

@@ -66,6 +66,8 @@ class ProgramSetting(Enum):
     TOOLS_SHELL_ENABLED = "TOOLS_SHELL_ENABLED"
     TOOLS_WEB_ENABLED = "TOOLS_WEB_ENABLED"
     TOOLS_NOTIFY_ENABLED = "TOOLS_NOTIFY_ENABLED"
+    TOOLS_IMAGES_ENABLED = "TOOLS_IMAGES_ENABLED"
+    IMAGES_SERVER = "IMAGES_SERVER"                # Server the image tools draw on (default: SERVER_RELAY_URL, else the local server)
     VECTOR_DB_PATH = "VECTOR_DB_PATH"
     VECTOR_EMBEDDING_URL = "VECTOR_EMBEDDING_URL"  # Brain Server that computes embeddings (default SERVER_RELAY_URL; "local" = this machine)
     VECTOR_RECENCY_WEIGHT = "VECTOR_RECENCY_WEIGHT"

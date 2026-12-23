@@ -124,6 +124,10 @@ def summarize_params(tool: str, params: Dict[str, Any]) -> str:
         return ""
     if "command" in params:
         return _truncate(params["command"], MAX_ARG_LEN)
+    if tool in ("generate_image", "make_sprite"):
+        text = str(params.get("prompt") or params.get("description") or "")
+        mode = params.get("mode")
+        return _truncate(f"{mode}: {text}" if mode else text, MAX_ARG_LEN)
     for key in ("path", "file_path", "pattern", "query", "url"):
         if key in params and params[key]:
             extra = len([k for k in params if k not in _PAYLOAD_KEYS]) - 1
@@ -165,6 +169,10 @@ def summarize_result(result: Any) -> Tuple[bool, str]:
         if not detail and result.get("returncode") not in (None, 0):
             detail = _t("error.exit_code", result=result['returncode'])
         return False, f"{status}" + (f" · {_truncate(detail, MAX_RESULT_LEN)}" if detail else "")
+
+    files = result.get("files")
+    if isinstance(files, list) and files and all(isinstance(f, str) for f in files):
+        return True, _truncate(", ".join(_display_path(f) for f in files), MAX_RESULT_LEN)
 
     payload = None
     for key in ("result", "content", "output", "stdout", "summary", "message", "data"):

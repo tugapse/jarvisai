@@ -237,6 +237,8 @@ that is already there keeps its value.
 | `TOOLS_SHELL_ENABLED` | `true` *auto* | Built-in shell tool. |
 | `TOOLS_WEB_ENABLED` | `true` *auto* | Built-in web search/read tools. |
 | `TOOLS_NOTIFY_ENABLED` | `true` *auto* | Desktop notifications. |
+| `TOOLS_IMAGES_ENABLED` | `true` *auto* | Image tools `generate_image`, `make_sprite`. |
+| `IMAGES_SERVER` | *unset* | Server the image tools draw on (default: `SERVER_RELAY_URL`, else the local server). |
 
 ### Knowledge
 

@@ -132,3 +132,9 @@ mudar para o pipeline {name}
 
 @[status.sessions_in_directory]
 {BOLD}Sessões nesta pasta{RESET} {GREY}(/resume <n|id>){RESET}
+
+@[help.image_description]
+desenhar uma imagem: /image PROMPT [@ref.png]
+
+@[help.sprite_description]
+criar um sprite em pixel art: /sprite [walk|single|table [ações] [mirror]] DESCRIÇÃO [@ref.png]

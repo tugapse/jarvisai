@@ -40,6 +40,7 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 IMAGE_MODEL_TYPES = ("sd_cpp",)
 DEFAULT_IMAGE_MODEL = "images/z-image-turbo"
+DEFAULT_REF_IMAGE_MODEL = "images/flux2-klein-4b"  # used when a request sends references and no model
 
 # Path arguments of stable_diffusion_cpp.StableDiffusion a config may set.
 FILE_KEYS = (
@@ -73,6 +74,12 @@ def is_image_config(config_data: dict) -> bool:
     return str((config_data or {}).get("model_type", "")).lower() in IMAGE_MODEL_TYPES
 
 
+def supports_ref_images(config_data: dict) -> Optional[bool]:
+    """An image config's ``supports_ref_images`` (True, False, or None when it does not say)."""
+    value = ((config_data or {}).get("model_properties") or {}).get("supports_ref_images")
+    return None if value is None else bool(value)
+
+
 FileSpec = Union[str, Dict[str, str]]
 
 
@@ -85,6 +92,7 @@ class ImageModelConfig:
     loras: list = field(default_factory=list)
     prompt_template: str = ""
     ref_prompt_template: str = ""
+    supports_ref_images: Optional[bool] = None  # False: refuse references; None: not declared (allowed)
 
     @classmethod
     def from_dict(cls, data: dict, key: str = "") -> "ImageModelConfig":
@@ -126,7 +134,8 @@ class ImageModelConfig:
                 raise ImageConfigError(_t("error.template_missing_prompt", key=key, name=name))
         return cls(name=str(data.get("model_name") or key), files=dict(files),
                    engine_options=dict(options), defaults=dict(props.get("defaults") or {}),
-                   loras=list(loras), prompt_template=template, ref_prompt_template=ref_template)
+                   loras=list(loras), prompt_template=template, ref_prompt_template=ref_template,
+                   supports_ref_images=supports_ref_images(data))
 
     def to_worker(self) -> dict:
         """What the worker process needs to load the model (plain JSON)."""
@@ -204,6 +213,9 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
         job["sample_method"] = str(sample_method)
     refs = request.get("ref_images") or []
     if refs:
+        if config.supports_ref_images is False:
+            raise ImageConfigError(_t("error.model_without_ref_images", model=config.name,
+                                      ref_model=DEFAULT_REF_IMAGE_MODEL))
         job["ref_images"] = check_ref_images(refs)
     return job
 

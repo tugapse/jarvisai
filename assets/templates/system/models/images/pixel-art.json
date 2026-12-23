@@ -2,6 +2,7 @@
   "model_name": "pixel-art",
   "model_type": "sd_cpp",
   "model_properties": {
+    "supports_ref_images": true,
     "files": {
       "diffusion_model_path": {"repo_id": "leejet/FLUX.2-klein-4B-GGUF", "filename": "flux-2-klein-4b-Q8_0.gguf"},
       "llm_path": {"repo_id": "unsloth/Qwen3-4B-GGUF", "filename": "Qwen3-4B-Q4_K_M.gguf"},

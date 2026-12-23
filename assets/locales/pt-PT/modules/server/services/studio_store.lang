@@ -1,0 +1,20 @@
+@[error.invalid_asset_id]
+Id de recurso inválido: {asset_id}
+
+@[error.invalid_file_name]
+Nome de ficheiro inválido: {name}
+
+@[error.file_not_found]
+O recurso {asset_id} não tem o ficheiro {name}.
+
+@[error.unknown_kind]
+Tipo de recurso desconhecido: {kind}
+
+@[error.invalid_upload]
+O envio tem de ser uma imagem PNG, JPEG ou WebP em base64.
+
+@[error.upload_too_large]
+A imagem tem mais de {mb} MB.
+
+@[error.asset_not_found]
+Não existe o recurso {asset_id} no Studio.

@@ -1,0 +1,5 @@
+@[error.request_relayed_twice]
+Pedido do Studio retransmitido duas vezes: verificar SERVER_RELAY_URL.
+
+@[error.brain_server_timeout]
+O Brain Server {relay_url} não respondeu: {e}

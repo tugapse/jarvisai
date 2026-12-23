@@ -127,14 +127,25 @@ class TestSprite:
                 setattr(args, key, value)
         return args
 
-    def test_walk_request(self):
+    def draw_bodies(self, args, ref=None):
+        """The bodies ai sprite would post, stopped before any image is decoded."""
         from ai.cli import sprite
-        body = sprite.build_request(self.parse("a knight", "--seed", "3"), "QUJD")
+        from ai.core.images.sprite_jobs import make_sprite
+        bodies = []
+
+        def draw(body):
+            bodies.append(body)
+            raise RuntimeError("stop")
+        with pytest.raises(RuntimeError):
+            make_sprite(sprite.sprite_spec(args, ref), draw)
+        return bodies
+
+    def test_walk_request(self):
+        body = self.draw_bodies(self.parse("a knight", "--seed", "3"), "QUJD")[0]
         assert body == {"prompt": "a knight", "model": "images/sprite-walk", "seed": 3, "ref_images": ["QUJD"]}
 
     def test_single_request(self):
-        from ai.cli import sprite
-        assert sprite.build_request(self.parse("a slime", "--single"), None)["model"] == "images/pixel-art"
+        assert self.draw_bodies(self.parse("a slime", "--single"))[0]["model"] == "images/pixel-art"
 
     def test_slug(self):
         from ai.cli import sprite
@@ -219,16 +230,17 @@ class TestSpriteTable:
         assert os.path.isfile(f"{base}.gif") and os.path.isfile(f"{base}-raw/jump-3.png")
 
     def test_ref_skips_the_base(self, tmp_path, monkeypatch):
-        from ai.cli import sprite
-        calls = []
-        monkeypatch.setattr(sprite, "write_table", lambda *a, **k: ([], __import__("PIL.Image").Image.new("RGBA", (128, 128)),
-                                                                 SimpleNamespace(rows=1, cols=4)))
         import io
         from PIL import Image
+        from ai.cli import sprite
+        from ai.core.images.sprite_jobs import make_sprite
         buffer = io.BytesIO()
         Image.new("RGB", (8, 8)).save(buffer, format="PNG")
         b64 = base64.b64encode(buffer.getvalue()).decode()
+        calls = []
+        monkeypatch.setattr("ai.core.images.sprites.assemble_table",
+                            lambda frames, **k: (Image.new("RGBA", (512, 128)), SimpleNamespace(rows=1, cols=4, tags=[])))
         args = self.parse("x", "--table", "--actions", "idle", "--server", "http://b:9999")
-        base_png, frames, _ = sprite.run_table(args, "http://b:9999", b64, lambda *_: None,
-                                               lambda m, u, body, t: calls.append(body) or {"data": [{"b64_json": b64}]})
-        assert len(calls) == 4 and all(c["ref_images"] == [b64] for c in calls) and len(frames["idle"]) == 4
+        result = make_sprite(sprite.sprite_spec(args, b64),
+                             lambda body: calls.append(body) or {"data": [{"b64_json": b64}]})
+        assert len(calls) == 4 and all(c["ref_images"] == [b64] for c in calls) and len(result.frames["idle"]) == 4
