@@ -97,3 +97,12 @@ Drawing on {endpoint} (the first sprite also loads the model)...
 
 @[status.single_summary]
 {DIM}{result} · seed {result1} · sheet {sheet}x{sheet1} · {layout} frame(s) of {fw}x{fh} · {sheet2} colours · total {start:.1f}s{RESET}
+
+@[help.sprite_rig]
+Skeleton animation: one drawing gives the colours, the character is built from parts and posed frame by frame (idle, walk, run, attack, jump, hurt; see --actions)
+
+@[status.rig_on_endpoint]
+Skeleton sprite on {endpoint}: {args}
+
+@[status.rig_summary]
+{DIM}skeleton {width}x{height} · {rows} rows x {cols} frames of {cell}x{cell} · weapon {weapon}, headwear {headwear}, outfit {outfit} · {seconds:.0f}s{RESET}

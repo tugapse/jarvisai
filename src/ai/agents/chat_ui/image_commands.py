@@ -23,7 +23,7 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
-SPRITE_MODES = ("walk", "single", "table")
+SPRITE_MODES = ("walk", "single", "table", "rig")
 _MENTION_RE = re.compile(r"(?<!\S)@(\S+)")
 
 
@@ -47,8 +47,11 @@ def parse_sprite(arg: str) -> dict:
     params: dict = {}
     if words and words[0].lower() in SPRITE_MODES:
         params["mode"] = words.pop(0).lower()
-    if params.get("mode") == "table":
-        from ai.core.images.sprites import ACTIONS
+    if params.get("mode") in ("table", "rig"):
+        if params["mode"] == "rig":
+            from ai.core.images.rig import ACTIONS
+        else:
+            from ai.core.images.sprites import ACTIONS
         if words and all(a in ACTIONS for a in words[0].lower().split(",") if a):
             params["actions"] = words.pop(0).lower()
         if words and words[0].lower() == "mirror":

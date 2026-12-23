@@ -97,3 +97,12 @@ Quão perto a cor de um pixel deve estar da cor de fundo para ficar transparente
 
 @[help.sprite_steps]
 Passos de amostragem (predefinição: o do modelo)
+
+@[help.sprite_rig]
+Animação por esqueleto: um desenho dá as cores, o personagem é montado por peças e posto em pose frame a frame (idle, walk, run, attack, jump, hurt; ver --actions)
+
+@[status.rig_on_endpoint]
+Sprite por esqueleto em {endpoint}: {args}
+
+@[status.rig_summary]
+{DIM}esqueleto {width}x{height} · {rows} linhas x {cols} frames de {cell}x{cell} · arma {weapon}, cabeça {headwear}, roupa {outfit} · {seconds:.0f}s{RESET}
