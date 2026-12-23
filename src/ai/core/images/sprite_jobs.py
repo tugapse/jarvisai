@@ -41,8 +41,9 @@ TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, {prompt}, ful
 TABLE_FRAME_PROMPT = ("pixel art sprite of the same character as in the image: {prompt}. Exactly the same outfit, "
                       "colours and proportions, and exactly the same items as in the image (the same weapon, the same "
                       "shield, held in the same hands), nothing added and nothing removed. Pose: {pose}. In this pose it "
-                      "still holds everything it holds in the image. Strict side view profile facing right, full "
-                      "body, game asset, plain flat white background")
+                      "still holds everything it holds in the image, each item in the same hand and on the same side "
+                      "of the body as in the image (an item carried behind the body stays behind it). Strict side "
+                      "view profile facing right, full body, game asset, plain flat white background")
 TABLE_BASE_SIZE = 768
 TABLE_FRAME_SIZE = 512
 
