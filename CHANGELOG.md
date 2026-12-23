@@ -1,5 +1,13 @@
 # Changelog
 
+## [v3.48.0] - 2026-12-23
+
+### Features
+- feat(sprites): Skeleton animation actions are JSON files: the built-in ones in the package, your own in `<user>/sprites/actions/` (add an action, or replace a built-in one by name; read on every job, a broken file is skipped and reported)
+- feat(sprites): `ai sprite --list-actions`; each action keeps its own frame time in the sheet's JSON
+- feat(server): `GET /api/v1/studio/rig-actions` (relayed); API level 15
+- feat(frontend): Bundled jarvis-web v0.14.0: the Studio's rig mode lists the Brain Server's actions, with a hint each
+
 ## [v3.47.2] - 2026-12-23
 
 ### Fixes

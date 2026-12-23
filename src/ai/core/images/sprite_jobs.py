@@ -81,16 +81,21 @@ def table_actions(text) -> List[str]:
 
 
 def rig_actions(text) -> List[str]:
-    """The rig's actions from ``"idle,walk"`` or a list; the default ones when empty. ValueError if unknown."""
-    from ai.core.images.rig import ACTIONS, DEFAULT_ACTIONS
+    """
+    The rig's actions from ``"idle,walk"`` or a list; the default ones when empty. ValueError if
+    unknown. The actions are the system's and the user's action files.
+    """
+    from ai.core.images.rig import available, default_actions
+    library = available()
+    known, defaults = list(library), default_actions(library)
     if isinstance(text, (list, tuple)):
         names = [str(a).strip().lower() for a in text if str(a).strip()]
     else:
         names = [a.strip().lower() for a in str(text or "").split(",") if a.strip()]
-    names = names or list(DEFAULT_ACTIONS)
-    unknown = [a for a in names if a not in ACTIONS]
+    names = names or list(defaults)
+    unknown = [a for a in names if a not in known]
     if unknown:
-        raise ValueError(_t("error.unknown_action", unknown=", ".join(unknown), actions=", ".join(ACTIONS)))
+        raise ValueError(_t("error.unknown_action", unknown=", ".join(unknown), actions=", ".join(known)))
     return list(dict.fromkeys(names))
 
 
@@ -178,6 +183,7 @@ class SpriteResult:
     base_png: Optional[bytes] = None    # table: the base character
     frames: Dict[str, list] = field(default_factory=dict)  # table: {action: [PIL images]}
     look: Optional[dict] = None         # rig: the character's parts and colours
+    frame_ms: Dict[str, int] = field(default_factory=dict)  # rig: ms per frame of each tag
 
     @property
     def frame_size(self) -> tuple:
@@ -203,6 +209,10 @@ class SpriteResult:
         out[png] = _png(self.sheet)
         duration = 120 if self.spec.mode in ("table", "rig") else 150
         data = sprites.aseprite_json(os.path.basename(png), self.sheet.size, self.layout, duration_ms=duration)
+        for frame_name, frame in data["frames"].items():  # per-action timing (rig action files)
+            tag = frame_name.rsplit(" ", 1)[0]
+            if tag in self.frame_ms:
+                frame["duration"] = self.frame_ms[tag]
         out[f"{base}.json"] = json.dumps(data, indent=2).encode("utf-8")
         scale = self.preview_scale()
         if scale > 1:
@@ -310,15 +320,20 @@ def _make_rig(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
     character = sprites.cut_out(_image(base_b64), spec.tolerance)
     if character is not None:
         look = rig.sample_colours(look, character, keep=rig.named_slots(spec.prompt))
-    sheet, tags, _counts = rig.render_actions(look, spec.actions)
+    library = rig.available()
+    sheet, tags, _counts = rig.render_actions(look, spec.actions, library)
     cols = sheet.size[0] // rig.CELL
     layout = sprites.SheetLayout(rows=len(tags), cols=cols, tags=tags)
     if spec.mirror:
         sheet, layout = sprites.mirror_rows(sheet, layout)
     if spec.palette:
         sheet = sprites.reduce_palette(sheet, spec.palette)
+    frame_ms = {name: library[name].frame_ms for name in spec.actions}
+    if spec.mirror:
+        frame_ms.update({f"{name}_left": ms for name, ms in frame_ms.items()})
     return SpriteResult(spec=spec, sheet=sheet, layout=layout, model=model or "", seed=seed,
-                        base_png=None if spec.ref_b64 else base64.b64decode(base_b64), look=look.to_dict())
+                        base_png=None if spec.ref_b64 else base64.b64decode(base_b64), look=look.to_dict(),
+                        frame_ms=frame_ms)
 
 
 def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:

@@ -166,6 +166,45 @@ animation in code:
 `BASE-look.json` lists the parts and colours found. The look is simpler than the model's drawings
 (a small chibi body, flat colours with one shade): the trade for frames that never change.
 
+#### Your own actions
+
+Actions are JSON files, not code. The built-in ones are in the package
+(`src/ai/core/images/rig/actions/*.json`); your own go in **`<user>/sprites/actions/`** on the
+machine that draws (the Brain Server; `ai sprite --list-actions` prints the folder). A file adds an
+action, or replaces the built-in action of its name. Copy a built-in file to start. They are read
+on every job, so a change needs no restart; a broken file is skipped and `--list-actions` (and
+`GET /api/v1/studio/rig-actions`) says why. The Studio lists them in the rig mode.
+
+```json
+{
+  "name": "wave",
+  "description": "Waves hello",
+  "frame_ms": 150,
+  "default": false,
+  "order": 70,
+  "frames": [
+    {"weapon_hand": [6, -8, -1], "tilt": -20},
+    {"weapon_hand": [8, -9, -1], "tilt": 10, "flutter": 1}
+  ],
+  "weapons": {"bow": [ ... ]}
+}
+```
+
+`frames` is used for every weapon unless `weapons` has its own frames for it (`bow`, `sword`,
+`staff`, `none`); at most 16 frames. `default` actions are drawn when none are asked for; `order`
+places the row (built-ins 10 to 60). Every pose key is optional:
+
+| Key | Value |
+|---|---|
+| `near_leg`, `far_leg` | `[thigh angle, knee bend]` in degrees: 0 straight down, + forward |
+| `weapon_hand`, `other_hand` | `[x, y]` or `[x, y, elbow side]` from the shoulder, in pixels (y down; elbow side 1 or -1) |
+| `tilt` / `weapon_angle` | the weapon's angle relative to how it rests / absolute (0 up, 90 forward) |
+| `lean`, `lift` | body forward (+) or back; feet off the ground (pixels) |
+| `string`, `arrow` | bow: string pulled to the other hand; `"nocked"` or the arrow's x in flight |
+| `other_arm_front` | draw the other arm in front of the body |
+| `flutter` | 1: cloth and hair blown back |
+| `effect` | `slash`, `spark`, `bolt` or `flash` |
+
 ### Sprite tables
 
 1. A side-view **base character** is drawn first (768x768), or taken from `--ref`.
@@ -196,7 +235,8 @@ Actions (4 poses each): `idle`, `walk`, `run`, `attack`, `jump`, `hurt`, `die`. 
 | `--preview N` | Scale of the preview PNG (default 4; tables use half). |
 | `--pixels N` | `--single`: sprite size. |
 | `--table`, `--actions`, `--mirror`, `--cell N`, `--height N` | Tables (cell default 128, height 100). |
-| `--rig`, `--actions`, `--mirror` | Skeleton animation (actions: idle, walk, run, attack, jump, hurt; default idle, walk, attack, jump). |
+| `--rig`, `--actions`, `--mirror` | Skeleton animation (actions: idle, walk, run, attack, jump, hurt and your own files; default idle, walk, attack, jump). |
+| `--list-actions` | List the skeleton actions (built in and yours) and the folder for your own. |
 | `--seed`, `--steps`, `--model`, `--force`, `--server` | As in `ai image`. |
 
 Files written:
@@ -312,6 +352,7 @@ GET    /api/v1/studio/assets/{id}       {id, kind, main, preview, files, prompt,
 GET    /api/v1/studio/assets/{id}/image its main image
 GET    /api/v1/studio/assets/{id}/files/{name}
 DELETE /api/v1/studio/assets/{id}
+GET    /api/v1/studio/rig-actions       {actions: [{name, description, frames, weapons, frame_ms, default, source}], defaults, errors}
 ```
 
 Image jobs take the fields of `/images/generations`; sprite jobs take `mode` (walk, single,
@@ -432,6 +473,10 @@ v3.46.3: the prompts never name an item (naming a shield drew one on characters 
 `/sprite rig`): one drawing, then every frame posed in code, attacks per weapon. Tables also lose
 the background shut in by the character (inside a bow, between the legs).
 
+**v3.48.0:** skeleton actions are JSON files: add or change them in `<user>/sprites/actions/`
+without code; `ai sprite --list-actions`, `GET /api/v1/studio/rig-actions`, the Studio lists the
+server's actions; each action keeps its own frame time in the sheet's JSON.
+
 Next (no dates):
 
 - Prebuilt CUDA wheels, so install takes seconds and needs no toolkit.
@@ -449,7 +494,7 @@ Next (no dates):
 | `core/images/sd_cpp_engine.py` | Server side of the worker: start, load, generate, cancel, unload. |
 | `core/images/sprites.py` | Pixelate, background removal, palette, walk/single layouts, tables, mirror, GIF, Aseprite JSON. |
 | `core/images/sprite_cleanup.py` | Despeckle, stray islands, edge fringe, enclosed background, exact-size downscale. |
-| `core/images/rig/` | Skeleton animation: canvas (layers, outline, shade), skeleton (FK/IK, Pose), look (parts and colours), parts, poses (per action and weapon), render. |
+| `core/images/rig/` | Skeleton animation: canvas (layers, outline, shade), skeleton (FK/IK, Pose), look (parts and colours), parts, actions (JSON action files: `actions/*.json` built in, `<user>/sprites/actions` yours), poses, render. |
 | `core/images/sprite_jobs.py` | The sprite pipeline (walk, single, table) on any `draw` function: CLI, tools, Studio. |
 | `modules/server/routers/studio.py` | Studio API and relay forwarding. |
 | `modules/server/services/studio_jobs.py` | Background jobs (one worker thread), progress, cancel. |
