@@ -69,7 +69,8 @@ def test_user_folder_starts_with_a_readme_and_an_example(tmp_path, monkeypatch):
     library = load_actions()
     assert (folder / "README.md").exists() and "wave" not in library  # the example isn't an action yet
     (folder / "wave.json.example").rename(folder / "wave.json")
-    assert load_actions()["wave"].source == "user"
+    wave = load_actions()["wave"]
+    assert wave.source == "user" and wave.description == "Waves hello"
 
 
 def test_summary_counts_frames_per_weapon():
