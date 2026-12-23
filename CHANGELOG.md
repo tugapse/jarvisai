@@ -1,5 +1,12 @@
 # Changelog
 
+## [v3.48.1] - 2026-12-23
+
+### Features
+- feat(sprites): The user's actions folder (`<user>/sprites/actions`) is created the first time with a README and an example (`wave.json.example`)
+- feat(sprites): `--list-actions` and `GET /api/v1/studio/rig-actions` (`weapon_frames`) show frames per weapon (an archer's attack has 6, a punch 4)
+- feat(frontend): Bundled jarvis-web v0.14.1: the Studio's action hints show frames per weapon
+
 ## [v3.48.0] - 2026-12-23
 
 ### Features

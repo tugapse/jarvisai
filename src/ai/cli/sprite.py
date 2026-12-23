@@ -92,7 +92,8 @@ def _list_actions(out, Color) -> None:
     library = load_actions()
     defaults = set(default_actions(library))
     for name, action in library.items():
-        weapons = f" [{', '.join(sorted(action.weapons))}]" if action.weapons else ""
+        per_weapon = action.weapon_frames()
+        weapons = f" [{', '.join(f'{w} {n}' for w, n in per_weapon.items())}]" if per_weapon else ""
         mark = "*" if name in defaults else " "
         out(f" {mark} {name:<12} {len(action.frames):>2} {_t('label.frames')}{weapons}  "
             f"{Color.DIM}{action.source}{Color.RESET}  {action.description}")

@@ -127,7 +127,7 @@ def test_cli_lists_the_actions(capsys):
     from ai.color import Color
     lines = []
     _list_actions(lines.append, Color)
-    assert any(" attack " in line and "bow" in line for line in lines) and any("sprites/actions" in line for line in lines)
+    assert any(" attack " in line and "bow 6" in line for line in lines) and any("sprites/actions" in line for line in lines)
 
 
 def test_colours_skip_straps_held_items_and_headwear_shadows():

@@ -60,3 +60,18 @@ def test_jobs_take_user_actions(tmp_path, monkeypatch):
     assert rig_actions("idle,wave") == ["idle", "wave"]
     with pytest.raises(ValueError, match="wave"):
         rig_actions("dance")  # the message lists what there is
+
+
+def test_user_folder_starts_with_a_readme_and_an_example(tmp_path, monkeypatch):
+    from ai.core.images.rig import actions
+    folder = tmp_path / "sprites" / "actions"
+    monkeypatch.setattr(actions, "user_dir", lambda: str(folder))
+    library = load_actions()
+    assert (folder / "README.md").exists() and "wave" not in library  # the example isn't an action yet
+    (folder / "wave.json.example").rename(folder / "wave.json")
+    assert load_actions()["wave"].source == "user"
+
+
+def test_summary_counts_frames_per_weapon():
+    summary = load_actions(user_folder=None)["attack"].summary()
+    assert summary["frames"] == 4 and summary["weapon_frames"] == {"bow": 6, "staff": 5, "sword": 5}

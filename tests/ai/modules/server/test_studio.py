@@ -203,3 +203,4 @@ class TestRoutes:
         assert names[:2] == ["idle", "walk"] and "attack" in data["defaults"] and data["errors"] == []
         attack = next(a for a in data["actions"] if a["name"] == "attack")
         assert attack["weapons"] == ["bow", "staff", "sword"] and attack["source"] == "system"
+        assert attack["weapon_frames"]["bow"] == 6
