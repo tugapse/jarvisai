@@ -285,8 +285,9 @@ def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
                                            colors=spec.palette, tolerance=spec.tolerance)
     if spec.mirror:
         sheet, layout = sprites.mirror_rows(sheet, layout)
+    # The base is only kept when it was drawn: a reference is the caller's own image.
     return SpriteResult(spec=spec, sheet=sheet, layout=layout, model=model, seed=seed,
-                        base_png=base64.b64decode(ref_b64), frames=frames)
+                        base_png=None if spec.ref_b64 else base64.b64decode(ref_b64), frames=frames)
 
 
 def write_files(files: Dict[str, bytes], folder: str = "") -> List[str]:

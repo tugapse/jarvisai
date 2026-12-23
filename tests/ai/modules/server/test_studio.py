@@ -164,6 +164,7 @@ class TestRoutes:
             open(tmp_path / "studio" / upload["id"] / "hero.png", "rb").read()).decode()
         asset = client.get(f"/api/v1/studio/assets/{job['asset_id']}").json()
         assert asset["refs"] == [f"asset:{upload['id']}"] and asset["preview"] == "hero.gif"
+        assert "hero-raw/base.png" not in asset["files"] and "hero-raw/idle-0.png" in asset["files"]
         assert [a["id"] for a in client.get("/api/v1/studio/assets?kind=upload").json()] == [upload["id"]]
 
     def test_bad_jobs_are_refused(self, tmp_path):
