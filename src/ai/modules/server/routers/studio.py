@@ -19,6 +19,7 @@ networks); a relay forwards every route to its Brain Server, which keeps the onl
 """
 
 import asyncio
+import json
 import os
 from typing import List, Optional, Union
 
@@ -162,6 +163,85 @@ async def list_rig_actions(request: Request):
     if _relay_url(request):
         return await _forward(request, "GET", "/api/v1/studio/rig-actions")
     return await asyncio.to_thread(rig_actions_listing)
+
+
+class RigActionDraft(BaseModel):
+    """An action as the editor sends it (the file's fields; the name comes from the URL)."""
+    description: str = ""
+    frame_ms: int = 120
+    default: bool = False
+    order: int = 100
+    frames: list = []
+    weapons: dict = {}
+
+
+class RigPreviewRequest(BaseModel):
+    action: dict
+    weapon: str = "none"
+    asset_id: Optional[str] = None   # draw it as this rig sprite's character (its -look.json)
+
+
+def _rig_errors(call, *args, **kwargs):
+    from ai.core.images.rig import ActionError
+    try:
+        return call(*args, **kwargs)
+    except ActionError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+def _asset_look(store, asset_id: Optional[str]) -> Optional[dict]:
+    if not asset_id:
+        return None
+    meta = _errors(store.get, asset_id)
+    name = next((f for f in meta.get("files", []) if f.endswith("-look.json") and "/" not in f), None)
+    if not name:
+        raise HTTPException(status_code=400, detail=_t("error.no_look", asset_id=asset_id))
+    with open(_errors(store.file_path, asset_id, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+@router.post("/rig-actions/preview")
+async def preview_rig_action(payload: RigPreviewRequest, request: Request):
+    """A draft action's frames, drawn for one weapon (and a sprite's character, if given)."""
+    if _relay_url(request):
+        return await _forward(request, "POST", "/api/v1/studio/rig-actions/preview", payload.model_dump())
+    from ai.core.images.rig.editor import preview_frames
+    look = _asset_look(_services(request)[0], payload.asset_id)
+    return await asyncio.to_thread(_rig_errors, preview_frames, payload.action, payload.weapon, look)
+
+
+@router.get("/rig-actions/{name}")
+async def get_rig_action(name: str, request: Request):
+    """One action as data (built in or the user's), for the editor."""
+    if _relay_url(request):
+        return await _forward(request, "GET", f"/api/v1/studio/rig-actions/{name}")
+    from ai.core.images.rig import load_actions
+    from ai.core.images.rig.editor import action_to_dict
+    action = (await asyncio.to_thread(load_actions)).get(name.lower())
+    if not action:
+        raise HTTPException(status_code=404, detail=_t("error.no_action", name=name))
+    return action_to_dict(action)
+
+
+@router.put("/rig-actions/{name}")
+async def save_rig_action(name: str, payload: RigActionDraft, request: Request):
+    """Save the user's own action (a built-in name: the user's file replaces it)."""
+    if _relay_url(request):
+        return await _forward(request, "PUT", f"/api/v1/studio/rig-actions/{name}", payload.model_dump())
+    from ai.core.images.rig.editor import action_to_dict, save_user_action
+    action = await asyncio.to_thread(_rig_errors, save_user_action, name, payload.model_dump())
+    return action_to_dict(action)
+
+
+@router.delete("/rig-actions/{name}")
+async def delete_rig_action(name: str, request: Request):
+    """Remove the user's file for an action (a built-in one of that name comes back)."""
+    if _relay_url(request):
+        return await _forward(request, "DELETE", f"/api/v1/studio/rig-actions/{name}")
+    from ai.core.images.rig.editor import delete_user_action
+    if not await asyncio.to_thread(delete_user_action, name):
+        raise HTTPException(status_code=404, detail=_t("error.no_user_action", name=name))
+    return {"deleted": name.lower()}
 
 
 @router.get("/assets")

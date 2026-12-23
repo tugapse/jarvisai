@@ -204,3 +204,21 @@ class TestRoutes:
         attack = next(a for a in data["actions"] if a["name"] == "attack")
         assert attack["weapons"] == ["bow", "staff", "sword"] and attack["source"] == "system"
         assert attack["weapon_frames"]["bow"] == 6
+
+    def test_rig_action_editing(self, tmp_path, monkeypatch):
+        from ai.core.images.rig import actions
+        monkeypatch.setattr(actions, "user_dir", lambda: str(tmp_path / "actions"))
+        client = client_for(FakeHub(), tmp_path)
+        idle = client.get("/api/v1/studio/rig-actions/idle").json()
+        assert idle["source"] == "system" and len(idle["frames"]) == 4
+        assert client.get("/api/v1/studio/rig-actions/nope").status_code == 404
+        draft = {"description": "Waves", "frames": [{"weapon_hand": [6, -8]}, {"tilt": 10}]}
+        saved = client.put("/api/v1/studio/rig-actions/wave", json=draft).json()
+        assert saved["source"] == "user" and saved["name"] == "wave"
+        assert "wave" in [a["name"] for a in client.get("/api/v1/studio/rig-actions").json()["actions"]]
+        bad = client.put("/api/v1/studio/rig-actions/wave", json={"frames": [{"effect": "boom"}]})
+        assert bad.status_code == 400 and "effect" in bad.json()["detail"]
+        preview = client.post("/api/v1/studio/rig-actions/preview", json={"action": draft, "weapon": "bow"}).json()
+        assert len(preview["frames"]) == 2
+        assert client.delete("/api/v1/studio/rig-actions/wave").json() == {"deleted": "wave"}
+        assert client.delete("/api/v1/studio/rig-actions/idle").status_code == 404

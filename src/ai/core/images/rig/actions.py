@@ -165,8 +165,9 @@ def user_dir() -> Optional[str]:
 
 
 EXAMPLE = {
+    "_comment": "An example: rename this file to wave.json to use it. Keys starting with _ are ignored.",
     "name": "wave",
-    "description": "Waves hello (an example: rename to wave.json to use it)",
+    "description": "Waves hello",
     "frame_ms": 150,
     "default": False,
     "order": 70,

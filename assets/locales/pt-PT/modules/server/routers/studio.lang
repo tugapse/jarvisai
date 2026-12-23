@@ -3,3 +3,12 @@ Pedido do Studio retransmitido duas vezes: verificar SERVER_RELAY_URL.
 
 @[error.brain_server_timeout]
 O Brain Server {relay_url} não respondeu: {e}
+
+@[error.no_look]
+O asset {asset_id} não é um sprite de esqueleto (não tem -look.json).
+
+@[error.no_action]
+Não há nenhuma ação de esqueleto chamada {name}.
+
+@[error.no_user_action]
+{name} não é uma ação tua (as ações do sistema não se podem apagar).

@@ -1,5 +1,14 @@
 # Changelog
 
+## [v3.49.0] - 2026-12-23
+
+### Features
+- feat(sprites): Skeleton action editing on the Brain Server: `GET`/`PUT`/`DELETE /api/v1/studio/rig-actions/{name}` (the user's files; a built-in name is replaced, and deleting brings it back) and `POST /api/v1/studio/rig-actions/preview` (a draft's frames, on a skeleton sprite's character if asked); relayed; API level 16
+- feat(frontend): Bundled jarvis-web v0.15.0: the Studio's action editor (pick a frame, pose it with sliders, live preview, save, copy, restore)
+
+### Fixes
+- fix(sprites): The example action's note is a `_comment`, not its description
+
 ## [v3.48.1] - 2026-12-23
 
 ### Features
