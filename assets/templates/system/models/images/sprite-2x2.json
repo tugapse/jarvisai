@@ -11,8 +11,8 @@
     "loras": [
       {"repo_id": "fal/flux-2-klein-4b-spritesheet-lora", "filename": "mFtSubaAlDqtHyKk6eIPi_pytorch_lora_weights_comfy_converted.safetensors", "strength": 1.0}
     ],
-    "prompt_template": "2x2 sprite sheet, pixel art, {prompt}, plain flat white background",
-    "ref_prompt_template": "2x2 sprite sheet of the character in the image, {prompt}, four camera angles, plain flat white background",
+    "prompt_template": "2x2 sprite sheet, pixel art, {prompt}, top-left front view, top-right back view, bottom-left left side profile view, bottom-right right side profile view, plain flat white background",
+    "ref_prompt_template": "2x2 sprite sheet of the character in the image ({prompt}), top-left front view, top-right back view, bottom-left left side profile view, bottom-right right side profile view, plain flat white background",
     "engine_options": {
       "offload_params_to_cpu": true,
       "diffusion_flash_attn": true
