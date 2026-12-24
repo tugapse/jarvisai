@@ -46,9 +46,11 @@ framework, and it changes a lot. It's open source in case it's useful or fun for
   desktop notifications. Risky actions ask for your approval first.
 - **Remember**: project knowledge generated from your code, plus long-term memory between sessions.
 - **Talk**: text-to-speech voice (VibeVoice), including Portuguese. And `ai voice`: say "hey jarvis" and talk (a wake word plus a separate speech-to-text service, [jarvis-stt](https://github.com/tugapse/jarvis-stt)).
-- **Images**: `ai image` draws with Z-Image-Turbo or FLUX.2 klein on the Brain Server's GPU, and
-  `ai sprite` makes pixel-art sprites: walk sheets and side-view tables (idle, run, attack, jump),
-  with transparent backgrounds and Aseprite JSON.
+- **Images**: `ai image` draws with Z-Image-Turbo, FLUX.2 klein (4B/9B) or SDXL on the Brain
+  Server's GPU (including dedicated pixel-art and 2×2 sprite turnaround models), and `ai sprite`
+  makes pixel-art sprites: walk sheets, side-view animation tables (`--table`, with optional
+  `--base-model`), single icons (`--single`) and skeleton animations (`--rig`), with transparent
+  backgrounds and Aseprite JSON.
 - **Brain Server**: run the models on one machine and use them from the terminal on another, from
   the web UI on your phone or tablet, or from VS Code. It keeps several models loaded at once (an
   agent on one, a chat on another), runs as a background service (`ai service`) or in Docker, and a
@@ -161,17 +163,18 @@ with a `.agents/locale.json` profile: `extract`, `translate`, `inject`, then `ch
 to review. → [Localization](guide/12-localization.md)
 
 **Images.** `ai install` → "Image generation" builds stable-diffusion.cpp (CUDA on NVIDIA). The Brain
-Server then runs image models next to the chat models: `ai image
-"a red fox in the snow"`, `ai sprite "a warrior with a sword" --table --mirror`, or
-`POST /api/v1/images/generations` (OpenAI-style). An image request unloads the chat models first.
-→ [Images](guide/11-images.md)
+Server then runs image models next to the chat models: `ai image "a red fox in the snow"`,
+`ai image "an isometric tavern" --model images/pixel-art-z`,
+`ai sprite "a warrior with a sword" --table --base-model images/pixel-art-z --mirror`,
+`ai sprite "an archer" --rig`, or `POST /api/v1/images/generations` (OpenAI-style). An image request
+unloads the chat models first. → [Images](guide/11-images.md)
 
 **Commands.** `ai --help` lists them, `ai COMMAND --help` explains one:
 
 ```
 ai agent · ai voice · ai sessions list|running · ai ps
 ai knowledge build|list|forget|query|sync · ai memory list|search|forget|consolidate
-ai models list|generate|status|load|unload [NAME] · ai image · ai sprite [--single|--table]
+ai models list|generate|status|load|unload [NAME] · ai image · ai sprite [--single|--table|--rig]
 ai tools create · ai mcp list|enable|disable · ai localize extract|translate|inject|check|status|export
 ai server [totp-setup|frontend] · ai service install|status|start|stop|restart|logs|uninstall · ai install · ai config reset
 ```

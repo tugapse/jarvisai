@@ -7,8 +7,10 @@ HTTP API for everything else. The
 engine is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (through
 stable-diffusion-cpp-python), with GGUF models small enough for an 8 GB GPU.
 
-> This page grows with the feature. Last update: v3.45.0 (December 2026): reference images
-> everywhere, agent tools, the Studio. See [Status and roadmap](#status-and-roadmap) for what works, what doesn't yet and what's next.
+> This page grows with the feature. Last update: v3.50.0 (December 2026): pixel-art and sprite
+> model suite (`pixel-art-z`, `pixel-art-xl`, `sprite-2x2`, `flux2-klein-9b`), `--base-model`, and
+> consistent sprite tables. See [Status and roadmap](#status-and-roadmap) for what works, what
+> doesn't yet and what's next.
 
 - [Quick start](#quick-start)
 - [Installing](#installing)
@@ -136,6 +138,7 @@ ai sprite "a witch" --ref witch.png --palette 16          # walk sheet of the ch
 ai sprite "a slime monster" --single --pixels 64
 ai sprite "a young warrior with a sword" --table          # idle, run, attack, jump
 ai sprite "a warrior" --table --actions idle,walk,attack,hurt,die --mirror --cell 160 --height 120
+ai sprite "a knight with a red plume" --table --base-model images/pixel-art-z --actions walk,jump,attack
 ai sprite "my hero" --table --ref hero.png                # a table for your own character
 ai sprite "an elf archer with a red bandana" --rig        # idle, walk, attack, jump
 ai sprite "an old wizard in a blue robe" --rig --actions idle,walk,run,attack,jump,hurt --mirror
@@ -217,16 +220,18 @@ places the row (built-ins 10 to 60). Every pose key is optional:
 
 ### Sprite tables
 
-1. A side-view **base character** is drawn first (768x768), or taken from `--ref`.
-2. Each frame of each action is **its own image**, with the base as reference and a precise pose
-   in the prompt. One image per pose keeps the frames different and complete; asking for a whole
-   strip at once often skips or repeats frames. Every frame prompt repeats the description and
-   requires the same items in the same hands, so the shield and the sword stay from frame to frame.
+1. A side-view **base character** is drawn first (768x768), or taken from `--ref`. Pass
+   `--base-model images/pixel-art-z` to draw a higher-detail 16/32-bit base character automatically
+   before animating the frames.
+2. Each frame of each action is **its own image**, with the base as reference and a distinct pose
+   in the prompt. All 4 frames of an action share one seed (different actions use different seeds),
+   which keeps facing direction, proportions and weapons locked across the action while the pose
+   prompts drive the motion.
 3. The frames are **assembled**: cut out (with the light fringe at the edges trimmed), scaled so a
    standing pose is `--height` pixels tall (the median of the first action), with a per-frame size
    correction (at most -15%/+20%) when the model drew a pose smaller or bigger, turned into real
    pixels at an exact size, put with the feet on one ground line (jump frames lifted into an arc)
-   and centred on the legs (so a swung weapon doesn't shift the body), and given one shared palette.
+   and centred on the torso (so jumps and lunges keep the core steady), and given one shared palette.
 4. **Cleanup**: colour speckle (a pixel no neighbour shares, close to what most of them share)
    takes its neighbours' colour, and stray islands of a few pixels are removed. Walk and single
    sheets get the same cleanup.
@@ -425,9 +430,22 @@ wins). Shipped (Apache 2.0, except `pixel-art-xl` which is OpenRAIL):
 | `prompt_template` | `"pixel art sprite, {prompt}, game asset"`: wraps every prompt (unless `raw_prompt`). |
 | `ref_prompt_template` | Used instead when the request sends `ref_images`. |
 
+### Choosing a pixel-art or sprite model
+
+| Goal | Recommended command / model |
+|------|-----------------------------|
+| High-detail 16/32-bit character, icon or isometric scene | `ai image "..." --model images/pixel-art-z` |
+| Authentic indie/RPG items & top-down tilesets (8× downscalable) | `ai image "..." --model images/pixel-art-xl` |
+| 2×2 multi-angle character turnaround (front/back/left/right) | `ai image "..." --model images/sprite-2x2 --ref hero.png` |
+| Fast 64×64 transparent sprite icon | `ai sprite "..." --single` (or `--model images/pixel-art-z` for more detail) |
+| 4×4 top-down RPG walk sheet | `ai sprite "..."` (or add `--ref hero.png`) |
+| Side-view animation table (`walk`, `jump`, `attack`…) | `ai sprite "..." --table --base-model images/pixel-art-z --actions walk,jump,attack` |
+| 100% consistent skeleton animation | `ai sprite "..." --rig --actions walk,jump,attack` |
+| Higher-detail `--ref` editing / scene placement | `ai image "..." --model images/flux2-klein-9b --ref hero.png` |
+
 ## Performance
 
-Measured on the reference Brain Server: RTX 4060 Laptop (8 GB), CUDA 13.4.
+Measured on the reference Brain Server: RTX 4060 Laptop (8 GB), CUDA 13.4 (with `jarvis-stt` holding ~2 GB VRAM, leaving ~5.5 GB free for image models; `flux2-klein-9b` and `pixel-art-xl` use `keep_clip_on_cpu: true` and `vae_tiling: true` to fit cleanly inside that budget).
 
 | Job | Time |
 |-----|------|
@@ -501,6 +519,11 @@ server's actions; each action keeps its own frame time in the sheet's JSON.
 
 **v3.49.0:** the Studio's action editor: pose frames with sliders while the Brain Server draws them,
 on a generic character or one of your skeleton sprites; save, copy, restore built-ins.
+
+**v3.50.0:** four new shipped image configs (`images/pixel-art-z`, `images/pixel-art-xl`,
+`images/sprite-2x2`, `images/flux2-klein-9b`), `--base-model` in `ai sprite` to draw `--table` /
+`--rig` base characters with a higher-detail model, and consistent sprite tables (shared seed per
+action, purely positive frame prompts with 4 distinct poses per action, torso horizontal anchoring).
 
 Next (no dates):
 
