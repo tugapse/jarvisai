@@ -268,11 +268,12 @@ def clean_art(image: Image.Image) -> Image.Image:
 
 
 def _anchor_x(frame: Image.Image) -> int:
-    """Horizontal anchor: the middle of the legs (the lower 40%), so a swung weapon doesn't shift the body."""
+    """Horizontal anchor: median X of the torso band (25%..65% height), steadier than legs during jumps/lunges."""
     alpha = np.asarray(frame.getchannel("A")) > 0
-    legs = alpha[int(alpha.shape[0] * 0.6):]
-    cols = np.where((legs if legs.any() else alpha).any(0))[0]
-    return int(cols.mean()) if len(cols) else frame.size[0] // 2
+    h = alpha.shape[0]
+    torso = alpha[int(h * 0.25):int(h * 0.65)]
+    _ys, xs = np.nonzero(torso if torso.any() else alpha)
+    return int(np.median(xs)) if len(xs) else frame.size[0] // 2
 
 
 # How high each frame of these actions is lifted, as a share of the cell's headroom.

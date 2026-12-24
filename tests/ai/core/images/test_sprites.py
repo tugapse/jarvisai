@@ -190,10 +190,13 @@ class TestTable:
             calls.append(body)
             return {"model": body["model"], "data": [{"b64_json": b64, "seed": body["seed"]}]}
 
-        spec = SpriteSpec(prompt="a knight", mode="table", actions=["walk"],
+        spec = SpriteSpec(prompt="a knight", mode="table", actions=["walk", "jump"],
                           base_model="images/pixel-art-z", seed=42)
         make_sprite(spec, fake_draw)
-        assert len(calls) == 5
+        assert len(calls) == 9
         assert calls[0]["model"] == "images/pixel-art-z" and "raw_prompt" not in calls[0]
         assert all(c["model"] == "images/pixel-art" and c.get("raw_prompt") is True and c.get("ref_images") == [b64]
                    for c in calls[1:])
+        assert len({c["seed"] for c in calls[1:5]}) == 1  # walk frames share one seed
+        assert len({c["seed"] for c in calls[5:9]}) == 1  # jump frames share one seed
+        assert calls[1]["seed"] != calls[5]["seed"]       # different actions use different seeds

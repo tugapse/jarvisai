@@ -359,16 +359,18 @@ def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
         model = answer.get("model") or model
         done += 1
     frames: Dict[str, list] = {}
-    for action in spec.actions:
+    for action_index, action in enumerate(spec.actions):
         poses = sprites.ACTIONS[action]
         frames[action] = []
+        # One shared seed per action keeps the character's facing direction, proportions and weapon
+        # locked across the action's 4 frames while the distinct pose prompts drive the motion.
+        action_seed = seed + 1 + action_index * 10
         for index, pose in enumerate(poses):
             report({"stage": "frame", "action": action, "index": index, "count": len(poses),
                     "done": done, "total": total})
-            # A seed per frame: one shared seed makes the poses too alike (the run barely moves).
             answer = draw({**common, "prompt": TABLE_FRAME_PROMPT.format(prompt=spec.prompt, pose=pose),
                            "width": TABLE_FRAME_SIZE, "height": TABLE_FRAME_SIZE,
-                           "seed": seed + done, "ref_images": [ref_b64]})
+                           "seed": action_seed, "ref_images": [ref_b64]})
             model = answer.get("model") or model
             frames[action].append(_image(answer["data"][0]["b64_json"]))
             done += 1
