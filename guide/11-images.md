@@ -247,7 +247,7 @@ Actions (4 poses each): `idle`, `walk`, `run`, `attack`, `jump`, `hurt`, `die`. 
 | `--table`, `--actions`, `--mirror`, `--cell N`, `--height N` | Tables (cell default 128, height 100). |
 | `--rig`, `--actions`, `--mirror` | Skeleton animation (actions: idle, walk, run, attack, jump, hurt and your own files; default idle, walk, attack, jump). |
 | `--list-actions` | List the skeleton actions (built in and yours) and the folder for your own. |
-| `--seed`, `--steps`, `--model`, `--force`, `--server` | As in `ai image`. |
+| `--seed`, `--steps`, `--model`, `--base-model`, `--force`, `--server` | As in `ai image`; `--base-model` draws the base character of `--table` / `--rig` with another model (e.g. `images/pixel-art-z`). |
 
 Files written:
 
@@ -393,6 +393,7 @@ wins). Shipped (Apache 2.0, except `pixel-art-xl` which is OpenRAIL):
 |--------|-------|----------|-------|
 | `images/z-image-turbo` (default) | Z-Image-Turbo 6B, Q4_K | 1024², 8 steps | Best quality, good at text in images. |
 | `images/flux2-klein-4b` | FLUX.2 klein 4B, Q8_0 | 1024², 4 steps | Faster; good with reference images. |
+| `images/flux2-klein-9b` | FLUX.2 klein 9B, Q3_K_M | 512², 4 steps | Higher-detail 9B reference model (`keep_clip_on_cpu`, `vae_tiling`). |
 | `images/pixel-art` | klein 4B + pixel-art LoRA | 512², 4 steps | Fast sprites and tables (with ref images). |
 | `images/pixel-art-z` | Z-Image-Turbo + pixel-art LoRA | 1024², 8 steps | Crisp 16-bit/32-bit pixel art scenes, icons and characters. |
 | `images/pixel-art-xl` | SDXL 1.0 (Q8_0) + pixel-art-xl LoRA | 1024², 20 steps, cfg 7 | Classic indie/RPG pixel art, items and tilesets (8x downscalable). |
@@ -436,6 +437,7 @@ Measured on the reference Brain Server: RTX 4060 Laptop (8 GB), CUDA 13.4.
 | `images/pixel-art-z`, 1024², 8 steps | ~34 s |
 | `images/pixel-art-xl`, 1024², 20 steps | ~45 s |
 | `images/sprite-2x2`, 512², 4 steps (with `--ref`) | ~6 s |
+| `images/flux2-klein-9b`, 512², 4 steps (with `--ref`) | ~25 s |
 | `ai sprite --single` | ~10 s |
 | `ai sprite` walk sheet | 26–30 s |
 | `ai sprite --table` (4 actions, 17 images) | ~110 s |

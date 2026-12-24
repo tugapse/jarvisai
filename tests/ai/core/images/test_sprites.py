@@ -174,4 +174,26 @@ class TestTable:
 
     def test_every_action_has_four_poses(self):
         assert all(len(poses) == 4 for poses in sprites.ACTIONS.values())
+        assert all(len(set(poses)) == 4 for poses in sprites.ACTIONS.values())
         assert set(sprites.DEFAULT_TABLE_ACTIONS) <= set(sprites.ACTIONS)
+
+    def test_table_base_model_routes_base_and_frames(self):
+        import base64, io
+        from ai.core.images.sprite_jobs import SpriteSpec, make_sprite
+
+        buf = io.BytesIO()
+        figure(400).save(buf, format="PNG")
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        calls = []
+
+        def fake_draw(body):
+            calls.append(body)
+            return {"model": body["model"], "data": [{"b64_json": b64, "seed": body["seed"]}]}
+
+        spec = SpriteSpec(prompt="a knight", mode="table", actions=["walk"],
+                          base_model="images/pixel-art-z", seed=42)
+        make_sprite(spec, fake_draw)
+        assert len(calls) == 5
+        assert calls[0]["model"] == "images/pixel-art-z" and "raw_prompt" not in calls[0]
+        assert all(c["model"] == "images/pixel-art" and c.get("raw_prompt") is True and c.get("ref_images") == [b64]
+                   for c in calls[1:])
