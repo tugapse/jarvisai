@@ -17,7 +17,7 @@ DESCRIPTION = (_t("description.sprite") + "\n")
 DEFAULTS = {"sprite_command": False, "sprite_prompt": None, "sprite_output": None, "sprite_single": False,
             "sprite_ref": None, "sprite_pixels": None, "sprite_palette": 24, "sprite_preview": 4,
             "sprite_seed": None, "sprite_steps": None, "sprite_tolerance": 48.0, "sprite_server": None,
-            "sprite_model": None, "sprite_force": False, "sprite_table": False, "sprite_rig": False, "sprite_list_actions": False, "sprite_actions": None,
+            "sprite_model": None, "sprite_base_model": None, "sprite_force": False, "sprite_table": False, "sprite_rig": False, "sprite_list_actions": False, "sprite_actions": None,
             "sprite_cell": 128, "sprite_height": 100, "sprite_mirror": False}
 
 LEGACY = {}
@@ -60,6 +60,7 @@ def register(subparsers, parent):
     parser.add_argument("--seed", dest="sprite_seed", type=int, help=_t("help.sprite_seed"))
     parser.add_argument("--steps", dest="sprite_steps", type=int, help=_t("help.sprite_steps"))
     parser.add_argument("--model", dest="sprite_model", metavar="NAME", help=_t("help.sprite_model"))
+    parser.add_argument("--base-model", dest="sprite_base_model", metavar="NAME", help=_t("help.sprite_base_model"))
     parser.add_argument("--force", dest="sprite_force", action="store_true",
                         help=_t("help.sprite_force"))
     parser.add_argument("--server", dest="sprite_server", metavar="PORT|URL",
@@ -81,6 +82,7 @@ def sprite_spec(args, ref_b64: Optional[str]):
     return SpriteSpec(prompt=args.sprite_prompt, mode=mode, ref_b64=ref_b64, pixels=args.sprite_pixels,
                       palette=palette, tolerance=tolerance, preview=args.sprite_preview,
                       seed=args.sprite_seed, steps=args.sprite_steps, model=args.sprite_model,
+                      base_model=getattr(args, "sprite_base_model", None),
                       actions=actions, cell=args.sprite_cell, height=args.sprite_height,
                       mirror=args.sprite_mirror, on_busy="force" if args.sprite_force else None)
 

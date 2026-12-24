@@ -68,6 +68,9 @@ Sampling steps (default: the model's)
 @[help.sprite_model]
 Image model config to use instead
 
+@[help.sprite_base_model]
+Image model config for the base character in --table or --rig (e.g. images/pixel-art-z)
+
 @[help.sprite_force]
 Cancel what the chat model is doing instead of waiting for it
 

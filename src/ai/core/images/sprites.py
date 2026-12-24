@@ -202,10 +202,14 @@ def count_colors(image: Image.Image) -> int:
 # Side-view poses per action, one image each. Precise poses keep the frames apart; vague ones
 # ("running") come back as near copies of the reference.
 ACTIONS: Dict[str, List[str]] = {
-    "idle": ["standing relaxed, breathing in, chest slightly raised", "standing relaxed, neutral pose",
-             "standing relaxed, breathing out, shoulders slightly lowered", "standing relaxed, neutral pose"],
-    "walk": ["walking, left leg forward, right arm forward", "walking, legs together, passing pose",
-             "walking, right leg forward, left arm forward", "walking, legs together, passing pose"],
+    "idle": ["standing relaxed in side profile, neutral balanced stance",
+             "standing relaxed in side profile, breathing in with chest slightly raised",
+             "standing relaxed in side profile, shifting weight slightly forward",
+             "standing relaxed in side profile, breathing out with shoulders slightly lowered"],
+    "walk": ["walking contact pose: front leg stepping forward with heel down, back leg extended behind, torso upright, holding the item from the reference image clearly in one hand at waist height",
+             "walking down pose: front knee slightly bent taking weight, back foot lifting off the ground, holding the item from the reference image clearly in one hand angled forward",
+             "walking passing pose: back leg swinging forward past the standing leg with knee bent, holding the item from the reference image clearly in one hand",
+             "walking up pose: pushing off the standing toe, front leg lifting forward for the next step, holding the item from the reference image clearly in one hand"],
     "run": ["running fast, contact pose: the front leg reaching far forward with the heel touching the ground, "
             "the back leg stretched straight behind, body leaning forward",
             "running fast, low pose: the front knee deeply bent with the foot flat under the body, the back knee "
@@ -214,17 +218,22 @@ ACTIONS: Dict[str, List[str]] = {
             "the body on tiptoe, body upright",
             "running fast, flight pose: both feet in the air, the front leg bent forward, the back leg trailing far "
             "behind, the body stretched forward in mid-stride, the weapon arm swinging back behind the body"],
-    "attack": ["wind-up: the same weapon as in the image raised high behind the head with the weapon arm bent, "
-               "the other arm keeping whatever it holds in the image in front of the body, the same "
-               "hairstyle as in the image, body leaning back, weight on the back leg, ready to strike",
-               "mid-swing: the same weapon as in the image slashing down hard in a wide arc in front of the body, "
-               "torso twisting forward, a big step forward",
-               "full lunge: the same weapon as in the image thrust far forward at chest height with the weapon arm "
-               "fully extended, the other arm keeping whatever it holds in the image in front of the body, "
-               "the front knee deeply bent, the back leg stretched straight behind",
-               "recovery: pulling the same weapon as in the image back, half-way back to a guard stance"],
-    "jump": ["crouching low with bent knees, about to jump", "jumping upward, knees pulled up, arms raised",
-             "at the top of the jump in mid-air, legs tucked", "landing, knees bent, one hand down"],
+    "attack": ["attack wind-up: torso coiled back, weight on the back leg, raising the single item from the "
+               "reference image high above the shoulder ready to strike",
+               "attack slash: body lunging forward, swinging the single item from the reference image downward "
+               "in a wide arc in front of the body",
+               "attack follow-through: front knee deeply bent, back leg stretched behind, extending the single "
+               "item from the reference image far forward at chest height",
+               "attack recovery: stepping back into a balanced side-view combat stance, pulling the single item "
+               "from the reference image back to guard position"],
+    "jump": ["jump anticipation: crouching low with both knees deeply bent, torso leaning forward, holding the "
+             "item from the reference image low and ready in one hand",
+             "jumping upward: launching off the ground, front knee raised high, back leg stretched down, strict "
+             "side profile facing right, holding the item from the reference image clearly in one hand",
+             "jump apex in mid-air: both legs tucked beneath the body at the highest point of the jump, strict "
+             "side profile facing right, holding the item from the reference image clearly in one hand",
+             "jump landing: touching down with knees bent to absorb impact, body leaning slightly forward, "
+             "holding the item from the reference image clearly in one hand"],
     "hurt": ["recoiling backwards from a hit, head thrown back", "stumbling backwards, arms flailing",
              "regaining balance, leaning back", "standing again, hunched and hurt"],
     "die": ["hit hard, falling backwards", "falling, body tilted far back, feet leaving the ground",
@@ -259,11 +268,12 @@ def clean_art(image: Image.Image) -> Image.Image:
 
 
 def _anchor_x(frame: Image.Image) -> int:
-    """Horizontal anchor: the middle of the legs (the lower 40%), so a swung weapon doesn't shift the body."""
+    """Horizontal anchor: median X of the torso band (25%..65% height), steadier than legs during jumps/lunges."""
     alpha = np.asarray(frame.getchannel("A")) > 0
-    legs = alpha[int(alpha.shape[0] * 0.6):]
-    cols = np.where((legs if legs.any() else alpha).any(0))[0]
-    return int(cols.mean()) if len(cols) else frame.size[0] // 2
+    h = alpha.shape[0]
+    torso = alpha[int(h * 0.25):int(h * 0.65)]
+    _ys, xs = np.nonzero(torso if torso.any() else alpha)
+    return int(np.median(xs)) if len(xs) else frame.size[0] // 2
 
 
 # How high each frame of these actions is lifted, as a share of the cell's headroom.

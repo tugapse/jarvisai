@@ -39,16 +39,14 @@ WALK_BLOCK = 4  # the 4-walk LoRA draws 32x32 frames at 512x512: 4 screen pixels
 TABLE_BASE_PROMPT = ("pixel art sprite, 32-bit detailed pixel art, {prompt}, full body, strict side view profile "
                      "facing right, standing idle, the whole body and everything it carries clearly visible, "
                      "game asset, plain flat white background")
-# The description goes into every frame and the items are named as a rule: without them the model
-# drops a shield or turns a sword into a dagger from one frame to the next.
-TABLE_FRAME_PROMPT = ("pixel art sprite of the same character as in the image: {prompt}. Exactly the same outfit, "
-                      "colours and proportions, and exactly the same items as in the image, held in the same hands, "
-                      "nothing added and nothing removed. Pose: {pose}. In this pose it still holds everything it "
-                      "holds in the image, each item in the same hand and on the same side of the body as in the "
-                      "image (an item carried behind the body stays behind it). Strict side view profile facing "
-                      "right, full body, game asset, plain flat white background")
-# Never name an item here (a shield, a sword): the model draws whatever is named, even on a
-# character that has none.
+# Purely positive phrasing (FLUX.2-klein runs at cfg_scale=1.0, so negative words like "no extra
+# swords" can erase the real item, while pinning items to the same side contradicts swinging poses
+# and causes duplicate weapons). Never name a specific item (sword, shield) here.
+TABLE_FRAME_PROMPT = ("pixel art sprite of the exact same character as in the reference image: {prompt}. "
+                      "Strict side-view profile facing right, full body visible from head to boots, same outfit, "
+                      "colours and proportions. Holding the exact single item from the reference image in one "
+                      "hand, clearly visible, with the other hand empty unless the reference image shows a "
+                      "second item. Pose: {pose}. Game asset, crisp pixel art, plain flat white background")
 TABLE_BASE_SIZE = 768
 TABLE_FRAME_SIZE = 512
 
@@ -120,6 +118,7 @@ class SpriteSpec:
     seed: Optional[int] = None
     steps: Optional[int] = None
     model: Optional[str] = None
+    base_model: Optional[str] = None     # table, rig: optional model for the base character (e.g. images/pixel-art-z)
     actions: Optional[List[str]] = None  # table, rig
     cell: int = 128                      # table frame size
     height: int = 100                    # table: standing height in art pixels
@@ -308,9 +307,12 @@ def _make_rig(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
     base_b64 = spec.ref_b64
     if not base_b64:
         report({"stage": "base", "done": 0, "total": 1})
-        body = {"model": spec.model, "raw_prompt": True, "steps": spec.steps, "on_busy": spec.on_busy,
+        base_model = spec.base_model or spec.model
+        body = {"model": base_model, "steps": spec.steps, "on_busy": spec.on_busy,
                 "prompt": TABLE_BASE_PROMPT.format(prompt=spec.prompt),
                 "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed}
+        if not spec.base_model:
+            body["raw_prompt"] = True
         answer = draw({k: v for k, v in body.items() if v is not None})
         base_b64 = answer["data"][0]["b64_json"]
         model = answer.get("model") or model
@@ -347,22 +349,28 @@ def _make_table(spec: SpriteSpec, draw: Draw, report: Progress) -> SpriteResult:
     model = spec.model
     if not ref_b64:
         report({"stage": "base", "done": 0, "total": total})
-        answer = draw({**common, "prompt": TABLE_BASE_PROMPT.format(prompt=spec.prompt),
-                       "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed})
+        base_req = {**common, "prompt": TABLE_BASE_PROMPT.format(prompt=spec.prompt),
+                    "width": TABLE_BASE_SIZE, "height": TABLE_BASE_SIZE, "seed": seed}
+        if spec.base_model:
+            base_req["model"] = spec.base_model
+            base_req.pop("raw_prompt", None)  # let the base model's prompt_template (e.g. LoRA trigger) apply
+        answer = draw(base_req)
         ref_b64 = answer["data"][0]["b64_json"]
         model = answer.get("model") or model
         done += 1
     frames: Dict[str, list] = {}
-    for action in spec.actions:
+    for action_index, action in enumerate(spec.actions):
         poses = sprites.ACTIONS[action]
         frames[action] = []
+        # One shared seed per action keeps the character's facing direction, proportions and weapon
+        # locked across the action's 4 frames while the distinct pose prompts drive the motion.
+        action_seed = seed + 1 + action_index * 10
         for index, pose in enumerate(poses):
             report({"stage": "frame", "action": action, "index": index, "count": len(poses),
                     "done": done, "total": total})
-            # A seed per frame: one shared seed makes the poses too alike (the run barely moves).
             answer = draw({**common, "prompt": TABLE_FRAME_PROMPT.format(prompt=spec.prompt, pose=pose),
                            "width": TABLE_FRAME_SIZE, "height": TABLE_FRAME_SIZE,
-                           "seed": seed + done, "ref_images": [ref_b64]})
+                           "seed": action_seed, "ref_images": [ref_b64]})
             model = answer.get("model") or model
             frames[action].append(_image(answer["data"][0]["b64_json"]))
             done += 1

@@ -1,0 +1,26 @@
+{
+  "model_name": "pixel-art-z",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "supports_ref_images": false,
+    "files": {
+      "diffusion_model_path": {"repo_id": "leejet/Z-Image-Turbo-GGUF", "filename": "z_image_turbo-Q4_K.gguf"},
+      "llm_path": {"repo_id": "unsloth/Qwen3-4B-Instruct-2507-GGUF", "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"},
+      "vae_path": {"repo_id": "Comfy-Org/Z-Image-Turbo", "filename": "split_files/vae/ae.safetensors"}
+    },
+    "loras": [
+      {"repo_id": "tarn59/pixel_art_style_lora_z_image_turbo", "filename": "pixel_art_style_z_image_turbo.safetensors", "strength": 1.0}
+    ],
+    "prompt_template": "Pixel art style. {prompt}",
+    "engine_options": {
+      "offload_params_to_cpu": true,
+      "diffusion_flash_attn": true
+    },
+    "defaults": {
+      "width": 1024,
+      "height": 1024,
+      "steps": 8,
+      "cfg_scale": 1.0
+    }
+  }
+}
