@@ -108,6 +108,7 @@ pick one with `--server PORT`. No pairing is needed (see
 | (root) | `default` (Gemma 4 E4B GGUF), `jarvis-remote` |
 | `agents/` | `default`, `flash`, `lite`, `gemma4-gguf`, `gemma4-26b-gguf`, `gemma4-100k`, `gemma4-kb`, `qwen36-35b-gguf` |
 | `chat/` | `default` |
+| `images/` | `z-image-turbo`, `flux2-klein-4b`, `flux2-klein-9b`, `pixel-art`, `pixel-art-z`, `pixel-art-xl`, `sprite-walk`, `sprite-2x2` |
 | `other/` | DeepSeek R1, Gemini (2.5, 2.5 Pro, flash), Gemma (GGUF and HF), Llama 3.1, Qwen 3 (GGUF CPU/GPU, HF), `jarvis-remote` |
 
 ## Choosing a model
