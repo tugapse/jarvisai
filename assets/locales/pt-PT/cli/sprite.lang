@@ -19,6 +19,9 @@ Semente, para resultados repetíveis
 @[help.sprite_model]
 Configuração do modelo de imagem a usar em vez
 
+@[help.sprite_base_model]
+Configuração do modelo de imagem para o personagem base em --table ou --rig (ex.: images/pixel-art-z)
+
 @[help.sprite_force]
 Cancelar o que o modelo de chat está a fazer em vez de esperar por ele
 
