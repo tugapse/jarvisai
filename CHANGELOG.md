@@ -1,5 +1,15 @@
 # Changelog
 
+## [v3.50.0] - 2026-12-24
+
+### Features
+- feat(images): Add four new shipped `sd_cpp` image model configs: `images/pixel-art-z` (Z-Image-Turbo + `tarn59/pixel_art_style_lora_z_image_turbo`), `images/pixel-art-xl` (SDXL 1.0 Q8_0 + `sdxl-vae-fp16-fix` + `nerijs/pixel-art-xl`), `images/sprite-2x2` (FLUX.2-klein-4B + `fal/flux-2-klein-4b-spritesheet-lora` with explicit 4-angle turnaround templates), and `images/flux2-klein-9b` (FLUX.2-klein-9B Q3_K_M + Qwen3-8B with `keep_clip_on_cpu` and `vae_tiling` for 8 GB GPUs)
+- feat(sprites): Add `--base-model` to `ai sprite` (and `SpriteSpec.base_model`) so `--table` and `--rig` can draw a high-detail base character (e.g. `images/pixel-art-z`) before animating frames
+- docs(images): Update `README.md`, `guide/11-images.md`, and `guide/06-models.md` with the new image models, model selection table, `--base-model` workflow, and 8 GB VRAM notes
+
+### Fixes
+- fix(sprites): Improve `--table` animation consistency: share one seed per action across its 4 frames, replace contradictory frame prompts with purely positive phrasing and 4 distinct poses per action (`idle`, `walk`, `jump`, `attack`), and anchor frames horizontally on the torso band instead of the legs
+
 ## [v3.49.3] - 2026-12-23
 
 ### Fixes
