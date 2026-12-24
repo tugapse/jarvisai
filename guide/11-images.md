@@ -387,14 +387,17 @@ curl -s http://server-x:9999/api/v1/images/generations -H 'Content-Type: applica
 ## Image model configs
 
 Image configs live in `system/models/images/` (shipped) or `user/models/images/` (yours, same name
-wins). Shipped, all Apache 2.0:
+wins). Shipped (Apache 2.0, except `pixel-art-xl` which is OpenRAIL):
 
 | Config | Model | Defaults | Notes |
 |--------|-------|----------|-------|
 | `images/z-image-turbo` (default) | Z-Image-Turbo 6B, Q4_K | 1024², 8 steps | Best quality, good at text in images. |
 | `images/flux2-klein-4b` | FLUX.2 klein 4B, Q8_0 | 1024², 4 steps | Faster; good with reference images. |
-| `images/pixel-art` | klein 4B + pixel-art LoRA | 512², 4 steps | Sprites and tables. |
+| `images/pixel-art` | klein 4B + pixel-art LoRA | 512², 4 steps | Fast sprites and tables (with ref images). |
+| `images/pixel-art-z` | Z-Image-Turbo + pixel-art LoRA | 1024², 8 steps | Crisp 16-bit/32-bit pixel art scenes, icons and characters. |
+| `images/pixel-art-xl` | SDXL 1.0 (Q8_0) + pixel-art-xl LoRA | 1024², 20 steps, cfg 7 | Classic indie/RPG pixel art, items and tilesets (8x downscalable). |
 | `images/sprite-walk` | klein base 4B + 4walk LoRA | 512², 20 steps, cfg 5 | 4x4 walk sheets. |
+| `images/sprite-2x2` | klein 4B + 2x2 spritesheet LoRA | 512², 4 steps | 2x2 multi-angle sprite sheets (with or without `--ref`). |
 
 ```json
 {
@@ -430,6 +433,9 @@ Measured on the reference Brain Server: RTX 4060 Laptop (8 GB), CUDA 13.4.
 | Model load (files cached) | 3–4 s |
 | Z-Image-Turbo, 1024², 8 steps | ~24 s |
 | FLUX.2 klein 4B, 1024², 4 steps | ~10 s |
+| `images/pixel-art-z`, 1024², 8 steps | ~34 s |
+| `images/pixel-art-xl`, 1024², 20 steps | ~45 s |
+| `images/sprite-2x2`, 512², 4 steps (with `--ref`) | ~6 s |
 | `ai sprite --single` | ~10 s |
 | `ai sprite` walk sheet | 26–30 s |
 | `ai sprite --table` (4 actions, 17 images) | ~110 s |

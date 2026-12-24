@@ -1,0 +1,29 @@
+{
+  "model_name": "pixel-art-xl",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "supports_ref_images": false,
+    "files": {
+      "model_path": {"repo_id": "stabilityai/stable-diffusion-xl-base-1.0", "filename": "sd_xl_base_1.0.safetensors"},
+      "vae_path": {"repo_id": "madebyollin/sdxl-vae-fp16-fix", "filename": "sdxl_vae.safetensors"}
+    },
+    "loras": [
+      {"repo_id": "nerijs/pixel-art-xl", "filename": "pixel-art-xl.safetensors", "strength": 1.2}
+    ],
+    "prompt_template": "pixel art, {prompt}, simple, flat colors",
+    "engine_options": {
+      "offload_params_to_cpu": true,
+      "keep_clip_on_cpu": true,
+      "wtype": "q8_0"
+    },
+    "defaults": {
+      "width": 1024,
+      "height": 1024,
+      "steps": 20,
+      "cfg_scale": 7.0,
+      "negative_prompt": "3d render, realistic, blurry, smooth, anti-aliased, photograph",
+      "sample_method": "euler",
+      "vae_tiling": true
+    }
+  }
+}
