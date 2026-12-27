@@ -230,7 +230,9 @@ wins). Shipped (Apache 2.0, except `pixel-art-xl` which is OpenRAIL):
 | `images/flux2-klein-4b` | FLUX.2 klein 4B, Q8_0 | 1024², 4 steps | Faster; good with reference images. |
 | `images/flux2-klein-base-4b` | FLUX.2 klein base 4B, Q8_0 | 1024², 20 steps, cfg 4 | Undistilled base model; multi-reference editing with full CFG and negative prompts. |
 | `images/flux2-klein-9b` | FLUX.2 klein 9B, Q3_K_M | 512², 4 steps | Higher-detail 9B reference model (`keep_clip_on_cpu`, `vae_tiling`). |
+| `images/flux2-klein-base-9b` | FLUX.2 klein base 9B, Q3_K_M | 512², 20 steps, cfg 4 | Undistilled 9B base model; multi-reference editing with full CFG (`keep_clip_on_cpu`, `vae_tiling`). |
 | `images/flux1-kontext-dev` | FLUX.1 Kontext [dev] 12B, Q3_K_M | 768², 20 steps | Instruction-based reference image editing (`keep_clip_on_cpu`, `vae_tiling`). |
+| `images/qwen-image-edit-2511` | Qwen-Image-Edit-2511 20B, Q2_K + Lightning 4-step LoRA | 512², 4 steps | VLM-backed instruction and multi-reference image editing (`llm_vision_path`, `qwen_image_zero_cond_t`). |
 | `images/pixel-art` | klein 4B + pixel-art LoRA | 512², 4 steps | Fast pixel art (with ref images). |
 | `images/pixel-art-z` | Z-Image-Turbo + pixel-art LoRA | 1024², 8 steps | Crisp 16-bit/32-bit pixel art scenes, icons and characters. |
 | `images/pixel-art-xl` | SDXL 1.0 (Q8_0) + pixel-art-xl LoRA | 1024², 20 steps, cfg 7 | Classic indie/RPG pixel art, items and tilesets (8x downscalable). |
