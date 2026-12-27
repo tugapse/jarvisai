@@ -191,3 +191,20 @@ class TestParentGone:
         from ai.core.images.sd_worker import parent_gone
         assert parent_gone(1, None) is False
         assert parent_gone(1, "x") is False
+
+
+class TestWorkerErrorFormatting:
+    def test_translates_cuda_oom_into_clear_message(self, engine):
+        engine._stderr_tail.append("ggml_backend_cuda_buffer_type_alloc_buffer: cudaMalloc failed: out of memory")
+        msg = engine._format_worker_error("ValueError: NULL pointer access")
+        assert "GPU" in msg and "out of memory" in msg
+        assert "NULL pointer access" not in msg
+
+    def test_appends_stderr_tail_on_generic_null_pointer(self, engine):
+        engine._stderr_tail.append("stable-diffusion.cpp: sampling failed")
+        msg = engine._format_worker_error("ValueError: NULL pointer access")
+        assert "NULL pointer access" in msg and "sampling failed" in msg
+
+    def test_keeps_plain_errors_unchanged(self, engine):
+        engine._stderr_tail.append("some debug line")
+        assert engine._format_worker_error("bad prompt") == "bad prompt"
