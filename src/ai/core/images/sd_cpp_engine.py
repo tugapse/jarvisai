@@ -102,12 +102,25 @@ class SdCppImageEngine:
             if kind == final:
                 return event
             if kind == "error":
-                raise ImageEngineError(event.get("message") or _t("error.image_worker_error"))
+                raise ImageEngineError(self._format_worker_error(event.get("message") or _t("error.image_worker_error")))
             if on_progress is not None:
                 try:
                     on_progress(event)
                 except Exception:
                     pass
+
+    def _format_worker_error(self, message: str) -> str:
+        """Turns cryptic C++ wrapper errors (like NULL pointer access on CUDA OOM) into a clear message."""
+        tail_lines = list(self._stderr_tail)[-15:]
+        joined = "\n".join(tail_lines).lower()
+        if "out of memory" in joined or "cudamalloc failed" in joined:
+            detail = next((line for line in reversed(tail_lines)
+                           if "out of memory" in line.lower() or "cudamalloc failed" in line.lower()), "")
+            suffix = f"\n{detail}" if detail else self._tail()
+            return _t("error.gpu_out_of_memory", key=self.key) + suffix
+        if "null pointer access" in message.lower() and tail_lines:
+            return message + self._tail()
+        return message
 
     def _tail(self) -> str:
         if not self._stderr_tail:
@@ -136,6 +149,7 @@ class SdCppImageEngine:
         with self._lock:
             if not self.alive:
                 raise ImageEngineError(_t("error.image_model_not_loaded", key=self.key, value1=self._tail()))
+            self._stderr_tail.clear()
             self._send({"op": "generate", "job": job})
             return self._read_until("images", on_progress)
 

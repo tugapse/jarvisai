@@ -16,3 +16,6 @@ Last worker output:
 
 @[error.image_model_not_loaded]
 Image model '{key}' is not loaded.{value1}
+
+@[error.gpu_out_of_memory]
+Not enough GPU memory to run '{key}'. Try a smaller image size or a lighter model.
