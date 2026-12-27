@@ -44,14 +44,16 @@ DEFAULT_REF_IMAGE_MODEL = "images/flux2-klein-4b"  # used when a request sends r
 
 # Path arguments of stable_diffusion_cpp.StableDiffusion a config may set.
 FILE_KEYS = (
-    "model_path", "diffusion_model_path", "llm_path", "vae_path", "clip_l_path", "clip_g_path",
-    "t5xxl_path", "taesd_path", "control_net_path", "photo_maker_path", "upscaler_path",
+    "model_path", "diffusion_model_path", "llm_path", "llm_vision_path", "vae_path",
+    "clip_l_path", "clip_g_path", "clip_vision_path", "t5xxl_path", "taesd_path",
+    "control_net_path", "photo_maker_path", "upscaler_path",
 )
 # Other constructor arguments a config may set (anything else is refused, so a typo is not silent).
 ENGINE_OPTION_KEYS = (
     "offload_params_to_cpu", "keep_clip_on_cpu", "keep_vae_on_cpu", "keep_control_net_on_cpu",
-    "diffusion_flash_attn", "flow_shift", "vae_decode_only", "wtype", "n_threads", "rng_type",
-    "chroma_use_dit_mask", "lora_model_dir", "verbose",
+    "diffusion_flash_attn", "flash_attn", "enable_mmap", "flow_shift", "vae_decode_only", "wtype",
+    "n_threads", "rng_type", "chroma_use_dit_mask", "qwen_image_zero_cond_t", "lora_model_dir",
+    "verbose",
 )
 
 MIN_SIDE, MAX_SIDE, SIDE_STEP = 256, 2048, 16
