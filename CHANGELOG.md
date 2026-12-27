@@ -1,5 +1,10 @@
 # Changelog
 
+## [v3.51.1] - 2026-12-27
+
+### Fixes
+- fix(images): Pass `flow_shift` to `StableDiffusion.generate_image()` via job defaults instead of `StableDiffusion.__init__()` so `images/qwen-image-edit-2511` loads and generates cleanly
+
 ## [v3.51.0] - 2026-12-27
 
 ### Features
