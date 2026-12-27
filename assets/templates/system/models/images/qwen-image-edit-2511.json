@@ -16,14 +16,14 @@
       "offload_params_to_cpu": true,
       "keep_clip_on_cpu": true,
       "diffusion_flash_attn": true,
-      "qwen_image_zero_cond_t": true,
-      "flow_shift": 3.0
+      "qwen_image_zero_cond_t": true
     },
     "defaults": {
       "width": 512,
       "height": 512,
       "steps": 4,
       "cfg_scale": 1.0,
+      "flow_shift": 3.0,
       "sample_method": "euler",
       "vae_tiling": true
     }
