@@ -1,5 +1,11 @@
 # Changelog
 
+## [v3.51.2] - 2026-12-27
+
+### Fixes
+- fix(images): Detect CUDA out-of-memory in the image worker stderr and return a clear GPU memory error (and include stderr context on `NULL pointer access` failures) instead of a cryptic wrapper error
+- chore(images): Remove shipped `images/qwen-image-edit-2511` config (its smallest Q2_K quant exceeds 8 GB VRAM; `llm_vision_path`/`qwen_image_zero_cond_t` support stays available for custom configs on larger GPUs)
+
 ## [v3.51.1] - 2026-12-27
 
 ### Fixes

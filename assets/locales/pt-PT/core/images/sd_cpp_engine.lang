@@ -16,3 +16,6 @@ Erro do trabalhador de imagem.
 
 @[error.image_model_not_loaded]
 O modelo de imagem '{key}' não está carregado.{value1}
+
+@[error.gpu_out_of_memory]
+Memória da GPU insuficiente para executar '{key}'. Tente um tamanho de imagem menor ou um modelo mais leve.
