@@ -112,6 +112,8 @@ class Worker:
                 kwargs["ref_images"] = refs
             if job.get("sample_method"):
                 kwargs["sample_method"] = job["sample_method"]
+            if job.get("flow_shift") is not None:
+                kwargs["flow_shift"] = float(job["flow_shift"])
             images = self.sd.generate_image(**kwargs)
             buffer = io.BytesIO()
             images[0].save(buffer, format="PNG")

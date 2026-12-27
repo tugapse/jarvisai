@@ -213,6 +213,9 @@ def build_job(config: ImageModelConfig, request: Dict[str, Any]) -> dict:
     sample_method = pick("sample_method")
     if sample_method:
         job["sample_method"] = str(sample_method)
+    flow_shift = pick("flow_shift")
+    if flow_shift is not None:
+        job["flow_shift"] = float(flow_shift)
     refs = request.get("ref_images") or []
     if refs:
         if config.supports_ref_images is False:
