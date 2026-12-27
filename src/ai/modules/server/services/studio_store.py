@@ -1,9 +1,9 @@
 """
-The Studio's assets on the Brain Server: every image, sprite and uploaded reference, one folder each.
+The Studio's assets on the Brain Server: every image and uploaded reference, one folder each.
 
   user/studio/<id>/meta.json   {id, kind, created, title, prompt, model, seed, params, main,
                                 preview, files, summary}
-  user/studio/<id>/<files>     what the job wrote (sheet PNG, Aseprite JSON, GIF, raw frames...)
+  user/studio/<id>/<files>     what the job wrote (generated images, uploads)
 
 Only the Brain Server keeps assets: a relay forwards the Studio routes, so every client sees one
 gallery. A request may name an asset as a reference image: ``asset:<id>`` (its main image) or
@@ -28,7 +28,7 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 
 ASSET_PREFIX = "asset:"
-KINDS = ("image", "sprite", "upload")
+KINDS = ("image", "upload")
 _ID = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 

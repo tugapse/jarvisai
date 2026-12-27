@@ -1,0 +1,31 @@
+{
+  "model_name": "qwen-image-edit-2511",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "supports_ref_images": true,
+    "files": {
+      "diffusion_model_path": {"repo_id": "unsloth/Qwen-Image-Edit-2511-GGUF", "filename": "qwen-image-edit-2511-Q2_K.gguf"},
+      "llm_path": {"repo_id": "unsloth/Qwen2.5-VL-7B-Instruct-GGUF", "filename": "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf"},
+      "llm_vision_path": {"repo_id": "unsloth/Qwen2.5-VL-7B-Instruct-GGUF", "filename": "mmproj-F16.gguf"},
+      "vae_path": {"repo_id": "Comfy-Org/Qwen-Image_ComfyUI", "filename": "split_files/vae/qwen_image_vae.safetensors"}
+    },
+    "loras": [
+      {"repo_id": "lightx2v/Qwen-Image-Edit-2511-Lightning", "filename": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", "strength": 1.0}
+    ],
+    "engine_options": {
+      "offload_params_to_cpu": true,
+      "keep_clip_on_cpu": true,
+      "diffusion_flash_attn": true,
+      "qwen_image_zero_cond_t": true,
+      "flow_shift": 3.0
+    },
+    "defaults": {
+      "width": 512,
+      "height": 512,
+      "steps": 4,
+      "cfg_scale": 1.0,
+      "sample_method": "euler",
+      "vae_tiling": true
+    }
+  }
+}

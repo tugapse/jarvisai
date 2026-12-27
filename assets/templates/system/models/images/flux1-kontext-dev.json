@@ -1,0 +1,26 @@
+{
+  "model_name": "flux1-kontext-dev",
+  "model_type": "sd_cpp",
+  "model_properties": {
+    "supports_ref_images": true,
+    "files": {
+      "diffusion_model_path": {"repo_id": "QuantStack/FLUX.1-Kontext-dev-GGUF", "filename": "flux1-kontext-dev-Q3_K_M.gguf"},
+      "clip_l_path": {"repo_id": "comfyanonymous/flux_text_encoders", "filename": "clip_l.safetensors"},
+      "t5xxl_path": {"repo_id": "city96/t5-v1_1-xxl-encoder-gguf", "filename": "t5-v1_1-xxl-encoder-Q4_K_M.gguf"},
+      "vae_path": {"repo_id": "Comfy-Org/Z-Image-Turbo", "filename": "split_files/vae/ae.safetensors"}
+    },
+    "engine_options": {
+      "offload_params_to_cpu": true,
+      "keep_clip_on_cpu": true,
+      "diffusion_flash_attn": true
+    },
+    "defaults": {
+      "width": 768,
+      "height": 768,
+      "steps": 20,
+      "cfg_scale": 1.0,
+      "sample_method": "euler",
+      "vae_tiling": true
+    }
+  }
+}
