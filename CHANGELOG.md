@@ -1,5 +1,15 @@
 # Changelog
 
+## [v3.51.0] - 2026-12-27
+
+### Features
+- feat(images): Support `llm_vision_path`, `clip_vision_path`, `qwen_image_zero_cond_t`, `flash_attn`, and `enable_mmap` in `sd_cpp` image configs
+- feat(images): Add four new reference-capable `sd_cpp` image model configs: `images/flux1-kontext-dev` (FLUX.1 Kontext [dev] Q3_K_M), `images/flux2-klein-base-4b` (FLUX.2 klein base 4B Q8_0), `images/flux2-klein-base-9b` (FLUX.2 klein base 9B Q3_K_M), and `images/qwen-image-edit-2511` (Qwen-Image-Edit-2511 Q2_K + Lightning 4-step LoRA + Qwen2.5-VL-7B + mmproj)
+- feat(frontend): Bundled jarvis-web v0.16.0: Studio simplified to image generation only, plus a thumbnail strip and pager in the asset viewer for multi-image generations (with per-image reference selection)
+
+### Breaking Changes / Removals
+- refactor(images): Remove sprite and skeleton rig functionality across CLI (`ai sprite`), agent tools (`make_sprite`), agent chat (`/sprite`), Studio server routes (`/api/v1/studio/rig-actions*`, sprite jobs), templates (`sprite-walk`, `sprite-2x2`), locales, tests, and docs
+
 ## [v3.50.0] - 2026-12-24
 
 ### Features
