@@ -153,9 +153,6 @@ __ai_options_for() {
         image)
             printf '%s\n' "-h --help -o --output --model --size --steps --cfg --seed --negative -n --force --list --server"
             ;;
-        sprite)
-            printf '%s\n' "-h --help -o --output --single --table --actions --cell --height --mirror --ref --pixels --palette --preview --tolerance --seed --steps --model --force --server"
-            ;;
         sessions)
             case "$sub" in
                 running) printf '%s\n' "-h --help --json" ;;
@@ -248,7 +245,7 @@ _ai_completion() {
 
     COMPREPLY=()
 
-    local commands="agent voice image sprite sessions ps knowledge localize memory models tools mcp server service install config"
+    local commands="agent voice image sessions ps knowledge localize memory models tools mcp server service install config"
     local cmd="" sub="" sub_list=""
     local i w skip=0
 

@@ -1,9 +1,9 @@
 """
-``/image`` and ``/sprite``: draw on the Brain Server from the agent chat, without asking the agent.
+``/image``: draw on the Brain Server from the agent chat, without asking the agent.
 
-They run the agent tools (``generate_image``, ``make_sprite``) in a background thread, so the chat
-stays usable, and print the same tool line an agent's call would. ``@file.png`` in the text is a
-reference image (the character to keep, the picture to change).
+Runs the agent tool (``generate_image``) in a background thread, so the chat stays usable, and
+prints the same tool line an agent's call would. ``@file.png`` in the text is a reference image
+(the character to keep, the picture to change).
 """
 
 import os
@@ -11,7 +11,7 @@ import re
 import threading
 from typing import TYPE_CHECKING, Callable, List, Tuple
 
-from ai.agents.chat_ui.renderer import GREY, RED, RESET, render_tool_line
+from ai.agents.chat_ui.renderer import GREY, RESET, render_tool_line
 from ai.services.locale_service import LocaleService
 
 if TYPE_CHECKING:
@@ -23,7 +23,6 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
-SPRITE_MODES = ("walk", "single", "table", "rig")
 _MENTION_RE = re.compile(r"(?<!\S)@(\S+)")
 
 
@@ -39,30 +38,6 @@ def split_refs(text: str) -> Tuple[str, List[str]]:
         return match.group(0)
     prompt = " ".join(_MENTION_RE.sub(take, text).split())
     return prompt, refs
-
-
-def parse_sprite(arg: str) -> dict:
-    """``"table idle,run mirror a knight @hero.png"`` -> make_sprite's arguments."""
-    words = arg.split()
-    params: dict = {}
-    if words and words[0].lower() in SPRITE_MODES:
-        params["mode"] = words.pop(0).lower()
-    if params.get("mode") in ("table", "rig"):
-        if params["mode"] == "rig":
-            from ai.core.images.rig import available
-            ACTIONS = list(available())
-        else:
-            from ai.core.images.sprites import ACTIONS
-        if words and all(a in ACTIONS for a in words[0].lower().split(",") if a):
-            params["actions"] = words.pop(0).lower()
-        if words and words[0].lower() == "mirror":
-            params["mirror"] = True
-            words.pop(0)
-    description, refs = split_refs(" ".join(words))
-    params["description"] = description
-    if refs:
-        params["ref_image"] = refs[0]
-    return params
 
 
 def _run(app: "AgentChatApp", tool: str, call: Callable[[], dict], params: dict) -> None:
@@ -98,19 +73,3 @@ def image_command(app: "AgentChatApp", arg: str) -> None:
     from ai.tools.images.tools import generate_image
     params = {"prompt": prompt, **({"ref_images": refs} if refs else {})}
     _run(app, "generate_image", lambda: generate_image(**params), params)
-
-
-def sprite_command(app: "AgentChatApp", arg: str) -> None:
-    params = parse_sprite(arg.strip())
-    if not params.get("description"):
-        app.write(_t("status.sprite_usage", GREY=GREY, RESET=RESET))
-        return
-    from ai.core.images.sprite_jobs import SpriteSpec
-    try:
-        SpriteSpec(prompt=params["description"], mode=params.get("mode", "walk"),
-                   actions=params.get("actions")).check()
-    except ValueError as e:
-        app.write(f"{RED}{e}{RESET}")
-        return
-    from ai.tools.images.tools import make_sprite
-    _run(app, "make_sprite", lambda: make_sprite(**params), params)

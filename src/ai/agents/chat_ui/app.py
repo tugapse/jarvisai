@@ -115,7 +115,7 @@ def expand_mentions(text: str, max_bytes: int = MAX_ATTACHMENT_BYTES) -> str:
         seen.add(path)
         if path.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".gif")):
             blocks.append(f"File: {path}\n(an image: its content is not attached. To draw from it, pass it to "
-                          f"generate_image as ref_images or to make_sprite as ref_image.)")
+                          f"generate_image as ref_images.)")
             continue
         try:
             size = os.path.getsize(path)

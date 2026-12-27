@@ -32,7 +32,7 @@ start; this is where the details live.
    8. Configuration — config.json, the AI folder, templates and prompts
    9. Installation  — build scripts, optional engines, Windows executable
   10. Development   — tests, releases, changelog
-  11. Images        — image models, ai image, ai sprite, images API
+  11. Images        — image models, ai image, images API
   12. Localization  — interface language, catalogs, ai localize
 ```
 
@@ -55,7 +55,7 @@ it's risky (4) → the result goes back to the model → repeat until it answers
 | 8 | [Configuration](08-configuration.md) | The AI folder, `config.json`, templates, prompts, tasks |
 | 9 | [Installation](09-installation.md) | Linux, Windows, engines, troubleshooting |
 | 10 | [Development](10-development.md) | Code map, tests, releases |
-| 11 | [Images](11-images.md) | Image generation: install, `ai image`, `ai sprite`, API, configs, roadmap |
+| 11 | [Images](11-images.md) | Image generation: install, `ai image`, API, configs, roadmap |
 | 12 | [Localization](12-localization.md) | Interface language, catalogs, `ai localize`: workflow, every command, reading `check`, the profile, other projects and languages, troubleshooting |
 
 ## Other documentation in the repo

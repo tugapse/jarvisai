@@ -1,10 +1,10 @@
 """
-The Studio's jobs on the Brain Server: images and sprites drawn in the background, one at a time
+The Studio's jobs on the Brain Server: images drawn in the background, one at a time
 (they share the GPU anyway), each saved as a Studio asset when it ends.
 
 A job is polled (``GET /api/v1/studio/jobs/{id}``): ``status`` queued | running | done | failed |
-cancelled, ``progress`` {stage, done, total, action?, index?, count?}, then ``asset_id`` or
-``error``. Cancelling stops a queued job at once and a sprite between two images.
+cancelled, ``progress`` {stage, done, total}, then ``asset_id`` or ``error``.
+Cancelling stops a queued job at once.
 """
 
 import base64
@@ -12,9 +12,10 @@ import itertools
 import queue
 import threading
 import time
-from typing import Callable, Dict, List, Optional
+from typing import Dict, List, Optional
 
 import ai.functions as func
+from ai.core.images import slug
 from ai.modules.server.services.studio_store import StudioStore
 from ai.services.locale_service import LocaleService
 
@@ -23,7 +24,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"modules.server.services.studio_jobs.{key}", **kwargs)
 
 
-JOB_KINDS = ("image", "sprite")
+JOB_KINDS = ("image",)
 KEEP_FINISHED = 50
 FINISHED = ("done", "failed", "cancelled")
 
@@ -105,8 +106,6 @@ class StudioJobs:
             raise ValueError(_t("error.unknown_kind", kind=kind, kinds=", ".join(JOB_KINDS)))
         if not str(params.get("prompt") or "").strip():
             raise ValueError(_t("error.empty_prompt"))
-        if kind == "sprite":
-            sprite_spec(params).check()
 
     # --- worker -------------------------------------------------------------------------------
 
@@ -122,18 +121,14 @@ class StudioJobs:
                 continue
             job.status, job.started = "running", time.time()
             try:
-                record = self._run_image(job) if job.kind == "image" else self._run_sprite(job)
+                record = self._run_image(job)
                 job.asset_id = record["id"]
                 job.status = "done"
             except _Cancelled:
                 job.status = "cancelled"
             except Exception as e:
-                from ai.core.images.sprite_jobs import SpriteCancelled
-                if isinstance(e, SpriteCancelled):
-                    job.status = "cancelled"
-                else:
-                    func.debug(f"Studio job {job.id} failed: {e!r}")
-                    job.status, job.error = "failed", str(e) or type(e).__name__
+                func.debug(f"Studio job {job.id} failed: {e!r}")
+                job.status, job.error = "failed", str(e) or type(e).__name__
             finally:
                 job.finished = time.time()
 
@@ -150,7 +145,6 @@ class StudioJobs:
                 "data": [{"b64_json": i["png_b64"], "seed": i["seed"]} for i in result.get("images") or []]}
 
     def _run_image(self, job: StudioJob) -> dict:
-        from ai.core.images.sprite_jobs import slug
         params = job.params
         job.progress = {"stage": "draw", "done": 0, "total": 1}
         answer = self._generate(job, params)
@@ -171,28 +165,6 @@ class StudioJobs:
                                  summary={"width": answer.get("width"), "height": answer.get("height"),
                                           "count": len(files)})
 
-    def _run_sprite(self, job: StudioJob) -> dict:
-        from ai.core.images.sprite_jobs import make_sprite, slug
-        params = job.params
-        spec = sprite_spec(params)
-        refs = self.store.resolve_refs([spec.ref_b64]) if spec.ref_b64 else None
-        spec.ref_b64 = refs[0] if refs else None
-
-        def progress(event: dict) -> None:
-            if job.cancel_requested:
-                raise _Cancelled()
-            job.progress = event
-
-        result = make_sprite(spec, lambda body: self._generate(job, body), progress)
-        base = slug(params["prompt"])
-        files = result.files(base)
-        gif = f"{base}.gif"
-        settings = {k: v for k, v in result.spec.__dict__.items() if k not in ("prompt", "ref_b64") and v is not None}
-        return self.store.create("sprite", files, main=f"{base}.png", preview=gif if gif in files else None,
-                                 title=params["prompt"][:120], prompt=params["prompt"], model=result.model,
-                                 seed=result.seed, params=settings, refs=_ref_names([params.get("ref")]),
-                                 summary=result.summary())
-
 
 class _Cancelled(Exception):
     pass
@@ -201,16 +173,3 @@ class _Cancelled(Exception):
 def _ref_names(refs) -> list:
     """What the asset remembers of its references: asset ids, not the image data."""
     return [r for r in (refs or []) if isinstance(r, str) and r.startswith("asset:")]
-
-
-def sprite_spec(params: dict):
-    """A SpriteSpec from a Studio job's parameters."""
-    from ai.core.images.sprite_jobs import SpriteSpec
-    actions = params.get("actions")
-    return SpriteSpec(prompt=str(params.get("prompt") or ""), mode=str(params.get("mode") or "walk"),
-                      ref_b64=params.get("ref") or None, pixels=params.get("pixels"),
-                      palette=params.get("palette"), tolerance=params.get("tolerance"),
-                      preview=params.get("preview"), seed=params.get("seed"), steps=params.get("steps"),
-                      model=params.get("model"), actions=actions,
-                      cell=int(params.get("cell") or 128), height=int(params.get("height") or 100),
-                      mirror=bool(params.get("mirror")), on_busy=params.get("on_busy"))

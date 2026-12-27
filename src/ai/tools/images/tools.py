@@ -1,4 +1,4 @@
-"""Image tools: draw images and pixel-art sprites on the Brain Server and save them in the project."""
+"""Image tools: draw images on the Brain Server and save them in the project."""
 
 import base64
 import os
@@ -106,7 +106,7 @@ def generate_image(**kwargs) -> Dict[str, Any]:
     Returns:
         status SUCCESS with files (@ROOT paths), model, seed and size, or status FAILED with error.
     """
-    from ai.core.images.sprite_jobs import slug
+    from ai.core.images import slug
     prompt = str(kwargs.get("prompt") or kwargs.get("description") or "").strip()
     if not prompt:
         return {"status": "FAILED", "error": "No prompt provided."}
@@ -134,64 +134,3 @@ def generate_image(**kwargs) -> Dict[str, Any]:
     return {"status": "SUCCESS", "files": files, "model": result.get("model"),
             "seed": images[0].get("seed") if images else None,
             "size": f"{result.get('width')}x{result.get('height')}", "seconds": round(time.time() - start, 1)}
-
-
-@tool
-def make_sprite(**kwargs) -> Dict[str, Any]:
-    """
-    Make a pixel-art game sprite with the Brain Server's image models: real pixels, transparent
-    background, reduced palette, an Aseprite JSON (frames and animation tags, which Godot, Unity and
-    Phaser import) and a preview. Saved in the project.
-
-    Modes:
-      walk   (default) 4x4 top-down sheet of 32x32 frames: walk down/left/right/up, arms up, jumps, lying. ~30 s.
-      single one sprite (pixels sets its size). ~10 s.
-      table  side-view animation table, one row per action, 128x128 frames. ~6 s per frame (4 per action).
-      rig    skeleton animation, 64x64 frames: one drawing gives the colours, the description the parts
-             (weapon: bow, sword, staff or none; shield; hood, hat, helmet or bandana; robe, armor or tunic;
-             elf ears; beard), and every frame is posed from the same parts, so the character never
-             changes and attacks fit the weapon (a bow is drawn and loosed, a staff casts). ~10 s.
-
-    Args:
-        description (string): The character or object, e.g. 'a knight in silver armor with a red plume'.
-        mode (string, optional): 'walk', 'single', 'table' or 'rig'.
-        path (string, optional): Output base name (e.g. '@ROOT/assets/knight'): writes knight.png, knight.json,
-            a preview and the raw drawing(s). Default: sprites/<description>.
-        actions (list, optional): table: any of idle, walk, run, attack, jump, hurt, die. Default idle, run, attack, jump.
-            rig: any of idle, walk, run, attack, jump, hurt. Default idle, walk, attack, jump.
-        mirror (boolean, optional): table or rig: also add every row facing left.
-        ref_image (string, optional): A project image of the character to draw (walk, table or rig).
-        pixels (integer, optional): single: sprite size in pixels (default 64).
-        palette (integer, optional): Maximum colours (default 24; 32 for tables).
-        seed (integer, optional): For a repeatable result.
-
-    Returns:
-        status SUCCESS with files (@ROOT paths), frames, frame size, animations and colours, or status FAILED with error.
-    """
-    from ai.core.images.sprite_jobs import SpriteSpec, make_sprite as draw_sprite, slug, write_files
-    description = str(kwargs.get("description") or kwargs.get("prompt") or "").strip()
-    if not description:
-        return {"status": "FAILED", "error": "No description provided."}
-    try:
-        ref = kwargs.get("ref_image") or kwargs.get("ref_path")
-        actions = kwargs.get("actions")
-        if isinstance(actions, str):
-            actions = [a for a in actions.split(",") if a.strip()]
-        spec = SpriteSpec(prompt=description, mode=str(kwargs.get("mode") or "walk").strip().lower(),
-                          ref_b64=_read_image_b64(ref) if ref else None, pixels=_int(kwargs.get("pixels")),
-                          palette=_int(kwargs.get("palette")), seed=_int(kwargs.get("seed")),
-                          actions=actions or None, mirror=bool(kwargs.get("mirror")))
-        spec.check()
-        base = _output_base(kwargs.get("path"), f"sprites/{slug(description)}", ".png")
-        url = f"{image_server()}/api/v1/images/generations"
-        result = draw_sprite(spec, lambda body: _post(url, {**body, "client": "agent"}))
-        written = write_files(result.files(os.path.basename(base)), os.path.dirname(base))
-    except (ImageToolError, ValueError, PermissionError) as e:
-        return {"status": "FAILED", "error": str(e)}
-    summary = result.summary()
-    return {"status": "SUCCESS", "files": [sanitize_output_path(p.rstrip("/")) + ("/" if p.endswith("/") else "")
-                                           for p in written],
-            "mode": summary["mode"], "sheet": f"{summary['width']}x{summary['height']}",
-            "frames": summary["frames"], "frame_size": f"{summary['frame_width']}x{summary['frame_height']}",
-            "animations": summary["animations"], "colors": summary["colors"], "seed": summary["seed"],
-            "seconds": summary["seconds"]}

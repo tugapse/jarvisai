@@ -140,7 +140,7 @@ class TestTemplatesLorasRefs:
         job = build_job(self.make(), {"prompt": "x", "ref_images": ["data:image/png;base64,iVBORw0KGgo="]})
         assert job["ref_images"] == ["iVBORw0KGgo="]
 
-    def test_shipped_sprite_configs_are_valid(self):
+    def test_shipped_image_configs_are_valid(self):
         import json, os
         folder = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "assets", "templates", "system",
                               "models", "images")

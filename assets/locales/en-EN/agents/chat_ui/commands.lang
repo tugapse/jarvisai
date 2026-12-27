@@ -135,6 +135,3 @@ switch to the {name} pipeline
 
 @[help.image_description]
 draw an image: /image PROMPT [@ref.png]
-
-@[help.sprite_description]
-make a pixel-art sprite: /sprite [walk|single|table|rig [actions] [mirror]] DESCRIPTION [@ref.png]

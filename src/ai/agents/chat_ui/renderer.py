@@ -124,10 +124,9 @@ def summarize_params(tool: str, params: Dict[str, Any]) -> str:
         return ""
     if "command" in params:
         return _truncate(params["command"], MAX_ARG_LEN)
-    if tool in ("generate_image", "make_sprite"):
+    if tool == "generate_image":
         text = str(params.get("prompt") or params.get("description") or "")
-        mode = params.get("mode")
-        return _truncate(f"{mode}: {text}" if mode else text, MAX_ARG_LEN)
+        return _truncate(text, MAX_ARG_LEN)
     for key in ("path", "file_path", "pattern", "query", "url"):
         if key in params and params[key]:
             extra = len([k for k in params if k not in _PAYLOAD_KEYS]) - 1
