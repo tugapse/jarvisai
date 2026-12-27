@@ -1,4 +1,4 @@
-"""generate_image and make_sprite: files inside the project, the server they pick, refs, errors."""
+"""generate_image: files inside the project, the server it picks, refs, errors."""
 
 from optional_deps import require
 
@@ -6,8 +6,6 @@ require("PIL")
 
 import base64
 import io
-import json
-import os
 
 import pytest
 from PIL import Image
@@ -65,25 +63,6 @@ def test_generate_image_refuses_paths_outside(project, server):
     assert not server
 
 
-def test_make_sprite_walk(project, server):
-    result = image_tools.make_sprite(description="a knight", path="@ROOT/assets/knight")
-    assert result["status"] == "SUCCESS", result
-    assert "@ROOT/assets/knight.png" in result["files"] and result["frames"] == 16
-    data = json.loads((project / "assets" / "knight.json").read_text())
-    assert len(data["frames"]) == 16 and os.path.isfile(project / "assets" / "knight.gif")
-
-
-def test_make_sprite_table_writes_raw_folder(project, server):
-    result = image_tools.make_sprite(description="hero", mode="table", actions="idle", mirror=True)
-    assert result["status"] == "SUCCESS", result
-    assert "@ROOT/sprites/hero-raw/" in result["files"] and result["animations"] == ["idle", "idle_left"]
-    assert len(server) == 5
-
-
-def test_make_sprite_bad_mode(project, server):
-    assert image_tools.make_sprite(description="x", mode="dance")["status"] == "FAILED"
-
-
 def test_brain_server_run_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(image_tools, "_setting", lambda name: None)
     with base.project_root(str(tmp_path)):
@@ -102,12 +81,9 @@ def test_chat_command_parsing(tmp_path, monkeypatch):
     (tmp_path / "hero.png").write_bytes(b"\x89PNG")
     assert image_commands.split_refs("the same hero @hero.png in a forest @notes.md") == (
         "the same hero in a forest @notes.md", ["hero.png"])
-    assert image_commands.parse_sprite("table idle,run mirror a knight @hero.png") == {
-        "mode": "table", "actions": "idle,run", "mirror": True, "description": "a knight", "ref_image": "hero.png"}
-    assert image_commands.parse_sprite("a slime") == {"description": "a slime"}
 
 
 def test_tool_line_shows_files():
     from ai.agents.chat_ui.renderer import summarize_params, summarize_result
-    assert summarize_params("make_sprite", {"description": "a knight", "mode": "table"}) == "table: a knight"
-    assert summarize_result({"status": "SUCCESS", "files": ["@ROOT/a.png", "@ROOT/a.json"]}) == (True, "a.png, a.json")
+    assert summarize_params("generate_image", {"prompt": "a red fox"}) == "a red fox"
+    assert summarize_result({"status": "SUCCESS", "files": ["@ROOT/a.png", "@ROOT/b.png"]}) == (True, "a.png, b.png")

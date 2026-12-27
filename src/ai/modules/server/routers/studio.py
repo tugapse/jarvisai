@@ -1,7 +1,7 @@
 """
-The Studio: images and sprites drawn as background jobs and kept as assets on the Brain Server.
+The Studio: images drawn as background jobs and kept as assets on the Brain Server.
 
-  POST   /api/v1/studio/jobs                 {kind: image|sprite, prompt, ...} -> 202 job
+  POST   /api/v1/studio/jobs                 {kind: image, prompt, ...} -> 202 job
   GET    /api/v1/studio/jobs                 recent jobs, newest first
   GET    /api/v1/studio/jobs/{id}            {id, kind, status, progress, error, asset_id, ...}
   POST   /api/v1/studio/jobs/{id}/cancel
@@ -9,17 +9,15 @@ The Studio: images and sprites drawn as background jobs and kept as assets on th
   POST   /api/v1/studio/assets               {image: base64 | data URL, name?} -> an upload asset
   GET    /api/v1/studio/assets/{id}          its meta (files, prompt, model, seed, params, summary)
   GET    /api/v1/studio/assets/{id}/files/{name}
-  GET    /api/v1/studio/assets/{id}/image    its main image (sheet, upload), for thumbnails
+  GET    /api/v1/studio/assets/{id}/image    its main image, for thumbnails
   DELETE /api/v1/studio/assets/{id}
 
-Image job fields are those of ``/api/v1/images/generations``; sprite jobs take mode (walk | single
-| table), ref, pixels, palette, tolerance, preview, seed, steps, model, actions, cell, height,
-mirror. ``ref`` and ``ref_images`` accept ``asset:<id>``. Open like the image API (trusted
-networks); a relay forwards every route to its Brain Server, which keeps the only gallery.
+Image job fields are those of ``/api/v1/images/generations``; ``ref_images`` accepts ``asset:<id>``.
+Open like the image API (trusted networks); a relay forwards every route to its Brain Server, which
+keeps the only gallery.
 """
 
 import asyncio
-import json
 import os
 from typing import List, Optional, Union
 
@@ -39,13 +37,12 @@ router = APIRouter(prefix="/api/v1/studio")
 
 
 class StudioJobRequest(BaseModel):
-    kind: str
+    kind: str = "image"
     prompt: str
     model: Optional[str] = None
     seed: Optional[int] = None
     steps: Optional[int] = None
     on_busy: Optional[str] = None
-    # image
     n: Optional[int] = None
     size: Optional[str] = None
     width: Optional[int] = None
@@ -56,16 +53,6 @@ class StudioJobRequest(BaseModel):
     raw_prompt: Optional[bool] = None
     ref_images: Optional[List[str]] = None
     vae_tiling: Optional[Union[bool, str]] = None
-    # sprite
-    mode: Optional[str] = None
-    ref: Optional[str] = None
-    pixels: Optional[int] = None
-    palette: Optional[int] = None
-    tolerance: Optional[float] = None
-    preview: Optional[int] = None
-    actions: Optional[Union[List[str], str]] = None
-    cell: Optional[int] = None
-    mirror: Optional[bool] = None
     client: Optional[str] = None
 
 
@@ -120,8 +107,6 @@ async def start_job(payload: StudioJobRequest, request: Request):
     _store, jobs = _services(request)
     kind = body.pop("kind")
     client = body.pop("client", None) or (request.client.host if request.client else "")
-    if isinstance(body.get("actions"), str):
-        body["actions"] = [a for a in body["actions"].split(",") if a.strip()]
     _errors(jobs.check, kind, body)
     return jobs.submit(kind, body, client).to_dict()
 
@@ -148,101 +133,6 @@ async def cancel_job(job_id: str, request: Request):
 
 
 # --- assets --------------------------------------------------------------------------------------
-
-def rig_actions_listing() -> dict:
-    """The rig's actions (system and user files), the default ones, and why any user file was skipped."""
-    from ai.core.images.rig import default_actions, load_actions
-    library = load_actions()
-    return {"actions": [action.summary() for action in library.values()],
-            "defaults": default_actions(library), "errors": list(load_actions.errors)}
-
-
-@router.get("/rig-actions")
-async def list_rig_actions(request: Request):
-    """Skeleton animation actions: the Brain Server's, as the jobs will use them."""
-    if _relay_url(request):
-        return await _forward(request, "GET", "/api/v1/studio/rig-actions")
-    return await asyncio.to_thread(rig_actions_listing)
-
-
-class RigActionDraft(BaseModel):
-    """An action as the editor sends it (the file's fields; the name comes from the URL)."""
-    description: str = ""
-    frame_ms: int = 120
-    default: bool = False
-    order: int = 100
-    frames: list = []
-    weapons: dict = {}
-
-
-class RigPreviewRequest(BaseModel):
-    action: dict
-    weapon: str = "none"
-    asset_id: Optional[str] = None   # draw it as this rig sprite's character (its -look.json)
-
-
-def _rig_errors(call, *args, **kwargs):
-    from ai.core.images.rig import ActionError
-    try:
-        return call(*args, **kwargs)
-    except ActionError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-def _asset_look(store, asset_id: Optional[str]) -> Optional[dict]:
-    if not asset_id:
-        return None
-    meta = _errors(store.get, asset_id)
-    name = next((f for f in meta.get("files", []) if f.endswith("-look.json") and "/" not in f), None)
-    if not name:
-        raise HTTPException(status_code=400, detail=_t("error.no_look", asset_id=asset_id))
-    with open(_errors(store.file_path, asset_id, name), encoding="utf-8") as f:
-        return json.load(f)
-
-
-@router.post("/rig-actions/preview")
-async def preview_rig_action(payload: RigPreviewRequest, request: Request):
-    """A draft action's frames, drawn for one weapon (and a sprite's character, if given)."""
-    if _relay_url(request):
-        return await _forward(request, "POST", "/api/v1/studio/rig-actions/preview", payload.model_dump())
-    from ai.core.images.rig.editor import preview_frames
-    look = _asset_look(_services(request)[0], payload.asset_id)
-    return await asyncio.to_thread(_rig_errors, preview_frames, payload.action, payload.weapon, look)
-
-
-@router.get("/rig-actions/{name}")
-async def get_rig_action(name: str, request: Request):
-    """One action as data (built in or the user's), for the editor."""
-    if _relay_url(request):
-        return await _forward(request, "GET", f"/api/v1/studio/rig-actions/{name}")
-    from ai.core.images.rig import load_actions
-    from ai.core.images.rig.editor import action_to_dict
-    action = (await asyncio.to_thread(load_actions)).get(name.lower())
-    if not action:
-        raise HTTPException(status_code=404, detail=_t("error.no_action", name=name))
-    return action_to_dict(action)
-
-
-@router.put("/rig-actions/{name}")
-async def save_rig_action(name: str, payload: RigActionDraft, request: Request):
-    """Save the user's own action (a built-in name: the user's file replaces it)."""
-    if _relay_url(request):
-        return await _forward(request, "PUT", f"/api/v1/studio/rig-actions/{name}", payload.model_dump())
-    from ai.core.images.rig.editor import action_to_dict, save_user_action
-    action = await asyncio.to_thread(_rig_errors, save_user_action, name, payload.model_dump())
-    return action_to_dict(action)
-
-
-@router.delete("/rig-actions/{name}")
-async def delete_rig_action(name: str, request: Request):
-    """Remove the user's file for an action (a built-in one of that name comes back)."""
-    if _relay_url(request):
-        return await _forward(request, "DELETE", f"/api/v1/studio/rig-actions/{name}")
-    from ai.core.images.rig.editor import delete_user_action
-    if not await asyncio.to_thread(delete_user_action, name):
-        raise HTTPException(status_code=404, detail=_t("error.no_user_action", name=name))
-    return {"deleted": name.lower()}
-
 
 @router.get("/assets")
 async def list_assets(request: Request, kind: Optional[str] = None, limit: int = 0):

@@ -3,6 +3,3 @@
 
 @[status.image_usage]
 Usage: /image PROMPT [@reference.png ...]  (saved in images/)
-
-@[status.sprite_usage]
-Usage: /sprite [walk|single|table|rig [idle,run,...] [mirror]] DESCRIPTION [@reference.png]  (saved in sprites/)
