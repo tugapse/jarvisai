@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from ai.core.mesh3d.convert import EXPORT_FORMATS, export_mesh3d_file, normalize_export_format
 from ai.core.mesh3d.models import DEFAULT_3D_MODEL, MODELS, get_3d_model, list_3d_models
 from ai.core.mesh3d.runner import _format_worker_error
 from ai.modules.server.services.studio_jobs import StudioJobs
@@ -122,3 +123,28 @@ def test_studio_jobs_runs_model3d_from_prompt_only(tmp_path):
     assert "source.png" in record["files"]
     assert "preview.png" in record["files"]
     assert record["main"].endswith(".glb")
+
+
+def test_export_format_validation_and_glb_passthrough(tmp_path):
+    assert EXPORT_FORMATS == ("glb", "obj", "stl", "ply", "gltf")
+    assert normalize_export_format(".OBJ") == "obj"
+    with pytest.raises(ValueError, match="Unsupported 3D export format"):
+        normalize_export_format("fbx")
+
+    glb = tmp_path / "chest.glb"
+    payload = b"glTF\x02\x00\x00\x00test"
+    glb.write_bytes(payload)
+    data, filename, media_type = export_mesh3d_file(str(glb), "glb", stem="chest")
+    assert data == payload
+    assert filename == "chest.glb"
+    assert media_type == "model/gltf-binary"
+
+
+def test_cli_3d_parser_accepts_export_and_format():
+    from ai.cli import parse_args
+
+    _, args = parse_args(["3d", "--export", "20261228-120000-abcdef", "--format", "obj", "-o", "out.zip"], warn=False)
+    assert args.mesh3d_command is True
+    assert args.mesh3d_export == "20261228-120000-abcdef"
+    assert args.mesh3d_format == "obj"
+    assert args.mesh3d_output == "out.zip"
