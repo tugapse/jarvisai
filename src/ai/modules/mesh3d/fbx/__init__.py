@@ -1,8 +1,8 @@
 """Pure-Python FBX 7.4 binary and ASCII exporters for static 3D meshes."""
 
-from ai.core.mesh3d.fbx.ascii_writer import write_fbx_ascii
-from ai.core.mesh3d.fbx.binary_writer import write_fbx_binary
-from ai.core.mesh3d.fbx.scene_builder import build_fbx_nodes
+from ai.modules.mesh3d.fbx.ascii_writer import write_fbx_ascii
+from ai.modules.mesh3d.fbx.binary_writer import write_fbx_binary
+from ai.modules.mesh3d.fbx.scene_builder import build_fbx_nodes
 
 
 def export_fbx_binary(scene_or_mesh, stem: str = "Model") -> bytes:

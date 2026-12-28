@@ -105,7 +105,9 @@ class StudioJobs:
         if kind not in JOB_KINDS:
             raise ValueError(_t("error.unknown_kind", kind=kind, kinds=", ".join(JOB_KINDS)))
         if kind == "model3d":
-            from ai.core.mesh3d import get_3d_model
+            from ai.modules.mesh3d import get_3d_model, is_mesh3d_installed
+            if not is_mesh3d_installed():
+                raise ValueError("3D engine is not installed. Run 'ai install' to enable 3D mesh generation.")
             prompt = str(params.get("prompt") or "").strip()
             refs = [r for r in (params.get("ref_images") or []) if isinstance(r, str) and r.strip()]
             if not prompt and not refs:
@@ -174,7 +176,7 @@ class StudioJobs:
                                           "count": len(files)})
 
     def _run_model3d(self, job: StudioJob) -> dict:
-        from ai.core.mesh3d import Mesh3DCancelled, generate_mesh3d
+        from ai.modules.mesh3d import Mesh3DCancelled, generate_mesh3d
 
         params = job.params
         prompt = str(params.get("prompt") or "").strip()

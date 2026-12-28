@@ -11,7 +11,7 @@ import struct
 import zlib
 from typing import List
 
-from ai.core.mesh3d.fbx.scene_builder import FbxNode, FbxProp
+from ai.modules.mesh3d.fbx.scene_builder import FbxNode, FbxProp
 
 _FBX_MAGIC = b"Kaydara FBX Binary  \x00\x1a\x00"
 _FBX_VERSION = 7400
