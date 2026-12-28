@@ -126,10 +126,11 @@ def test_studio_jobs_runs_model3d_from_prompt_only(tmp_path):
 
 
 def test_export_format_validation_and_glb_passthrough(tmp_path):
-    assert EXPORT_FORMATS == ("glb", "fbx", "fbx-ascii", "obj", "stl", "ply", "gltf")
+    assert EXPORT_FORMATS == ("glb", "fbx", "fbx-ascii", "dae", "obj", "stl", "ply", "gltf")
     assert normalize_export_format(".OBJ") == "obj"
     assert normalize_export_format("FBX") == "fbx"
     assert normalize_export_format("fbx-ascii") == "fbx-ascii"
+    assert normalize_export_format("dae") == "dae"
     with pytest.raises(ValueError, match="Unsupported 3D export format"):
         normalize_export_format("usdz")
 

@@ -27,6 +27,20 @@ def convert_file(input_path: str, fmt: str, output_path: str, stem: str) -> None
             f.write(payload)
         return
 
+    if fmt == "dae":
+        src_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        if src_root not in sys.path:
+            sys.path.insert(0, src_root)
+        from ai.core.mesh3d.collada import export_collada
+
+        dae_bytes, texture = export_collada(scene, stem=stem)
+        with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(f"{stem}.dae", dae_bytes)
+            if texture is not None:
+                tex_name, png_bytes = texture
+                zf.writestr(tex_name, png_bytes)
+        return
+
     if fmt in ("stl", "ply"):
         data = scene.export(file_type=fmt)
         if isinstance(data, str):
