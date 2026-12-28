@@ -12,13 +12,13 @@ import threading
 from typing import Callable, Optional
 
 import ai.functions as func
-from ai.core.images.image_config import ImageModelConfig
-from ai.core.images.sd_worker import PARENT_PID_ENV
+from ai.modules.images.image_config import ImageModelConfig
+from ai.modules.images.sd_worker import PARENT_PID_ENV
 from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
-    return LocaleService.get_instance().get(f"core.images.sd_cpp_engine.{key}", **kwargs)
+    return LocaleService.get_instance().get(f"modules.images.sd_cpp_engine.{key}", **kwargs)
 
 
 ProgressFn = Callable[[dict], None]
@@ -64,7 +64,7 @@ class SdCppImageEngine:
         env["PYTHONUNBUFFERED"] = "1"
         env[PARENT_PID_ENV] = str(os.getpid())
         self._process = self._popen(
-            [python, "-m", "ai.core.images.sd_worker"],
+            [python, "-m", "ai.modules.images.sd_worker"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", bufsize=1, env=env)
         threading.Thread(target=self._drain_stderr, name=f"sd-worker-stderr-{self.key}", daemon=True).start()

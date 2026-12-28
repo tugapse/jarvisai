@@ -34,7 +34,7 @@ class HubImagesMixin:
         return _t("label.multiple_image_requests", _image_jobs=self._image_jobs)
 
     def _image_config(self, key: str):
-        from ai.core.images.image_config import ImageConfigError, ImageModelConfig
+        from ai.modules.images.image_config import ImageConfigError, ImageModelConfig
         path = self.orchestrator.find_config_file(key)
         if path is None:
             available = ", ".join(c["key"] for c in self.list_image_models()) or "none"
@@ -48,7 +48,7 @@ class HubImagesMixin:
 
     def list_image_models(self) -> list:
         """The image model configs (``model_type`` sd_cpp), as list_model_configs lists them."""
-        from ai.core.images.image_config import IMAGE_MODEL_TYPES
+        from ai.modules.images.image_config import IMAGE_MODEL_TYPES
         return [c for c in self.list_model_configs() if str(c.get("model_type", "")).lower() in IMAGE_MODEL_TYPES]
 
     def _unload_image(self) -> Optional[str]:
@@ -87,8 +87,8 @@ class HubImagesMixin:
             ModelNotFoundError, ModelLoadError, ModelBusyError, ImageConfigError (bad request),
             ImageEngineError (the worker failed).
         """
-        from ai.core.images.image_config import DEFAULT_IMAGE_MODEL, DEFAULT_REF_IMAGE_MODEL, build_job
-        from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
+        from ai.modules.images.image_config import DEFAULT_IMAGE_MODEL, DEFAULT_REF_IMAGE_MODEL, build_job
+        from ai.modules.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
 
         if self.relay_url:
             raise ModelLoadError(_t("error.relay_image_requests_not_supported"))
