@@ -68,17 +68,20 @@ def _load_v21_pipeline(repo_dir: str, repo_id: str, subfolder: str, variant: str
     return pipe, True
 
 
-def _run_v21_shape(pipe, image, steps: int, octree_resolution: int, seed: int):
+def _run_v21_shape(pipe, image, steps: int, octree_resolution: int, seed: int, guidance_scale=None):
     """Runs Hunyuan3D-2.1 shape generation using the staged CUDA offload hooks."""
     import torch
 
-    return pipe(
+    kwargs = dict(
         image=image,
         num_inference_steps=steps,
         octree_resolution=octree_resolution,
         num_chunks=8000,
         generator=torch.manual_seed(seed),
-    )[0]
+    )
+    if guidance_scale is not None:
+        kwargs["guidance_scale"] = float(guidance_scale)
+    return pipe(**kwargs)[0]
 
 
 def _run_job(spec: dict) -> dict:
@@ -118,6 +121,7 @@ def _run_job(spec: dict) -> dict:
     octree = int(spec.get("octree_resolution", 256))
     max_faces = int(spec.get("max_faces", 30000))
     seed = int(spec.get("seed", 42))
+    guidance_scale = spec.get("guidance_scale")
 
     if spec.get("staged_offload"):
         pipe, _ = _load_v21_pipeline(
@@ -126,7 +130,9 @@ def _run_job(spec: dict) -> dict:
             spec["subfolder"],
             spec.get("variant") or "fp16",
         )
-        mesh = _run_v21_shape(pipe, image, steps=steps, octree_resolution=octree, seed=seed)
+        mesh = _run_v21_shape(
+            pipe, image, steps=steps, octree_resolution=octree, seed=seed, guidance_scale=guidance_scale
+        )
         del pipe
     else:
         from hy3dgen.shapegen.pipelines import Hunyuan3DDiTFlowMatchingPipeline
@@ -137,14 +143,17 @@ def _run_job(spec: dict) -> dict:
             variant=spec.get("variant") or "fp16",
             use_safetensors=True,
         )
-        mesh = pipe(
+        pipe_kwargs = dict(
             image=image,
             num_inference_steps=steps,
             octree_resolution=octree,
             num_chunks=8000,
             generator=torch.manual_seed(seed),
             output_type="trimesh",
-        )[0]
+        )
+        if guidance_scale is not None:
+            pipe_kwargs["guidance_scale"] = float(guidance_scale)
+        mesh = pipe(**pipe_kwargs)[0]
         del pipe
 
     mesh = FloaterRemover()(mesh)
