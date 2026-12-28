@@ -24,7 +24,7 @@ def _t(key: str, /, **kwargs: object) -> str:
     return LocaleService.get_instance().get(f"modules.server.services.studio_jobs.{key}", **kwargs)
 
 
-JOB_KINDS = ("image",)
+JOB_KINDS = ("image", "model3d")
 KEEP_FINISHED = 50
 FINISHED = ("done", "failed", "cancelled")
 
@@ -104,6 +104,14 @@ class StudioJobs:
         """Raises ValueError (a message for the user) for a job that cannot run."""
         if kind not in JOB_KINDS:
             raise ValueError(_t("error.unknown_kind", kind=kind, kinds=", ".join(JOB_KINDS)))
+        if kind == "model3d":
+            from ai.core.mesh3d import get_3d_model
+            prompt = str(params.get("prompt") or "").strip()
+            refs = [r for r in (params.get("ref_images") or []) if isinstance(r, str) and r.strip()]
+            if not prompt and not refs:
+                raise ValueError(_t("error.prompt_or_ref_required"))
+            get_3d_model(params.get("model"))
+            return
         if not str(params.get("prompt") or "").strip():
             raise ValueError(_t("error.empty_prompt"))
 
@@ -121,7 +129,7 @@ class StudioJobs:
                 continue
             job.status, job.started = "running", time.time()
             try:
-                record = self._run_image(job)
+                record = self._run_model3d(job) if job.kind == "model3d" else self._run_image(job)
                 job.asset_id = record["id"]
                 job.status = "done"
             except _Cancelled:
@@ -164,6 +172,93 @@ class StudioJobs:
                                  params=settings, refs=_ref_names(params.get("ref_images")),
                                  summary={"width": answer.get("width"), "height": answer.get("height"),
                                           "count": len(files)})
+
+    def _run_model3d(self, job: StudioJob) -> dict:
+        from ai.core.mesh3d import Mesh3DCancelled, generate_mesh3d
+
+        params = job.params
+        prompt = str(params.get("prompt") or "").strip()
+        refs = [r for r in (params.get("ref_images") or []) if isinstance(r, str) and r.strip()]
+        generated_source: Optional[bytes] = None
+
+        if refs:
+            raw_b64 = self.store.resolve_refs(refs[:1])[0]
+            if isinstance(raw_b64, str) and raw_b64.startswith("data:"):
+                raw_b64 = raw_b64.split(",", 1)[-1]
+            image_bytes = base64.b64decode(raw_b64)
+        else:
+            job.progress = {"stage": "draw", "done": 0, "total": 1}
+            concept_prompt = f"{prompt}, centered single object, clean white background, 3D game asset render"
+            answer = self._generate(job, {"prompt": concept_prompt, "size": "768x768", "n": 1})
+            if not answer.get("data"):
+                raise RuntimeError(_t("error.no_images"))
+            image_bytes = base64.b64decode(answer["data"][0]["b64_json"])
+            generated_source = image_bytes
+
+        if job.cancel_requested:
+            raise _Cancelled()
+
+        # Free LLM / SD VRAM before launching the 3D worker subprocess.
+        if hasattr(self.hub, "unload_brain"):
+            self.hub.unload_brain()
+
+        textured = params.get("textured")
+        if textured is None:
+            textured = True
+
+        def _on_progress(data: dict) -> None:
+            job.progress = data
+
+        try:
+            result = generate_mesh3d(
+                image_bytes,
+                params.get("model"),
+                textured=bool(textured),
+                seed=params.get("seed"),
+                steps=params.get("steps"),
+                max_faces=params.get("max_faces"),
+                octree_resolution=params.get("octree_resolution"),
+                on_progress=_on_progress,
+                is_cancelled=lambda: job.cancel_requested,
+            )
+        except Mesh3DCancelled:
+            raise _Cancelled()
+
+        base = slug(prompt) if prompt else "model-3d"
+        glb_name = f"{base}.glb"
+        files = {
+            glb_name: result["glb"],
+            "preview.png": result["preview"],
+        }
+        if generated_source is not None:
+            files["source.png"] = generated_source
+
+        settings = {
+            k: params.get(k)
+            for k in ("textured", "steps", "max_faces", "octree_resolution")
+            if params.get(k) is not None
+        }
+        title = (prompt or base)[:120]
+        return self.store.create(
+            "model3d",
+            files,
+            main=glb_name,
+            preview="preview.png",
+            title=title,
+            prompt=prompt,
+            model=result["model"],
+            seed=result["seed"],
+            params=settings,
+            refs=_ref_names(refs),
+            summary={
+                "faces": result["faces"],
+                "vertices": result["vertices"],
+                "textured": result["textured"],
+                "seconds": result["seconds"],
+                "shape_seconds": result["shape_seconds"],
+                "paint_seconds": result["paint_seconds"],
+            },
+        )
 
 
 class _Cancelled(Exception):

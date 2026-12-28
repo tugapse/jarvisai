@@ -7,6 +7,9 @@ Unknown job kind {kind}; use: {kinds}.
 @[error.empty_prompt]
 The prompt is empty.
 
+@[error.prompt_or_ref_required]
+Provide a prompt or a reference image.
+
 @[error.no_images]
 The model returned no image.
 
