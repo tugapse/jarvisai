@@ -16,6 +16,17 @@ def convert_file(input_path: str, fmt: str, output_path: str, stem: str) -> None
     scene = trimesh.load(input_path)
     fmt = fmt.lower().strip()
 
+    if fmt in ("fbx", "fbx-ascii"):
+        src_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        if src_root not in sys.path:
+            sys.path.insert(0, src_root)
+        from ai.core.mesh3d.fbx import export_fbx_ascii, export_fbx_binary
+
+        payload = export_fbx_binary(scene, stem=stem) if fmt == "fbx" else export_fbx_ascii(scene, stem=stem)
+        with open(output_path, "wb") as f:
+            f.write(payload)
+        return
+
     if fmt in ("stl", "ply"):
         data = scene.export(file_type=fmt)
         if isinstance(data, str):

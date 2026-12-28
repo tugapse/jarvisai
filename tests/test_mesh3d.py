@@ -126,10 +126,12 @@ def test_studio_jobs_runs_model3d_from_prompt_only(tmp_path):
 
 
 def test_export_format_validation_and_glb_passthrough(tmp_path):
-    assert EXPORT_FORMATS == ("glb", "obj", "stl", "ply", "gltf")
+    assert EXPORT_FORMATS == ("glb", "fbx", "fbx-ascii", "obj", "stl", "ply", "gltf")
     assert normalize_export_format(".OBJ") == "obj"
+    assert normalize_export_format("FBX") == "fbx"
+    assert normalize_export_format("fbx-ascii") == "fbx-ascii"
     with pytest.raises(ValueError, match="Unsupported 3D export format"):
-        normalize_export_format("fbx")
+        normalize_export_format("usdz")
 
     glb = tmp_path / "chest.glb"
     payload = b"glTF\x02\x00\x00\x00test"
@@ -148,3 +150,25 @@ def test_cli_3d_parser_accepts_export_and_format():
     assert args.mesh3d_export == "20261228-120000-abcdef"
     assert args.mesh3d_format == "obj"
     assert args.mesh3d_output == "out.zip"
+
+
+def test_fbx_binary_and_ascii_writers_produce_valid_headers():
+    from ai.core.mesh3d.fbx.ascii_writer import write_fbx_ascii
+    from ai.core.mesh3d.fbx.binary_writer import write_fbx_binary
+    from ai.core.mesh3d.fbx.scene_builder import FbxNode, FbxProp
+
+    nodes = [
+        FbxNode("FBXHeaderExtension", [], [FbxNode("FBXVersion", [FbxProp("I", 7400)])]),
+        FbxNode("Objects", [], [
+            FbxNode("Geometry", [FbxProp("L", 1), FbxProp("S", "Box\x00\x01Geometry"), FbxProp("S", "Mesh")], [
+                FbxNode("Vertices", [FbxProp("d", [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0])]),
+                FbxNode("PolygonVertexIndex", [FbxProp("i", [0, 1, -3])]),
+            ]),
+        ]),
+    ]
+    bin_bytes = write_fbx_binary(nodes)
+    assert bin_bytes.startswith(b"Kaydara FBX Binary  \x00\x1a\x00")
+    ascii_text = write_fbx_ascii(nodes).decode("utf-8")
+    assert "; FBX 7.4.0 project file" in ascii_text
+    assert 'Geometry::Box' in ascii_text
+    assert "Vertices: *9 {" in ascii_text
