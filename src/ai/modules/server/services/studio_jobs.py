@@ -170,7 +170,9 @@ class StudioJobs:
             raise RuntimeError(_t("error.no_images"))
         job.progress = {"stage": "save", "done": 1, "total": 1}
         main = next(iter(files))
-        settings = {k: params.get(k) for k in ("size", "width", "height", "steps", "cfg_scale", "negative_prompt", "n")
+        settings = {k: params.get(k)
+                    for k in ("size", "width", "height", "steps", "cfg_scale", "negative_prompt",
+                              "sample_method", "raw_prompt", "vae_tiling", "n")
                     if params.get(k) is not None}
         return self.store.create("image", files, main=main, title=params["prompt"][:120], prompt=params["prompt"],
                                  model=answer["model"], seed=answer["data"][0].get("seed"),
@@ -210,6 +212,9 @@ class StudioJobs:
         textured = params.get("textured")
         if textured is None:
             textured = True
+        remove_bg = params.get("remove_bg")
+        if remove_bg is None:
+            remove_bg = True
 
         def _on_progress(data: dict) -> None:
             job.progress = data
@@ -223,6 +228,8 @@ class StudioJobs:
                 steps=params.get("steps"),
                 max_faces=params.get("max_faces"),
                 octree_resolution=params.get("octree_resolution"),
+                remove_bg=bool(remove_bg),
+                guidance_scale=params.get("guidance_scale"),
                 on_progress=_on_progress,
                 is_cancelled=lambda: job.cancel_requested,
             )
@@ -240,7 +247,7 @@ class StudioJobs:
 
         settings = {
             k: params.get(k)
-            for k in ("textured", "steps", "max_faces", "octree_resolution")
+            for k in ("textured", "steps", "max_faces", "octree_resolution", "remove_bg", "guidance_scale")
             if params.get(k) is not None
         }
         title = (prompt or base)[:120]
