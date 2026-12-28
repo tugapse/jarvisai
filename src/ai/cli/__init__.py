@@ -72,10 +72,15 @@ def build_parser(version: str = "", description: str = "") -> argparse.ArgumentP
     # Commands first in the help, then the options shared by chat, one-shot runs and the agent.
     parent = common_parent()
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND", title=title(_t("group.commands")), prog="ai")
+    from ai.modules.mesh3d.mesh3d_module import is_mesh3d_installed
     for module in COMMAND_MODULES:
+        if module is mesh3d and not is_mesh3d_installed():
+            continue
         module.register(subparsers, parent)
     add_common_options(parser)
     for module in COMMAND_MODULES:
+        if module is mesh3d and not is_mesh3d_installed():
+            continue
         module.add_legacy(parser)
     return parser
 

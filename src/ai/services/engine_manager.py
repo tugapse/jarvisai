@@ -75,7 +75,8 @@ class EngineManager:
             EngineType.GEMINI_VERTEX: "gemini_vertex",
             EngineType.VOICE_ENGINE:"voice_engine",
             EngineType.VOICE_INPUT:"voice_input",
-            EngineType.VECTOR_MEMORY:"vector_memory"
+            EngineType.VECTOR_MEMORY:"vector_memory",
+            EngineType.MESH_3D:"mesh3d",
 
         }
 

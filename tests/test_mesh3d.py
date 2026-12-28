@@ -6,9 +6,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ai.core.mesh3d.convert import EXPORT_FORMATS, export_mesh3d_file, normalize_export_format
-from ai.core.mesh3d.models import DEFAULT_3D_MODEL, MODELS, get_3d_model, list_3d_models
-from ai.core.mesh3d.runner import _format_worker_error
+from ai.modules.mesh3d.convert import EXPORT_FORMATS, export_mesh3d_file, normalize_export_format
+from ai.modules.mesh3d.models import DEFAULT_3D_MODEL, MODELS, get_3d_model, list_3d_models
+from ai.modules.mesh3d.runner import _format_worker_error
 from ai.modules.server.services.studio_jobs import StudioJobs
 from ai.modules.server.services.studio_store import StudioStore
 
@@ -33,13 +33,17 @@ def test_format_worker_error_detects_oom():
 
 
 def test_studio_jobs_check_model3d():
-    StudioJobs.check("model3d", {"prompt": "a medieval sword"})
-    StudioJobs.check("model3d", {"ref_images": ["asset:20261228-120000-abcdef"]})
-    StudioJobs.check("model3d", {"prompt": "", "ref_images": ["asset:20261228-120000-abcdef"], "model": "hunyuan3d-2"})
-    with pytest.raises(ValueError):
-        StudioJobs.check("model3d", {"prompt": ""})
-    with pytest.raises(ValueError):
-        StudioJobs.check("model3d", {"prompt": "sword", "model": "bad-model"})
+    with patch("ai.modules.mesh3d.is_mesh3d_installed", return_value=True):
+        StudioJobs.check("model3d", {"prompt": "a medieval sword"})
+        StudioJobs.check("model3d", {"ref_images": ["asset:20261228-120000-abcdef"]})
+        StudioJobs.check("model3d", {"prompt": "", "ref_images": ["asset:20261228-120000-abcdef"], "model": "hunyuan3d-2"})
+        with pytest.raises(ValueError):
+            StudioJobs.check("model3d", {"prompt": ""})
+        with pytest.raises(ValueError):
+            StudioJobs.check("model3d", {"prompt": "sword", "model": "bad-model"})
+    with patch("ai.modules.mesh3d.is_mesh3d_installed", return_value=False):
+        with pytest.raises(ValueError, match="not installed"):
+            StudioJobs.check("model3d", {"prompt": "a medieval sword"})
 
 
 def test_studio_jobs_runs_model3d_from_ref_asset(tmp_path):
@@ -61,7 +65,7 @@ def test_studio_jobs_runs_model3d_from_ref_asset(tmp_path):
         "paint_seconds": 22.1,
     }
 
-    with patch("ai.core.mesh3d.generate_mesh3d", return_value=fake_result) as mock_gen:
+    with patch("ai.modules.mesh3d.generate_mesh3d", return_value=fake_result) as mock_gen:
         job = jobs.submit("model3d", {
             "prompt": "Treasure chest",
             "model": "hunyuan3d-2",
@@ -110,7 +114,7 @@ def test_studio_jobs_runs_model3d_from_prompt_only(tmp_path):
         "paint_seconds": 0.0,
     }
 
-    with patch("ai.core.mesh3d.generate_mesh3d", return_value=fake_result):
+    with patch("ai.modules.mesh3d.generate_mesh3d", return_value=fake_result):
         job = jobs.submit("model3d", {"prompt": "Cute red dragon", "textured": False})
         deadline = time.time() + 5
         while job.status in ("queued", "running") and time.time() < deadline:
@@ -146,17 +150,22 @@ def test_export_format_validation_and_glb_passthrough(tmp_path):
 def test_cli_3d_parser_accepts_export_and_format():
     from ai.cli import parse_args
 
-    _, args = parse_args(["3d", "--export", "20261228-120000-abcdef", "--format", "obj", "-o", "out.zip"], warn=False)
-    assert args.mesh3d_command is True
-    assert args.mesh3d_export == "20261228-120000-abcdef"
-    assert args.mesh3d_format == "obj"
-    assert args.mesh3d_output == "out.zip"
+    with patch("ai.modules.mesh3d.mesh3d_module.is_mesh3d_installed", return_value=True):
+        _, args = parse_args(["3d", "--export", "20261228-120000-abcdef", "--format", "obj", "-o", "out.zip"], warn=False)
+        assert args.mesh3d_command is True
+        assert args.mesh3d_export == "20261228-120000-abcdef"
+        assert args.mesh3d_format == "obj"
+        assert args.mesh3d_output == "out.zip"
+
+    with patch("ai.modules.mesh3d.mesh3d_module.is_mesh3d_installed", return_value=False):
+        with pytest.raises(SystemExit):
+            parse_args(["3d", "--list"], warn=False)
 
 
 def test_fbx_binary_and_ascii_writers_produce_valid_headers():
-    from ai.core.mesh3d.fbx.ascii_writer import write_fbx_ascii
-    from ai.core.mesh3d.fbx.binary_writer import write_fbx_binary
-    from ai.core.mesh3d.fbx.scene_builder import FbxNode, FbxProp
+    from ai.modules.mesh3d.fbx.ascii_writer import write_fbx_ascii
+    from ai.modules.mesh3d.fbx.binary_writer import write_fbx_binary
+    from ai.modules.mesh3d.fbx.scene_builder import FbxNode, FbxProp
 
     nodes = [
         FbxNode("FBXHeaderExtension", [], [FbxNode("FBXVersion", [FbxProp("I", 7400)])]),

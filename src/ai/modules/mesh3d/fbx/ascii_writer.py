@@ -8,7 +8,7 @@ that support text FBX (e.g. omega-engine's FbxReader, Unity, Maya, Three.js).
 import base64
 from typing import List
 
-from ai.core.mesh3d.fbx.scene_builder import FbxNode, FbxProp
+from ai.modules.mesh3d.fbx.scene_builder import FbxNode, FbxProp
 
 
 def _escape_ascii_string(value: str) -> str:

@@ -9,7 +9,7 @@ import threading
 from typing import Callable, Optional
 
 import ai.functions as func
-from ai.core.mesh3d.models import find_3d_home, find_3d_python, get_3d_model
+from ai.modules.mesh3d.models import find_3d_home, find_3d_python, get_3d_model
 
 _PROGRESS_PREFIX = "__PROGRESS__:"
 _RESULT_PREFIX = "__RESULT__:"

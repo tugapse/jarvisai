@@ -86,6 +86,12 @@ SYSTEM_REQS = {
         "debian": "build-essential cmake nvidia-cuda-toolkit",
         "arch": "base-devel cmake cuda"
     },
+    "mesh3d": {
+        "binary": "git",
+        "generic": "Git, GCC/G++ and NVIDIA CUDA toolkit (nvcc) for Hunyuan3D texture extensions",
+        "debian": "git build-essential nvidia-cuda-toolkit",
+        "arch": "git base-devel cuda"
+    },
     "ollama": {
         "binary": "curl",
         "generic": "Curl",
@@ -286,6 +292,7 @@ ENGINES = [
     {"id": "client_link", "name": "Neural Link (Tiny PC Client)", "deps": ["requests", "pydantic"]},
     {"id": "vector_memory", "name": "Long Term Memory (ChromaDB)", "deps": ["sentence-transformers", "chromadb"]},
     {"id": "sd_cpp", "name": "Image generation (stable-diffusion.cpp)", "deps": [f"stable-diffusion-cpp-python=={SD_CPP_VERSION}", "huggingface-hub", "pillow"]},
+    {"id": "mesh3d", "name": "3D Mesh generation (Hunyuan3D)", "deps": []},
     {"id": "voice_input", "name": "Voice Input (wake word, ai voice)", "deps": ["jarvis-wake"]},
     {"id": "voice_engine", "name": "Voice Module (Realtime TTS)", "deps": ["huggingface-hub>=0.34.0,<1.0", "vibevoice[streamingtts] @ git+https://github.com/microsoft/VibeVoice.git", "torch", "transformers", "soundfile", "librosa", "einops", "pyaudio"]},
 ]
@@ -590,6 +597,76 @@ def verify_sd_cpp_engine(venv_python):
         print(f"{C_RED}[!] stable-diffusion-cpp-python is installed but does not load: {last}{C_END}")
 
 
+MESH3D_HOME = os.path.expanduser(os.environ.get("JARVIS_3D_HOME", "~/.local/share/jarvis-3d"))
+MESH3D_REPOS = (
+    ("Hunyuan3D-2", "https://github.com/Tencent/Hunyuan3D-2.git"),
+    ("Hunyuan3D-2.1", "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1.git"),
+)
+MESH3D_DEPS = [
+    "torch", "torchvision",
+    "transformers>=4.46,<5", "diffusers>=0.32,<0.37",
+    "accelerate", "safetensors", "huggingface-hub", "einops", "omegaconf",
+    "opencv-python-headless", "pillow", "scipy", "scikit-image",
+    "trimesh", "pymeshlab", "xatlas", "rembg", "onnxruntime",
+]
+
+
+def install_mesh3d_engine(config):
+    """Installs Hunyuan3D in an isolated venv (~/.local/share/jarvis-3d) so its pins never clash with ai."""
+    if not SystemDiagnostics.check_engine_deps("mesh3d"):
+        print(f"{C_RED}>>> Installation aborted.{C_END}")
+        input("\nPress Enter to return to menu...")
+        return
+
+    home = MESH3D_HOME
+    venv_dir = os.path.join(home, ".venv")
+    py = os.path.join(venv_dir, "Scripts", "python.exe") if os.name == "nt" else os.path.join(venv_dir, "bin", "python")
+
+    try:
+        os.makedirs(home, exist_ok=True)
+        if not os.path.isfile(py):
+            print(f"{C_BLUE}>>> Creating isolated 3D venv at {venv_dir}...{C_END}")
+            subprocess.run([sys.executable, "-m", "venv", venv_dir], check=True)
+
+        print(f"{C_BLUE}>>> Installing Hunyuan3D Python dependencies...{C_END}")
+        subprocess.run([py, "-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools"], check=True)
+        subprocess.run([py, "-m", "pip", "install", *MESH3D_DEPS], check=True)
+
+        for folder, url in MESH3D_REPOS:
+            dest = os.path.join(home, folder)
+            if not os.path.isdir(dest):
+                print(f"{C_BLUE}>>> Cloning {folder}...{C_END}")
+                subprocess.run(["git", "clone", "--depth", "1", url, dest], check=True)
+
+        hy2 = os.path.join(home, "Hunyuan3D-2")
+        env = os.environ.copy()
+        for cuda_candidate in ("/opt/cuda", "/usr/local/cuda"):
+            if os.path.isdir(cuda_candidate):
+                env.setdefault("CUDA_HOME", cuda_candidate)
+                break
+        for rel in ("hy3dgen/texgen/custom_rasterizer", "hy3dgen/texgen/differentiable_renderer"):
+            ext_dir = os.path.join(hy2, rel)
+            if os.path.isdir(ext_dir):
+                print(f"{C_BLUE}>>> Building texture extension {rel}...{C_END}")
+                subprocess.run([py, "-m", "pip", "install", "--no-build-isolation", "."], cwd=ext_dir, env=env, check=True)
+
+        update_engine_status(config, "mesh3d", True, home=home)
+        print(f"{C_GREEN}>>> 3D Mesh engine ready at {home}! Try: ai 3d --list{C_END}")
+    except Exception as e:
+        print(f"{C_RED}>>> Error installing 3D Mesh engine: {e}{C_END}")
+    input("\nPress Enter to continue...")
+
+
+def uninstall_mesh3d_engine(config):
+    """Marks mesh3d uninstalled and optionally deletes the isolated 3D runtime directory."""
+    home = config.get("mesh3d", {}).get("home") or MESH3D_HOME
+    if os.path.isdir(home) and _confirm(f"Also delete isolated 3D runtime folder {home}?"):
+        shutil.rmtree(home, ignore_errors=True)
+    update_engine_status(config, "mesh3d", False)
+    print(f"{C_GREEN}>>> 3D Mesh engine uninstalled.{C_END}")
+    input("\nPress Enter to continue...")
+
+
 def verify_gguf_engine(venv_python, backend):
     """Loads the new llama-cpp-python in the venv and tells whether it can use the GPU."""
     print(f"\n{C_BLUE}>>> Checking the GGUF engine...{C_END}")
@@ -698,6 +775,13 @@ def main_menu():
                 run_pip(engine, config, venv_python, action)
 
 def run_pip(engine, config, venv_python, action):
+    if engine["id"] == "mesh3d":
+        if action == "install":
+            install_mesh3d_engine(config)
+        else:
+            uninstall_mesh3d_engine(config)
+        return
+
     env = os.environ.copy()
     deps = engine['deps']
     details = {}  # recorded with the install in installed_engines.json (GGUF: its backend)

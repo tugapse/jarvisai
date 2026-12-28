@@ -139,7 +139,9 @@ async def cancel_job(job_id: str, request: Request):
 async def list_3d_models_route(request: Request):
     if _relay_url(request):
         return await _forward(request, "GET", "/api/v1/studio/3d/models")
-    from ai.core.mesh3d import list_3d_models
+    from ai.modules.mesh3d import is_mesh3d_installed, list_3d_models
+    if not is_mesh3d_installed():
+        return []
     return list_3d_models()
 
 
@@ -201,7 +203,7 @@ async def export_asset(asset_id: str, request: Request, format: str = "glb"):
         return await asyncio.to_thread(
             _relay_bytes, hub, request, f"/api/v1/studio/assets/{asset_id}/export?format={format}"
         )
-    from ai.core.mesh3d import Mesh3DError, export_mesh3d_file, normalize_export_format
+    from ai.modules.mesh3d import Mesh3DError, export_mesh3d_file, is_mesh3d_installed, normalize_export_format
 
     store = _services(request)[0]
     record = _errors(store.get, asset_id)
@@ -211,6 +213,8 @@ async def export_asset(asset_id: str, request: Request, format: str = "glb"):
         norm = normalize_export_format(format)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    if norm != "glb" and not is_mesh3d_installed():
+        raise HTTPException(status_code=400, detail="3D engine is not installed. Run 'ai install' to enable 3D export.")
     glb_path = _errors(store.file_path, asset_id, record["main"])
     stem = os.path.splitext(record["main"])[0]
     try:

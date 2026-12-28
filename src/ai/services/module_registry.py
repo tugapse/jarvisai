@@ -51,6 +51,7 @@ class ModuleRegistry:
             "voice": self._load_voice_logic,
             "vector_memory": self._load_vector_memory_logic,
             "knowledge": self._load_knowledge_logic,
+            "mesh3d": self._load_mesh3d_logic,
         }
 
         # Built-in agent tool modules (ai/tools/<category>/). Enabled unless the config
@@ -64,6 +65,8 @@ class ModuleRegistry:
         # Long-term memory is on when its engine is installed, unless VECTOR_MEMORY_ENABLED is false.
         if EngineManager.is_engine_installed(EngineType.VECTOR_MEMORY):
             self._enabled_by_default.add("vector_memory")
+        if EngineManager.is_engine_installed(EngineType.MESH_3D):
+            self._enabled_by_default.add("mesh3d")
 
     def __getitem__(self, key: str) -> Optional[BaseModule]:
         """
@@ -252,6 +255,14 @@ class ModuleRegistry:
         except Exception as e:
             func.error(_t("error.knowledge_load_failed", e=e), level="ERROR")
             return None
+
+    def _load_mesh3d_logic(self) -> Optional[BaseModule]:
+        if not EngineManager.is_engine_installed(EngineType.MESH_3D):
+            return None
+        from ai.modules.mesh3d import Mesh3DModule
+        mod = Mesh3DModule()
+        mod.initialize()
+        return mod
 
     def unload_module(self, name: str):
         """
