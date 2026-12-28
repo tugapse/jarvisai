@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai.core.images.image_config import (ImageConfigError, ImageModelConfig, build_job, is_image_config,
+from ai.modules.images.image_config import (ImageConfigError, ImageModelConfig, build_job, is_image_config,
                                          parse_size, resolve_file)
 
 

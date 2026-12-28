@@ -29,7 +29,7 @@ class HubConfigsMixin:
         Whether a config is a chat model the server can load: any engine except ``jarvis`` (a client
         of this server) and image models (they go through generate_image).
         """
-        from ai.core.images.image_config import is_image_config
+        from ai.modules.images.image_config import is_image_config
         return str(config_data.get("model_type", "")).lower() != "jarvis" and not is_image_config(config_data)
 
     @staticmethod
@@ -92,7 +92,7 @@ class HubConfigsMixin:
                 properties = data.get("model_properties") or {}
                 entry["n_ctx"] = properties.get("n_ctx")
                 entry["max_new_tokens"] = properties.get("max_new_tokens")
-                from ai.core.images.image_config import is_image_config, supports_ref_images
+                from ai.modules.images.image_config import is_image_config, supports_ref_images
                 if is_image_config(data):
                     entry["supports_ref_images"] = supports_ref_images(data)
                 if entry["model_type"].lower() == "jarvis" and properties.get("server_model"):

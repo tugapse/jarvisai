@@ -91,7 +91,10 @@ async def image_models(request: Request):
     hub = _hub(request)
     if hub.relay_url:
         return await asyncio.to_thread(_relay, hub, request, "GET", "/api/v1/images/models")
-    from ai.core.images.image_config import DEFAULT_IMAGE_MODEL
+    from ai.modules.images.images_module import is_images_installed
+    if not is_images_installed():
+        return []
+    from ai.modules.images.image_config import DEFAULT_IMAGE_MODEL
     models = await asyncio.to_thread(hub.list_image_models)
     for entry in models:
         entry["default"] = entry["key"] == DEFAULT_IMAGE_MODEL
@@ -108,8 +111,8 @@ async def generate(payload: ImageRequest, request: Request):
         body.setdefault("client", request.client.host if request.client else "")
         return await asyncio.to_thread(_relay, hub, request, "POST", "/api/v1/images/generations", body)
 
-    from ai.core.images.image_config import ImageConfigError
-    from ai.core.images.sd_cpp_engine import ImageEngineError
+    from ai.modules.images.image_config import ImageConfigError
+    from ai.modules.images.sd_cpp_engine import ImageEngineError
     from ai.modules.server.brain_hub import ON_BUSY_POLICIES, ON_BUSY_WAIT
     from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 

@@ -35,7 +35,7 @@ from ai.services.locale_service import LocaleService
 
 
 def _t(key: str, /, **kwargs: object) -> str:
-    return LocaleService.get_instance().get(f"core.images.image_config.{key}", **kwargs)
+    return LocaleService.get_instance().get(f"modules.images.image_config.{key}", **kwargs)
 
 
 IMAGE_MODEL_TYPES = ("sd_cpp",)

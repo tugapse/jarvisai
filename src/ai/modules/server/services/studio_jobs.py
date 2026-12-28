@@ -15,7 +15,7 @@ import time
 from typing import Dict, List, Optional
 
 import ai.functions as func
-from ai.core.images import slug
+from ai.modules.images import slug
 from ai.modules.server.services.studio_store import StudioStore
 from ai.services.locale_service import LocaleService
 
@@ -114,6 +114,9 @@ class StudioJobs:
                 raise ValueError(_t("error.prompt_or_ref_required"))
             get_3d_model(params.get("model"))
             return
+        from ai.modules.images.images_module import is_images_installed
+        if not is_images_installed():
+            raise ValueError("Image engine (sd_cpp) is not installed. Run 'ai install' to enable image generation.")
         if not str(params.get("prompt") or "").strip():
             raise ValueError(_t("error.empty_prompt"))
 

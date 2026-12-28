@@ -9,8 +9,8 @@ import time
 
 import pytest
 
-from ai.core.images import sd_cpp_engine
-from ai.core.images.image_config import ImageConfigError
+from ai.modules.images import sd_cpp_engine
+from ai.modules.images.image_config import ImageConfigError
 from ai.modules.server.brain_hub import BrainHub
 from ai.modules.server.exceptions import ModelBusyError, ModelLoadError, ModelNotFoundError
 from ai.services.engine_manager import EngineManager

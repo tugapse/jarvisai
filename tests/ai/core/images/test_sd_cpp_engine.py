@@ -16,8 +16,8 @@ import sys
 import pytest
 from PIL import Image
 
-from ai.core.images.image_config import ImageModelConfig
-from ai.core.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
+from ai.modules.images.image_config import ImageModelConfig
+from ai.modules.images.sd_cpp_engine import ImageEngineError, SdCppImageEngine
 
 FAKE_SD = os.path.join(os.path.dirname(__file__), "fake_sd")
 
@@ -94,14 +94,14 @@ class TestAutoTiling:
         ("auto", None, False),   # no nvidia-smi: as asked by default
     ])
     def test_decision(self, setting, free, expected, monkeypatch):
-        from ai.core.images import sd_worker
+        from ai.modules.images import sd_worker
         monkeypatch.setattr(sd_worker, "free_vram_mb", lambda: free)
         assert sd_worker.use_vae_tiling({"vae_tiling": setting, "vae_tiling_min_free_mb": 7500}) is expected
 
 
 def test_worker_python_from_the_environment(tmp_path, monkeypatch):
     import sys
-    from ai.core.images import sd_cpp_engine
+    from ai.modules.images import sd_cpp_engine
     started = []
 
     def fake_popen(cmd, **kwargs):
@@ -133,7 +133,7 @@ def test_worker_dies_with_a_killed_parent(tmp_path, monkeypatch):
     # its pid, then sleeps holding the pipes open until it is killed.
     parent = subprocess.Popen([sys.executable, "-c", (
         "import subprocess, sys, time\n"
-        "w = subprocess.Popen([sys.executable, '-m', 'ai.core.images.sd_worker'], stdin=subprocess.PIPE,"
+        "w = subprocess.Popen([sys.executable, '-m', 'ai.modules.images.sd_worker'], stdin=subprocess.PIPE,"
         " stdout=subprocess.PIPE, text=True)\n"
         f"w.stdin.write({load!r} + '\\n' + {generate!r} + '\\n'); w.stdin.flush()\n"
         "line = 'x'\n"
@@ -180,15 +180,15 @@ class TestParentGone:
     """The worker exits at start-up only when its server is not the parent it was started by."""
 
     def test_server_as_pid_1_is_alive(self):
-        from ai.core.images.sd_worker import parent_gone
+        from ai.modules.images.sd_worker import parent_gone
         assert parent_gone(1, "1") is False
 
     def test_reparented_worker_is_orphaned(self):
-        from ai.core.images.sd_worker import parent_gone
+        from ai.modules.images.sd_worker import parent_gone
         assert parent_gone(1, "4242") is True
 
     def test_no_recorded_parent_skips_the_check(self):
-        from ai.core.images.sd_worker import parent_gone
+        from ai.modules.images.sd_worker import parent_gone
         assert parent_gone(1, None) is False
         assert parent_gone(1, "x") is False
 

@@ -2,6 +2,7 @@
 
 import base64
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -9,11 +10,18 @@ from ai.cli import build_parser, image
 
 
 def parse(*argv):
-    args = build_parser().parse_args(["image", *argv])
+    with patch("ai.modules.images.images_module.is_images_installed", return_value=True):
+        args = build_parser().parse_args(["image", *argv])
     for key, value in image.DEFAULTS.items():
         if not hasattr(args, key):
             setattr(args, key, value)
     return args
+
+
+def test_image_command_hidden_when_sd_cpp_not_installed():
+    with patch("ai.modules.images.images_module.is_images_installed", return_value=False):
+        with pytest.raises(SystemExit):
+            build_parser().parse_args(["image", "a fox"])
 
 
 def test_parse_and_request():

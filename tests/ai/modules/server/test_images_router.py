@@ -10,8 +10,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ai.core.images.image_config import ImageConfigError
-from ai.core.images.sd_cpp_engine import ImageEngineError
+from ai.modules.images.image_config import ImageConfigError
+from ai.modules.images.sd_cpp_engine import ImageEngineError
 from ai.modules.server.exceptions import ModelBusyError, ModelNotFoundError
 from ai.modules.server.routers import images as images_router
 
@@ -51,7 +51,8 @@ def test_generation():
     assert model is None and request["prompt"] == "a fox" and on_busy == "wait" and client == "think: image"
 
 
-def test_models_marks_the_default():
+def test_models_marks_the_default(monkeypatch):
+    monkeypatch.setattr("ai.modules.images.images_module.is_images_installed", lambda: True)
     models = client_for(FakeHub()).get("/api/v1/images/models").json()
     assert [m["default"] for m in models] == [True, False]
 

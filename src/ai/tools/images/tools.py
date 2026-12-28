@@ -106,7 +106,7 @@ def generate_image(**kwargs) -> Dict[str, Any]:
     Returns:
         status SUCCESS with files (@ROOT paths), model, seed and size, or status FAILED with error.
     """
-    from ai.core.images import slug
+    from ai.modules.images import slug
     prompt = str(kwargs.get("prompt") or kwargs.get("description") or "").strip()
     if not prompt:
         return {"status": "FAILED", "error": "No prompt provided."}
