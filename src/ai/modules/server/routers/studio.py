@@ -38,7 +38,7 @@ router = APIRouter(prefix="/api/v1/studio")
 
 class StudioJobRequest(BaseModel):
     kind: str = "image"
-    prompt: str
+    prompt: str = ""
     model: Optional[str] = None
     seed: Optional[int] = None
     steps: Optional[int] = None
@@ -53,6 +53,9 @@ class StudioJobRequest(BaseModel):
     raw_prompt: Optional[bool] = None
     ref_images: Optional[List[str]] = None
     vae_tiling: Optional[Union[bool, str]] = None
+    textured: Optional[bool] = None
+    max_faces: Optional[int] = None
+    octree_resolution: Optional[int] = None
     client: Optional[str] = None
 
 
@@ -132,6 +135,14 @@ async def cancel_job(job_id: str, request: Request):
     return _errors(_services(request)[1].cancel, job_id).to_dict()
 
 
+@router.get("/3d/models")
+async def list_3d_models_route(request: Request):
+    if _relay_url(request):
+        return await _forward(request, "GET", "/api/v1/studio/3d/models")
+    from ai.core.mesh3d import list_3d_models
+    return list_3d_models()
+
+
 # --- assets --------------------------------------------------------------------------------------
 
 @router.get("/assets")
@@ -170,7 +181,7 @@ async def asset_image(asset_id: str, request: Request):
         return await asyncio.to_thread(_relay_bytes, hub, request, f"/api/v1/studio/assets/{asset_id}/image")
     store = _services(request)[0]
     record = _errors(store.get, asset_id)
-    path = _errors(store.file_path, asset_id, record["main"])
+    path = _errors(store.file_path, asset_id, record.get("preview") or record["main"])
     return FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
