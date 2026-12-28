@@ -13,7 +13,7 @@ import ai.functions as func
 from ai.cli.base import add_command
 from ai.cli.image import server_endpoint
 from ai.color import Color
-from ai.core.mesh3d import EXPORT_FORMATS, normalize_export_format
+from ai.modules.mesh3d import EXPORT_FORMATS, normalize_export_format
 from ai.services.locale_service import LocaleService
 
 

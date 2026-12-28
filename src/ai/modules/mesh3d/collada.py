@@ -9,7 +9,7 @@ ColladaParser, Godot, and Unity.
 from typing import Optional, Tuple
 from xml.sax.saxutils import escape
 
-from ai.core.mesh3d.fbx.scene_builder import _extract_mesh_and_texture
+from ai.modules.mesh3d.fbx.scene_builder import _extract_mesh_and_texture
 
 
 def export_collada(scene_or_mesh, stem: str = "Model") -> Tuple[bytes, Optional[Tuple[str, bytes]]]:

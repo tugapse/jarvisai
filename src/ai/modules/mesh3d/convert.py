@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 from typing import Tuple
 
-from ai.core.mesh3d.models import find_3d_python
-from ai.core.mesh3d.runner import Mesh3DError
+from ai.modules.mesh3d.models import find_3d_python
+from ai.modules.mesh3d.runner import Mesh3DError
 
 EXPORT_FORMATS = ("glb", "fbx", "fbx-ascii", "dae", "obj", "stl", "ply", "gltf")
 

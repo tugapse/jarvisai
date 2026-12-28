@@ -10,6 +10,7 @@ class EngineType(Enum):
     VOICE_ENGINE = "voice_engine" # Voice modeule
     VOICE_INPUT = "voice_input" # Wake word + speech-to-text client (jarvis-wake), for `ai voice`
     VECTOR_MEMORY = "vector_memory" # Long term memory module
+    MESH_3D = "mesh3d" # 3D mesh generation module (Hunyuan3D isolated venv)
     GEMINI_API = "gemini_api" # Google Gemini API
     GEMINI_VERTEX = "gemini_vertex" # Google Gemini Vertex AI
     SERVER = "server_hub" # Long term memory module
