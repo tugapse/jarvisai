@@ -21,7 +21,7 @@ def _progress(stage: str, done: int, total: int) -> None:
 
 
 def _load_v21_pipeline(repo_dir: str, repo_id: str, subfolder: str, variant: str):
-    """Loads Hunyuan3D-2.1 with staged CPU/GPU offload to fit within 8 GB VRAM."""
+    """Loads Hunyuan3D-2.1 on CPU with staged CUDA offload hooks to fit within 8 GB VRAM."""
     import torch
 
     hy3d_shape_dir = os.path.join(repo_dir, "hy3dshape")
@@ -33,57 +33,52 @@ def _load_v21_pipeline(repo_dir: str, repo_id: str, subfolder: str, variant: str
         repo_id,
         subfolder=subfolder,
         variant=variant,
-        use_safetensors=True,
+        use_safetensors=False,
         device="cpu",
     )
+    pipe.device = torch.device("cuda")
+
+    orig_encode = pipe.encode_cond
+
+    def wrapped_encode(*args, **kwargs):
+        pipe.conditioner.to("cuda")
+        out = orig_encode(*args, **kwargs)
+        pipe.conditioner.to("cpu")
+        gc.collect()
+        torch.cuda.empty_cache()
+        pipe.model.to("cuda")
+        return out
+
+    pipe.encode_cond = wrapped_encode
+
+    orig_export = pipe._export
+
+    def wrapped_export(*args, **kwargs):
+        pipe.model.to("cpu")
+        gc.collect()
+        torch.cuda.empty_cache()
+        pipe.vae.to("cuda")
+        out = orig_export(*args, **kwargs)
+        pipe.vae.to("cpu")
+        gc.collect()
+        torch.cuda.empty_cache()
+        return out
+
+    pipe._export = wrapped_export
     return pipe, True
 
 
 def _run_v21_shape(pipe, image, steps: int, octree_resolution: int, seed: int):
-    """Runs Hunyuan3D-2.1 shape generation moving conditioner -> model -> vae through CUDA one at a time."""
+    """Runs Hunyuan3D-2.1 shape generation using the staged CUDA offload hooks."""
     import torch
 
-    gen = torch.Generator(device="cuda").manual_seed(seed)
-    # 1. Conditioner on CUDA
-    pipe.conditioner.to("cuda")
-    pipe.device = torch.device("cuda")
-    image_in = pipe.image_processor(image)
-    cond = pipe.conditioner(image=image_in)
-    pipe.conditioner.to("cpu")
-    gc.collect()
-    torch.cuda.empty_cache()
-
-    # 2. DiT model on CUDA
-    pipe.model.to("cuda")
-    latents = pipe.sample(
-        cond=cond,
+    return pipe(
+        image=image,
         num_inference_steps=steps,
-        guidance_scale=5.0,
-        generator=gen,
-    )
-    pipe.model.to("cpu")
-    del cond
-    gc.collect()
-    torch.cuda.empty_cache()
-
-    # 3. VAE decode on CUDA
-    pipe.vae.to("cuda")
-    pipe.vae.enable_flashvdm_decoder(enabled=True)
-    latents = 1.0 / pipe.vae.scale_factor * latents
-    latents = pipe.vae(latents)
-    outputs = pipe.vae.latents2mesh(
-        latents,
-        bounds=1.01,
-        mc_level=0.0,
-        num_chunks=8000,
         octree_resolution=octree_resolution,
-        mc_algo="mc",
-        enable_pbar=False,
-    )
-    pipe.vae.to("cpu")
-    gc.collect()
-    torch.cuda.empty_cache()
-    return pipe.export_mesh(outputs[0])
+        num_chunks=8000,
+        generator=torch.manual_seed(seed),
+    )[0]
 
 
 def _run_job(spec: dict) -> dict:
