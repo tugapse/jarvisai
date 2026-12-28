@@ -7,6 +7,9 @@ Tipo de tarefa desconhecido {kind}; usar: {kinds}.
 @[error.empty_prompt]
 O prompt está vazio.
 
+@[error.prompt_or_ref_required]
+Indica um prompt ou uma imagem de referência.
+
 @[error.no_images]
 O modelo não devolveu nenhuma imagem.
 

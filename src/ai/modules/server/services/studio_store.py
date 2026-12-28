@@ -28,7 +28,7 @@ def _t(key: str, /, **kwargs: object) -> str:
 
 
 ASSET_PREFIX = "asset:"
-KINDS = ("image", "upload")
+KINDS = ("image", "upload", "model3d")
 _ID = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 
