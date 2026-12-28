@@ -56,6 +56,8 @@ class StudioJobRequest(BaseModel):
     textured: Optional[bool] = None
     max_faces: Optional[int] = None
     octree_resolution: Optional[int] = None
+    remove_bg: Optional[bool] = None
+    guidance_scale: Optional[float] = None
     client: Optional[str] = None
 
 

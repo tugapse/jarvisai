@@ -45,6 +45,8 @@ def generate_mesh3d(
     steps: Optional[int] = None,
     max_faces: Optional[int] = None,
     octree_resolution: Optional[int] = None,
+    remove_bg: bool = True,
+    guidance_scale: Optional[float] = None,
     on_progress: Optional[Callable[[dict], None]] = None,
     is_cancelled: Optional[Callable[[], bool]] = None,
 ) -> dict:
@@ -91,7 +93,8 @@ def generate_mesh3d(
             "steps": int(steps) if steps is not None else spec.default_steps,
             "max_faces": int(max_faces) if max_faces is not None else spec.max_faces,
             "octree_resolution": int(octree_resolution) if octree_resolution is not None else spec.octree_resolution,
-            "remove_bg": True,
+            "remove_bg": bool(remove_bg),
+            "guidance_scale": float(guidance_scale) if guidance_scale is not None else None,
         }
         with open(spec_path, "w", encoding="utf-8") as f:
             json.dump(job_spec, f)
