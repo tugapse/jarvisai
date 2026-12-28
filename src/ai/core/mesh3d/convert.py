@@ -8,10 +8,12 @@ from typing import Tuple
 from ai.core.mesh3d.models import find_3d_python
 from ai.core.mesh3d.runner import Mesh3DError
 
-EXPORT_FORMATS = ("glb", "obj", "stl", "ply", "gltf")
+EXPORT_FORMATS = ("glb", "fbx", "fbx-ascii", "obj", "stl", "ply", "gltf")
 
 _FORMAT_META = {
     "glb": ("glb", "model/gltf-binary"),
+    "fbx": ("fbx", "application/octet-stream"),
+    "fbx-ascii": ("ascii.fbx", "text/plain; charset=utf-8"),
     "obj": ("obj.zip", "application/zip"),
     "stl": ("stl", "model/stl"),
     "ply": ("ply", "application/octet-stream"),

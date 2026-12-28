@@ -102,7 +102,11 @@ def _download_export(endpoint: str, asset_id: str, fmt: str, output: Optional[st
     if response.status_code >= 400:
         func.error(_t("error.export_failed", status=response.status_code, detail=response.text))
         sys.exit(1)
-    ext = "obj.zip" if fmt == "obj" else ("gltf.zip" if fmt == "gltf" else fmt)
+    ext = (
+        "obj.zip"
+        if fmt == "obj"
+        else ("gltf.zip" if fmt == "gltf" else ("ascii.fbx" if fmt == "fbx-ascii" else fmt))
+    )
     default_name = _filename_from_response(response, f"{asset_id}.{ext}")
     path = output or default_name
     folder = os.path.dirname(path)
