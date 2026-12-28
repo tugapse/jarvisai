@@ -1,5 +1,5 @@
 from typing import Dict, Any, Optional, List, Tuple
-from ai.entities.model_enums import EngineType
+from ai.entities.model_enums import EngineType, ModelType
 from ai.modules.base_module import BaseModule
 from ai.services.engine_manager import EngineManager
 from ai.config import ProgramConfig, ProgramSetting
@@ -51,6 +51,7 @@ class ModuleRegistry:
             "voice": self._load_voice_logic,
             "vector_memory": self._load_vector_memory_logic,
             "knowledge": self._load_knowledge_logic,
+            "images": self._load_images_logic,
             "mesh3d": self._load_mesh3d_logic,
         }
 
@@ -65,6 +66,8 @@ class ModuleRegistry:
         # Long-term memory is on when its engine is installed, unless VECTOR_MEMORY_ENABLED is false.
         if EngineManager.is_engine_installed(EngineType.VECTOR_MEMORY):
             self._enabled_by_default.add("vector_memory")
+        if EngineManager.is_engine_installed(ModelType.SD_CPP):
+            self._enabled_by_default.add("images")
         if EngineManager.is_engine_installed(EngineType.MESH_3D):
             self._enabled_by_default.add("mesh3d")
 
@@ -255,6 +258,14 @@ class ModuleRegistry:
         except Exception as e:
             func.error(_t("error.knowledge_load_failed", e=e), level="ERROR")
             return None
+
+    def _load_images_logic(self) -> Optional[BaseModule]:
+        if not EngineManager.is_engine_installed(ModelType.SD_CPP):
+            return None
+        from ai.modules.images.images_module import ImagesModule
+        mod = ImagesModule()
+        mod.initialize()
+        return mod
 
     def _load_mesh3d_logic(self) -> Optional[BaseModule]:
         if not EngineManager.is_engine_installed(EngineType.MESH_3D):

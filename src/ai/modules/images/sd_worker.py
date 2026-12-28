@@ -1,5 +1,5 @@
 """
-Child process that holds one stable-diffusion.cpp model: ``python -m ai.core.images.sd_worker``.
+Child process that holds one stable-diffusion.cpp model: ``python -m ai.modules.images.sd_worker``.
 
 Protocol: one JSON object per line. The parent writes requests to stdin; the worker answers on
 its original stdout, which it keeps for itself: the C++ library prints its logs to fd 1, so fd 1
@@ -30,7 +30,7 @@ PARENT_PID_ENV = "JARVIS_SD_PARENT_PID"
 
 
 def _t(key: str, /, **kwargs: object) -> str:
-    return LocaleService.get_instance().get(f"core.images.sd_worker.{key}", **kwargs)
+    return LocaleService.get_instance().get(f"modules.images.sd_worker.{key}", **kwargs)
 
 
 def open_b64_image(data: str):
@@ -70,7 +70,7 @@ class Worker:
         self._out.flush()
 
     def load(self, config: dict) -> None:
-        from ai.core.images.image_config import resolve_file
+        from ai.modules.images.image_config import resolve_file
         from stable_diffusion_cpp import StableDiffusion
 
         start = time.time()

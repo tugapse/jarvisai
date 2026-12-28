@@ -93,6 +93,10 @@ class TestStore:
 # --- routes --------------------------------------------------------------------------------------
 
 class TestRoutes:
+    @pytest.fixture(autouse=True)
+    def _enable_images(self, monkeypatch):
+        monkeypatch.setattr("ai.modules.images.images_module.is_images_installed", lambda: True)
+
     def test_image_job_saves_an_asset(self, tmp_path):
         hub = FakeHub()
         client = client_for(hub, tmp_path)

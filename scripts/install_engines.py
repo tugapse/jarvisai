@@ -752,11 +752,12 @@ def main_menu():
         print("      JARVIS AI ENGINE MANAGER & INSTALLER       ")
         print(f"=============================================={C_END}\n")
         
+        name_width = max(len(e['name']) for e in ENGINES) + 2
         for i, eng in enumerate(ENGINES, 1):
             state = config.get(eng['id'], {})
             backend = f": {state['backend'].upper()}" if state.get("backend") else ""
             status_text = f"{C_GREEN}[INSTALLED{backend}]{C_END}" if state.get("installed") else f"{C_RED}[NOT INSTALLED]{C_END}"
-            print(f"{C_BOLD}{i:2}. {eng['name']:<35}{C_END} {status_text}")
+            print(f"{C_BOLD}{i:2}. {eng['name']:<{name_width}}{C_END} {status_text}")
 
         print(f"\n{C_CYAN}----------------------------------------------{C_END}")
         print(f"{C_BOLD}[q] Quit{C_END}")
