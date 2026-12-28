@@ -1,0 +1,74 @@
+@[help.mesh3d_generate]
+Gerar modelos 3D no Brain Server ou exportar assets 3D do Studio para GLB, OBJ, STL, PLY ou glTF.
+
+@[help.mesh3d_description]
+Gera uma malha 3D a partir de um prompt ou imagem de referência no Brain Server, ou exporta um asset 3D existente do Studio para outro formato.
+
+@[label.prompt]
+Prompt para gerar uma imagem conceptual antes da conversão 3D (opcional quando --ref é indicado).
+
+@[label.output]
+Caminho do ficheiro de destino.
+
+@[label.model]
+Modelo 3D (hunyuan3d-2mini, hunyuan3d-2, hunyuan3d-2.1).
+
+@[label.ref]
+Caminho de imagem de referência ou referência do Studio (asset:<id>).
+
+@[label.seed]
+Semente aleatória.
+
+@[label.no_texture]
+Gerar apenas geometria sem pintura de textura PBR.
+
+@[label.format]
+Formato de exportação ({formats}). Predefinição: glb.
+
+@[label.export_asset]
+Exportar um asset 3D existente do Studio pelo id em vez de gerar um novo.
+
+@[label.list_models]
+Listar modelos 3D disponíveis no Brain Server.
+
+@[label.server]
+URL ou porta local do Brain Server.
+
+@[error.ref_not_found]
+Imagem de referência não encontrada: {path}
+
+@[error.export_failed]
+Falha ao exportar (HTTP {status}): {detail}
+
+@[error.list_failed]
+Não foi possível listar modelos 3D (HTTP {status}): {detail}
+
+@[error.prompt_or_ref_required]
+Indica um prompt, --ref IMAGEM ou --export ASSET_ID.
+
+@[error.start_failed]
+Não foi possível iniciar tarefa 3D (HTTP {status}): {detail}
+
+@[error.poll_failed]
+Perdeu-se o acompanhamento da tarefa 3D (HTTP {status}): {detail}
+
+@[error.job_failed]
+A tarefa 3D falhou: {error}
+
+@[error.timeout]
+A tarefa 3D excedeu o tempo limite.
+
+@[error.no_asset]
+A tarefa 3D terminou sem id de asset.
+
+@[status.exporting]
+A exportar asset {asset_id} do Studio como {fmt}...
+
+@[status.started]
+Tarefa 3D iniciada: {job_id}...
+
+@[status.saved]
+{GREEN}Guardado:{RESET} {path}
+
+@[status.done_summary]
+{DIM}Asset {asset_id} · formato {fmt} · {elapsed}s{RESET}

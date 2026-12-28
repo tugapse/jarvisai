@@ -194,6 +194,39 @@ async def asset_file(asset_id: str, name: str, request: Request):
     return FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
+@router.get("/assets/{asset_id}/export")
+async def export_asset(asset_id: str, request: Request, format: str = "glb"):
+    hub = _hub(request)
+    if hub.relay_url:
+        return await asyncio.to_thread(
+            _relay_bytes, hub, request, f"/api/v1/studio/assets/{asset_id}/export?format={format}"
+        )
+    from ai.core.mesh3d import Mesh3DError, export_mesh3d_file, normalize_export_format
+
+    store = _services(request)[0]
+    record = _errors(store.get, asset_id)
+    if record.get("kind") != "model3d":
+        raise HTTPException(status_code=400, detail="Only 3D model assets can be exported to 3D formats.")
+    try:
+        norm = normalize_export_format(format)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    glb_path = _errors(store.file_path, asset_id, record["main"])
+    stem = os.path.splitext(record["main"])[0]
+    try:
+        data, filename, media_type = await asyncio.to_thread(export_mesh3d_file, glb_path, norm, stem)
+    except Mesh3DError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-cache",
+        },
+    )
+
+
 def _relay_bytes(hub, request: Request, path: str) -> Response:
     """A file from the Brain Server, passed on as it is."""
     import httpx
@@ -205,5 +238,8 @@ def _relay_bytes(hub, request: Request, path: str) -> Response:
         raise HTTPException(status_code=502, detail=_t("error.brain_server_timeout", relay_url=hub.relay_url, e=e))
     if response.status_code >= 400:
         raise HTTPException(status_code=response.status_code, detail=response.text or f"HTTP {response.status_code}")
-    return Response(content=response.content, media_type=response.headers.get("content-type"),
-                    headers={"Cache-Control": response.headers.get("cache-control", "no-cache")})
+    headers = {"Cache-Control": response.headers.get("cache-control", "no-cache")}
+    disposition = response.headers.get("content-disposition")
+    if disposition:
+        headers["Content-Disposition"] = disposition
+    return Response(content=response.content, media_type=response.headers.get("content-type"), headers=headers)

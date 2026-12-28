@@ -1,0 +1,74 @@
+@[help.mesh3d_generate]
+Generate 3D meshes on the Brain Server or export Studio 3D assets to GLB, OBJ, STL, PLY or glTF.
+
+@[help.mesh3d_description]
+Generates a 3D mesh from a prompt or reference image on the Brain Server, or exports an existing Studio 3D asset to another format.
+
+@[label.prompt]
+Prompt to generate a concept image before 3D conversion (optional when --ref is provided).
+
+@[label.output]
+Destination file path.
+
+@[label.model]
+3D model key (hunyuan3d-2mini, hunyuan3d-2, hunyuan3d-2.1).
+
+@[label.ref]
+Reference image file path or Studio asset reference (asset:<id>).
+
+@[label.seed]
+Random seed.
+
+@[label.no_texture]
+Generate geometry only without PBR texture painting.
+
+@[label.format]
+Export format ({formats}). Default: glb.
+
+@[label.export_asset]
+Export an existing Studio 3D asset by id instead of generating a new one.
+
+@[label.list_models]
+List available 3D models on the Brain Server.
+
+@[label.server]
+Brain Server URL or local port.
+
+@[error.ref_not_found]
+Reference image not found: {path}
+
+@[error.export_failed]
+Export failed (HTTP {status}): {detail}
+
+@[error.list_failed]
+Could not list 3D models (HTTP {status}): {detail}
+
+@[error.prompt_or_ref_required]
+Provide a prompt, --ref IMAGE, or --export ASSET_ID.
+
+@[error.start_failed]
+Could not start 3D job (HTTP {status}): {detail}
+
+@[error.poll_failed]
+Lost track of 3D job (HTTP {status}): {detail}
+
+@[error.job_failed]
+3D job failed: {error}
+
+@[error.timeout]
+3D job timed out.
+
+@[error.no_asset]
+3D job finished without an asset id.
+
+@[status.exporting]
+Exporting Studio asset {asset_id} as {fmt}...
+
+@[status.started]
+Started 3D job {job_id}...
+
+@[status.saved]
+{GREEN}Saved:{RESET} {path}
+
+@[status.done_summary]
+{DIM}Asset {asset_id} · format {fmt} · {elapsed}s{RESET}
