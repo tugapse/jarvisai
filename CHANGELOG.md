@@ -1,5 +1,91 @@
 # Changelog
 
+## [v3.57.1] - 2026-12-29
+
+### Features
+- feat(frontend): Bundled jarvis-web v0.20.0: the JARVIS 3D head runs on Omega Engine instead of Three.js, with new hologram effects (scanlines, glitch, projector beam, particles) and a dark background in the light theme
+
+## [v3.57.0] - 2026-12-28
+
+### Features
+- feat(mesh3d): `remove_bg` and `guidance_scale` for 3D jobs in the Studio API
+- feat(frontend): Bundled jarvis-web v0.19.0: advanced image and 3D generation parameters in the Studio
+
+### Fixes
+- fix(studio): Image assets also record the `sample_method`, `raw_prompt` and `vae_tiling` they were made with
+
+## [v3.56.1] - 2026-12-28
+
+### Fixes
+- fix(frontend): Bundled jarvis-web v0.18.5: 3D viewer lighting, and clay shading for models without texture
+
+## [v3.56.0] - 2026-12-28
+
+### Features
+- feat(images): Image generation is an optional module: `ai image` only appears with the `sd_cpp` engine installed; without it the server lists no image models and Studio image jobs answer with how to install it
+
+### Fixes
+- fix(install): Engine names no longer break the columns of the installer menu
+
+### Breaking Changes / Removals
+- refactor(images): Move `ai.core.images` to `ai.modules.images`
+
+## [v3.55.0] - 2026-12-28
+
+### Features
+- feat(mesh3d): "3D Mesh generation (Hunyuan3D)" in the engine installer, in its own venv (`~/.local/share/jarvis-3d`, or `JARVIS_3D_HOME`) so its dependencies never clash with the others
+- feat(mesh3d): 3D generation is an optional module: `ai 3d` only appears with the `mesh3d` engine installed
+- feat(frontend): Bundled jarvis-web v0.18.4: hides the Studio's 3D tab and button when the engine is not installed
+
+### Breaking Changes / Removals
+- refactor(mesh3d): Move `ai.core.mesh3d` to `ai.modules.mesh3d`
+
+## [v3.54.2] - 2026-12-28
+
+### Fixes
+- fix(frontend): Bundled jarvis-web v0.18.3: horizontal panning in the 3D viewer (omega-game-engine 9.12.1)
+
+## [v3.54.1] - 2026-12-28
+
+### Features
+- feat(mesh3d): Export 3D models to COLLADA (`dae`, a `.dae.zip`), in `ai 3d` and the Studio
+- feat(frontend): Bundled jarvis-web v0.18.2: COLLADA in the Studio's export menu
+
+## [v3.54.0] - 2026-12-28
+
+### Features
+- feat(mesh3d): Export 3D models to FBX, binary (`fbx`) or ASCII (`fbx-ascii`), in `ai 3d` and the Studio
+- feat(frontend): Bundled jarvis-web v0.18.1: FBX in the Studio's export menu
+
+## [v3.53.0] - 2026-12-28
+
+### Features
+- feat(mesh3d): `ai 3d`: generate a 3D model on the Brain Server from a prompt or an image (`--ref`) and save it; `--export ASSET_ID` saves an existing one, `--list` shows the models
+- feat(mesh3d): Export to GLB, OBJ, STL, PLY or glTF: `ai 3d --format` and `GET /api/v1/studio/assets/{id}/export?format=`; relayed
+- feat(frontend): Bundled jarvis-web v0.18.0: export format selector in the Studio's 3D viewer
+
+## [v3.52.3] - 2026-12-28
+
+### Features
+- feat(frontend): Bundled jarvis-web v0.17.3: Studio job status in the header, and a button to unload the model in the System page
+
+## [v3.52.2] - 2026-12-28
+
+### Fixes
+- fix(mesh3d): Loading of the Hunyuan3D 2.1 checkpoint
+- fix(frontend): Bundled jarvis-web v0.17.1: zooming in the 3D viewer no longer scrolls the page
+
+## [v3.52.1] - 2026-12-28
+
+### Fixes
+- fix(frontend): The bundled jarvis-web v0.17.0 was missing its `version.json`
+
+## [v3.52.0] - 2026-12-28
+
+### Features
+- feat(mesh3d): 3D model generation in the Studio, from a prompt or a reference image, with Hunyuan3D 2mini (the default), 2.0 or 2.1, with or without texture (`model3d` jobs, `GET /api/v1/studio/3d/models`)
+- feat(frontend): Bundled jarvis-web v0.17.0: 3D mode and 3D viewer in the Studio
+
 ## [v3.51.2] - 2026-12-27
 
 ### Fixes
